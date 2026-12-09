@@ -145,13 +145,15 @@ class ZunaLatentExtractor(nn.Module):
         seq_lens_list = []
         
         for b in range(B):
-            eeg_b, cp_b, cpd_b, cid_b, tc_b, sl_b = chop_and_reshape_signals(
+            # ZUNA 1.1 returns 7-tuple (…, num_chans); older builds returned 6.
+            _chopped = chop_and_reshape_signals(
                 eeg_signal=eeg[b].cpu(),
                 chan_pos=ch_pos[b].cpu(),
                 chan_pos_discrete=ch_pos_discrete[b].cpu(),
                 tf=tf,
-                use_coarse_time="B"
+                use_coarse_time="B",
             )
+            eeg_b, cp_b, cpd_b, cid_b, tc_b, sl_b = _chopped[:6]
             eeg_reshaped_list.append(eeg_b.to(self.device))
             chan_pos_reshaped_list.append(cp_b.to(self.device))
             chan_pos_discrete_reshaped_list.append(cpd_b.to(self.device))
