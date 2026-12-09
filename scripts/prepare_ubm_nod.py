@@ -105,8 +105,13 @@ def plot_window(output, encoder, fif, start, duration, names):
 
 
 def stage1(config, subjects, runs, device, output):
+    preflight = require_preflight(Path(config["paths"]["output_root"]), config, device)
+    return extract_runs(config, subjects, runs, device, output, preflight)
+
+
+def extract_runs(config, subjects, runs, device, output, preflight, *, checked_encoder=None):
+    """Shared extraction core. Stage 2 supplies its fixture-checked encoder and isolated paths."""
     paths, ubm = config["paths"], config["ubm"]
-    preflight = require_preflight(Path(paths["output_root"]), config, device)
     verified = json.loads(preflight.read_text())
     shutil.copyfile(preflight.parent / "config.resolved.yaml", output / "config.resolved.yaml")
     if not (ubm["size"] == "base" and ubm["modality"] == "eeg" and ubm["frozen"] is True
@@ -139,7 +144,8 @@ def stage1(config, subjects, runs, device, output):
     if any(revisions[key] != verified[key]["revision"] for key in ("ubm", "rae")):
         raise ValueError("Stage 0 model revisions disagree with preflight")
     write_json(output / "model_revisions.json", revisions)
-    encoder = UBMEncoder(size=ubm["size"], revision=revisions["ubm"], compute_device=device)
+    encoder = (checked_encoder if checked_encoder is not None else
+               UBMEncoder(size=ubm["size"], revision=revisions["ubm"], compute_device=device))
     if encoder.revision != revisions["ubm"] or any(
             verified["ubm"].get(k) != v for k, v in encoder.contract.items()):
         raise ValueError("loaded UBM contract differs from passing Stage 0")
@@ -157,7 +163,7 @@ def stage1(config, subjects, runs, device, output):
         fif_sha = sha256_file(fif)
         if fif_sha != audit["source_sha256"][str(fif)]:
             raise ValueError(f"FIF content changed since alignment: {fif}")
-        if group_number == 0:
+        if group_number == 0 and checked_encoder is None:
             plot_window(output, encoder, fif, starts[0], duration, geo["channel_order"])
         provenance = {
             "schema": 1, "model": model, "device": str(device),
@@ -206,7 +212,7 @@ def stage1(config, subjects, runs, device, output):
             "reason": "all requested runs verified", "next_action": "Stage 2 controlled retrieval"}
 
 
-def model_identity(encoder, expected_sha, ubm):
+def model_identity(encoder, expected_sha, ubm, *, reference_model=None):
     """Check the exact local snapshot the loader used against the Stage 0 weight hash."""
     from huggingface_hub import hf_hub_download
     import universal_brain
@@ -219,9 +225,19 @@ def model_identity(encoder, expected_sha, ubm):
                if p.is_file() and p.suffix in {".py", ".yaml", ".yml", ".json"}}
     packages = {d: importlib.metadata.version(d) for d in
                 ("universal-brain", "torch", "neuralset", "neuraltrain", "mne", "numpy")}
-    return {"size": ubm["size"], "revision": encoder.revision, "weights_sha256": weights,
-            "processor_sha256": digest({"sources": sources, "packages": packages, "contract": encoder.contract}),
-            "packages": packages, "wrapper_sha256": sha256_file(inspect.getfile(type(encoder)))}
+    def identity(versions):
+        return {"size": ubm["size"], "revision": encoder.revision, "weights_sha256": weights,
+                "processor_sha256": digest({"sources": sources, "packages": versions, "contract": encoder.contract}),
+                "packages": versions, "wrapper_sha256": sha256_file(inspect.getfile(type(encoder)))}
+
+    if reference_model is not None:
+        # Torch wheel build tags necessarily differ between CPU/CUDA. Recompute the
+        # historical digest with that one field substituted, without relabeling new rows.
+        reference_torch = reference_model["packages"]["torch"]
+        if (reference_torch.split("+")[0] != packages["torch"].split("+")[0]
+                or identity({**packages, "torch": reference_torch}) != reference_model):
+            raise ValueError("UBM weights, wrapper, processor sources or dependency versions differ")
+    return identity(packages)
 
 
 def main(argv=None):

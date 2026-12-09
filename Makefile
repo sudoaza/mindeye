@@ -5,9 +5,16 @@ CONFIG ?= configs/ubm_nod.yaml
 DEVICE ?= cuda
 SUBJECTS ?= sub-01
 RUNS ?= 1-8
+BASELINE ?= outputs/ubm/stage2_portable_baseline
+NOD_ROOT ?= data/raw/nod
+RUN_DIR ?= outputs/ubm/stage2_runs
+MERGED_EEG ?= outputs/ubm/stage2_eeg
+BANK ?= data/processed/rae_embeddings/nod_rae_pooled.safetensors
+STAGE2_RUNS ?= 1-32
+LEGACY_BANK ?=
 export PYTHONPATH := src
 
-.PHONY: on-pod setup-ubm test smoke-ubm prepare-ubm
+.PHONY: on-pod setup-ubm test smoke-ubm prepare-ubm stage2-eeg-extract stage2-eeg-merge stage2-bank stage2-validate stage2-test
 on-pod:
 	@test -n "$$RUNPOD_POD_ID" || { echo "Run this target inside a MindEye RunPod pod."; exit 1; }
 
@@ -26,3 +33,18 @@ smoke-ubm: on-pod
 
 prepare-ubm: on-pod
 	$(PY) scripts/prepare_ubm_nod.py --config $(CONFIG) --subjects $(SUBJECTS) --runs $(RUNS) --device $(DEVICE)
+
+stage2-eeg-extract: on-pod
+	$(PY) scripts/ubm_stage2_eeg.py extract-missing --baseline $(BASELINE) --run-dir $(RUN_DIR) --nod-root $(NOD_ROOT) --runs $(STAGE2_RUNS) --device $(DEVICE)
+
+stage2-eeg-merge:
+	$(PY) scripts/ubm_stage2_eeg.py merge --baseline $(BASELINE) --run-dir $(RUN_DIR) --output $(MERGED_EEG)
+
+stage2-bank: on-pod
+	$(PY) scripts/prepare_rae_pooled_bank.py prepare --image-dir $(NOD_ROOT)/stimuli/ImageNet --output $(BANK) --device $(DEVICE) $(if $(LEGACY_BANK),--legacy-bank $(LEGACY_BANK))
+
+stage2-validate:
+	$(PY) scripts/score_ubm_retrieval.py validate --manifest $(MERGED_EEG)/trials.parquet --features $(MERGED_EEG)/features.safetensors --bank $(BANK) --config $(CONFIG)
+
+stage2-test:
+	$(PY) scripts/score_ubm_retrieval.py test --manifest $(MERGED_EEG)/trials.parquet --features $(MERGED_EEG)/features.safetensors --bank $(BANK) --config $(CONFIG)

@@ -26,4 +26,17 @@ At `40617ea` both stages passed on local CPU, without training or paid GPU use:
 
 The reviewed releases contained no compatible pretrained EEG-to-RAE spatial predictor. The next experiment is **one controlled pooled ridge retrieval readout** with a fixed unique-image bank and held-out run blocks. All eight cached runs are training blocks under the declared split; do not use them to claim held-out performance.
 
+## Run Stage 2
+GPU extraction and pooled target bank creation require a RunPod GPU pod (`on-pod`); merge and ridge retrieval run on CPU:
+
+```bash
+make stage2-eeg-extract BASELINE=/volume/ubm-baseline RUN_DIR=/volume/ubm-runs NOD_ROOT=/volume/nod
+make stage2-eeg-merge BASELINE=/volume/ubm-baseline RUN_DIR=/volume/ubm-runs MERGED_EEG=/volume/ubm-eeg
+make stage2-bank NOD_ROOT=/volume/nod BANK=/volume/nod_rae_pooled.safetensors
+make stage2-validate MERGED_EEG=/volume/ubm-eeg BANK=/volume/nod_rae_pooled.safetensors
+make stage2-test MERGED_EEG=/volume/ubm-eeg BANK=/volume/nod_rae_pooled.safetensors
+```
+
+[Stage 2 EEG transport](docs/STAGE2_EEG.md) · [Stage 2 locked retrieval](docs/STAGE2_RETRIEVAL.md)
+
 Earlier ZUNA/QFormer, CLIP, Phase 18 and EPOC experiments are preserved at [`archive/zuna-v0.3`](https://github.com/sudoaza/mindeye/tree/archive/zuna-v0.3). Their commands and dependencies are not part of this workflow. OpenBCI and narrative imagery are deferred.
