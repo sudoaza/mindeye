@@ -179,14 +179,16 @@ class ZunaLatentExtractor(nn.Module):
             
         do_idx = torch.zeros(encoder_input.shape[1], dtype=torch.bool, device=self.device)
         
-        # Run encoder
+        # Run encoder. ZUNA 1.1 returns (latent, tok_idx_reg, losses); older
+        # builds returned (latent, losses).
         with torch.no_grad():
-            post_mmd, _ = self.model.encoder(
+            enc_out = self.model.encoder(
                 token_values=encoder_input,
                 seq_lens=seq_lens,
                 tok_idx=tok_idx,
-                do_idx=do_idx
+                do_idx=do_idx,
             )
+            post_mmd = enc_out[0]
             
         # Post-process intermediate outputs: extract registers
         res = {}
