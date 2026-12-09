@@ -35,4 +35,5 @@ hardware:
   platform: openbci
   board: null
   montage: null
-  channel_count: null
+  channel_count: 32
+  sample_rate_hz: 256

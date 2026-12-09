@@ -30,13 +30,12 @@ The reviewed releases contained no compatible pretrained EEG-to-RAE spatial pred
 GPU extraction and pooled target bank creation require a RunPod GPU pod (`on-pod`); merge and ridge retrieval run on CPU:
 
 ```bash
-make stage2-eeg-extract BASELINE=/volume/ubm-baseline RUN_DIR=/volume/ubm-runs NOD_ROOT=/volume/nod
-make stage2-eeg-merge BASELINE=/volume/ubm-baseline RUN_DIR=/volume/ubm-runs MERGED_EEG=/volume/ubm-eeg
-make stage2-bank NOD_ROOT=/volume/nod BANK=/volume/nod_rae_pooled.safetensors
+bash scripts/pod_bootstrap.sh             # fast pod & data completeness check (~1-2s)
+bash scripts/pod_bootstrap.sh --catch-up  # sync missing NOD files, extract missing runs, merge, build bank
 make stage2-validate MERGED_EEG=/volume/ubm-eeg BANK=/volume/nod_rae_pooled.safetensors
 make stage2-test MERGED_EEG=/volume/ubm-eeg BANK=/volume/nod_rae_pooled.safetensors
 ```
 
 [Stage 2 EEG transport](docs/STAGE2_EEG.md) · [Stage 2 locked retrieval](docs/STAGE2_RETRIEVAL.md)
 
-Earlier ZUNA/QFormer, CLIP, Phase 18 and EPOC experiments are preserved at [`archive/zuna-v0.3`](https://github.com/sudoaza/mindeye/tree/archive/zuna-v0.3). Their commands and dependencies are not part of this workflow. OpenBCI and narrative imagery are deferred.
+Earlier ZUNA/QFormer, CLIP, Phase 18 and EPOC experiments are preserved at [`archive/zuna-v0.3`](https://github.com/sudoaza/mindeye/tree/archive/zuna-v0.3). Their commands and dependencies are not part of this workflow. Active scope after Stages 2–3 is OpenBCI (32-channel, 256 Hz); narrative imagery (Stage 5) is dropped for now.

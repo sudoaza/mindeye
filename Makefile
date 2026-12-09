@@ -14,7 +14,7 @@ STAGE2_RUNS ?= 1-32
 LEGACY_BANK ?=
 export PYTHONPATH := src
 
-.PHONY: on-pod setup-ubm test smoke-ubm prepare-ubm stage2-eeg-extract stage2-eeg-merge stage2-bank stage2-validate stage2-test
+.PHONY: on-pod setup-ubm test pod-check pod-sync smoke-ubm prepare-ubm stage2-eeg-extract stage2-eeg-merge stage2-bank stage2-validate stage2-test
 on-pod:
 	@test -n "$$RUNPOD_POD_ID" || { echo "Run this target inside a MindEye RunPod pod."; exit 1; }
 
@@ -27,6 +27,12 @@ setup-ubm: on-pod
 
 test:
 	$(PY) -m pytest -q
+
+pod-check:
+	$(PY) scripts/pod_check.py check --nod-root $(NOD_ROOT) --baseline $(BASELINE) --run-dir $(RUN_DIR) --merged-eeg $(MERGED_EEG) --bank $(BANK)
+
+pod-sync: on-pod
+	$(PY) scripts/pod_check.py sync-nod --nod-root $(NOD_ROOT) --scope all --workers 24
 
 smoke-ubm: on-pod
 	$(PY) scripts/smoke_ubm.py --config $(CONFIG) --device $(DEVICE)
