@@ -115,3 +115,20 @@ def test_real_fif_header_geometry_and_eeg_picks(tmp_path, montage):
     names, positions, duration = ubm._geometry(path, path.stat().st_mtime_ns, path.stat().st_size)
     assert names == ("Fp2", "Fp1") and positions.shape == (2, 3) and duration == 1.
     assert positions[0, 0] > 0 > positions[1, 0]
+
+
+def test_oracle_detects_silent_random_initialization(tmp_path):
+    import runpy
+    from pathlib import Path
+    from safetensors.torch import save_file
+
+    verify = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/smoke_ubm.py"))[
+        "verify_rae_parameters"]
+    model = torch.nn.Linear(2, 3)
+    checkpoint = tmp_path / "model.safetensors"
+    save_file(model.state_dict(), str(checkpoint))
+    assert verify(model, checkpoint)["verified_checkpoint_tensors"] == 2
+    with torch.no_grad():
+        model.weight.add_(1)
+    with pytest.raises(ValueError, match="does not match released weights"):
+        verify(model, checkpoint)

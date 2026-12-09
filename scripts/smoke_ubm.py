@@ -98,7 +98,9 @@ def verify_rae_parameters(model, checkpoint):
     from safetensors import safe_open
     import torch
 
-    state = model.state_dict()
+    # Newer Diffusers reconstructs decoder.decoder_pos_embed as a nonpersistent
+    # buffer. It still participates in inference: compare it, don't skip it.
+    state = {**dict(model.named_buffers()), **model.state_dict()}
     mapped = set()
     aliases = {".attention.attention.query.": ".attention.q_proj.",
                ".attention.attention.key.": ".attention.k_proj.",
@@ -150,12 +152,12 @@ def ubm_smoke(cfg, device, fifs):
             "batch_single_max_abs_error": (single[0]-batch[0]).abs().max().item()}
 
 
-def oracle(cfg, device, paths, output):
+def oracle(cfg, device, paths, output, bank_path=None):
     from huggingface_hub import hf_hub_download
     import numpy as np
     from PIL import Image
     import torch
-    from mindseye.generation.rae_backend import RaeDecoderBackend
+    from mindseye.generation.rae_backend import RaeDecoderBackend, verify_bank_sample
 
     if not paths:
         raise FileNotFoundError("No real NOD stimulus images for oracle")
@@ -183,7 +185,11 @@ def oracle(cfg, device, paths, output):
         torch.testing.assert_close(mixed[:1], first, atol=1e-4, rtol=1e-4)
         torch.testing.assert_close(mixed[1:], backend.extract_rae_latent(altered)["tokens"],
                                    atol=1e-4, rtol=1e-4)
-        grids = backend.extract_rae_latent(inputs)["tokens"]
+        latents = backend.extract_rae_latent(inputs)
+        grids = latents["tokens"]
+        bank_sample = None
+        if bank_path is not None and bank_path.is_file():
+            bank_sample = verify_bank_sample(bank_path, backend, paths, [sha256(p) for p in paths], latents)
         if tuple(grids.shape) != (len(inputs), *cfg["latent_shape"]) or not torch.isfinite(grids).all():
             raise ValueError(f"Invalid native RAE latent shape/values: {grids.shape}")
         torch.testing.assert_close(first[0], grids[0], atol=1e-4, rtol=1e-4)
@@ -225,7 +231,7 @@ def oracle(cfg, device, paths, output):
                           "round_trip_pooled_cosine": cosines[i].item()})
         montage.save(output / "oracle_grid.png")
     return {"model_id": model, "revision": revision, "weights": {**weights, **verified}, "images": stats,
-            "mixed_input_sizes": [inputs[0].size, probe_size],
+            "mixed_input_sizes": [inputs[0].size, probe_size], "bank_sample": bank_sample,
             "model_dtype": str(backend.dtype), "latent_shape": list(grids.shape),
             "latent_range": [grids.min().item(), grids.max().item()],
             "space": "AutoencoderRAE.encode(...).latent: checkpoint-normalized native spatial grid; "
@@ -313,7 +319,7 @@ def main():
     step("runtime", environment)
     step("ubm", lambda: ubm_smoke(cfg["ubm"], args.device, fifs))
     step("rae", lambda: oracle(cfg["rae"], args.device, random.Random(cfg["seed"]).sample(
-         images, min(3, len(images))), out))
+         images, min(3, len(images))), out, bank))
     for model in revisions:
         if model in audit:
             revisions[model] = audit[model]["revision"]

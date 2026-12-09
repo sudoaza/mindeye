@@ -43,6 +43,27 @@ def read_stimulus(path: Path):
     return rgb, hashlib.sha256(data).hexdigest()
 
 
+def verify_bank_sample(path, backend, paths, digests, latents):
+    """Check a trusted, memory-mapped bank against a fresh real-image encode."""
+    bank = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
+    provenance = bank.get("provenance", {})
+    if (bank.get("model") != backend.model_id or bank.get("revision") != backend.revision
+            or provenance.get("native_transform") != NATIVE_TRANSFORM
+            or provenance.get("nod_presentation") != NOD_PRESENTATION):
+        raise ValueError("Bank revision/transform unverified or incompatible; not reusable")
+    for i, (image_path, digest) in enumerate(zip(paths, digests, strict=True)):
+        ident = image_path.stem
+        if provenance["sources"][ident]["sha256"] != digest:
+            raise ValueError(f"Bank source digest mismatch: {ident}")
+        for key, field in (("tokens", "tokens"), ("global", "global"), ("unit", "unit"),
+                           ("norm", "global_norm")):
+            stored = bank[f"image_id_to_rae_{field}"][ident]
+            torch.testing.assert_close(stored.float(), latents[key][i].float().cpu(),
+                                       rtol=1e-3, atol=1e-4)
+    return {"path": str(path), "verified_ids": [p.stem for p in paths],
+            "total_ids": len(bank["image_id_to_rae_tokens"])}
+
+
 def stimulus_paths(root: Path):
     if not root.is_dir():
         raise ValueError(f"No image directory: {root}")
@@ -144,6 +165,15 @@ class RaeDecoderBackend:
                 # Transformers' Dinov2WithRegistersModel import renames (v5);
                 # Diffusers loads the nested encoder without that conversion.
                 expected = set(self.state_dict())
+                pos = "decoder.decoder_pos_embed"
+                if pos in state_dict and pos not in expected:
+                    # Diffusers now regenerates (and ignores on load) this
+                    # nonpersistent buffer. Use the released grid bit-for-bit.
+                    buf = self.get_buffer(pos)
+                    saved = state_dict.pop(pos)
+                    if buf.shape != saved.shape:
+                        raise ValueError(f"Incompatible decoder position grid: {saved.shape}")
+                    buf.copy_(saved)
                 aliases = {
                     ".attention.attention.query.": ".attention.q_proj.",
                     ".attention.attention.key.": ".attention.k_proj.",

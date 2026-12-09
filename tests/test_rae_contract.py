@@ -43,13 +43,14 @@ def test_revision_keyword_and_frozen(monkeypatch):
 
     def load(model, **kwargs):
         calls.append((model, kwargs))
-        return NativeDouble().requires_grad_(True)
+        return NativeDouble().requires_grad_(True), {"missing_keys": [], "unexpected_keys": []}
 
     monkeypatch.setitem(sys.modules, "diffusers", SimpleNamespace(
-        AutoencoderRAE=SimpleNamespace(from_pretrained=load)))
+        AutoencoderRAE=type("StubRAE", (), {"from_pretrained": staticmethod(load)})))
     backend = RaeDecoderBackend("org/test", "cpu", False, revision="pinned").load()
     backend.load()
-    assert calls == [("org/test", {"revision": "pinned", "low_cpu_mem_usage": False})]
+    assert calls == [("org/test", {"revision": "pinned", "low_cpu_mem_usage": False,
+                                  "output_loading_info": True})]
     assert not backend.model.training and not any(p.requires_grad for p in backend.model.parameters())
     assert RaeDecoderBackend().revision == MODEL_REVISION
 

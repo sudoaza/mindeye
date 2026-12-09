@@ -12,6 +12,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from mindseye.generation.rae_backend import (
     MODEL_REVISION, NATIVE_TRANSFORM, NOD_PRESENTATION, RaeDecoderBackend, read_stimulus, stimulus_paths,
+    verify_bank_sample,
 )
 
 def main():
@@ -42,19 +43,7 @@ def main():
             torch.testing.assert_close(backend.decode_raw(single["tokens"])[0], raw[i], rtol=1e-4, atol=1e-4)
 
     if args.bank:
-        bank = torch.load(args.bank, map_location="cpu", weights_only=True, mmap=True)
-        provenance = bank.get("provenance", {})
-        if (bank.get("model") != backend.model_id or bank.get("revision") != backend.revision
-                or provenance.get("native_transform") != NATIVE_TRANSFORM
-                or provenance.get("nod_presentation") != NOD_PRESENTATION):
-            raise ValueError("Bank revision/transform unverified or incompatible; not reusable")
-        for i, path in enumerate(paths):
-            ident = path.stem
-            if provenance["sources"][ident]["sha256"] != digests[i]:
-                raise ValueError(f"Bank source digest mismatch: {ident}")
-            for key, field in (("tokens", "tokens"), ("global", "global"), ("unit", "unit"), ("norm", "global_norm")):
-                stored = bank[f"image_id_to_rae_{field}"][ident]
-                torch.testing.assert_close(stored.float(), latents[key][i].float().cpu(), rtol=1e-3, atol=1e-4)
+        verify_bank_sample(args.bank, backend, paths, digests, latents)
 
     output_dir = args.output_dir
     output_dir.mkdir(parents=True, exist_ok=True)
