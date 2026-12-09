@@ -7,7 +7,6 @@ import gc
 import hashlib
 import json
 from importlib import metadata
-import os
 from pathlib import Path
 import platform
 import random
@@ -94,6 +93,37 @@ def verify_weights(repo, revision, filename, expected_sha):
             "namespaces": dict(groups), "keys_sha256": hashlib.sha256("\n".join(sorted(keys)).encode()).hexdigest()}
 
 
+def verify_rae_parameters(model, checkpoint):
+    """Diffusers may warn and randomly initialize missing keys *without raising*."""
+    from safetensors import safe_open
+    import torch
+
+    state = model.state_dict()
+    mapped = set()
+    aliases = {".attention.attention.query.": ".attention.q_proj.",
+               ".attention.attention.key.": ".attention.k_proj.",
+               ".attention.attention.value.": ".attention.v_proj.",
+               ".attention.output.dense.": ".attention.o_proj."}
+    renamed = 0
+    with safe_open(checkpoint, framework="pt", device="cpu") as f:
+        for key in f.keys():
+            name = key
+            if name not in state:
+                for old, new in aliases.items():
+                    name = name.replace(old, new)
+                renamed += int(name != key)
+            if name in mapped or name not in state:
+                raise ValueError(f"Missing/ambiguous released RAE tensor: {key}")
+            value = state[name].detach().cpu()
+            if not torch.equal(f.get_tensor(key).to(value.dtype), value):
+                raise ValueError(f"Loaded RAE tensor does not match released weights: {key} -> {name}")
+            mapped.add(name)
+    missing = set(dict(model.named_parameters())) - mapped
+    if missing:
+        raise ValueError(f"Random/unreleased RAE parameters: {sorted(missing)[:3]}")
+    return {"verified_checkpoint_tensors": len(mapped), "renamed_checkpoint_tensors": renamed}
+
+
 def ubm_smoke(cfg, device, fifs):
     from mindseye.models.ubm import SOURCE_REVISION, UBMEncoder
     import torch
@@ -141,15 +171,36 @@ def oracle(cfg, device, paths, output):
         with Image.open(path) as im:
             inputs.append(im.convert("RGB"))
     with torch.inference_mode():
+        backend.load()
+        verified = verify_rae_parameters(backend.model, hf_hub_download(
+            model, "diffusion_pytorch_model.safetensors", revision=revision))
         first = backend.extract_rae_latent(inputs[0])["tokens"]
+        # NOD distributes square JPEGs. Exercise mixed source sizes explicitly
+        # without treating a resized fixture as another real trial.
+        probe_size = (inputs[0].width + 7, inputs[0].height + 3)
+        altered = inputs[0].resize(probe_size, Image.Resampling.BICUBIC)
+        mixed = backend.extract_rae_latent([inputs[0], altered])["tokens"]
+        torch.testing.assert_close(mixed[:1], first, atol=1e-4, rtol=1e-4)
+        torch.testing.assert_close(mixed[1:], backend.extract_rae_latent(altered)["tokens"],
+                                   atol=1e-4, rtol=1e-4)
         grids = backend.extract_rae_latent(inputs)["tokens"]
         if tuple(grids.shape) != (len(inputs), *cfg["latent_shape"]) or not torch.isfinite(grids).all():
             raise ValueError(f"Invalid native RAE latent shape/values: {grids.shape}")
         torch.testing.assert_close(first[0], grids[0], atol=1e-4, rtol=1e-4)
+        # NOD's local JPEGs are all 375x375. Exercise mixed-size users without
+        # changing any oracle target or claiming that the resized file was presented.
+        w, h = inputs[0].size
+        variant = inputs[0].resize((max(1, w//2), h), Image.Resampling.BICUBIC)
+        mixed = backend.extract_rae_latent([inputs[0], variant])["tokens"]
+        reference = backend.extract_rae_latent(variant)["tokens"]
+        torch.testing.assert_close(mixed[0], first[0], atol=1e-4, rtol=1e-4)
+        torch.testing.assert_close(mixed[1], reference[0], atol=1e-4, rtol=1e-4)
         native = backend.model.decode(grids).sample
         if native.ndim != 4 or native.shape[:2] != (len(inputs), 3) or not torch.isfinite(native).all():
             raise ValueError("Invalid decoder output before clipping")
         images = backend.generate_from_embeds(grids)
+        reencoded = backend.extract_rae_latent(images)["global"]
+        cosines = torch.nn.functional.cosine_similarity(grids.mean((-2, -1)), reencoded)
         repeat = backend.generate_from_embeds(first)[0]
         delta = int(np.abs(np.asarray(images[0]).astype(int)-np.asarray(repeat).astype(int)).max())
         if delta > 1:
@@ -170,9 +221,11 @@ def oracle(cfg, device, paths, output):
             montage.paste(target, (width*i, 0))
             montage.paste(out, (width*i, height))
             stats.append({"path": str(path), "sha256": sha256(path), "original_size": orig.size,
-                          "mae_rgb01": mae, "median_color_mae_rgb01": constant_mae})
+                          "mae_rgb01": mae, "median_color_mae_rgb01": constant_mae,
+                          "round_trip_pooled_cosine": cosines[i].item()})
         montage.save(output / "oracle_grid.png")
-    return {"model_id": model, "revision": revision, "weights": weights, "images": stats,
+    return {"model_id": model, "revision": revision, "weights": {**weights, **verified}, "images": stats,
+            "mixed_input_sizes": [inputs[0].size, probe_size],
             "model_dtype": str(backend.dtype), "latent_shape": list(grids.shape),
             "latent_range": [grids.min().item(), grids.max().item()],
             "space": "AutoencoderRAE.encode(...).latent: checkpoint-normalized native spatial grid; "
@@ -180,6 +233,8 @@ def oracle(cfg, device, paths, output):
             "transform": "Full NOD stimulus file -> RGB [0,1]; native encoder bicubic square resize "
                          "and checkpoint channel normalization. Screen framing not established by oracle.",
             "decoded_size_wh": [width, height], "raw_rgb_range": [native.min().item(), native.max().item()],
+            "mixed_size_api_check": {"source_sizes_wh": [inputs[0].size, variant.size],
+                                     "max_abs_error": (mixed[1]-reference[0]).abs().max().item()},
             "clipped_fraction": ((native < 0) | (native > 1)).float().mean().item(),
             "batch_single_rgb_max_uint8": delta, "batch_single_latent_max_abs": (first[0]-grids[0]).abs().max().item()}
 
@@ -199,7 +254,8 @@ def main():
     start = time.monotonic()
     (out / "git_commit.txt").write_text(commit+"\n")
     (out / "git_status.txt").write_bytes(subprocess.check_output(["git", "status", "--short"], cwd=ROOT))
-    packages = {d.metadata["Name"]: d.version for d in metadata.distributions() if d.metadata["Name"]}
+    packages = {d.metadata["Name"]: metadata.version(d.metadata["Name"])
+                for d in metadata.distributions() if d.metadata["Name"]}
     (out / "environment.txt").write_text(sys.version+"\n"+platform.platform()+"\n"
                                          +"\n".join(f"{k}=={v}" for k,v in sorted(packages.items()))+"\n")
     fifs = sorted((paths["nod_root"] / "derivatives/preprocessed/raw").rglob("*_eeg_clean.fif"))
@@ -207,6 +263,9 @@ def main():
                     if p.suffix.lower() in {".jpeg", ".jpg", ".png"})
     bank = paths["rae_bank"]
     audit = {"asset_audit": AUDIT, "device": args.device, "git_commit": commit, "training": False,
+             "source_sha256": {str(p): sha256(ROOT/p) for p in (
+                 Path("scripts/smoke_ubm.py"), Path("src/mindseye/models/ubm.py"),
+                 Path("src/mindseye/generation/rae_backend.py"))},
              "inventory": {"continuous_fifs": [str(p) for p in fifs], "stimulus_count": len(images),
                            "bank_path": str(bank), "bank_exists": bank.is_file(),
                            "bank_bytes": bank.stat().st_size if bank.is_file() else None,
@@ -241,10 +300,14 @@ def main():
             raise RuntimeError("Python 3.12+ required")
         if torch.device(args.device).type == "cuda":
             torch.zeros(1, device=args.device)
+        check = subprocess.run([sys.executable, "-m", "pip", "check"], text=True,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        if check.returncode:
+            raise RuntimeError(f"pip check: {check.stdout.strip()}")
         return {"python": sys.version, "packages": {p: packages.get(p) for p in
                 ("torch", "torchvision", "diffusers", "transformers", "mne", "universal-brain",
                  "neuraltrain", "neuralbench", "neuralset", "neuralfetch")}, "cuda": torch.cuda.is_available(),
-                "cpu": platform.processor() or platform.machine(),
+                "pip_check": check.stdout.strip(), "cpu": platform.processor() or platform.machine(),
                 "gpu": torch.cuda.get_device_name() if torch.cuda.is_available() else None}
 
     step("runtime", environment)

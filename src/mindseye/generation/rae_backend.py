@@ -138,11 +138,37 @@ class RaeDecoderBackend:
         print(f"Loading AutoencoderRAE from {self.model_id}...")
         # Diffusers may materialize on meta with low_cpu_mem_usage=True; .to(cuda)
         # then raises "Cannot copy out of meta tensor". Force a real load.
-        self.model = AutoencoderRAE.from_pretrained(
+        class ReleasedRAE(AutoencoderRAE):
+            def _fix_state_dict_keys_on_load(self, state_dict):
+                super()._fix_state_dict_keys_on_load(state_dict)
+                # Transformers' Dinov2WithRegistersModel import renames (v5);
+                # Diffusers loads the nested encoder without that conversion.
+                expected = set(self.state_dict())
+                aliases = {
+                    ".attention.attention.query.": ".attention.q_proj.",
+                    ".attention.attention.key.": ".attention.k_proj.",
+                    ".attention.attention.value.": ".attention.v_proj.",
+                    ".attention.output.dense.": ".attention.o_proj.",
+                }
+                for key in list(state_dict.keys() - expected):
+                    if not key.startswith("encoder.encoder.layer."):
+                        continue
+                    new = key
+                    for old, replacement in aliases.items():
+                        new = new.replace(old, replacement)
+                    if new in expected and new not in state_dict:
+                        state_dict[new] = state_dict.pop(key)
+
+        model, info = ReleasedRAE.from_pretrained(
             self.model_id,
             revision=self.revision,
             low_cpu_mem_usage=False,
-        ).to(self.device)
+            output_loading_info=True,
+        )
+        failures = {k: v for k, v in info.items() if v}
+        if failures:
+            raise RuntimeError(f"Incomplete RAE checkpoint load: {failures}")
+        self.model = model.to(self.device)
         self.model.eval()
         
         # Disable gradients on RAE parameters since it is used as a frozen target/decoder
