@@ -6,7 +6,11 @@ import os
 import glob
 
 def _ensure_legacy_pt_loader():
-    """ZUNA 1.1 defaults to use_v3 mmap/json, but preprocessing still emits .pt."""
+    """ZUNA 1.1 defaults to use_v3 mmap/json, but preprocessing still emits .pt.
+
+    EEGDataset_v2 expects ``glob_filter`` as a plain string, not a YAML list.
+    """
+    import re
     import zuna as _zuna
     from pathlib import Path as _P
 
@@ -17,8 +21,10 @@ def _ensure_legacy_pt_loader():
     if not cfg.exists():
         return
     txt = cfg.read_text().replace("use_v3: true", "use_v3: false")
-    txt = txt.replace('glob_filter:\n    - "*.json"', 'glob_filter:\n    - "**/*.pt"')
-    txt = txt.replace('glob_filter: ["*.json"]', 'glob_filter: ["**/*.pt"]')
+    txt = re.sub(r'glob_filter:\s*\n\s*-\s*"[^"]+"', 'glob_filter: "**/*.pt"', txt)
+    txt = re.sub(r'glob_filter:\s*\[[^\]]+\]', 'glob_filter: "**/*.pt"', txt)
+    if 'glob_filter: "**/*.pt"' not in txt:
+        txt = txt.replace("use_v3: false", 'use_v3: false\n  glob_filter: "**/*.pt"', 1)
     cfg.write_text(txt)
 
 
