@@ -65,8 +65,11 @@ class RaeDecoderBackend:
             monkeypatch_dinov2_meta_init()
             
         print(f"Loading AutoencoderRAE from {self.model_id}...")
+        # Diffusers may materialize on meta with low_cpu_mem_usage=True; .to(cuda)
+        # then raises "Cannot copy out of meta tensor". Force a real load.
         self.model = AutoencoderRAE.from_pretrained(
-            self.model_id
+            self.model_id,
+            low_cpu_mem_usage=False,
         ).to(self.device)
         self.model.eval()
         
