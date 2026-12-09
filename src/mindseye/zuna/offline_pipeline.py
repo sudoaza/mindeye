@@ -7,19 +7,21 @@ import glob
 
 
 def _ensure_legacy_pt_loader():
-    """ZUNA 1.1 defaults to use_v3 mmap/json, but preprocessing still emits .pt.
+    """Make ZUNA 1.1 inference work with preprocessing's legacy .pt outputs.
 
-    Keep ``glob_filter`` as a YAML list (omegaconf schema) and patch
-    ``EEGDataset_v2`` so Path.glob accepts that list.
+    Upstream 1.1 defaults break that path in several ways:
+      * ``use_v3: true`` expects mmap/json, but preprocess still writes ``.pt``
+      * ``glob_filter`` is a YAML list while ``EEGDataset_v2`` called ``Path.glob`` with it
+      * ``check_reshape_plots`` is referenced but never defined in ``EEGDataset_v2``
+      * packing else-branch reuses a stale ``t_coarse`` → 62 vs 2480 broadcast error
+      * ``hf_hub_download(..., token=True)`` blocks public weight fetch without a login
     """
     import re
     import zuna as _zuna
     from pathlib import Path as _P
 
-    cfg = (
-        _P(_zuna.__file__).parent
-        / "inference/AY2l/lingua/apps/AY2latent_bci/configs/config_infer.yaml"
-    )
+    zuna_root = _P(_zuna.__file__).parent
+    cfg = zuna_root / "inference/AY2l/lingua/apps/AY2latent_bci/configs/config_infer.yaml"
     if cfg.exists():
         txt = cfg.read_text().replace("use_v3: true", "use_v3: false")
         txt = re.sub(r'glob_filter:\s*"[^"]+"', 'glob_filter:\n    - "**/*.pt"', txt)
@@ -28,17 +30,25 @@ def _ensure_legacy_pt_loader():
             'glob_filter:\n    - "**/*.pt"',
             txt,
         )
+        # Inference must not apply train-time token dropout.
+        txt = re.sub(
+            r"token_dropout_prob:\s*[0-9.]+",
+            "token_dropout_prob: -1",
+            txt,
+        )
+        if "dropout_scheme:" not in txt:
+            txt = txt.replace(
+                "token_dropout_prob: -1",
+                'token_dropout_prob: -1\n  dropout_scheme: "no-dropout"',
+            )
         cfg.write_text(txt)
 
-    candidates = [
+    data_candidates = [
         _P("/usr/local/lib/python3.12/dist-packages/apps/AY2latent_bci/eeg_data.py"),
-        (
-            _P(_zuna.__file__).parent
-            / "inference/AY2l/lingua/apps/AY2latent_bci/eeg_data.py"
-        ),
+        zuna_root / "inference/AY2l/lingua/apps/AY2latent_bci/eeg_data.py",
     ]
-    old = "self.memmap_paths = list(Path(args.data_dir).glob(args.glob_filter))"
-    new = (
+    old_glob = "self.memmap_paths = list(Path(args.data_dir).glob(args.glob_filter))"
+    new_glob = (
         "_gf = args.glob_filter\n"
         "        if isinstance(_gf, (list, tuple)):\n"
         "            _paths = []\n"
@@ -48,19 +58,78 @@ def _ensure_legacy_pt_loader():
         "        else:\n"
         "            self.memmap_paths = list(Path(args.data_dir).glob(_gf))"
     )
-    for data_py in candidates:
-        if data_py.exists():
-            src = data_py.read_text()
-            if "check_reshape_plots = False  # mindeye patch" not in src:
-                src = src.replace(
-                    "if check_reshape_plots:",
-                    "check_reshape_plots = False  # mindeye patch\n            if check_reshape_plots:",
-                    1,
+    # Stale t_coarse in packing else-branch (62 vs 2480).
+    stale = (
+        "                        chan_id = reshaped[s][3][:tokens_left]\n"
+        "                        tok_do = token_dropout[s]\n"
+        "                        dropout_bool = torch.zeros_like(chan_id, dtype=torch.bool)\n"
+        "                        for cd,td in tok_do:\n"
+        "                            dropout_bool[(chan_id==cd) & (t_coarse==td)] = True"
+    )
+    fixed = (
+        "                        chan_id = reshaped[s][3][:tokens_left]\n"
+        "                        t_coarse = reshaped[s][4][:tokens_left]  # mindeye: do not reuse prior sample\n"
+        "                        tok_do = token_dropout[s]\n"
+        "                        dropout_bool = torch.zeros_like(chan_id, dtype=torch.bool)\n"
+        "                        for cd,td in tok_do:\n"
+        "                            dropout_bool[(chan_id==cd) & (t_coarse==td)] = True"
+    )
+    # Variant with spaces around commas / different quote style from some installs.
+    stale_b = (
+        "                        chan_id = reshaped[s][3][:tokens_left]\n"
+        "                        tok_do = token_dropout[s]\n"
+        "                        dropout_bool = torch.zeros_like(chan_id, dtype=torch.bool)\n"
+        "                        for cd, td in tok_do:\n"
+        "                            dropout_bool[(chan_id == cd) & (t_coarse == td)] = True"
+    )
+    fixed_b = (
+        "                        chan_id = reshaped[s][3][:tokens_left]\n"
+        "                        t_coarse = reshaped[s][4][:tokens_left]  # mindeye: do not reuse prior sample\n"
+        "                        tok_do = token_dropout[s]\n"
+        "                        dropout_bool = torch.zeros_like(chan_id, dtype=torch.bool)\n"
+        "                        for cd, td in tok_do:\n"
+        "                            dropout_bool[(chan_id == cd) & (t_coarse == td)] = True"
+    )
+
+    patched_data = False
+    for data_py in data_candidates:
+        if not data_py.exists():
+            continue
+        src = data_py.read_text()
+        if "check_reshape_plots = False  # mindeye patch" not in src:
+            src = src.replace(
+                "if check_reshape_plots:",
+                "check_reshape_plots = False  # mindeye patch\n            if check_reshape_plots:",
+                1,
+            )
+        if old_glob in src:
+            src = src.replace(old_glob, new_glob, 1)
+        if "mindeye: do not reuse prior sample" not in src:
+            if stale in src:
+                src = src.replace(stale, fixed)
+            elif stale_b in src:
+                src = src.replace(stale_b, fixed_b)
+            else:
+                # Fallback: insert t_coarse slice after chan_id truncate whenever missing.
+                src = re.sub(
+                    r"(chan_id = reshaped\[s\]\[3\]\[:tokens_left\]\n)"
+                    r"( +)(tok_do = token_dropout\[s\])",
+                    r"\1\2t_coarse = reshaped[s][4][:tokens_left]  # mindeye: do not reuse prior sample\n\2\3",
+                    src,
                 )
-            if old in src:
-                src = src.replace(old, new, 1)
-            data_py.write_text(src)
-            break
+        data_py.write_text(src)
+        patched_data = True
+    if not patched_data:
+        raise RuntimeError("Could not locate ZUNA eeg_data.py to patch")
+
+    for eval_py in [
+        _P("/usr/local/lib/python3.12/dist-packages/apps/AY2latent_bci/eeg_eval.py"),
+        zuna_root / "inference/AY2l/lingua/apps/AY2latent_bci/eeg_eval.py",
+    ]:
+        if eval_py.exists():
+            et = eval_py.read_text()
+            if "token=True" in et:
+                eval_py.write_text(et.replace("token=True", "token=False"))
 
 
 def run_zuna_offline(
