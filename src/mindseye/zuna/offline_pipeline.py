@@ -51,8 +51,15 @@ def _ensure_legacy_pt_loader():
     for data_py in candidates:
         if data_py.exists():
             src = data_py.read_text()
+            if "check_reshape_plots = False  # mindeye patch" not in src:
+                src = src.replace(
+                    "if check_reshape_plots:",
+                    "check_reshape_plots = False  # mindeye patch\n            if check_reshape_plots:",
+                    1,
+                )
             if old in src:
-                data_py.write_text(src.replace(old, new, 1))
+                src = src.replace(old, new, 1)
+            data_py.write_text(src)
             break
 
 
