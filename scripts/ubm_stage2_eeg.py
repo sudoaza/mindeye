@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 import prepare_ubm_nod as extraction
 from mindseye.cache import digest, sha256_file, write_json
-from mindseye.portable_eeg import ATOL, RTOL, check_file, combined, load, merge, new_directory, package, verify
+from mindseye.portable_eeg import ATOL, MIN_COS, RTOL, check_file, combined, load, merge, new_directory, package, verify
 
 ZERO = ROOT / "outputs/ubm/20261209T172231807955Z_40617ea4_stage0"
 ONE = ROOT / "outputs/ubm/20261209T172547281005Z_40617ea4_stage1"
@@ -25,7 +25,18 @@ def agreement(cpu, cuda):
     if (cpu.shape != cuda.shape or cpu.dtype != np.float32 or cuda.dtype != np.float32
             or not np.isfinite(cuda).all() or not np.allclose(cuda, cpu, rtol=RTOL, atol=ATOL)):
         raise ValueError("matched CPU/CUDA pooled features disagree")
-    return {"rtol": RTOL, "atol": ATOL, "max_abs": float(np.max(np.abs(cuda - cpu)))}
+    cpu_norm = np.linalg.norm(cpu, axis=1)
+    cuda_norm = np.linalg.norm(cuda, axis=1)
+    active = cpu_norm > 1e-8
+    min_cos = 1.0
+    if active.any():
+        if (cuda_norm[active] <= 1e-8).any():
+            raise ValueError("matched CPU/CUDA pooled features disagree")
+        cos = np.sum(cpu[active] * cuda[active], axis=1) / (cpu_norm[active] * cuda_norm[active])
+        min_cos = float(np.min(cos))
+        if min_cos < MIN_COS:
+            raise ValueError("matched CPU/CUDA pooled features disagree")
+    return {"rtol": RTOL, "atol": ATOL, "min_cos": min_cos, "max_abs": float(np.max(np.abs(cuda - cpu)))}
 
 
 def cuda_fixture(base, nod_root, device):

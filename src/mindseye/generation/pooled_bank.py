@@ -1,4 +1,5 @@
 """Freeze the ds005811 candidate universe and decoder-native pooled targets."""
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import hashlib
 import importlib.metadata
@@ -8,7 +9,9 @@ from pathlib import Path
 import pickle
 import random
 import re
+import sys
 import tempfile
+import time
 
 import torch
 from safetensors.torch import save_file
@@ -113,7 +116,7 @@ def _legacy_targets(path, ids, paths, backend, sample_ids, vectors):
     return hashes, meta.get("versions")
 
 
-def prepare_bank(ids, image_dir, output, backend, *, batch_size=16, legacy_bank=None):
+def prepare_bank(ids, image_dir, output, backend, *, batch_size=16, legacy_bank=None, read_workers=16):
     """Fresh encode, or reuse legacy pooled rows only after verification."""
     fingerprint = hashlib.sha256(inventory_bytes(ids)).hexdigest()
     if batch_size < 1 or backend.model_id != MODEL_ID or backend.revision != MODEL_REVISION:
@@ -121,8 +124,10 @@ def prepare_bank(ids, image_dir, output, backend, *, batch_size=16, legacy_bank=
     output = Path(output)
     if output.exists():
         raise FileExistsError(output)
-    paths = [Path(image_dir) / f"{ident}.JPEG" for ident in ids]
-    missing = [p.name for p in paths if not p.is_file()]
+    image_dir = Path(image_dir)
+    paths = [image_dir / f"{ident}.JPEG" for ident in ids]
+    present = {entry.name for entry in os.scandir(image_dir) if entry.is_file()} if image_dir.is_dir() else set()
+    missing = [p.name for p in paths if p.name not in present]
     if missing:
         raise FileNotFoundError(f"missing {len(missing)}/{len(ids)} declared stimuli; first: {missing[0]}")
     vectors = {k: torch.empty((len(ids), 768), dtype=torch.float32) for k in FIELDS}
@@ -143,13 +148,20 @@ def prepare_bank(ids, image_dir, output, backend, *, batch_size=16, legacy_bank=
                               fresh_sample_ids=samples, sample_rtol=1e-3, sample_atol=1e-4)
     if hashes is None:
         hashes = []
-        for pos in range(0, len(ids), batch_size):
-            batch = [read_stimulus(p) for p in paths[pos:pos+batch_size]]
-            fresh = backend.extract_rae_latent([image for image, _ in batch])
-            _check_vectors(fresh, len(batch))
-            for k in FIELDS:
-                vectors[k][pos:pos+len(batch)] = fresh[k].detach().cpu()
-            hashes.extend(digest for _, digest in batch)
+        t0 = time.monotonic()
+        workers = max(1, int(read_workers))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            for pos in range(0, len(ids), batch_size):
+                chunk_paths = paths[pos:pos+batch_size]
+                batch = list(pool.map(read_stimulus, chunk_paths)) if workers > 1 else [read_stimulus(p) for p in chunk_paths]
+                fresh = backend.extract_rae_latent([image for image, _ in batch])
+                _check_vectors(fresh, len(batch))
+                for k in FIELDS:
+                    vectors[k][pos:pos+len(batch)] = fresh[k].detach().cpu()
+                hashes.extend(digest for _, digest in batch)
+                done = pos + len(batch)
+                if done == len(ids) or done % 5000 < batch_size:
+                    print(f"[prepare-bank] {done}/{len(ids)} ({time.monotonic() - t0:.1f}s)", file=sys.stderr, flush=True)
 
     # Bind every row to its exact decoded source (hashes use image_ids order).
     provenance.update(source_hashes_sha256=hashlib.sha256(canonical(hashes).encode()).hexdigest(),

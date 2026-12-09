@@ -35,6 +35,7 @@ def main(argv=None):
     bank.add_argument("--legacy-bank", type=Path, help="Optional trusted mounted .pt bank")
     bank.add_argument("--output", type=Path, required=True)
     bank.add_argument("--batch-size", type=int, default=16)
+    bank.add_argument("--read-workers", type=int, default=16)
     bank.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
     args = parser.parse_args(argv)
     if args.command == "inventory":
@@ -48,7 +49,7 @@ def main(argv=None):
         check_release(data)
         result = prepare_bank(data.decode("ascii").splitlines(), args.image_dir, args.output,
                               RaeDecoderBackend(device=args.device), batch_size=args.batch_size,
-                              legacy_bank=args.legacy_bank)
+                              legacy_bank=args.legacy_bank, read_workers=args.read_workers)
     print(json.dumps(result, indent=2))
 
 
