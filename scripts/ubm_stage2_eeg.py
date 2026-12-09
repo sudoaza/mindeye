@@ -62,6 +62,9 @@ def cuda_fixture(base, nod_root, device):
     if digest(geo) != prov["geometry_sha256"] or geo["channel_order"] != prov["channel_order"]:
         raise ValueError("matched fixture geometry/channel order differs from CPU baseline")
     encoder = UBMEncoder(size="base", revision=preflight["revision"], compute_device=requested)
+    # Match singleton/batch kernels bit-for-bit on CUDA (avoid B=1 GEMV vs B=4 GEMM drift).
+    encoder.encoder.max_batch_size = 1
+    encoder.encoder.progress = False
     if {p.device for p in encoder.encoder.parameters()} != {requested}:
         raise ValueError("encoder parameters are not on the requested CUDA device")
     if any(preflight.get(k) != v for k, v in encoder.contract.items()):
