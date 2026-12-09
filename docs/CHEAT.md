@@ -136,6 +136,33 @@ On the pod, prefix direct script calls with `export PYTHONPATH=src &&`:
 ssh -p <PORT> root@<IP> "cd /workspace/mindeye && export PYTHONPATH=src && nohup python scripts/run_qformer_grid.py ... > qformer_grid.log 2>&1 &"
 ```
 
+### Staged: ZUNA geometry probe (linear accessibility; hold until RunPod credits)
+Code is ready on branch (`scripts/probe_zuna_geometry.py`). **No local cache** — needs the pod
+volume paths below. Cheap CPU/GPU-light job (minutes–tens of minutes); do **not** launch a new
+QFormer grid for this phase.
+
+```bash
+# 1) Confirm volume artifacts exist
+ls data/processed/zuna_latents/sub01_04_runs01_32_fixed/
+ls data/processed/rae_embeddings/rae_dinov2_base_all.pt \
+   data/processed/clip_embeddings/common_embeddings.pt
+
+# 2) Pull probe script (branch or master once merged), then run
+export PYTHONPATH=src HF_HOME=/workspace/hf_cache TMPDIR=/workspace/tmp
+nohup python scripts/probe_zuna_geometry.py \
+  --cache-dir data/processed/zuna_latents/sub01_04_runs01_32_fixed \
+  --rae-pt data/processed/rae_embeddings/rae_dinov2_base_all.pt \
+  --clip-pt data/processed/clip_embeddings/common_embeddings.pt \
+  --out-dir outputs/zuna_geometry_probe \
+  > zuna_geometry_probe.log 2>&1 &
+
+# 3) Pull results after: outputs/zuna_geometry_probe/{probe_results.csv,probe_summary.json}
+```
+
+**Decision rule** (after results): clear real−shuffled Δ on category / `cos_margin` → ZUNA has
+linearly accessible structure (fix QFormer, don't add capacity). Linear ≈ shuffled and QFormer
+≈ shuffled → escalate to raw-EEG vs ZUNA with the same feature constructors before more adapter work.
+
 ---
 
 ## Background Execution & Logging
@@ -163,6 +190,7 @@ pkill -f 'python.*run_baseline_matrix' # Kill matrix run
 | Matrix summary | `outputs/baseline_matrix/<timestamp>_matrix/matrix_summary.csv` |
 | Probe model (decode space v2) | `outputs/decode_probe_v2/common_probe.pt` |
 | Probe model (old z_common)    | `outputs/common_probe/common_probe.pt` |
+| ZUNA geometry probe           | `outputs/zuna_geometry_probe/` (`probe_results.csv`, `probe_summary.json`) |
 
 **Key `metrics.json` fields**: `top1`, `top5`, `top10`, `mrr`, `median_rank`, `mean_diag_cosine`, `collapse_score`, `best_epoch`, `full_bank_top10`, `full_bank_mrr`.
 

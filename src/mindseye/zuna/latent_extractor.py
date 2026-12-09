@@ -34,7 +34,7 @@ class ZunaLatentExtractor(nn.Module):
     """
     PROBE_LAYERS = [4, 8, 12, 16]
 
-    def __init__(self, hf_repo: str = "Zyphra/ZUNA", device: str = "cuda"):
+    def __init__(self, hf_repo: str = "Zyphra/ZUNA1.1", device: str = "cuda"):
         super().__init__()
         self.device = device
         self.hf_repo = hf_repo
@@ -43,8 +43,15 @@ class ZunaLatentExtractor(nn.Module):
         config_path = hf_hub_download(repo_id=hf_repo, filename="config.json")
         with open(config_path, "r") as f:
             cfig = json.load(f)
-            
-        self.model_args = dataclass_from_dict(DecoderTransformerArgs, cfig["model"])
+
+        # ZUNA 1.1 HF config still ships dropout_type; installed dataclass renamed it.
+        model_cfg = dict(cfig["model"])
+        if "dropout_type" in model_cfg and "dropout_vec_type" not in model_cfg:
+            model_cfg["dropout_vec_type"] = model_cfg.pop("dropout_type")
+        else:
+            model_cfg.pop("dropout_type", None)
+
+        self.model_args = dataclass_from_dict(DecoderTransformerArgs, model_cfg)
         
         weights_path = hf_hub_download(repo_id=hf_repo, filename="model-00001-of-00001.safetensors", token=False)
         sd_st_raw = safe_load(weights_path, device="cpu")
@@ -101,10 +108,20 @@ class ZunaLatentExtractor(nn.Module):
         B, n_channels, n_timepoints = eeg.shape
         assert n_timepoints == 1280, f"Expected 1280 timepoints, got {n_timepoints}"
         
-        # Channel-wise z-scoring and scale by 0.1 to match ZUNA expected input stats
-        mean = eeg.mean(dim=-1, keepdim=True)
-        std = eeg.std(dim=-1, keepdim=True).clamp_min(1e-6)
-        eeg = ((eeg - mean) / std) * 0.1
+        # ZUNA-matched *global* normalization. The official pipeline applies a single
+        # global z-score (one mean/std scalar across all channels+time) offline, then
+        # divides by data_norm=10 at inference to land at std~=0.1 with a +-1 clip.
+        # Per-channel z-scoring (the previous behavior) forces every channel to unit
+        # variance and therefore ERASES the cross-channel amplitude topography — the very
+        # thing that carries the visual evoked response (occipital >> frontal). That
+        # flattening was destroying the stimulus signal (raw-EEG probe decodes coarse
+        # category at +5.5% over baseline; the per-channel-z'd ZUNA latents were at/below
+        # baseline). We reproduce ZUNA's scheme per epoch: global z-score -> std ~= 1, then
+        # *0.1 -> std ~= 0.1, clamp to +-1. This preserves relative channel/time amplitudes.
+        gmean = eeg.mean(dim=(-2, -1), keepdim=True)
+        gstd = eeg.std(dim=(-2, -1), keepdim=True).clamp_min(1e-6)
+        eeg = ((eeg - gmean) / gstd) * 0.1
+        eeg = eeg.clamp(-1.0, 1.0)
         
         self.intermediate_outputs.clear()
         
@@ -128,13 +145,15 @@ class ZunaLatentExtractor(nn.Module):
         seq_lens_list = []
         
         for b in range(B):
-            eeg_b, cp_b, cpd_b, cid_b, tc_b, sl_b = chop_and_reshape_signals(
+            # ZUNA 1.1 returns 7-tuple (…, num_chans); older builds returned 6.
+            _chopped = chop_and_reshape_signals(
                 eeg_signal=eeg[b].cpu(),
                 chan_pos=ch_pos[b].cpu(),
                 chan_pos_discrete=ch_pos_discrete[b].cpu(),
                 tf=tf,
-                use_coarse_time="B"
+                use_coarse_time="B",
             )
+            eeg_b, cp_b, cpd_b, cid_b, tc_b, sl_b = _chopped[:6]
             eeg_reshaped_list.append(eeg_b.to(self.device))
             chan_pos_reshaped_list.append(cp_b.to(self.device))
             chan_pos_discrete_reshaped_list.append(cpd_b.to(self.device))
@@ -160,14 +179,16 @@ class ZunaLatentExtractor(nn.Module):
             
         do_idx = torch.zeros(encoder_input.shape[1], dtype=torch.bool, device=self.device)
         
-        # Run encoder
+        # Run encoder. ZUNA 1.1 returns (latent, tok_idx_reg, losses); older
+        # builds returned (latent, losses).
         with torch.no_grad():
-            post_mmd, _ = self.model.encoder(
+            enc_out = self.model.encoder(
                 token_values=encoder_input,
                 seq_lens=seq_lens,
                 tok_idx=tok_idx,
-                do_idx=do_idx
+                do_idx=do_idx,
             )
+            post_mmd = enc_out[0]
             
         # Post-process intermediate outputs: extract registers
         res = {}
@@ -192,6 +213,15 @@ class ZunaLatentExtractor(nn.Module):
             
         res["pre_mmd"] = pre_mmd_reg.squeeze(0).view(B, orig_seqlen, -1) # [B, orig_seqlen, 32]
         res["post_mmd"] = post_mmd.squeeze(0).view(B, orig_seqlen, -1) # [B, orig_seqlen, 32]
+
+        # Raw-EEG pseudo-layer: the encoder INPUT tokens in the exact same
+        # [B, orig_seqlen, tf] layout the bridge consumes, but WITHOUT the ZUNA
+        # encoder. This is the globally-normalized EEG chopped into tf-sample fine
+        # tokens (same preprocessing as ZUNA sees). It lets the identical bridge +
+        # control protocol run on raw EEG, isolating whether the encoder helps or
+        # hurts: if raw beats post_mmd/layer_k, the encoder is destroying signal;
+        # if raw ~= post_mmd ~= shuffled, the signal simply is not decodable here.
+        res["raw"] = encoder_input.squeeze(0).view(B, orig_seqlen, -1) # [B, orig_seqlen, tf]
         
         # Spatial view: reshaped post_mmd
         res["spatial"] = res["post_mmd"].view(B, n_channels, tc, -1)
@@ -208,7 +238,8 @@ class ZunaLatentExtractor(nn.Module):
                 "layer_12": 1024,
                 "layer_16": 1024,
                 "pre_mmd": 32,
-                "post_mmd": 32
+                "post_mmd": 32,
+                "raw": tf,
             }
         }
         

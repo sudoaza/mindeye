@@ -237,7 +237,41 @@ def cosine_mse_loss(pred: torch.Tensor, target: torch.Tensor, *, mse_weight: flo
     return cosine + mse_weight * mse
 
 
-def clip_contrastive_loss(pred: torch.Tensor, target: torch.Tensor, *, temperature: float = 0.07) -> torch.Tensor:
+def _same_image_offdiag_mask(
+    row_ids: torch.Tensor, col_ids: torch.Tensor, *, diagonal_is_positive: bool
+) -> torch.Tensor:
+    """Boolean mask of entries that must be treated as false negatives.
+
+    An entry ``[i, j]`` is a false negative when it shares the query's image id
+    but is not the intended positive.  NOD repeats the same stimulus across
+    subjects/runs, so without this mask a duplicate of the query's own image
+    (whether elsewhere in the batch or in the negative queue) would be pushed
+    away as a negative, which actively hurts training.
+
+    Args:
+        row_ids: [N] integer image ids for the rows (queries).
+        col_ids: [M] integer image ids for the columns (candidate targets).
+        diagonal_is_positive: when True (in-batch square logits) the diagonal is
+            the positive pair and is never masked; when False (queue columns)
+            every same-image entry is a false negative to mask.
+    """
+    same = row_ids[:, None] == col_ids[None, :]  # [N, M]
+    if diagonal_is_positive:
+        n = row_ids.shape[0]
+        eye = torch.eye(n, dtype=torch.bool, device=row_ids.device)
+        same = same & ~eye
+    return same
+
+
+def clip_contrastive_loss(
+    pred: torch.Tensor,
+    target: torch.Tensor,
+    *,
+    temperature: float = 0.07,
+    image_ids: torch.Tensor | None = None,
+    queue_targets: torch.Tensor | None = None,
+    queue_image_ids: torch.Tensor | None = None,
+) -> torch.Tensor:
     """Symmetric CLIP-style InfoNCE loss for paired EEG and image embeddings.
 
     Direct cosine/MSE regression can collapse toward a generic CLIP-space hub: all
@@ -245,6 +279,16 @@ def clip_contrastive_loss(pred: torch.Tensor, target: torch.Tensor, *, temperatu
     separate the other images in the batch.  This loss treats the diagonal as the
     positive pairs and all off-diagonal items in the batch as negatives, matching
     the usual CLIP training objective.
+
+    Optional extensions (both default off, preserving the original behavior):
+
+    - ``image_ids``: integer image id per batch item.  When provided, off-diagonal
+      entries that share a query's image id are masked out of the denominator so
+      repeated stimuli are not counted as (false) negatives.
+    - ``queue_targets`` / ``queue_image_ids``: an external bank of detached target
+      embeddings (MoCo-style) appended as extra negatives to the eeg->img
+      direction only (there are no queued predictions for the img->eeg direction).
+      Same-image queue entries are masked when ``image_ids`` is also given.
     """
     if pred.shape != target.shape:
         raise ValueError(f"pred and target must have matching shape, got {pred.shape} and {target.shape}")
@@ -252,11 +296,130 @@ def clip_contrastive_loss(pred: torch.Tensor, target: torch.Tensor, *, temperatu
         raise ValueError("contrastive loss needs at least two items per batch")
     pred = F.normalize(pred, dim=-1)
     target = F.normalize(target, dim=-1)
-    logits = pred @ target.T / temperature
-    labels = torch.arange(pred.shape[0], device=pred.device)
-    eeg_to_img = F.cross_entropy(logits, labels)
+
+    n = pred.shape[0]
+    labels = torch.arange(n, device=pred.device)
+
+    # In-batch square logits (shared by both directions).
+    logits = pred @ target.T / temperature  # [N, N]
+
+    if image_ids is not None:
+        batch_fn_mask = _same_image_offdiag_mask(image_ids, image_ids, diagonal_is_positive=True)
+        # Symmetric: false negatives in eeg->img (rows) are also false negatives
+        # in img->eeg (its transpose), so mask both consistently.
+        logits = logits.masked_fill(batch_fn_mask, float("-inf"))
+
+    # eeg->img direction: optionally extend the denominator with the queue.
+    if queue_targets is not None and queue_targets.shape[0] > 0:
+        queue_targets = F.normalize(queue_targets.to(pred.dtype), dim=-1)
+        queue_logits = pred @ queue_targets.T / temperature  # [N, K]
+        if image_ids is not None and queue_image_ids is not None:
+            queue_fn_mask = _same_image_offdiag_mask(
+                image_ids, queue_image_ids.to(image_ids.device), diagonal_is_positive=False
+            )
+            queue_logits = queue_logits.masked_fill(queue_fn_mask, float("-inf"))
+        eeg_logits = torch.cat([logits, queue_logits], dim=1)  # [N, N+K]
+    else:
+        eeg_logits = logits
+
+    eeg_to_img = F.cross_entropy(eeg_logits, labels)
     img_to_eeg = F.cross_entropy(logits.T, labels)
     return 0.5 * (eeg_to_img + img_to_eeg)
+
+
+def soft_dino_contrastive_loss(
+    pred: torch.Tensor,
+    target: torch.Tensor,
+    *,
+    temperature: float = 0.07,
+    teacher_temperature: float = 0.07,
+    rkd_weight: float = 0.0,
+    hard_weight: float = 0.0,
+    image_ids: torch.Tensor | None = None,
+) -> torch.Tensor:
+    """Relational contrastive loss using the *continuous geometry* of DINO space.
+
+    Hard InfoNCE (``clip_contrastive_loss``) treats every stimulus as its own
+    discrete class: the model must resolve 34k images as distinct points and every
+    non-matching image is a hard negative — even a near-identical one. On EEG that
+    is a punishingly low-signal target and creates false negatives for visually
+    similar stimuli.
+
+    This loss instead supervises with the *teacher* (DINO) pairwise similarity
+    structure. Two components, both computed over the in-batch target embeddings:
+
+    - **Soft-target cross-entropy (distillation):** the "correct" distribution over
+      the batch is ``softmax(target @ target.T / teacher_temperature)`` — a soft
+      label reflecting how visually similar each other stimulus is — matched by
+      ``log_softmax(pred @ target.T / temperature)``. A perfect batch of near
+      duplicates is rewarded for predicting similar embeddings instead of being
+      punished as false negatives. The teacher row is a proper distribution, so this
+      is a KL / soft cross-entropy that reduces to standard InfoNCE only when the
+      teacher is one-hot (all stimuli mutually orthogonal).
+    - **RKD relational term (optional):** directly matches the prediction similarity
+      *matrix* to the target similarity matrix (``mse(pred@pred.T, target@target.T)``)
+      so the geometry of predictions mirrors DINO geometry, not just the rows.
+
+    The EEG then only needs to place each trial in the right *neighborhood* of visual
+    space — a far easier, information-richer target than pinpoint identity.
+
+    Args:
+        pred, target: [N, D] paired prediction / DINO target embeddings.
+        temperature: student softmax temperature (prediction rows).
+        teacher_temperature: teacher softmax temperature (DINO rows); lower = sharper
+            soft labels (closer to hard InfoNCE), higher = smoother neighborhoods.
+        rkd_weight: weight on the relational similarity-matrix MSE term.
+        hard_weight: optional blend of the original hard-label InfoNCE (diagonal is
+            the sole positive), for a soft/hard curriculum. 0 = pure soft.
+        image_ids: when given, exact-duplicate stimuli (same image id) are collapsed
+            into a shared soft-label mass rather than competing, avoiding residual
+            false negatives among literal repeats.
+    """
+    if pred.shape != target.shape:
+        raise ValueError(f"pred and target must have matching shape, got {pred.shape} and {target.shape}")
+    if pred.shape[0] < 2:
+        raise ValueError("contrastive loss needs at least two items per batch")
+    pred = F.normalize(pred, dim=-1)
+    target = F.normalize(target, dim=-1)
+    n = pred.shape[0]
+
+    # Teacher soft labels from DINO geometry. Detach: the teacher defines the target
+    # distribution and must not receive gradient.
+    with torch.no_grad():
+        teacher_logits = target @ target.T / teacher_temperature  # [N, N]
+        # Exact duplicates share label mass instead of splitting it: give same-image
+        # off-diagonal entries the same (large) teacher logit as the self entry so the
+        # soft label spreads evenly across literal repeats of the stimulus.
+        if image_ids is not None:
+            same = image_ids[:, None] == image_ids[None, :]  # [N, N] incl. diagonal
+            diag_val = teacher_logits.diagonal().unsqueeze(1)  # self-similarity per row
+            teacher_logits = torch.where(same, diag_val.expand_as(teacher_logits), teacher_logits)
+        teacher = F.softmax(teacher_logits, dim=-1)  # [N, N] rows sum to 1
+
+    # Student log-probs over the same in-batch target bank, both directions.
+    student_logits = pred @ target.T / temperature  # [N, N]
+    log_student = F.log_softmax(student_logits, dim=-1)
+    # Soft cross-entropy (eeg->img). Symmetric img->eeg uses the transpose.
+    soft_ce = -(teacher * log_student).sum(dim=-1).mean()
+    log_student_t = F.log_softmax(student_logits.T, dim=-1)
+    soft_ce_t = -(teacher * log_student_t).sum(dim=-1).mean()
+    loss = 0.5 * (soft_ce + soft_ce_t)
+
+    if hard_weight > 0.0:
+        labels = torch.arange(n, device=pred.device)
+        hard = 0.5 * (F.cross_entropy(student_logits, labels)
+                      + F.cross_entropy(student_logits.T, labels))
+        loss = loss + hard_weight * hard
+
+    if rkd_weight > 0.0:
+        pred_sim = pred @ pred.T
+        with torch.no_grad():
+            tgt_sim = target @ target.T
+        # Match relational geometry off-diagonal (diagonal is trivially 1).
+        off = ~torch.eye(n, dtype=torch.bool, device=pred.device)
+        loss = loss + rkd_weight * F.mse_loss(pred_sim[off], tgt_sim[off])
+
+    return loss
 
 
 def retrieval_topk(
@@ -299,6 +462,114 @@ def retrieval_topk(
     out["pred_std"] = pred_std
     out["target_std"] = tgt_std
     out["collapse_score"] = pred_std / max(tgt_std, 1e-8)
+
+    return out
+
+
+def retrieval_topk_full_bank(
+    pred: torch.Tensor,
+    bank: torch.Tensor,
+    positive_index: torch.Tensor,
+    *,
+    ks: tuple[int, ...] = (1, 5, 10),
+) -> dict[str, float]:
+    """Rank each prediction against a full (deduped) image bank.
+
+    Unlike :func:`retrieval_topk`, which ranks queries only against the other
+    queries in the set (within-val, inflated), this ranks every prediction
+    against the entire unique-image bank — the honest, docs-mandated metric.
+
+    Args:
+        pred:            [N, D] predicted embeddings.
+        bank:            [M, D] unique-image target bank (M ≈ full image count).
+        positive_index:  [N] index into ``bank`` of each prediction's true image.
+        ks:              top-k cutoffs.
+
+    Returns top-k accuracy, MRR, and median rank over the full bank.
+    """
+    pred_n = F.normalize(pred, dim=-1)
+    bank_n = F.normalize(bank, dim=-1)
+    logits = pred_n @ bank_n.T  # [N, M]
+
+    positive_index = positive_index.to(logits.device).long()
+    # Similarity of each query to its own true image.
+    pos_sim = logits.gather(1, positive_index[:, None]).squeeze(1)  # [N]
+    # 0-based rank = number of bank items strictly more similar than the positive.
+    rank_of_truth = (logits > pos_sim[:, None]).sum(dim=1).float()
+
+    out: dict[str, float] = {}
+    for k in ks:
+        out[f"top{k}"] = (rank_of_truth < k).float().mean().item()
+    out["mrr"] = (1.0 / (rank_of_truth + 1.0)).mean().item()
+    out["median_rank"] = float(rank_of_truth.median().item() + 1)  # 1-indexed
+    out["bank_size"] = int(bank.shape[0])
+    return out
+
+
+def embedding_distance_metrics(
+    pred: torch.Tensor,
+    bank: torch.Tensor,
+    positive_index: torch.Tensor,
+    *,
+    category_index: torch.Tensor | None = None,
+    neighbor_ks: tuple[int, ...] = (10, 50),
+) -> dict[str, float]:
+    """Judge predictions by *embedding distance / neighborhood quality*, not exact ID.
+
+    Per-image top-k retrieval on a 34k bank is near-impossible by construction and a
+    poor success criterion for EEG: landing the prediction near the true embedding (or
+    among the right *category* of images) is a real result even when the exact image is
+    not rank-1. These metrics measure that continuum:
+
+    - ``cos_true``: mean cosine of each prediction to its own true target.
+    - ``cos_rand``: mean cosine to a random (non-matching) bank item — the neutral
+      baseline for this pred distribution.
+    - ``cos_margin`` = ``cos_true - cos_rand``: how much closer the prediction sits to
+      its true image than to a random one. This is the honest "did the embedding land
+      in the right place" signal; > 0 with separation from controls is success.
+    - ``rank_percentile``: mean of ``rank_of_truth / bank_size`` (0 = perfect, 0.5 =
+      chance). A smooth version of retrieval that credits "close but not top-k".
+    - ``neighbor_cat_acc@k``: of the k bank images most similar to each *prediction*,
+      the fraction sharing the true image's coarse category (needs ``category_index``).
+      Chance = category prior. Measures whether we hit the right semantic neighborhood.
+
+    Args:
+        pred:            [N, D] predicted embeddings.
+        bank:            [M, D] unique-image target bank.
+        positive_index:  [N] index into ``bank`` of each prediction's true image.
+        category_index:  [M] coarse-category id per bank image (optional).
+        neighbor_ks:     k values for the neighborhood category-purity metric.
+    """
+    pred_n = F.normalize(pred, dim=-1)
+    bank_n = F.normalize(bank, dim=-1)
+    logits = pred_n @ bank_n.T  # [N, M]
+    n, m = logits.shape
+    positive_index = positive_index.to(logits.device).long()
+
+    pos_sim = logits.gather(1, positive_index[:, None]).squeeze(1)  # [N]
+    out: dict[str, float] = {}
+    out["cos_true"] = float(pos_sim.mean().item())
+    # Mean cosine to all bank items is ~cos to a random item (bank >> 1 so the single
+    # positive barely shifts the mean); use it as the random-target baseline.
+    out["cos_rand"] = float(logits.mean().item())
+    out["cos_margin"] = out["cos_true"] - out["cos_rand"]
+
+    rank_of_truth = (logits > pos_sim[:, None]).sum(dim=1).float()  # 0-based
+    out["rank_percentile"] = float((rank_of_truth / max(m - 1, 1)).mean().item())
+
+    if category_index is not None:
+        category_index = category_index.to(logits.device).long()
+        true_cat = category_index[positive_index]  # [N]
+        maxk = max(neighbor_ks)
+        top_idx = logits.topk(maxk, dim=1).indices  # [N, maxk]
+        top_cat = category_index[top_idx]  # [N, maxk]
+        for k in neighbor_ks:
+            match = (top_cat[:, :k] == true_cat[:, None]).float().mean().item()
+            out[f"neighbor_cat_acc@{k}"] = float(match)
+        # Category prior (chance) so the neighborhood accuracy is interpretable.
+        _, counts = torch.unique(category_index, return_counts=True)
+        p = (counts.float() / counts.sum())
+        out["neighbor_cat_chance"] = float((p * p).sum().item())
 
     return out
 

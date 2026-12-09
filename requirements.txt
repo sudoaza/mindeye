@@ -18,6 +18,6 @@ pillow
 huggingface_hub
 requests
 openneuro-py
-zuna
+zuna==1.1.0  # 1.1.6 use_v3 path broken for legacy .pt preprocess; still needs loader patches
 qwen-vl-utils
 faiss-cpu

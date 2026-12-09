@@ -33,7 +33,11 @@ def main():
     parser.add_argument("--layers", type=str, default="all", help="Layers to cache (comma-separated, e.g. 'layer_8,post_mmd') or 'all'")
     parser.add_argument("--max-trials", type=int, default=None, help="Maximum number of trials to cache (for Phase 0.5 sweep)")
     parser.add_argument("--device", type=str, default="cuda", help="Torch device")
-    parser.add_argument("--batch-size", type=int, default=32, help="Batch size for extraction")
+    parser.add_argument("--batch-size", type=int, default=4, help="Batch size for extraction. ZUNA packs the whole batch into one document and builds a dense (B*orig_seqlen)^2 flex-attention mask, so cost grows with B^2. orig_seqlen=62*40=2480, so B=4 keeps the mask ~O((4*2480)^2) which fits 80GB; B=32 OOMs (187GiB mask). Keep this small.")
+    parser.add_argument("--tc-window", type=int, nargs=2, default=None, metavar=("START", "END"),
+                        help="Optionally crop each layer to coarse-time steps [START:END) BEFORE saving, "
+                             "so heavy 1024-d layers fit on disk. The saved cache then has tc=END-START and "
+                             "is already onset-windowed; train with --no-temporal-window on it.")
     args = parser.parse_args()
 
     os.makedirs(args.output_dir, exist_ok=True)
@@ -58,10 +62,25 @@ def main():
     metadata_df = pd.concat(per_dir_frames, ignore_index=True)
     print(f"Total trials across {len(args.epochs_dir)} dir(s): {len(metadata_df)}")
 
-    # If max_trials is set, truncate metadata
+    # If max_trials is set, truncate metadata — but only on whole-npz boundaries.
+    # A mid-file cut would leave a run whose npz has more epochs than the kept
+    # metadata rows, and the row-order pairing guard below would (correctly) abort.
     if args.max_trials is not None:
-        metadata_df = metadata_df.iloc[:args.max_trials].copy()
-        print(f"Truncated metadata to {args.max_trials} trials for debug sweep.")
+        if "npz_file" in metadata_df.columns:
+            kept = []
+            total = 0
+            for (_d, _f), g in metadata_df.groupby(["_epochs_dir", "npz_file"], sort=False):
+                if total >= args.max_trials:
+                    break
+                kept.append(g)
+                total += len(g)
+            metadata_df = pd.concat(kept, ignore_index=True).copy()
+            print(f"Truncated metadata to {len(metadata_df)} trials "
+                  f"({len(kept)} whole npz file(s)) for debug sweep "
+                  f"[requested ~{args.max_trials}].")
+        else:
+            metadata_df = metadata_df.iloc[:args.max_trials].copy()
+            print(f"Truncated metadata to {args.max_trials} trials for debug sweep.")
 
     # Initialize Extractor
     print(f"Initializing ZunaLatentExtractor on {args.device}...")
@@ -69,13 +88,24 @@ def main():
     print("Extractor initialized.")
 
     # Parse layers list
-    all_supported_layers = ["layer_4", "layer_8", "layer_12", "layer_16", "pre_mmd", "post_mmd"]
+    all_supported_layers = ["layer_4", "layer_8", "layer_12", "layer_16", "pre_mmd", "post_mmd", "raw"]
     if args.layers == "all":
         layers_to_cache = all_supported_layers
     else:
         layers_to_cache = [l.strip() for l in args.layers.split(",") if l.strip() in all_supported_layers]
         
     print(f"Layers to cache: {layers_to_cache}")
+
+    # ZUNA chops 1280 samples into tf=num_fine_time_pts-sample chunks, producing
+    # tc = 1280 // tf COARSE time steps (the latent's time dimension). To map a raw
+    # sample index (e.g. anchor_sample=768) onto that coarse grid, divide by the
+    # per-coarse-step sample count = 1280 / tc = tf.
+    # NOTE: the previous code divided by (1280 // tf) which is tc itself (40), not the
+    # per-step sample count (tf=32), putting onset at round(768/40)=19 instead of the
+    # true round(768/32)=24 — a ~0.6s early shift. tf is the correct divisor.
+    tf = int(extractor.model_args.num_fine_time_pts)
+    tc_coarse = 1280 // tf
+    samples_per_coarse_step = tf
 
     # Group metadata by source dir + NPZ file to load them efficiently. Different
     # subjects can share an npz basename, so include the dir in the grouping key.
@@ -115,6 +145,7 @@ def main():
         # Match channel names and get 3D coordinates
         ch_pos_dict = montage.get_positions()["ch_pos"]
         ch_coords = []
+        unmatched = []
         for name in ch_names:
             # Clean name (e.g. strip whitespace, uppercase)
             clean_name = name.strip()
@@ -124,14 +155,32 @@ def main():
             elif clean_name.upper() in ch_pos_dict:
                 pos = ch_pos_dict[clean_name.upper()]
             else:
-                pos = [0.0, 0.0, 0.0]  # fallback
+                pos = None
+                unmatched.append(str(name))
             ch_coords.append(pos)
-            
+
+        # Finding M4: a silent [0,0,0] fallback corrupts ZUNA's 4D-RoPE spatial
+        # encoding for the unmatched channel(s). Fail loudly instead so the montage
+        # mismatch is fixed rather than silently degrading every latent.
+        if unmatched:
+            raise ValueError(
+                f"[{epochs_dir}/{npz_filename}] {len(unmatched)} channel(s) not found in "
+                f"standard_1005 montage: {unmatched}. These would fall back to [0,0,0] and "
+                f"corrupt ZUNA's spatial position encoding. Fix the channel naming or montage."
+            )
+
         ch_pos_template = torch.tensor(ch_coords, dtype=torch.float32) # [n_channels, 3]
         
         # Process in batches
         num_epochs = len(group_df)
-        
+
+        # Harden the metadata-order == npz-row-order assumption (finding M/latent-dims):
+        # group_df rows must correspond 1:1 to npz epoch rows, in order.
+        if eeg_all.shape[0] != num_epochs:
+            raise ValueError(
+                f"[{epochs_dir}/{npz_filename}] npz has {eeg_all.shape[0]} epochs but metadata "
+                f"group has {num_epochs} rows. Row-order pairing would be wrong."
+            )
         for idx_start in range(0, num_epochs, args.batch_size):
             idx_end = min(idx_start + args.batch_size, num_epochs)
             batch_df = group_df.iloc[idx_start:idx_end]
@@ -169,7 +218,8 @@ def main():
                 image_id = str(row.get('image_id', 'MISSING'))
                 class_id = str(row.get('class_id', 'MISSING'))
                 onset_offset_s = float(row.get('event_offset_s', 3.0))
-                onset_tc = int(row.get('anchor_sample', 768) / 32) # e.g. 768 / 32 = 24
+                # Map anchor sample -> coarse-time step: sample / (samples per coarse step).
+                onset_tc = int(round(float(row.get('anchor_sample', 768)) / samples_per_coarse_step))
                 
                 record = {
                     "sample_id": sample_id,
@@ -182,10 +232,19 @@ def main():
                     "onset_tc": onset_tc,
                 }
                 
-                # Save each requested layer as float16 to save disk space
+                # Save each requested layer as float16 to save disk space.
+                # Optionally crop to the onset time-window BEFORE storing so the
+                # heavy 1024-d layers fit on disk. res[l] is [B, N=n_channels*tc, dim];
+                # reshape to [n_channels, tc, dim], slice tc, flatten back.
                 for l in layers_to_cache:
-                    # res[l] shape: [B, N, dim]
-                    record[l] = res[l][b_idx].cpu().half()
+                    lat = res[l][b_idx].cpu()  # [N, dim]
+                    if args.tc_window is not None:
+                        ws, we = args.tc_window
+                        dim = lat.shape[-1]
+                        lat = lat.view(n_channels, tc_coarse, dim)[:, ws:we, :].reshape(
+                            n_channels * (we - ws), dim
+                        )
+                    record[l] = lat.half()
                     
                 latent_records.append(record)
 
@@ -214,12 +273,27 @@ def main():
         torch.save(latent_records, out_pt_path)
     
     # Save metadata.json
+    # Derive onset_tc from the cached records (anchor_sample / tc-downsample) rather
+    # than hardcoding 24, so it stays correct if the crop window changes.
+    onset_tcs = sorted({int(r["onset_tc"]) for r in latent_records}) if latent_records else [24]
+    # When the cache is pre-windowed, the stored latents already cover only
+    # tc[START:END). Report the cropped tc and shift onset_tc into that frame so a
+    # consumer that reshapes by (n_channels, tc, D) stays self-consistent. Train on
+    # such a cache with --no-temporal-window (the whole cache IS the window).
+    if args.tc_window is not None:
+        ws, we = args.tc_window
+        saved_tc = we - ws
+        saved_onset = [max(0, o - ws) for o in onset_tcs]
+    else:
+        saved_tc = tc_coarse
+        saved_onset = onset_tcs
     meta_info = {
         "n_channels": n_channels,
-        "tc": int(1280 // extractor.model_args.num_fine_time_pts),
-        "tf": int(extractor.model_args.num_fine_time_pts),
+        "tc": saved_tc,
+        "tf": tf,
         "D": int(extractor.model_args.encoder_output_dim),
-        "onset_tc": 24,
+        "onset_tc": saved_onset[0] if len(saved_onset) == 1 else saved_onset,
+        "tc_window": list(args.tc_window) if args.tc_window is not None else None,
         "n_trials": len(latent_records),
         "cached_layers": layers_to_cache
     }
