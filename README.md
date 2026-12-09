@@ -3,7 +3,7 @@
 MindEye studies whether EEG recorded during visual perception carries enough information to reconstruct the stimulus. This release covers the **inputs** to that experiment: frozen Meta Universal Brain Model (UBM) Base features from NOD-EEG and a separately verified DINOv2 RAE image decoder. It does not train a bridge or generate an image from EEG.
 
 ## Run Stages 0–1
-From the repository root, with Python 3.12 and the NOD development subset:
+Run these commands **inside a RunPod GPU pod**, from the repository root, with Python 3.12 and the NOD development subset on the persistent volume. Use the laptop only for editing and lightweight checks: no local GPU, and move work to the pod if it could exceed **10 GB disk or 4 GB RAM**.
 
 ```bash
 make setup-ubm PYTHON=python3.12

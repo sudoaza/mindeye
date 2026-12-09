@@ -1,2 +1,2 @@
-# Canonical tested environment. See Makefile setup-ubm.
--r requirements-ubm.lock
+# Install on the RunPod GPU host. See Makefile setup-ubm.
+-r requirements-ubm-runpod.txt
