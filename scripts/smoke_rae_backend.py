@@ -1,94 +1,89 @@
 #!/usr/bin/env python3
+import argparse
+import importlib.metadata
+import re
 import sys
-import os
 import json
 import torch
 import torch.nn.functional as F
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from mindseye.generation.rae_backend import RaeDecoderBackend
+from mindseye.generation.rae_backend import (
+    MODEL_REVISION, NATIVE_TRANSFORM, NOD_PRESENTATION, RaeDecoderBackend, read_stimulus, stimulus_paths,
+)
 
 def main():
+    p = argparse.ArgumentParser(description="Encode real images without external resizing; audit the frozen RAE oracle.")
+    p.add_argument("--image", action="append", type=Path, help="Explicit oracle image; repeat for a batch")
+    p.add_argument("--image-dir", type=Path, default=Path("data/raw/nod/stimuli/ImageNet"))
+    p.add_argument("--output-dir", type=Path, default=Path("outputs/rae_smoke"))
+    p.add_argument("--revision", default=MODEL_REVISION)
+    p.add_argument("--bank", type=Path, help="Check sampled IDs against a trusted local v2 bank; never load untrusted data")
+    args = p.parse_args()
+    if not re.fullmatch(r"[0-9a-f]{40}", args.revision):
+        p.error("--revision must be an immutable 40-digit Hub commit")
+    paths = args.image or stimulus_paths(args.image_dir)[:4]
+    if len({p.stem for p in paths}) != len(paths):
+        raise ValueError("Duplicate image IDs in oracle input")
+    images, digests = zip(*(read_stimulus(path) for path in paths))
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    print(f"Using device: {device}")
-    
-    # Initialize RAE Backend
-    backend = RaeDecoderBackend(device=device, apply_patch=True)
-    backend.load()
-    
-    # Create output directory
-    output_dir = Path("outputs/rae_smoke")
-    output_dir.mkdir(parents=True, exist_ok=True)
-    
-    # Find or create a test image
-    stimuli_dir = Path("data/raw/nod/stimuli/ImageNet")
-    test_img = None
-    if stimuli_dir.exists():
-        img_paths = list(stimuli_dir.rglob("*.JPEG")) + list(stimuli_dir.rglob("*.png")) + list(stimuli_dir.rglob("*.jpg"))
-        if img_paths:
-            print(f"Found test image: {img_paths[0]}")
-            test_img = Image.open(img_paths[0]).convert("RGB").resize((256, 256))
-            
-    if test_img is None:
-        print("No image found in stimuli. Creating a synthetic test image.")
-        test_img = Image.new("RGB", (256, 256), color="teal")
-        draw = ImageDraw.Draw(test_img)
-        draw.ellipse([50, 50, 200, 200], fill="gold", outline="orange")
-        draw.rectangle([100, 100, 150, 150], fill="crimson")
-        
-    test_img.save(output_dir / "target.png")
-    print("Saved target.png")
-    
-    # Extract latents
-    print("Extracting latents...")
-    latents = backend.extract_rae_latent(test_img)
+    backend = RaeDecoderBackend(device=device, revision=args.revision).load()
+    fresh = backend.extract_rae_latent(images[0])  # singleton smoke before the batch
+    latents = backend.extract_rae_latent(images)
     tokens = latents["tokens"]
-    global_embed = latents["global"]
-    unit_embed = latents["unit"]
-    norm_val = latents["norm"]
-    
-    print(f"RAE Latent Shape (tokens): {tokens.shape}")
-    print(f"Global Embedding Shape: {global_embed.shape}")
-    print(f"Unit Embedding Shape: {unit_embed.shape}")
-    print(f"Norm Value: {norm_val.item()}")
-    
-    # Decode back to image (Oracle reconstruction)
-    print("Decoding oracle reconstruction...")
-    oracle_imgs = backend.generate_from_embeds(tokens)
-    oracle_img = oracle_imgs[0]
-    oracle_img.save(output_dir / "oracle_recon.png")
-    print("Saved oracle_recon.png")
-    
-    # Decode random latent (Noise)
-    print("Decoding random noise...")
-    random_tokens = torch.randn_like(tokens)
-    random_imgs = backend.generate_from_embeds(random_tokens)
-    random_img = random_imgs[0]
-    random_img.save(output_dir / "random_decode.png")
-    print("Saved random_decode.png")
-    
-    # Extract latents from reconstruction to compute RAE-native oracle cosine similarity
-    print("Extracting latents from oracle reconstruction...")
-    oracle_latents = backend.extract_rae_latent(oracle_img)
-    oracle_unit = oracle_latents["unit"]
-    
-    rae_native_cosine = F.cosine_similarity(unit_embed, oracle_unit, dim=-1).item()
-    print(f"RAE-Native Oracle Cosine Similarity: {rae_native_cosine:.5f}")
-    
-    # Save smoke metrics
+    with torch.inference_mode():
+        raw = backend.decode_raw(tokens)
+        oracles = backend.generate_from_embeds(tokens)
+        for i, image in enumerate(images):
+            single = fresh if i == 0 else backend.extract_rae_latent(image)
+            torch.testing.assert_close(single["tokens"][0], tokens[i], rtol=1e-4, atol=1e-4)
+            torch.testing.assert_close(backend.decode_raw(single["tokens"])[0], raw[i], rtol=1e-4, atol=1e-4)
+
+    if args.bank:
+        bank = torch.load(args.bank, map_location="cpu", weights_only=True, mmap=True)
+        provenance = bank.get("provenance", {})
+        if (bank.get("model") != backend.model_id or bank.get("revision") != backend.revision
+                or provenance.get("native_transform") != NATIVE_TRANSFORM
+                or provenance.get("nod_presentation") != NOD_PRESENTATION):
+            raise ValueError("Bank revision/transform unverified or incompatible; not reusable")
+        for i, path in enumerate(paths):
+            ident = path.stem
+            if provenance["sources"][ident]["sha256"] != digests[i]:
+                raise ValueError(f"Bank source digest mismatch: {ident}")
+            for key, field in (("tokens", "tokens"), ("global", "global"), ("unit", "unit"), ("norm", "global_norm")):
+                stored = bank[f"image_id_to_rae_{field}"][ident]
+                torch.testing.assert_close(stored.float(), latents[key][i].float().cpu(), rtol=1e-3, atol=1e-4)
+
+    output_dir = args.output_dir
+    output_dir.mkdir(parents=True, exist_ok=True)
+    # Display-only thumbnail, never fed into the encoder or called the EEG screen.
+    grid = Image.new("RGB", (2 * 256, len(paths) * 256))
+    for i, (source, oracle) in enumerate(zip(images, oracles)):
+        grid.paste(source.resize((256, 256), Image.Resampling.BICUBIC), (0, 256 * i))
+        grid.paste(oracle, (256, 256 * i))
+    grid.save(output_dir / "oracle_grid.png")
+    images[0].save(output_dir / "target.png")
+    oracles[0].save(output_dir / "oracle_recon.png")
+    noise = torch.randn(tokens[:1].shape, device=device, generator=torch.Generator(device=device).manual_seed(13))
+    backend.generate_from_embeds(noise)[0].save(output_dir / "random_decode.png")
+    cosine = F.cosine_similarity(latents["unit"], backend.extract_rae_latent(oracles)["unit"])
     metrics = {
-        "rae_latent_shape": list(tokens.shape),
-        "global_embedding_shape": list(global_embed.shape),
-        "norm_value": norm_val.item(),
-        "rae_native_oracle_cosine": rae_native_cosine
+        "model": backend.model_id, "revision": backend.revision, "device": device,
+        "versions": {pkg: importlib.metadata.version(pkg) for pkg in ("torch", "diffusers", "transformers", "pillow")},
+        "native_transform": NATIVE_TRANSFORM, "nod_presentation": NOD_PRESENTATION,
+        "rae_latent_shape": list(tokens.shape), "global_embedding_shape": list(latents["global"].shape),
+        "norm_value": latents["norm"][0].item(), "rae_native_oracle_cosine": cosine.mean().item(),
+        "decoded_unclipped_range": [raw.min().item(), raw.max().item()],
+        "fraction_pixels_clipped": ((raw < 0) | (raw > 1)).float().mean().item(),
+        "bank_sample_checked": str(args.bank) if args.bank else None,
+        "sources": [{"path": str(p), "sha256": d, "size": list(img.size), "oracle_cosine": c}
+                    for p, d, img, c in zip(paths, digests, images, cosine.tolist())],
     }
-    
-    with open(output_dir / "smoke_metrics.json", "w") as f:
-        json.dump(metrics, f, indent=2)
-    print("Saved smoke_metrics.json")
-    print("Smoke test completed successfully!")
+    report = json.dumps(metrics, indent=2, allow_nan=False)
+    (output_dir / "smoke_metrics.json").write_text(report + "\n")
+    print(report)
 
 if __name__ == "__main__":
     main()

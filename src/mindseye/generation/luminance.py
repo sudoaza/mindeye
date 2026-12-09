@@ -1,4 +1,4 @@
-"""Luminance-grid "visual tests" for grounding the ZUNA->QFormer->RAE translator.
+"""Pixel-space luminance diagnostics for image reconstructions.
 
 These are deliberately basic, objective, pixel-derived signals (no VLM, no learned
 label): the mean luminance of the whole image plus the mean luminance of a coarse

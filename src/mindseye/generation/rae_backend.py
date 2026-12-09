@@ -1,10 +1,81 @@
+"""Frozen spatial RAE. No PIL resize, crop or extra latent standardization."""
+from collections import defaultdict
+from pathlib import Path
+import hashlib
+import io
+import os
+
+import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from PIL import Image
-import torchvision.transforms.functional as TF
-from diffusers import AutoencoderRAE
-import math
+
+MODEL_ID = "nyu-visionx/RAE-dinov2-wReg-base-ViTXL-n08"
+MODEL_REVISION = "eb1744fb3fc4269bb37a804a1afeed1194bc105c"
+LATENT_SHAPE = (768, 16, 16)
+NATIVE_TRANSFORM = (
+    "RGB8 / 255; AutoencoderRAE.encode native bicubic warp to 224x224 "
+    "(align_corners=False, antialias=False), checkpoint channel mean/std; "
+    "encode.latent including checkpoint latent normalization/scaling; no extra crop or normalization"
+)
+# EEG methods specify the aperture but not the exact screen raster. The cited
+# design repository contains ImageNetMEG.m (imresize + fixation), not an EEG script.
+NOD_PRESENTATION = {
+    "source": "https://doi.org/10.1038/s41597-025-05174-7",
+    "design_source": "https://github.com/BNUCNL/NaturalVisionProject/tree/caea6fcb03df89c8e3839bb62f33f0f5e87f3dfa/ImageNet",
+    "stimulus_size_px": [600, 600], "screen_size_px": [1440, 960],
+    "exact_presentation_verified": False,
+    "scope": "source image content only; EEG crop, fixation overlay, margins and raster filter not verified",
+}
+
+
+def read_stimulus(path: Path):
+    """Hash exactly the bytes decoded, even if the stimulus store changes."""
+    try:
+        data = path.read_bytes()
+        with Image.open(io.BytesIO(data)) as image:
+            if getattr(image, "n_frames", 1) != 1:
+                raise ValueError("expected one still stimulus, found multiple frames")
+            rgb = image.convert("RGB")
+    except (OSError, ValueError, Image.DecompressionBombError) as exc:
+        raise ValueError(f"Cannot decode stimulus {path}: {exc}") from exc
+    return rgb, hashlib.sha256(data).hexdigest()
+
+
+def stimulus_paths(root: Path):
+    if not root.is_dir():
+        raise ValueError(f"No image directory: {root}")
+    paths = []
+    seen = {}
+    # Never silently omit an unknown extension or overwrite a colliding stem.
+    # os.walk (unlike rglob) lets us fail on unreadable directories.
+    def fail(exc):
+        raise exc
+    for directory, dirs, files in os.walk(root, onerror=fail):
+        if any((Path(directory) / name).is_symlink() for name in dirs):
+            raise ValueError(f"Untraversed symlinked image directory in {directory}")
+        for name in files:
+            path = Path(directory) / name
+            if path.suffix.lower() not in {".jpeg", ".jpg", ".png", ".bmp", ".tiff", ".tif", ".webp"}:
+                raise ValueError(f"Unexpected file in image directory: {path}")
+            if path.stem in seen:
+                raise ValueError(f"Duplicate image ID: {path} and {seen[path.stem]}")
+            paths.append(path)
+            seen[path.stem] = path
+    if not paths:
+        raise ValueError(f"No images in {root}")
+    return sorted(paths)
+
+
+def _checked(t, shape, name):
+    if not isinstance(t, torch.Tensor) or not t.is_floating_point() or t.ndim != len(shape):
+        raise ValueError(f"{name}: expected floating tensor of shape {shape}")
+    if any(a == 0 or (b is not None and a != b) for a, b in zip(t.shape, shape)):
+        raise ValueError(f"{name}: expected {shape}, got {tuple(t.shape)}")
+    if not torch.isfinite(t).all():
+        raise ValueError(f"{name}: non-finite tensor")
+    return t
 
 def monkeypatch_dinov2_meta_init():
     """Patches Dinov2WithRegistersModel._init_weights to support meta-device initialization."""
@@ -17,8 +88,6 @@ def monkeypatch_dinov2_meta_init():
     # Check if already patched to avoid recursive patching
     if getattr(dinov2_mod.Dinov2WithRegistersModel, "_is_patched_meta_init", False):
         return
-
-    original_init = dinov2_mod.Dinov2WithRegistersModel._init_weights
 
     def patched_init_weights(self, module):
         if isinstance(module, (nn.Linear, nn.Conv2d)):
@@ -51,9 +120,10 @@ def monkeypatch_dinov2_meta_init():
     print("[RAEBackend] Successfully applied Dinov2WithRegistersModel._init_weights patch for meta-device initialization compatibility.")
 
 class RaeDecoderBackend:
-    def __init__(self, model_id: str = "nyu-visionx/RAE-dinov2-wReg-base-ViTXL-n08", device: str = "cuda", apply_patch: bool = True):
+    def __init__(self, model_id: str = MODEL_ID, device: str = "cuda", apply_patch: bool = True, *, revision: str | None = None):
         self.device = device
         self.model_id = model_id
+        self.revision = MODEL_REVISION if revision is None and model_id == MODEL_ID else revision
         self.apply_patch = apply_patch
         self.model = None
 
@@ -61,6 +131,7 @@ class RaeDecoderBackend:
         if self.model is not None:
             return self
             
+        from diffusers import AutoencoderRAE
         if self.apply_patch:
             monkeypatch_dinov2_meta_init()
             
@@ -69,6 +140,7 @@ class RaeDecoderBackend:
         # then raises "Cannot copy out of meta tensor". Force a real load.
         self.model = AutoencoderRAE.from_pretrained(
             self.model_id,
+            revision=self.revision,
             low_cpu_mem_usage=False,
         ).to(self.device)
         self.model.eval()
@@ -104,24 +176,43 @@ class RaeDecoderBackend:
         if isinstance(images, Image.Image):
             images = [images]
             
-        if isinstance(images, list):
-            # Preprocess PIL images to torch tensors
-            tensors = [TF.to_tensor(img.convert("RGB")) for img in images]
-            x = torch.stack(tensors).to(self.device, dtype=self.dtype)
+        if isinstance(images, (list, tuple)):
+            if not images or not all(isinstance(image, Image.Image) for image in images):
+                raise ValueError("Expected a nonempty sequence of PIL images")
+            # Batch only equal source sizes: *all* interpolation/normalization
+            # remains inside the native model, identical to encoding singly.
+            groups = defaultdict(list)
+            for i, image in enumerate(images):
+                groups[image.size].append(i)
+            rows = [None] * len(images)
+            for indices in groups.values():
+                x = torch.stack([
+                    torch.from_numpy(np.array(images[i].convert("RGB"))).permute(2, 0, 1)
+                    for i in indices
+                ]).float().div_(255)
+                z = self.model.encode(x.to(self.device, self.dtype)).latent
+                _checked(z, (len(indices), *LATENT_SHAPE), "encode.latent")
+                for i, row in zip(indices, z):
+                    rows[i] = row
+            tokens = torch.stack(rows)
         else:
-            x = images.to(self.device, dtype=self.dtype)
-            
-        # Get raw spatial latents (B, C, H, W)
-        tokens = self.model.encode(x).latent
+            x = _checked(images, (None, 3, None, None), "RGB input")
+            if x.min() < 0 or x.max() > 1:
+                raise ValueError("RGB input outside [0,1]")
+            tokens = self.model.encode(x.to(self.device, self.dtype)).latent
+            _checked(tokens, (len(x), *LATENT_SHAPE), "encode.latent")
         
         # Mean pool over spatial dimensions
-        global_embed = tokens.mean(dim=[-2, -1])  # [B, C]
+        global_embed = tokens.float().mean(dim=[-2, -1])  # [B, C]
         
         # L2-normalize to get unit embedding
         unit_embed = F.normalize(global_embed, dim=-1)
         
         # Vector norm of the raw global embedding
         norm = torch.linalg.vector_norm(global_embed, dim=-1)
+        _checked(norm, (len(tokens),), "pooled norm")
+        if (norm < 1e-12).any():
+            raise ValueError("Cannot unit-normalize zero/near-zero pooled RAE embedding")
         
         return {
             "tokens": tokens,
@@ -146,10 +237,17 @@ class RaeDecoderBackend:
         Returns:
             image tensor of shape [B, 3, H, W] in [0, 1] (float, differentiable).
         """
-        self.load()
-        latents = latents.to(self.device, dtype=self.dtype)
-        sample = self.model.decode(latents).sample
+        sample = self.decode_raw(latents)
         return sample.clamp(0.0, 1.0)
+
+    def decode_raw(self, latents: torch.Tensor) -> torch.Tensor:
+        """Native pixels before display clipping; diagnostics must inspect these."""
+        self.load()
+        _checked(latents, (None, *LATENT_SHAPE), "decode latent")
+        z = latents.to(self.device, dtype=self.dtype).contiguous()
+        if not torch.isfinite(z).all():
+            raise ValueError("Decode latent overflows model dtype")
+        return _checked(self.model.decode(z).sample, (len(z), 3, 256, 256), "decode.sample")
 
     @torch.inference_mode()
     def generate_from_embeds(self, latents: torch.Tensor) -> list[Image.Image]:
@@ -162,13 +260,7 @@ class RaeDecoderBackend:
         Returns:
             images: list of PIL Images (each 256x256)
         """
-        self.load()
-        latents = latents.to(self.device, dtype=self.dtype)
-        outputs = self.model.decode(latents)
-        sample = outputs.sample
-        
-        # Postprocess: clamp to [0, 1], scale to 0-255, and convert to PIL images
-        x_rec = sample.clamp(0, 1).cpu().numpy().transpose(0, 2, 3, 1)
+        x_rec = self.decode_differentiable(latents).float().cpu().numpy().transpose(0, 2, 3, 1)
         
         images = []
         for img_arr in x_rec:
