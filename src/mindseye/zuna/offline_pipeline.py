@@ -5,10 +5,12 @@ Wraps zuna.preprocessing() + zuna.inference() + zuna.pt_to_fif() for NOD-EEG .fi
 import os
 import glob
 
+
 def _ensure_legacy_pt_loader():
     """ZUNA 1.1 defaults to use_v3 mmap/json, but preprocessing still emits .pt.
 
-    EEGDataset_v2 expects ``glob_filter`` as a plain string, not a YAML list.
+    Keep ``glob_filter`` as a YAML list (omegaconf schema) and patch
+    ``EEGDataset_v2`` so Path.glob accepts that list.
     """
     import re
     import zuna as _zuna
@@ -18,14 +20,40 @@ def _ensure_legacy_pt_loader():
         _P(_zuna.__file__).parent
         / "inference/AY2l/lingua/apps/AY2latent_bci/configs/config_infer.yaml"
     )
-    if not cfg.exists():
-        return
-    txt = cfg.read_text().replace("use_v3: true", "use_v3: false")
-    txt = re.sub(r'glob_filter:\s*\n\s*-\s*"[^"]+"', 'glob_filter: "**/*.pt"', txt)
-    txt = re.sub(r'glob_filter:\s*\[[^\]]+\]', 'glob_filter: "**/*.pt"', txt)
-    if 'glob_filter: "**/*.pt"' not in txt:
-        txt = txt.replace("use_v3: false", 'use_v3: false\n  glob_filter: "**/*.pt"', 1)
-    cfg.write_text(txt)
+    if cfg.exists():
+        txt = cfg.read_text().replace("use_v3: true", "use_v3: false")
+        txt = re.sub(r'glob_filter:\s*"[^"]+"', 'glob_filter:\n    - "**/*.pt"', txt)
+        txt = re.sub(
+            r'glob_filter:\s*\n\s*-\s*"\*\.json"',
+            'glob_filter:\n    - "**/*.pt"',
+            txt,
+        )
+        cfg.write_text(txt)
+
+    candidates = [
+        _P("/usr/local/lib/python3.12/dist-packages/apps/AY2latent_bci/eeg_data.py"),
+        (
+            _P(_zuna.__file__).parent
+            / "inference/AY2l/lingua/apps/AY2latent_bci/eeg_data.py"
+        ),
+    ]
+    old = "self.memmap_paths = list(Path(args.data_dir).glob(args.glob_filter))"
+    new = (
+        "_gf = args.glob_filter\n"
+        "        if isinstance(_gf, (list, tuple)):\n"
+        "            _paths = []\n"
+        "            for _pat in _gf:\n"
+        "                _paths.extend(Path(args.data_dir).glob(_pat))\n"
+        "            self.memmap_paths = _paths\n"
+        "        else:\n"
+        "            self.memmap_paths = list(Path(args.data_dir).glob(_gf))"
+    )
+    for data_py in candidates:
+        if data_py.exists():
+            src = data_py.read_text()
+            if old in src:
+                data_py.write_text(src.replace(old, new, 1))
+            break
 
 
 def run_zuna_offline(
@@ -70,9 +98,9 @@ def run_zuna_offline(
         if os.path.exists(expected_out):
             print(f"\n--- Skipping {base_name} (already processed) ---")
             continue
-            
+
         print(f"\n--- Processing {base_name} ---")
-        
+
         with tempfile.TemporaryDirectory(dir=working_dir) as tmpdir:
             tmp_in = os.path.join(tmpdir, "in")
             tmp_1 = os.path.join(tmpdir, "1")
@@ -81,9 +109,9 @@ def run_zuna_offline(
             tmp_4 = os.path.join(tmpdir, "4")
             for d in [tmp_in, tmp_1, tmp_2, tmp_3, tmp_4]:
                 os.makedirs(d)
-            
+
             shutil.copy(fif_path, tmp_in)
-            
+
             preprocess_kwargs = dict(
                 input_dir=tmp_in,
                 output_dir=tmp_2,
@@ -114,8 +142,7 @@ def run_zuna_offline(
                 input_dir=tmp_3,
                 output_dir=tmp_4,
             )
-            
-            # Copy result to final output dir
+
             out_files = glob.glob(os.path.join(tmp_4, "*.fif"))
             for out_f in out_files:
                 shutil.copy(out_f, fif_output_dir)
@@ -124,18 +151,19 @@ def run_zuna_offline(
     print(f"\n Done. {len(output_files)} output .fif files in {fif_output_dir}")
     return fif_output_dir
 
+
 if __name__ == "__main__":
     import sys
     import yaml
-    
+
     if len(sys.argv) < 2:
         print("Usage: python offline_pipeline.py <config.yaml>")
         sys.exit(1)
-        
+
     config_path = sys.argv[1]
     with open(config_path, "r") as f:
         config = yaml.safe_load(f)
-        
+
     z_conf = config.get("zuna", {})
     run_zuna_offline(
         input_fif_dir=z_conf.get("input_dir", "data/raw/nod/derivatives/preprocessed/raw"),
