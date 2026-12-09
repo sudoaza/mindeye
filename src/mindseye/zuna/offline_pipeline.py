@@ -5,6 +5,22 @@ Wraps zuna.preprocessing() + zuna.inference() + zuna.pt_to_fif() for NOD-EEG .fi
 import os
 import glob
 
+def _ensure_legacy_pt_loader():
+    """ZUNA 1.1 defaults to use_v3 mmap/json, but preprocessing still emits .pt."""
+    import zuna as _zuna
+    from pathlib import Path as _P
+
+    cfg = (
+        _P(_zuna.__file__).parent
+        / "inference/AY2l/lingua/apps/AY2latent_bci/configs/config_infer.yaml"
+    )
+    if not cfg.exists():
+        return
+    txt = cfg.read_text().replace("use_v3: true", "use_v3: false")
+    txt = txt.replace('glob_filter:\n    - "*.json"', 'glob_filter:\n    - "**/*.pt"')
+    txt = txt.replace('glob_filter: ["*.json"]', 'glob_filter: ["**/*.pt"]')
+    cfg.write_text(txt)
+
 
 def run_zuna_offline(
     input_fif_dir,
@@ -28,6 +44,8 @@ def run_zuna_offline(
         data_norm: normalization denominator (ZUNA expects std~0.1)
     """
     from zuna import preprocessing, inference, pt_to_fif
+
+    _ensure_legacy_pt_loader()
 
     fif_output_dir = os.path.join(working_dir, "4_fif_output")
     os.makedirs(fif_output_dir, exist_ok=True)
