@@ -1,23 +1,2 @@
---extra-index-url https://download.pytorch.org/whl/cu124
-
-torch==2.6.0
-torchvision==0.21.0
-torchaudio==2.6.0
-nvidia-cudnn-cu12==9.1.0.70
-
-mne
-mne-bids
-transformers
-diffusers
-pandas
-pyarrow
-numpy
-scipy
-accelerate
-pillow
-huggingface_hub
-requests
-openneuro-py
-zuna==1.1.0  # 1.1.6 use_v3 path broken for legacy .pt preprocess; still needs loader patches
-qwen-vl-utils
-faiss-cpu
+# Canonical tested environment. See Makefile setup-ubm.
+-r requirements-ubm.lock

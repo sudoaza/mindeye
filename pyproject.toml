@@ -4,15 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mindseye"
-version = "0.1.0"
-description = "ZUNA-first EEG to semantic image generation"
-requires-python = ">=3.10"
+version = "0.4.0"
+description = "Frozen UBM EEG features and decoder-native visual targets for NOD"
+requires-python = ">=3.12"
 dependencies = [
-    "torch>=2.1.0",
+    "universal-brain @ git+https://github.com/facebookresearch/universal-brain.git@8bb91c7dfe6336eb3839436aee4568d4b9bad0ed",
+    "torch",
     "torchvision",
-    "torchaudio",
     "mne",
-    "mne-bids",
     "transformers",
     "diffusers",
     "pandas",
@@ -22,7 +21,17 @@ dependencies = [
     "accelerate",
     "pillow",
     "huggingface_hub",
-    "requests",
-    "openneuro-py",
-    "zuna",
+    "safetensors",
+    "pyyaml",
 ]
+
+[project.optional-dependencies]
+test = ["pytest"]
+download = ["openneuro-py", "boto3"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

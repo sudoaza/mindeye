@@ -1,0 +1,38 @@
+experiment: ubm_nod_vnext
+seed: 13
+paths:
+  nod_root: data/raw/nod
+  manifest: data/processed/ubm/trials.parquet
+  feature_cache: data/processed/ubm/features
+  rae_bank: data/processed/rae_embeddings/rae_dinov2_base_all.pt
+  output_root: outputs/ubm
+ubm:
+  size: base
+  revision: v0.1
+  source_revision: 8bb91c7dfe6336eb3839436aee4568d4b9bad0ed
+  modality: eeg
+  frozen: true
+  processor: native
+  duration_s: 1.0
+  start_relative_to_onset_s: 0.0
+  pooling: mean
+  batch_size: 4
+rae:
+  model_id: nyu-visionx/RAE-dinov2-wReg-base-ViTXL-n08
+  frozen: true
+  latent_shape: [768, 16, 16]
+  revision: eb1744fb3fc4269bb37a804a1afeed1194bc105c
+validation:
+  candidate_bank: full_unique
+  image_disjoint: true
+  block_by_run: true
+  control_modes: [real, shuffled, random]
+  bootstrap_iterations: 10000
+  primary_retrieval_metric: mrr
+  min_delta_mrr: 0.005
+  confidence_level: 0.95
+hardware:
+  platform: openbci
+  board: null
+  montage: null
+  channel_count: null
