@@ -18,4 +18,12 @@ make prepare-ubm SUBJECTS=sub-01 RUNS=1-8
 
 [Configuration](configs/ubm_nod.yaml) · [Data and artifacts](docs/CHEAT.md) · [Execution environment](docs/INFRA.md) · [Research handover](docs/HANDOVER_UBM.md)
 
+## Verified baseline (2026-12-09)
+At `40617ea` both stages passed on local CPU, without training or paid GPU use:
+
+- `outputs/ubm/20261209T172231807955Z_40617ea4_stage0/`: all 682 released RAE tensors verified, including 96 renamed attention tensors. Three real-image oracles decoded to 256×256; pooled round-trip cosines were 0.980–0.987. These are source-image oracles, not predictions or reconstructions of the full display raster. Runtime: 181 s.
+- `outputs/ubm/20261209T172547281005Z_40617ea4_stage1/`: 1,000 distinct image presentations across `sub-01` runs 1–8. Epoch identity timestamps matched the cleaned FIF exactly; BIDS onset error was at most 2 ms. No one-second window contained another stimulus onset. Each trial produced 124 neural tokens (62 channels × 2 patches) and one pooled 768-dimensional vector. Eight verified safetensors shards occupy 3,162,560 bytes. Runtime: 448 s.
+
+The reviewed releases contained no compatible pretrained EEG-to-RAE spatial predictor. The next experiment is **one controlled pooled ridge retrieval readout** with a fixed unique-image bank and held-out run blocks. All eight cached runs are training blocks under the declared split; do not use them to claim held-out performance.
+
 Earlier ZUNA/QFormer, CLIP, Phase 18 and EPOC experiments are preserved at [`archive/zuna-v0.3`](https://github.com/sudoaza/mindeye/tree/archive/zuna-v0.3). Their commands and dependencies are not part of this workflow. OpenBCI and narrative imagery are deferred.
