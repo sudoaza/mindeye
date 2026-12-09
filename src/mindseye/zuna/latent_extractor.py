@@ -34,7 +34,7 @@ class ZunaLatentExtractor(nn.Module):
     """
     PROBE_LAYERS = [4, 8, 12, 16]
 
-    def __init__(self, hf_repo: str = "Zyphra/ZUNA", device: str = "cuda"):
+    def __init__(self, hf_repo: str = "Zyphra/ZUNA1.1", device: str = "cuda"):
         super().__init__()
         self.device = device
         self.hf_repo = hf_repo
@@ -43,8 +43,15 @@ class ZunaLatentExtractor(nn.Module):
         config_path = hf_hub_download(repo_id=hf_repo, filename="config.json")
         with open(config_path, "r") as f:
             cfig = json.load(f)
-            
-        self.model_args = dataclass_from_dict(DecoderTransformerArgs, cfig["model"])
+
+        # ZUNA 1.1 HF config still ships dropout_type; installed dataclass renamed it.
+        model_cfg = dict(cfig["model"])
+        if "dropout_type" in model_cfg and "dropout_vec_type" not in model_cfg:
+            model_cfg["dropout_vec_type"] = model_cfg.pop("dropout_type")
+        else:
+            model_cfg.pop("dropout_type", None)
+
+        self.model_args = dataclass_from_dict(DecoderTransformerArgs, model_cfg)
         
         weights_path = hf_hub_download(repo_id=hf_repo, filename="model-00001-of-00001.safetensors", token=False)
         sd_st_raw = safe_load(weights_path, device="cpu")
