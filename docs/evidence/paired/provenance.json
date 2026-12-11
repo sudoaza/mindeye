@@ -1,0 +1,220 @@
+{
+  "alpha": 100000.0,
+  "banks": {
+    "base": {
+      "dtype": "F16",
+      "files_sha256": {
+        "sub01_rae_grids.safetensors": "398a38c91e55341bca74a69fcee1a678aa8c284b7c5e79be45fa4b8e8b7c06cc"
+      },
+      "latent_shape": [
+        768,
+        16,
+        16
+      ],
+      "model": "nyu-visionx/RAE-dinov2-wReg-base-ViTXL-n08",
+      "native_transform": "RGB8 / 255; AutoencoderRAE.encode native bicubic warp to 224x224 (align_corners=False, antialias=False), checkpoint channel mean/std; encode.latent including checkpoint latent normalization/scaling; no extra crop or normalization",
+      "revision": "eb1744fb3fc4269bb37a804a1afeed1194bc105c"
+    },
+    "large": {
+      "dtype": "F16",
+      "files_sha256": {
+        "part-000000.safetensors": "0c1f80b65845f2bfc2fd65f7e9280d7fd347a5acadf6f82c29e7f9149d14d9bf",
+        "part-000128.safetensors": "fd0884cbf3f7091272284ad2b773a6e4f06d638154fea39d2d0ebb9b9a427a67",
+        "part-000256.safetensors": "d158ff353c9a5d5c4bf434911d4d508b9e23e1e8fe04c2a2e9db036077722890",
+        "part-000384.safetensors": "e7b7b52699ad2c08b7a1931742eb424a77c5e8252cc00993399873d7c68f5272",
+        "part-000512.safetensors": "ba96d948225eaea4eca1c8076aae73309351d052f99534ca1eca2975aecdd4f1",
+        "part-000640.safetensors": "1f5c63c0684018581d948d0be4c6413a3f3fa2aae27aa64479a712db24854663",
+        "part-000768.safetensors": "236f39e611f25a8eb36022ca0e1de61fc28642a3731f2a8cb3a5b059e6f6ac82",
+        "part-000896.safetensors": "7e4431bb36aac3a211c0712d72cff3293dd35678267238fadbb8a5cb9b8909a4",
+        "part-001024.safetensors": "93648c137289edee520a2f9b94fc4a31485c640fc9ffd121a2654bc465a85bb8",
+        "part-001152.safetensors": "6929605a744ac45af044676872aa4b1800d99a8a6501d59b5f7ca0e5a4539dd0",
+        "part-001280.safetensors": "ae04d1a2dc4a8f4b0d1e3c818129cf110634288526f2a1a931bcfd352e2111a4",
+        "part-001408.safetensors": "7604ea2843e07c025a5cc720a17cd780b4c61c2f979c6aaef87a5dfe8f719d3d",
+        "part-001536.safetensors": "74faf8f9743a68a5b9d2b939ea57296b10450c9f59b955de8746d4bed8f77c44",
+        "part-001664.safetensors": "e9e50e730818e62deb4851e0ff0a26fc07b5d641c7acf9fa0ca946521d7afe55",
+        "part-001792.safetensors": "7c887cdb26d5736c8db1d107c9a5f94639e0ead1c36f34bbcc6abb877ec4c54f",
+        "part-001920.safetensors": "7fb54ea4e5ff06ee6a5e5692c310fc18dafc6e0e7ae6aa1ca0a6891c805c4381",
+        "part-002048.safetensors": "36bf96625adcdc59fefb4c8672aea3fc5228ac0f33ae0bfae8066efc2c7d763d",
+        "part-002176.safetensors": "e9945b48b6f046bdc6c0866a4f098299d029493e098ea9da48156387c39e297d",
+        "part-002304.safetensors": "c99f164f09d6faaa607293361c1ca9411308d11d28adebb8548546b26af1bef9",
+        "part-002432.safetensors": "e47ee336b0b0ab4f3d02d278eac3ffc64eff984d986c9846959557fce13ad017",
+        "part-002560.safetensors": "a8d133eeac47a03e3fe85deb4e495999e2dc164f8a732c6ba9df0b8d2120ea66",
+        "part-002688.safetensors": "343939893da0979113e75edab7e71532913b5632fb4dc10eefdb4470edfbdaa3",
+        "part-002816.safetensors": "9b66d76243b551094cfab7585fa5ebfc646ee68fd573ddbde4b072a8d1afd010",
+        "part-002944.safetensors": "505d5741bcbf23c275513d1a54eaf661165914205e340ea74d15da2a54098520",
+        "part-003072.safetensors": "afb6cf621c75e093052a4a4a72d288772cb0a7de258c9a82ae2eb5934fc67b0e",
+        "part-003200.safetensors": "a0780a9e091c2e7734a59e5f10c01b20c54447361a0886da82730c96ba4822ee",
+        "part-003328.safetensors": "4b8a961369f7a2d0529d19b182aed71ffb11f81c1f8460bda3ee266225d98f7e",
+        "part-003456.safetensors": "e6e51d1d782b5b9f0eb2d018fed8bbf9a94c9ae5f8670fdf5fbc01bb15513a5e"
+      },
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "model": "nyu-visionx/RAE-dinov2-wReg-large-ViTXL-n08",
+      "native_transform": "RGB8 / 255; AutoencoderRAE.encode native bicubic warp to 224x224 (align_corners=False, antialias=False), checkpoint channel mean/std; encode.latent including checkpoint latent normalization/scaling; no extra crop or normalization",
+      "revision": "de59cdf32cc515014081afcfc3ec24d82605b7fb"
+    }
+  },
+  "batch_size": 32,
+  "bootstrap": "signed trial-weighted deltas, paired whole validation runs; fixed semantic candidate pool. Four runs of one subject; not between-subject uncertainty.",
+  "channels": [
+    "P7",
+    "P5",
+    "P3",
+    "P1",
+    "Pz",
+    "P2",
+    "P4",
+    "P6",
+    "P8",
+    "PO7",
+    "PO5",
+    "PO3",
+    "POz",
+    "PO4",
+    "PO6",
+    "PO8",
+    "O1",
+    "Oz",
+    "O2"
+  ],
+  "cohort_sha256": "337e5c1cbd6a8d368bd8061456beaf51ec3cdf9a48e5c2794a0e118aa300149c",
+  "counts": {
+    "train": 3000,
+    "val": 500
+  },
+  "device": "cuda",
+  "examples": [
+    {
+      "directory": "examples/102",
+      "image_id": "n03400231_21274",
+      "run": 25,
+      "sample_id": "sub-01_ses-ImageNet04_run01_t102"
+    },
+    {
+      "directory": "examples/107",
+      "image_id": "n02107142_4972",
+      "run": 25,
+      "sample_id": "sub-01_ses-ImageNet04_run01_t107"
+    },
+    {
+      "directory": "examples/110",
+      "image_id": "n03179701_8648",
+      "run": 25,
+      "sample_id": "sub-01_ses-ImageNet04_run01_t110"
+    },
+    {
+      "directory": "examples/157",
+      "image_id": "n02102177_2945",
+      "run": 26,
+      "sample_id": "sub-01_ses-ImageNet04_run02_t032"
+    },
+    {
+      "directory": "examples/224",
+      "image_id": "n02125311_32650",
+      "run": 26,
+      "sample_id": "sub-01_ses-ImageNet04_run02_t099"
+    },
+    {
+      "directory": "examples/241",
+      "image_id": "n01807496_19316",
+      "run": 26,
+      "sample_id": "sub-01_ses-ImageNet04_run02_t116"
+    },
+    {
+      "directory": "examples/325",
+      "image_id": "n03000684_28399",
+      "run": 27,
+      "sample_id": "sub-01_ses-ImageNet04_run03_t075"
+    },
+    {
+      "directory": "examples/348",
+      "image_id": "n03047690_29644",
+      "run": 27,
+      "sample_id": "sub-01_ses-ImageNet04_run03_t098"
+    },
+    {
+      "directory": "examples/367",
+      "image_id": "n04335435_15084",
+      "run": 27,
+      "sample_id": "sub-01_ses-ImageNet04_run03_t117"
+    },
+    {
+      "directory": "examples/375",
+      "image_id": "n03085013_21649",
+      "run": 28,
+      "sample_id": "sub-01_ses-ImageNet04_run04_t000"
+    },
+    {
+      "directory": "examples/478",
+      "image_id": "n02177972_6694",
+      "run": 28,
+      "sample_id": "sub-01_ses-ImageNet04_run04_t103"
+    },
+    {
+      "directory": "examples/488",
+      "image_id": "n02488702_6610",
+      "run": 28,
+      "sample_id": "sub-01_ses-ImageNet04_run04_t113"
+    }
+  ],
+  "gain": 1.0,
+  "grid_scales": [
+    1,
+    2,
+    3,
+    4,
+    8,
+    16
+  ],
+  "image_dir": "/workspace/mindeye/data/raw/nod/stimuli/ImageNet",
+  "implementation_sha256": {
+    "base": "136b06c41ebfdc8beeae50452e8880b926f4bcb941a746bea1253cb41017d272",
+    "compare_rae_stage3c.py": "faf431e67f889826a8f54c2704dbcedbc921138d215176d87f9db5b5c83ee53b",
+    "large": "136b06c41ebfdc8beeae50452e8880b926f4bcb941a746bea1253cb41017d272",
+    "luminance.py": "560ce399c3110c9027392131b030b9eca3764c947e5e5ca7fe0a06fb3479baf5",
+    "rae_backend.py": "420dc59b75f9b294367da52ebe03d9d860e75a73e4721f034b952d16fac23feb",
+    "retrieval.py": "0ed1712d039e4bd7381f7d2af34feda27b5ca32850777656fae6c6b374c75659",
+    "run_ubm_stage3_spatial.py": "0b9469c272fdbb807dc130c64628418b8f3f4e771c4bf738a0e94cb4eec339d3",
+    "score_ubm_retrieval_v2.py": "80b70ae1cdec7a45706d1f8b6536a492aee054729168669d1d5dbd52a09c6f9f",
+    "spatial.py": "ee6ef5b3ed5212c7a1ac453f52fd3913cee3de090a0ebb410f20e4e1b798f40a"
+  },
+  "inputs": {
+    "large_complete": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/complete.json",
+      "sha256": "df1c737e7a024561f1bbabeae3108a43f2635b8098223dffffb4538a79ef5cc4"
+    },
+    "manifest": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/stage2_eeg/trials.parquet",
+      "sha256": "f51ee38a15f014de07ba256909526b2ac03602d020b7339c2443b09080b1383e"
+    },
+    "tokens": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/stage2_tokens/sub01_tokens.safetensors",
+      "sha256": "12f78c3d8d8895ea9f0708607651000103e279cc6223e3f40dfc5b44be72964d"
+    }
+  },
+  "pixels": "actual JPEG RGB, PIL bicubic full-frame warp to 256x256; decoded [0,1] clip only; adaptive average RGB and Rec.601 luma grid MAE/Pearson; images use rounded RGB8, no enhancement",
+  "random": "train-coordinate-matched Gaussian; independent train/val streams",
+  "representation": "po19_flat",
+  "residual": "latent: remove training patch template and per-image channel-wise spatial mean; localization: correct position vs all other positions in the same image. Pixel residuals subtract the decoder's train-mean image from both prediction and actual.",
+  "seed": 13,
+  "semantic": "train-mean-centered, spatially pooled cosine; all unique validation image IDs; half credit for ties",
+  "shuffled": "within training run, same permutation for both models; see cohort.parquet",
+  "split": "validation only; no test evaluation or oracle",
+  "stage": "3c Gate A",
+  "subject": "sub-01",
+  "train_mean": "decode the mean training trial grid for each model",
+  "unchanged_image_fraction": 0.0,
+  "versions": {
+    "diffusers": "0.43.0",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "pillow": "13.0.0",
+    "pyarrow": "26.0.1",
+    "safetensors": "0.8.0",
+    "torch": "2.10.0+cu128",
+    "transformers": "5.27.0"
+  }
+}

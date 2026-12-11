@@ -1,0 +1,45 @@
+{
+  "batching": {
+    "1": {
+      "identical_fraction": 0.09660458564758301,
+      "max_abs": 0.0234375,
+      "relative_rms": 0.0021885919850319624
+    },
+    "16": {
+      "identical_fraction": 0.09387953579425812,
+      "max_abs": 0.03125,
+      "relative_rms": 0.0022530206479132175
+    },
+    "32": {
+      "identical_fraction": 1.0,
+      "max_abs": 0.0,
+      "relative_rms": 0.0
+    },
+    "4": {
+      "identical_fraction": 0.09549663960933685,
+      "max_abs": 0.03125,
+      "relative_rms": 0.002216506749391556
+    },
+    "64": {
+      "identical_fraction": 0.09409081190824509,
+      "max_abs": 0.01953125,
+      "relative_rms": 0.002248372882604599
+    },
+    "8": {
+      "identical_fraction": 0.09421942383050919,
+      "max_abs": 0.01953125,
+      "relative_rms": 0.0022446683142334223
+    }
+  },
+  "code_sha256": "7d03e5eecadeb007e85a310fd074d20f05dde5a8b3c3051a017e35041ee30acd",
+  "fif_sha256": "36c3ee1265fb3d243e0320e89820067d288fdcef72396c8d5cbd87d5a07facae",
+  "first_sample": "sub-01_ses-ImageNet01_run01_t000",
+  "latent_shape": [
+    125,
+    124,
+    768
+  ],
+  "passed": true,
+  "release": "c1037dab736c085c169bac5eccf19ce5b40ca60e",
+  "same_montage": true
+}

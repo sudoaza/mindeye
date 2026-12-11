@@ -1,0 +1,162 @@
+{
+  "ids_sha256": "17f48f015786e691ad3675bf3540aa0953057c9532f640dc5f2fc6289d218829",
+  "manifest": "f51ee38a15f014de07ba256909526b2ac03602d020b7339c2443b09080b1383e",
+  "parts": [
+    {
+      "file": "part-000000.safetensors",
+      "rows": 128,
+      "sha256": "0c1f80b65845f2bfc2fd65f7e9280d7fd347a5acadf6f82c29e7f9149d14d9bf"
+    },
+    {
+      "file": "part-000128.safetensors",
+      "rows": 128,
+      "sha256": "fd0884cbf3f7091272284ad2b773a6e4f06d638154fea39d2d0ebb9b9a427a67"
+    },
+    {
+      "file": "part-000256.safetensors",
+      "rows": 128,
+      "sha256": "d158ff353c9a5d5c4bf434911d4d508b9e23e1e8fe04c2a2e9db036077722890"
+    },
+    {
+      "file": "part-000384.safetensors",
+      "rows": 128,
+      "sha256": "e7b7b52699ad2c08b7a1931742eb424a77c5e8252cc00993399873d7c68f5272"
+    },
+    {
+      "file": "part-000512.safetensors",
+      "rows": 128,
+      "sha256": "ba96d948225eaea4eca1c8076aae73309351d052f99534ca1eca2975aecdd4f1"
+    },
+    {
+      "file": "part-000640.safetensors",
+      "rows": 128,
+      "sha256": "1f5c63c0684018581d948d0be4c6413a3f3fa2aae27aa64479a712db24854663"
+    },
+    {
+      "file": "part-000768.safetensors",
+      "rows": 128,
+      "sha256": "236f39e611f25a8eb36022ca0e1de61fc28642a3731f2a8cb3a5b059e6f6ac82"
+    },
+    {
+      "file": "part-000896.safetensors",
+      "rows": 128,
+      "sha256": "7e4431bb36aac3a211c0712d72cff3293dd35678267238fadbb8a5cb9b8909a4"
+    },
+    {
+      "file": "part-001024.safetensors",
+      "rows": 128,
+      "sha256": "93648c137289edee520a2f9b94fc4a31485c640fc9ffd121a2654bc465a85bb8"
+    },
+    {
+      "file": "part-001152.safetensors",
+      "rows": 128,
+      "sha256": "6929605a744ac45af044676872aa4b1800d99a8a6501d59b5f7ca0e5a4539dd0"
+    },
+    {
+      "file": "part-001280.safetensors",
+      "rows": 128,
+      "sha256": "ae04d1a2dc4a8f4b0d1e3c818129cf110634288526f2a1a931bcfd352e2111a4"
+    },
+    {
+      "file": "part-001408.safetensors",
+      "rows": 128,
+      "sha256": "7604ea2843e07c025a5cc720a17cd780b4c61c2f979c6aaef87a5dfe8f719d3d"
+    },
+    {
+      "file": "part-001536.safetensors",
+      "rows": 128,
+      "sha256": "74faf8f9743a68a5b9d2b939ea57296b10450c9f59b955de8746d4bed8f77c44"
+    },
+    {
+      "file": "part-001664.safetensors",
+      "rows": 128,
+      "sha256": "e9e50e730818e62deb4851e0ff0a26fc07b5d641c7acf9fa0ca946521d7afe55"
+    },
+    {
+      "file": "part-001792.safetensors",
+      "rows": 128,
+      "sha256": "7c887cdb26d5736c8db1d107c9a5f94639e0ead1c36f34bbcc6abb877ec4c54f"
+    },
+    {
+      "file": "part-001920.safetensors",
+      "rows": 128,
+      "sha256": "7fb54ea4e5ff06ee6a5e5692c310fc18dafc6e0e7ae6aa1ca0a6891c805c4381"
+    },
+    {
+      "file": "part-002048.safetensors",
+      "rows": 128,
+      "sha256": "36bf96625adcdc59fefb4c8672aea3fc5228ac0f33ae0bfae8066efc2c7d763d"
+    },
+    {
+      "file": "part-002176.safetensors",
+      "rows": 128,
+      "sha256": "e9945b48b6f046bdc6c0866a4f098299d029493e098ea9da48156387c39e297d"
+    },
+    {
+      "file": "part-002304.safetensors",
+      "rows": 128,
+      "sha256": "c99f164f09d6faaa607293361c1ca9411308d11d28adebb8548546b26af1bef9"
+    },
+    {
+      "file": "part-002432.safetensors",
+      "rows": 128,
+      "sha256": "e47ee336b0b0ab4f3d02d278eac3ffc64eff984d986c9846959557fce13ad017"
+    },
+    {
+      "file": "part-002560.safetensors",
+      "rows": 128,
+      "sha256": "a8d133eeac47a03e3fe85deb4e495999e2dc164f8a732c6ba9df0b8d2120ea66"
+    },
+    {
+      "file": "part-002688.safetensors",
+      "rows": 128,
+      "sha256": "343939893da0979113e75edab7e71532913b5632fb4dc10eefdb4470edfbdaa3"
+    },
+    {
+      "file": "part-002816.safetensors",
+      "rows": 128,
+      "sha256": "9b66d76243b551094cfab7585fa5ebfc646ee68fd573ddbde4b072a8d1afd010"
+    },
+    {
+      "file": "part-002944.safetensors",
+      "rows": 128,
+      "sha256": "505d5741bcbf23c275513d1a54eaf661165914205e340ea74d15da2a54098520"
+    },
+    {
+      "file": "part-003072.safetensors",
+      "rows": 128,
+      "sha256": "afb6cf621c75e093052a4a4a72d288772cb0a7de258c9a82ae2eb5934fc67b0e"
+    },
+    {
+      "file": "part-003200.safetensors",
+      "rows": 128,
+      "sha256": "a0780a9e091c2e7734a59e5f10c01b20c54447361a0886da82730c96ba4822ee"
+    },
+    {
+      "file": "part-003328.safetensors",
+      "rows": 128,
+      "sha256": "4b8a961369f7a2d0529d19b182aed71ffb11f81c1f8460bda3ee266225d98f7e"
+    },
+    {
+      "file": "part-003456.safetensors",
+      "rows": 44,
+      "sha256": "e6e51d1d782b5b9f0eb2d018fed8bbf9a94c9ae5f8670fdf5fbc01bb15513a5e"
+    }
+  ],
+  "peak_cuda_bytes": 3201761280,
+  "release": "de59cdf32cc515014081afcfc3ec24d82605b7fb",
+  "rows": 3500,
+  "source": {
+    "prepare_rae_stage3c.py": "b4c3fd0711b679032237ad7f0454a6f041de9f0a594e6d770c61ccb6c10b9749",
+    "rae_backend.py": "420dc59b75f9b294367da52ebe03d9d860e75a73e4721f034b952d16fac23feb",
+    "recovery_rae.py": "136b06c41ebfdc8beeae50452e8880b926f4bcb941a746bea1253cb41017d272",
+    "smoke_ubm.py": "41780d6b329ec4ddf1db0e959c4241d0ff2239326f63a4028795be2133e43605"
+  },
+  "versions": {
+    "diffusers": "0.43.0",
+    "pillow": "13.0.0",
+    "safetensors": "0.8.0",
+    "torch": "2.10.0+cu128",
+    "transformers": "5.27.0"
+  }
+}

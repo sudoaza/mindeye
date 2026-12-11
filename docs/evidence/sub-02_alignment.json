@@ -1,0 +1,2414 @@
+{
+  "clock_origin": "NOD BIDS acquisition sample zero; manifest relative to clean FIF first_samp",
+  "excluded_counts": {},
+  "montages": {
+    "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4": {
+      "channel_names": [
+        "Fp1",
+        "Fpz",
+        "Fp2",
+        "AF3",
+        "AF4",
+        "F7",
+        "F5",
+        "F3",
+        "F1",
+        "Fz",
+        "F2",
+        "F4",
+        "F6",
+        "F8",
+        "FT7",
+        "FC5",
+        "FC3",
+        "FC1",
+        "FCz",
+        "FC2",
+        "FC4",
+        "FC6",
+        "FT8",
+        "T7",
+        "C5",
+        "C3",
+        "C1",
+        "Cz",
+        "C2",
+        "C4",
+        "C6",
+        "T8",
+        "M1",
+        "TP7",
+        "CP5",
+        "CP3",
+        "CP1",
+        "CPz",
+        "CP2",
+        "CP4",
+        "CP6",
+        "TP8",
+        "M2",
+        "P7",
+        "P5",
+        "P3",
+        "P1",
+        "Pz",
+        "P2",
+        "P4",
+        "P6",
+        "P8",
+        "PO7",
+        "PO5",
+        "PO3",
+        "POz",
+        "PO4",
+        "PO6",
+        "PO8",
+        "O1",
+        "Oz",
+        "O2"
+      ],
+      "coord_frame": "head",
+      "positions_m": [
+        [
+          -0.030902588739991188,
+          0.11458517611026764,
+          0.027866574004292488
+        ],
+        [
+          -0.001337329507805407,
+          0.11910179257392883,
+          0.03288990259170532
+        ],
+        [
+          0.028409495949745178,
+          0.11534631252288818,
+          0.027721257880330086
+        ],
+        [
+          -0.035186007618904114,
+          0.10912956297397614,
+          0.05643921345472336
+        ],
+        [
+          0.034229859709739685,
+          0.10981126874685287,
+          0.05711667612195015
+        ],
+        [
+          -0.07187662273645401,
+          0.07310352474451065,
+          0.02579045668244362
+        ],
+        [
+          -0.0660540834069252,
+          0.08023978024721146,
+          0.05377107858657837
+        ],
+        [
+          -0.05180903896689415,
+          0.08668790012598038,
+          0.07871409505605698
+        ],
+        [
+          -0.02904394641518593,
+          0.09144847840070724,
+          0.09661865234375
+        ],
+        [
+          -0.0012292711762711406,
+          0.09327445179224014,
+          0.10263929516077042
+        ],
+        [
+          0.027967913076281548,
+          0.09186996519565582,
+          0.0957799181342125
+        ],
+        [
+          0.05027427896857262,
+          0.08743838965892792,
+          0.07727065682411194
+        ],
+        [
+          0.06633134186267853,
+          0.08152896910905838,
+          0.05311628058552742
+        ],
+        [
+          0.07143527269363403,
+          0.07450512796640396,
+          0.02510102652013302
+        ],
+        [
+          -0.08248931169509888,
+          0.0448487363755703,
+          0.02768058516085148
+        ],
+        [
+          -0.07890597730875015,
+          0.0513673834502697,
+          0.06296234577894211
+        ],
+        [
+          -0.061852335929870605,
+          0.05713328719139099,
+          0.09376583248376846
+        ],
+        [
+          -0.03571585938334465,
+          0.061714060604572296,
+          0.11798301339149475
+        ],
+        [
+          -0.001271426328457892,
+          0.06345979124307632,
+          0.12657198309898376
+        ],
+        [
+          0.03313098102807999,
+          0.06182848662137985,
+          0.11678169667720795
+        ],
+        [
+          0.060625482350587845,
+          0.057707421481609344,
+          0.09379462152719498
+        ],
+        [
+          0.07784661650657654,
+          0.05209881067276001,
+          0.06286710500717163
+        ],
+        [
+          0.08010432869195938,
+          0.04555358365178108,
+          0.02741239033639431
+        ],
+        [
+          -0.0859820768237114,
+          0.014871638268232346,
+          0.031173374503850937
+        ],
+        [
+          -0.08208529651165009,
+          0.01929362677037716,
+          0.06948966532945633
+        ],
+        [
+          -0.06714872270822525,
+          0.023358231410384178,
+          0.10451067984104156
+        ],
+        [
+          -0.03793782368302345,
+          0.026337452232837677,
+          0.12977060675621033
+        ],
+        [
+          -0.0013741333968937397,
+          0.027617093175649643,
+          0.14019949734210968
+        ],
+        [
+          0.03589271754026413,
+          0.026358138769865036,
+          0.12841233611106873
+        ],
+        [
+          0.06532888114452362,
+          0.023573104292154312,
+          0.1036924347281456
+        ],
+        [
+          0.0816531702876091,
+          0.01969566009938717,
+          0.06948180496692657
+        ],
+        [
+          0.08326137065887451,
+          0.015258189290761948,
+          0.03097296878695488
+        ],
+        [
+          -0.08801181614398956,
+          -0.017366420477628708,
+          -0.025732016190886497
+        ],
+        [
+          -0.08675727993249893,
+          -0.014950976707041264,
+          0.035158656537532806
+        ],
+        [
+          -0.08151350915431976,
+          -0.013345694169402122,
+          0.07313262671232224
+        ],
+        [
+          -0.06547223031520844,
+          -0.011896603740751743,
+          0.1077779233455658
+        ],
+        [
+          -0.03742512688040733,
+          -0.010824237950146198,
+          0.1334437131881714
+        ],
+        [
+          -0.001524904859252274,
+          -0.010518376715481281,
+          0.14154914021492004
+        ],
+        [
+          0.036471959203481674,
+          -0.010903791524469852,
+          0.1328122764825821
+        ],
+        [
+          0.06469625234603882,
+          -0.011991174891591072,
+          0.10771287232637405
+        ],
+        [
+          0.08140110969543457,
+          -0.013462042436003685,
+          0.07336366921663284
+        ],
+        [
+          0.08362232148647308,
+          -0.015085670165717602,
+          0.03505769744515419
+        ],
+        [
+          0.08385702222585678,
+          -0.017999976873397827,
+          -0.025775935500860214
+        ],
+        [
+          -0.07445796579122543,
+          -0.04212316498160362,
+          0.041273631155490875
+        ],
+        [
+          -0.0692998394370079,
+          -0.043226972222328186,
+          0.07225380092859268
+        ],
+        [
+          -0.05503823235630989,
+          -0.04421030357480049,
+          0.0999089777469635
+        ],
+        [
+          -0.030653616413474083,
+          -0.044927388429641724,
+          0.11947204172611237
+        ],
+        [
+          -0.0017094450304284692,
+          -0.045212991535663605,
+          0.1266729235649109
+        ],
+        [
+          0.029886392876505852,
+          -0.04503254219889641,
+          0.12074781209230423
+        ],
+        [
+          0.053636014461517334,
+          -0.044334523379802704,
+          0.10051602870225906
+        ],
+        [
+          0.06586062163114548,
+          -0.04333851486444473,
+          0.0719413086771965
+        ],
+        [
+          0.07103247195482254,
+          -0.042259976267814636,
+          0.041198864579200745
+        ],
+        [
+          -0.056948620826005936,
+          -0.06592324376106262,
+          0.04790743812918663
+        ],
+        [
+          -0.050535302609205246,
+          -0.0666910856962204,
+          0.06678691506385803
+        ],
+        [
+          -0.0386246033012867,
+          -0.06736158579587936,
+          0.08241555094718933
+        ],
+        [
+          -0.0018998244777321815,
+          -0.06805410236120224,
+          0.09590999782085419
+        ],
+        [
+          0.03466779366135597,
+          -0.06766213476657867,
+          0.08164653182029724
+        ],
+        [
+          0.047707729041576385,
+          -0.06713847815990448,
+          0.06692061573266983
+        ],
+        [
+          0.053557321429252625,
+          -0.06641693413257599,
+          0.04785097762942314
+        ],
+        [
+          -0.03157355636358261,
+          -0.0805683508515358,
+          0.054789647459983826
+        ],
+        [
+          -0.0020602461881935596,
+          -0.08278299123048782,
+          0.060736630111932755
+        ],
+        [
+          0.02768309973180294,
+          -0.08048883825540543,
+          0.05473408102989197
+        ]
+      ],
+      "signal_unit": "V"
+    }
+  },
+  "other_stimuli_count_distribution": {
+    "0": 4000
+  },
+  "rows": 4000,
+  "runs": [
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 0,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 1,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          19,
+          8,
+          14,
+          8,
+          12,
+          12,
+          11,
+          15,
+          10,
+          15
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3564,
+          1.3968,
+          1.4372,
+          1.4776,
+          1.518,
+          1.5584,
+          1.5988,
+          1.6392,
+          1.6796,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.53,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47686,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 1,
+      "session_id": "ses-ImageNet01",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 49887,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 2,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          16,
+          10,
+          9,
+          16,
+          13,
+          14,
+          16,
+          10,
+          10,
+          10
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3568,
+          1.3976,
+          1.4384000000000001,
+          1.4792,
+          1.52,
+          1.5608,
+          1.6016,
+          1.6423999999999999,
+          1.6832,
+          1.724
+        ],
+        "max_s": 1.724,
+        "median_s": 1.504,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47466,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 2,
+      "session_id": "ses-ImageNet01",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 99553,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 3,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          18,
+          8,
+          15,
+          4,
+          13,
+          16,
+          11,
+          11,
+          15,
+          13
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3564,
+          1.3968,
+          1.4372,
+          1.4776,
+          1.518,
+          1.5584,
+          1.5988,
+          1.6392,
+          1.6796,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.52,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47736,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 3,
+      "session_id": "ses-ImageNet01",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 149489,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 4,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          17,
+          10,
+          14,
+          20,
+          10,
+          9,
+          11,
+          11,
+          7,
+          15
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3564,
+          1.3968,
+          1.4372,
+          1.4776,
+          1.518,
+          1.5584,
+          1.5988,
+          1.6392,
+          1.6796,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.484,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47190,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 4,
+      "session_id": "ses-ImageNet01",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 198879,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 5,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          18,
+          10,
+          11,
+          10,
+          10,
+          12,
+          12,
+          19,
+          14,
+          8
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3564,
+          1.3968,
+          1.4372,
+          1.4776,
+          1.518,
+          1.5584,
+          1.5988,
+          1.6392,
+          1.6796,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.522,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47632,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 5,
+      "session_id": "ses-ImageNet01",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 248711,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 6,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          11,
+          8,
+          14,
+          12,
+          13,
+          16,
+          11,
+          11,
+          11,
+          17
+        ],
+        "histogram_edges_s": [
+          1.32,
+          1.36,
+          1.4000000000000001,
+          1.44,
+          1.48,
+          1.52,
+          1.56,
+          1.6,
+          1.6400000000000001,
+          1.68,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.534,
+        "min_s": 1.32
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47978,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 6,
+      "session_id": "ses-ImageNet01",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 298890,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 7,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          15,
+          13,
+          13,
+          6,
+          11,
+          14,
+          11,
+          12,
+          17,
+          12
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3564,
+          1.3968,
+          1.4372,
+          1.4776,
+          1.518,
+          1.5584,
+          1.5988,
+          1.6392,
+          1.6796,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.52,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47716,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 7,
+      "session_id": "ses-ImageNet01",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 348806,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 8,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          20,
+          7,
+          14,
+          10,
+          9,
+          13,
+          10,
+          20,
+          8,
+          13
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3564,
+          1.3968,
+          1.4372,
+          1.4776,
+          1.518,
+          1.5584,
+          1.5988,
+          1.6392,
+          1.6796,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.52,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47624,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 8,
+      "session_id": "ses-ImageNet01",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 398630,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 9,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          22,
+          6,
+          19,
+          8,
+          15,
+          18,
+          7,
+          5,
+          11,
+          13
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3564,
+          1.3968,
+          1.4372,
+          1.4776,
+          1.518,
+          1.5584,
+          1.5988,
+          1.6392,
+          1.6796,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.488,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47064,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 1,
+      "session_id": "ses-ImageNet02",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 447894,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 10,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          16,
+          11,
+          10,
+          11,
+          8,
+          17,
+          7,
+          20,
+          13,
+          11
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3564,
+          1.3968,
+          1.4372,
+          1.4776,
+          1.518,
+          1.5584,
+          1.5988,
+          1.6392,
+          1.6796,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.536,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47712,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 2,
+      "session_id": "ses-ImageNet02",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 497805,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 11,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          14,
+          6,
+          14,
+          14,
+          6,
+          15,
+          14,
+          17,
+          10,
+          14
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3564,
+          1.3968,
+          1.4372,
+          1.4776,
+          1.518,
+          1.5584,
+          1.5988,
+          1.6392,
+          1.6796,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.544,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47946,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 3,
+      "session_id": "ses-ImageNet02",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 547950,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 12,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          17,
+          13,
+          10,
+          21,
+          10,
+          12,
+          10,
+          11,
+          11,
+          9
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.356,
+          1.3960000000000001,
+          1.436,
+          1.476,
+          1.516,
+          1.556,
+          1.596,
+          1.6360000000000001,
+          1.676,
+          1.716
+        ],
+        "max_s": 1.716,
+        "median_s": 1.484,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47044,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 4,
+      "session_id": "ses-ImageNet02",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 597194,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 13,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          11,
+          11,
+          17,
+          11,
+          10,
+          15,
+          12,
+          13,
+          17,
+          7
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3564,
+          1.3968,
+          1.4372,
+          1.4776,
+          1.518,
+          1.5584,
+          1.5988,
+          1.6392,
+          1.6796,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.52,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47704,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 5,
+      "session_id": "ses-ImageNet02",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 647097,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 14,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          15,
+          7,
+          8,
+          13,
+          7,
+          17,
+          15,
+          15,
+          10,
+          17
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3564,
+          1.3968,
+          1.4372,
+          1.4776,
+          1.518,
+          1.5584,
+          1.5988,
+          1.6392,
+          1.6796,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.552,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 48096,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 6,
+      "session_id": "ses-ImageNet02",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 697393,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 15,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          12,
+          8,
+          14,
+          15,
+          12,
+          15,
+          16,
+          12,
+          8,
+          12
+        ],
+        "histogram_edges_s": [
+          1.32,
+          1.3596000000000001,
+          1.3992,
+          1.4388,
+          1.4784,
+          1.518,
+          1.5575999999999999,
+          1.5972,
+          1.6368,
+          1.6764,
+          1.716
+        ],
+        "max_s": 1.716,
+        "median_s": 1.52,
+        "min_s": 1.32
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47582,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 7,
+      "session_id": "ses-ImageNet02",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 747175,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 16,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          12,
+          6,
+          20,
+          14,
+          10,
+          12,
+          13,
+          12,
+          9,
+          16
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3564,
+          1.3968,
+          1.4372,
+          1.4776,
+          1.518,
+          1.5584,
+          1.5988,
+          1.6392,
+          1.6796,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.512,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47716,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 8,
+      "session_id": "ses-ImageNet02",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 797091,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 17,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          8,
+          12,
+          12,
+          13,
+          11,
+          13,
+          13,
+          13,
+          12,
+          17
+        ],
+        "histogram_edges_s": [
+          1.32,
+          1.3604,
+          1.4008,
+          1.4412,
+          1.4816,
+          1.522,
+          1.5624,
+          1.6028,
+          1.6432,
+          1.6836,
+          1.724
+        ],
+        "max_s": 1.724,
+        "median_s": 1.546,
+        "min_s": 1.32
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 48262,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 1,
+      "session_id": "ses-ImageNet03",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 847554,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 18,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          19,
+          5,
+          16,
+          6,
+          14,
+          15,
+          9,
+          18,
+          11,
+          11
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3564,
+          1.3968,
+          1.4372,
+          1.4776,
+          1.518,
+          1.5584,
+          1.5988,
+          1.6392,
+          1.6796,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.52,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47616,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 2,
+      "session_id": "ses-ImageNet03",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 897370,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 19,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          20,
+          8,
+          18,
+          9,
+          6,
+          18,
+          10,
+          12,
+          6,
+          17
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3568,
+          1.3976,
+          1.4384000000000001,
+          1.4792,
+          1.52,
+          1.5608,
+          1.6016,
+          1.6423999999999999,
+          1.6832,
+          1.724
+        ],
+        "max_s": 1.724,
+        "median_s": 1.52,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47407,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 3,
+      "session_id": "ses-ImageNet03",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 946977,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 20,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          11,
+          15,
+          11,
+          10,
+          21,
+          11,
+          8,
+          17,
+          14,
+          6
+        ],
+        "histogram_edges_s": [
+          1.32,
+          1.3604,
+          1.4008,
+          1.4412,
+          1.4816,
+          1.522,
+          1.5624,
+          1.6028,
+          1.6432,
+          1.6836,
+          1.724
+        ],
+        "max_s": 1.724,
+        "median_s": 1.518,
+        "min_s": 1.32
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47582,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 4,
+      "session_id": "ses-ImageNet03",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 996760,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 21,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          14,
+          15,
+          18,
+          11,
+          12,
+          14,
+          8,
+          14,
+          5,
+          13
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3564,
+          1.3968,
+          1.4372,
+          1.4776,
+          1.518,
+          1.5584,
+          1.5988,
+          1.6392,
+          1.6796,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.484,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47114,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 5,
+      "session_id": "ses-ImageNet03",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 1046074,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 22,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          13,
+          12,
+          18,
+          9,
+          11,
+          15,
+          7,
+          14,
+          11,
+          14
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3564,
+          1.3968,
+          1.4372,
+          1.4776,
+          1.518,
+          1.5584,
+          1.5988,
+          1.6392,
+          1.6796,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.516,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47620,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 6,
+      "session_id": "ses-ImageNet03",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 1095894,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 23,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          14,
+          11,
+          9,
+          14,
+          14,
+          17,
+          7,
+          15,
+          11,
+          12
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3568,
+          1.3976,
+          1.4384000000000001,
+          1.4792,
+          1.52,
+          1.5608,
+          1.6016,
+          1.6423999999999999,
+          1.6832,
+          1.724
+        ],
+        "max_s": 1.724,
+        "median_s": 1.512,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47674,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 7,
+      "session_id": "ses-ImageNet03",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 1145768,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 24,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          11,
+          11,
+          13,
+          11,
+          10,
+          17,
+          7,
+          18,
+          15,
+          11
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3568,
+          1.3976,
+          1.4384000000000001,
+          1.4792,
+          1.52,
+          1.5608,
+          1.6016,
+          1.6423999999999999,
+          1.6832,
+          1.724
+        ],
+        "max_s": 1.724,
+        "median_s": 1.536,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47933,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 8,
+      "session_id": "ses-ImageNet03",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 1195901,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 25,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          15,
+          9,
+          14,
+          15,
+          5,
+          14,
+          13,
+          15,
+          9,
+          15
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3564,
+          1.3968,
+          1.4372,
+          1.4776,
+          1.518,
+          1.5584,
+          1.5988,
+          1.6392,
+          1.6796,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.52,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47670,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 1,
+      "session_id": "ses-ImageNet04",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 1245771,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 26,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          17,
+          7,
+          12,
+          18,
+          6,
+          14,
+          10,
+          16,
+          11,
+          13
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3564,
+          1.3968,
+          1.4372,
+          1.4776,
+          1.518,
+          1.5584,
+          1.5988,
+          1.6392,
+          1.6796,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.52,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47641,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 2,
+      "session_id": "ses-ImageNet04",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 1295612,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 27,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          9,
+          7,
+          12,
+          14,
+          11,
+          18,
+          11,
+          15,
+          16,
+          11
+        ],
+        "histogram_edges_s": [
+          1.32,
+          1.36,
+          1.4000000000000001,
+          1.44,
+          1.48,
+          1.52,
+          1.56,
+          1.6,
+          1.6400000000000001,
+          1.68,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.536,
+        "min_s": 1.32
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 48196,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 3,
+      "session_id": "ses-ImageNet04",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 1346008,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 28,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          15,
+          8,
+          6,
+          11,
+          14,
+          25,
+          11,
+          9,
+          15,
+          10
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3564,
+          1.3968,
+          1.4372,
+          1.4776,
+          1.518,
+          1.5584,
+          1.5988,
+          1.6392,
+          1.6796,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.522,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47800,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 4,
+      "session_id": "ses-ImageNet04",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 1396007,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 29,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          14,
+          14,
+          19,
+          10,
+          12,
+          15,
+          8,
+          13,
+          6,
+          13
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3564,
+          1.3968,
+          1.4372,
+          1.4776,
+          1.518,
+          1.5584,
+          1.5988,
+          1.6392,
+          1.6796,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.488,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47128,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 5,
+      "session_id": "ses-ImageNet04",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 1445334,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 30,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          13,
+          12,
+          17,
+          10,
+          9,
+          16,
+          8,
+          14,
+          11,
+          14
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3564,
+          1.3968,
+          1.4372,
+          1.4776,
+          1.518,
+          1.5584,
+          1.5988,
+          1.6392,
+          1.6796,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.52,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47636,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 6,
+      "session_id": "ses-ImageNet04",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 1495171,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 31,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          14,
+          13,
+          7,
+          14,
+          14,
+          17,
+          6,
+          16,
+          10,
+          13
+        ],
+        "histogram_edges_s": [
+          1.32,
+          1.36,
+          1.4000000000000001,
+          1.44,
+          1.48,
+          1.52,
+          1.56,
+          1.6,
+          1.6400000000000001,
+          1.68,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.514,
+        "min_s": 1.32
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47686,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 7,
+      "session_id": "ses-ImageNet04",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    },
+    {
+      "custom_ref_applied": 1,
+      "epoch_concatenation_offset_samples": 1545058,
+      "epoch_join_tolerance_s": 1e-09,
+      "excluded_non_eeg": [
+        "HEO",
+        "VEO"
+      ],
+      "first_samp": 0,
+      "global_run_id": 32,
+      "identity_sources": [
+        "epochs"
+      ],
+      "isi": {
+        "histogram_counts": [
+          10,
+          12,
+          12,
+          13,
+          10,
+          15,
+          7,
+          17,
+          17,
+          11
+        ],
+        "histogram_edges_s": [
+          1.316,
+          1.3564,
+          1.3968,
+          1.4372,
+          1.4776,
+          1.518,
+          1.5584,
+          1.5988,
+          1.6392,
+          1.6796,
+          1.72
+        ],
+        "max_s": 1.72,
+        "median_s": 1.536,
+        "min_s": 1.316
+      },
+      "join_tolerance_s": 0.002000001,
+      "max_abs_clock_error_s": {
+        "bids": 0.0020000000000095497,
+        "epochs": 0.0
+      },
+      "montage_id": "1d38bd8ee85c9c2725fd9850cbcac96f18ffd47633aff03603b2a90d5b62a0c4",
+      "n_times": 47958,
+      "n_trials": 125,
+      "reference_name": "unspecified in FIF",
+      "run_id": 8,
+      "session_id": "ses-ImageNet04",
+      "source_filters_hz": {
+        "highpass": 0.10000000149011612,
+        "lowpass": 100.0
+      },
+      "source_sfreq": 250.0,
+      "subject_id": "sub-02"
+    }
+  ],
+  "schema_version": 1,
+  "source_sha256": {
+    "/workspace/mindeye/data/raw/nod/derivatives/detailed_events/sub-02_events.csv": "408b692dcf4aef0d471ef4970020512a0e30d031d9946524156839b4b78e4f5d",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/epochs/sub-02_eeg_epo.fif": "426b59951e833e9c98d7503b14984edaa4cc33243426f99eb3328303c075bf27",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet01_task-ImageNet_run-01_eeg_clean.fif": "6904862df24cccb3817b7d0921973eab49f181922eed4f6c199b8856fb2a565e",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet01_task-ImageNet_run-02_eeg_clean.fif": "87e6e49f1f5fb84371eb75d4c246cf561b2552b2c9ee9e6327a9fa3fcecaaa68",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet01_task-ImageNet_run-03_eeg_clean.fif": "7cbfe573a03c28cf77e7726e8df970824c5c9e3732f16a17930c50a77cafe295",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet01_task-ImageNet_run-04_eeg_clean.fif": "6caf7e8acfc5999ee100158b4c00b9aadff1f7dd96b8d1dc0633399f11d17b63",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet01_task-ImageNet_run-05_eeg_clean.fif": "5dd52a7727458322d70944ada7a9309540d6312e95f4c3498f30919e47ab19a7",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet01_task-ImageNet_run-06_eeg_clean.fif": "f51701f7e0882394f50e0d78fba6c760e00646793b3ef285e51245b6df171b3c",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet01_task-ImageNet_run-07_eeg_clean.fif": "54fb40938cc5ea85743293ac678dee22c5b45f1e254b39ef0fe378518daabc68",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet01_task-ImageNet_run-08_eeg_clean.fif": "4d09a992a6a7fe41db74d6470fa6ff649722e8113f0d00d2495dab8399d3fb3f",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet02_task-ImageNet_run-01_eeg_clean.fif": "8ba80f56b4c7ba32281a748db33da8625c486e436103b1995d09e023552bd084",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet02_task-ImageNet_run-02_eeg_clean.fif": "3e94d7cd80716b0d0c4932c74753177b059932629ecc403394c12973d200a021",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet02_task-ImageNet_run-03_eeg_clean.fif": "0d35203df23af2903fc6e6158f61379382dae99ff253ba9336404a6a48afddd1",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet02_task-ImageNet_run-04_eeg_clean.fif": "bb1b7ff2b90b23a58790661c19cdf58c2186e9d1705218d5f9b8855357f40128",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet02_task-ImageNet_run-05_eeg_clean.fif": "ff983d5cd3b4deb7b99f1a4f3c80ddc3ac54938c0ff8c125b6c2464287924655",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet02_task-ImageNet_run-06_eeg_clean.fif": "351094ca668be30cb6b4ef2e5cc109422d11cf09a9df91451335edc6d3fa3046",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet02_task-ImageNet_run-07_eeg_clean.fif": "a36a39376751f4c9e28963bc08414bd2bb43d2f2fa8849d8513e7b851c496da4",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet02_task-ImageNet_run-08_eeg_clean.fif": "7914a05c54300d8cffd6284bec5280b66a50eff65f847d298d39d64434ed22f5",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet03_task-ImageNet_run-01_eeg_clean.fif": "c5600c2b22a5264448a143d40dd424602c98d7f9c96bfd1301c529ffb2ab58cf",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet03_task-ImageNet_run-02_eeg_clean.fif": "598d17b07b0e732be4a5110bd2659f8f8b85bbf19a387772f5679d5d6f928857",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet03_task-ImageNet_run-03_eeg_clean.fif": "699a63fe9d01c62f88009bf9dca3ec5f895a6236b7c35f96e5b25652c0e29913",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet03_task-ImageNet_run-04_eeg_clean.fif": "6464e54a844cbeccc483a3163a67ed5c7110c43223d761fda791b7dabfc5cbba",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet03_task-ImageNet_run-05_eeg_clean.fif": "c6cca3db9532733eac72509a2bee34136dc3006d63021e3a362159dd14e0bdf2",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet03_task-ImageNet_run-06_eeg_clean.fif": "db51f75d26f44b39b2b423b48d7bc353866342e997ca09e56e2b34b636fd61e3",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet03_task-ImageNet_run-07_eeg_clean.fif": "5e3a737a872d931b012772b5d3967f91f25a8bfcdd00b02b7b5090febde749b1",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet03_task-ImageNet_run-08_eeg_clean.fif": "e81f84a90d807a54c5ba7b75510dd350c4700f841df087a3a53598e0ee5f2c49",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet04_task-ImageNet_run-01_eeg_clean.fif": "55289a0351d44fe08df3ea525a7d029c8bc456821ec7f9d46bff00ec0f473d27",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet04_task-ImageNet_run-02_eeg_clean.fif": "f2d3509d89b43a6ace83be2c05961f832e331d2bba17782fef4e46aeefe83d5d",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet04_task-ImageNet_run-03_eeg_clean.fif": "3f040f7aaed196709decee9a5b61d3e1370ce9da67cc7eb239fb15b155425a9c",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet04_task-ImageNet_run-04_eeg_clean.fif": "e83ffa4d2f02f9886ed5cbd4f4815f3879f606937c7339f5003f262480dc1ac6",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet04_task-ImageNet_run-05_eeg_clean.fif": "0a6606a1739316ddc9873a1fb500fa14925f57b2163358a752f5eef3d0c6437a",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet04_task-ImageNet_run-06_eeg_clean.fif": "6b37d38cc6774626d7a7cd12f2b7280a7f46e151e2ab1947b34c7190cf56963e",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet04_task-ImageNet_run-07_eeg_clean.fif": "e668b9d8e7bf7ab30d4dd143fef7a2d66ec4222922f747288f50cc54845614c8",
+    "/workspace/mindeye/data/raw/nod/derivatives/preprocessed/raw/sub-02_ses-ImageNet04_task-ImageNet_run-08_eeg_clean.fif": "ec9960a797a319c9473593b0e3e3f1086fd67cd2d1dc0fbca2a7568936d91e7e",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet01/eeg/sub-02_ses-ImageNet01_task-ImageNet_run-01_events.tsv": "861b35fe46e71893517b4047e12072acd7634742365875a26fa101cf448a64d8",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet01/eeg/sub-02_ses-ImageNet01_task-ImageNet_run-02_events.tsv": "6ce662dbc90ffeda8d6d165e133a085f7f708c2fe2a9a51da424ed6790d9c12a",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet01/eeg/sub-02_ses-ImageNet01_task-ImageNet_run-03_events.tsv": "1e5b996f0ecf19b7d2abcc183638350de7866c30b723d1438cfd5e66cb0ab7c1",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet01/eeg/sub-02_ses-ImageNet01_task-ImageNet_run-04_events.tsv": "68fd4c9e15ff41cbd182e942694d025911ee3fc1c91969cf9a04515f114b0b6b",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet01/eeg/sub-02_ses-ImageNet01_task-ImageNet_run-05_events.tsv": "4d8d6cf2e7120f618e6d0688dd62adead12e8cf28ac4429a9e5c71804afbbecd",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet01/eeg/sub-02_ses-ImageNet01_task-ImageNet_run-06_events.tsv": "7b4b74cf6b0d378c32a46f6f0bf541050e2f76a1f9dab09ce02ada15cb9e60f9",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet01/eeg/sub-02_ses-ImageNet01_task-ImageNet_run-07_events.tsv": "a1f030cebe12c550f360fc98a36cb514e1faed0e16fc3c238c2dea70c7715179",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet01/eeg/sub-02_ses-ImageNet01_task-ImageNet_run-08_events.tsv": "cfbbc4d484ec4ee890d4f7c24f57961f5679b6ed35ef91545af694a1531593aa",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet02/eeg/sub-02_ses-ImageNet02_task-ImageNet_run-01_events.tsv": "4ddc8d655a8f0a610362eaba3ac594bd0298fd12d66c957753ebab6e6a6c922b",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet02/eeg/sub-02_ses-ImageNet02_task-ImageNet_run-02_events.tsv": "f78b14e12c7fdd8f8cf25fa4a173085b7cb4778f26bc027c6fe63d5451661c01",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet02/eeg/sub-02_ses-ImageNet02_task-ImageNet_run-03_events.tsv": "96f66171c9f153cfd8b0ad959895d519d8b66d0b3c22a93815c5c00bba63e435",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet02/eeg/sub-02_ses-ImageNet02_task-ImageNet_run-04_events.tsv": "c33c66d81e9c9692d163d8e1c60c5bfb125b3158238ba5345bbeb41a948fd7b4",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet02/eeg/sub-02_ses-ImageNet02_task-ImageNet_run-05_events.tsv": "5219705d5d5db2e1a310e28bc1a0b3467fdcd2e8c29c749dd89cb6bc503c326c",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet02/eeg/sub-02_ses-ImageNet02_task-ImageNet_run-06_events.tsv": "972bef350c867d305d8f86f0399d7ef40f77cd6a97e47dcaf43cdc861db16907",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet02/eeg/sub-02_ses-ImageNet02_task-ImageNet_run-07_events.tsv": "ba8fae8db9fa2e3f6cefaca4d77d3029d50f7aaae66d14db8401fdbcca9a2b2e",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet02/eeg/sub-02_ses-ImageNet02_task-ImageNet_run-08_events.tsv": "273a5463f824108025e25d7ed227214335e06f6289900627cf752873338fd617",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet03/eeg/sub-02_ses-ImageNet03_task-ImageNet_run-01_events.tsv": "68b37bb0890411ee05468c8c72f4268eb49c6358657d6b954223dbfc5639f698",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet03/eeg/sub-02_ses-ImageNet03_task-ImageNet_run-02_events.tsv": "b9f2fc94b74771728e10d24fb3a8ea17b4e9e9874da69f8637b6d37bd25a6178",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet03/eeg/sub-02_ses-ImageNet03_task-ImageNet_run-03_events.tsv": "d909c5f10e76c0bd6c0294f38871bde3b009e831daa73468f6a546fd9047b074",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet03/eeg/sub-02_ses-ImageNet03_task-ImageNet_run-04_events.tsv": "9d9592fa2874fb743d021b45b153f5001a5e039b885a5109edc5af74f2a64093",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet03/eeg/sub-02_ses-ImageNet03_task-ImageNet_run-05_events.tsv": "6f3deec7077b8638bfab54431803f5e46e2d5c9072d2d5bb01abb750d41bd8dd",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet03/eeg/sub-02_ses-ImageNet03_task-ImageNet_run-06_events.tsv": "e7960710a2f1a7505fc770aa94123ba558bf0ccc6216046feca152f83428f926",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet03/eeg/sub-02_ses-ImageNet03_task-ImageNet_run-07_events.tsv": "b424fb25af977f3d5be6dea6b2dc989b864b4fe4e5bba541f673ab25f636bcd9",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet03/eeg/sub-02_ses-ImageNet03_task-ImageNet_run-08_events.tsv": "b91096173c1e5675fce38233ffc615caacb6bff99b502929b178f747689eb0b9",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet04/eeg/sub-02_ses-ImageNet04_task-ImageNet_run-01_events.tsv": "adac0929d59c53f14344274ad27c6be118d27bb9acf88c4e288e084a5bf50560",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet04/eeg/sub-02_ses-ImageNet04_task-ImageNet_run-02_events.tsv": "506c253ccdbc5639e902959b72f3f698d4a19c912123c5fab940e46122f614a5",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet04/eeg/sub-02_ses-ImageNet04_task-ImageNet_run-03_events.tsv": "ef8113d45854bc031696b5acfe97e9c60afa63f12784fd4a967c57a109ce108e",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet04/eeg/sub-02_ses-ImageNet04_task-ImageNet_run-04_events.tsv": "efe35e88a5a16d63b1e6ca668e6e0865609fb6cbe0b338d36c7702f8162825ab",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet04/eeg/sub-02_ses-ImageNet04_task-ImageNet_run-05_events.tsv": "9a7adec677398081d472e243a08416188a543ec7332c48b8f88e546eb57f4e09",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet04/eeg/sub-02_ses-ImageNet04_task-ImageNet_run-06_events.tsv": "aa711cf3a8b7add2f291ff6a8c69d75271126390d13806a48951b80d121ac1a2",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet04/eeg/sub-02_ses-ImageNet04_task-ImageNet_run-07_events.tsv": "aae07185d7771626056dc0957133e735bc1ff5476939856eac1e337107812be5",
+    "/workspace/mindeye/data/raw/nod/sub-02/ses-ImageNet04/eeg/sub-02_ses-ImageNet04_task-ImageNet_run-08_events.tsv": "7fc1e4ba9620d8e09443c0d3efcdc2208d32f24a167be67c6fcfd2f0380d49d8"
+  },
+  "split_policy": "global runs 1-24 train / 25-28 val / 29-32 test; reject shared identities"
+}

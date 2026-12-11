@@ -1,0 +1,12 @@
+# Active recovery recipe. configs/ubm_nod.yaml is kept for historical Base receipts.
+ubm: {size: base, revision: c1037dab736c085c169bac5eccf19ce5b40ca60e, frozen: true}
+rae:
+  size: large
+  model: nyu-visionx/RAE-dinov2-wReg-large-ViTXL-n08
+  revision: de59cdf32cc515014081afcfc3ec24d82605b7fb
+  latent_shape: [1024, 16, 16]
+  frozen: true
+  decision_evidence: docs/evidence/paired/metrics.json
+development_subjects: [sub-01, sub-02, sub-03]
+reservation: docs/evidence/recovery-reservation.json
+seed: 13

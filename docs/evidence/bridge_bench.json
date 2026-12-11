@@ -1,0 +1,22 @@
+{
+  "batch": 32,
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "modes": {
+    "bf16": {
+      "examples_per_s": 2609.4213550177533,
+      "gpu_allocated_bytes": 486643200,
+      "gradient_relative_l2": 0.0037459328304976225,
+      "loss": 1.0109461545944214,
+      "seconds_per_batch": 0.012263255199650302
+    },
+    "fp32": {
+      "examples_per_s": 2323.9407201545628,
+      "gpu_allocated_bytes": 570242560,
+      "gradient_relative_l2": 0.0,
+      "loss": 1.0109446048736572,
+      "seconds_per_batch": 0.013769714400405064
+    }
+  },
+  "scope": "synthetic stationary FP32 inputs, eval-mode forward+backward only; excludes optimizer, evaluation, I/O",
+  "trainable": 5284096
+}

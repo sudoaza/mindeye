@@ -1,0 +1,80 @@
+{
+  "examples": [
+    {
+      "directory": "examples/102",
+      "image_id": "n03400231_21274",
+      "run": 25,
+      "sample_id": "sub-01_ses-ImageNet04_run01_t102"
+    },
+    {
+      "directory": "examples/107",
+      "image_id": "n02107142_4972",
+      "run": 25,
+      "sample_id": "sub-01_ses-ImageNet04_run01_t107"
+    },
+    {
+      "directory": "examples/110",
+      "image_id": "n03179701_8648",
+      "run": 25,
+      "sample_id": "sub-01_ses-ImageNet04_run01_t110"
+    },
+    {
+      "directory": "examples/157",
+      "image_id": "n02102177_2945",
+      "run": 26,
+      "sample_id": "sub-01_ses-ImageNet04_run02_t032"
+    },
+    {
+      "directory": "examples/224",
+      "image_id": "n02125311_32650",
+      "run": 26,
+      "sample_id": "sub-01_ses-ImageNet04_run02_t099"
+    },
+    {
+      "directory": "examples/241",
+      "image_id": "n01807496_19316",
+      "run": 26,
+      "sample_id": "sub-01_ses-ImageNet04_run02_t116"
+    },
+    {
+      "directory": "examples/325",
+      "image_id": "n03000684_28399",
+      "run": 27,
+      "sample_id": "sub-01_ses-ImageNet04_run03_t075"
+    },
+    {
+      "directory": "examples/348",
+      "image_id": "n03047690_29644",
+      "run": 27,
+      "sample_id": "sub-01_ses-ImageNet04_run03_t098"
+    },
+    {
+      "directory": "examples/367",
+      "image_id": "n04335435_15084",
+      "run": 27,
+      "sample_id": "sub-01_ses-ImageNet04_run03_t117"
+    },
+    {
+      "directory": "examples/375",
+      "image_id": "n03085013_21649",
+      "run": 28,
+      "sample_id": "sub-01_ses-ImageNet04_run04_t000"
+    },
+    {
+      "directory": "examples/478",
+      "image_id": "n02177972_6694",
+      "run": 28,
+      "sample_id": "sub-01_ses-ImageNet04_run04_t103"
+    },
+    {
+      "directory": "examples/488",
+      "image_id": "n02488702_6610",
+      "run": 28,
+      "sample_id": "sub-01_ses-ImageNet04_run04_t113"
+    }
+  ],
+  "gain": 1,
+  "model": "nyu-visionx/RAE-dinov2-wReg-large-ViTXL-n08",
+  "revision": "de59cdf32cc515014081afcfc3ec24d82605b7fb",
+  "seed": 13
+}

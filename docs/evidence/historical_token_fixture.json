@@ -1,0 +1,15 @@
+{
+  "code_sha256": "6f96259e754606adfd8fd84ddefc64f98dbba9bea88bc934d3403e0d8120c6de",
+  "fif_sha256": "36c3ee1265fb3d243e0320e89820067d288fdcef72396c8d5cbd87d5a07facae",
+  "latent_shape": [
+    1,
+    124,
+    768
+  ],
+  "max_abs": 0.015625,
+  "passed": false,
+  "relative_rms": 0.0021024385932832956,
+  "release": "c1037dab736c085c169bac5eccf19ce5b40ca60e",
+  "same_montage": true,
+  "sample": "sub-01_ses-ImageNet01_run01_t000"
+}

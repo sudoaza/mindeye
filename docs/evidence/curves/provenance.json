@@ -1,0 +1,1408 @@
+{
+  "batch_size": 8,
+  "chunk_channels": 256,
+  "cohort_path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/cohort.parquet",
+  "cohort_sha256": "a98b5e73db12f2bd5632577e5bb4987cd76ed6f1d87794d997849fa6f71e295d",
+  "cohort_used_sha256": "7fdb932c2b028f8bf8990ae9933d1f9e21d042f41ac8ae9fa77af2ce5bddfe7e",
+  "development_jpegs_sha256": "a1fc5dd6ff4b347b3b7085426505e552146485f96ec62e0d18c7374f942b1a1e",
+  "device": "cuda",
+  "image_dir": "/workspace/mindeye/data/raw/nod/stimuli/ImageNet",
+  "implementation_sha256": {
+    "compare_rae_stage3c.py": "bfc6070d640be64d5c751ba484a9471e4e4d99ea623532dbe7d9090cf7014d18",
+    "probe_stage3d_properties.py": "241ce76c5b479bd2d807d0c4c24d14617a5d0ebf5e4fd7c3e7aaf912ac0787d3",
+    "recovery_rae.py": "136b06c41ebfdc8beeae50452e8880b926f4bcb941a746bea1253cb41017d272",
+    "retrieval.py": "0ed1712d039e4bd7381f7d2af34feda27b5ca32850777656fae6c6b374c75659",
+    "score_stage3e_curves.py": "aaf176b355eced70a9b480448db2f68b3007f88937bb3fbd1151f90b5cc074c3",
+    "spatial.py": "ee6ef5b3ed5212c7a1ac453f52fd3913cee3de090a0ebb410f20e4e1b798f40a"
+  },
+  "model_id": "nyu-visionx/RAE-dinov2-wReg-large-ViTXL-n08",
+  "representation": "large",
+  "revision": "de59cdf32cc515014081afcfc3ec24d82605b7fb",
+  "row_chunk": 128,
+  "schema": 1,
+  "split": "validation only (sub-01/sub-02/sub-03); all test excluded",
+  "stage": "3e Gate C",
+  "versions": {
+    "diffusers": "0.43.0",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "pillow": "13.0.0",
+    "pyarrow": "26.0.1",
+    "safetensors": "0.8.0",
+    "torch": "2.10.0+cu128",
+    "transformers": "5.27.0"
+  },
+  "x_files": {
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-01.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-01.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "78f874975d77676ce0d505d09b1f0be68309ed048484863ab659f269e270e3ca",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-02.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-02.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "c47e8894224966bc3ad6c58f8154fbe0aa84a0468cd77d86ef3c186fa37c1fa3",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-03.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-03.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "539324fad9b61c5b7b592a810a223e7814d1694838677c42bc4e36cbbd6bfc94",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-04.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-04.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "bbd47df4779dbbbc4406b81b1a2cb99a8c7a9e678c1264ea2d5e35c7f69c3c52",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-05.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-05.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "aa6239ca82046275b72383953f02ac0f1f640e02410753d1b0287642ad42a929",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-06.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-06.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "a955ce9fe10b8bebf713a368045566300a4ae3b90ecff53456634a9c720a347f",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-07.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-07.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "3f3e1a8a2292da0c2196caf75088bf38009e2e8e1aacce54033797d355851ef9",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-08.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-08.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "256b48f0b083d91f0b7ccde56242945e0fd4afa86efed90c2b99ab0c156c33a6",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-09.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-09.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "f48f492201918357b8459447df327e23f66bc499d36db0ef44732ef97a89ddb6",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-10.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-10.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "c2e600ee1212e2d562cea7ff6c64322f063b5f58ed8a37530b993c66d986cb84",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-11.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-11.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "76843f4fa52d4775207944fb16c5abe2f7a503ffa4274e2b681cd53a1435c334",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-12.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-12.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "71c21852c577bd2ff0276b8c8d5c4cf582269fd5b507e88dcba2383e9bfdb773",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-13.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-13.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "b79c219d23f0bf3ff08c38468137871771a655c50c1b902f043b8129f5a8bc0a",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-14.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-14.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "e2821794d631ddcbdde81c9ae3d45a98ac40e107a02f6a41d6b749e4efd370cc",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-15.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-15.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "82c2cc484cfdacd7f44201e16b4a00c7eddbcf2798a547583e5cfe3d318f3778",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-16.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-16.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "0dab2c1aadf523a6357f2f5dcee16ae335892ee118ebdfd01eb73d0f22e9574e",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-17.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-17.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "5df1786743306e2fc3001725cd1b2b5945fb17d352935670641b47015191fe97",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-18.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-18.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "a6991f48cff44a8a504878da5a3988076b0fcb6e22c7894c25bb8774f7f6ff03",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-19.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-19.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "b8bba72733d4063dc0772c5e6122ecd2799ca4ec24f027a814a27a929e2612e0",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-20.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-20.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "35542de7f400394703f21e050ed310636075add08390ef876016a3d92f576e2a",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-21.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-21.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "c694bd68c2bace4221b8d825a78d7d5c22383c9a2096ef744cda1496c1de8ed0",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-22.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-22.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "d1e95edb0e0df27385cf1d4216c8d7a335acaa2a021c43da4e500a796d5cc790",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-23.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-23.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "fe03f3469831f4142733de7faac331fcd19f6ab0aef7d53ae8cc7ac0c7df7761",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-24.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-24.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "61baa686fb2eb48b51ee9be49e0122d6d8f173285a79f58a908759d339ad6434",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-25.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-25.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "a953889a907bc1e5a4bb6c0603874456e90c14d8d38758818c47b22522194eb9",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-26.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-26.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "ee23ec467e40a00585428035f1475b76da4a2ecbb3a87f02ed3b398bf3839463",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-27.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-27.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "02ab900da040ab3f75ca90da08a84daa04af8ef83e36edbdeba076a0e0f7d6af",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-28.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-02/run-28.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "da3357fb4bc171b06e51cd15e69acd5b77993f9004e9c2ce6d391e436b6e5e2e",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-01.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-01.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "c64fcbf40fd6e141f0e63024d3a8b35628922f71a5d33598da118f119631470c",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-02.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-02.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "3ac1a0bf75047f1a7545cab23dd3d8125f43dd419c3fba87bb60a94e46bf56de",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-03.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-03.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "ea0e6d9a38ab6e887558a99e11ed8edb508ee6475b3c6dfbac5fb1a0ee7666a4",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-04.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-04.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "9dfced417c8fd7b5f4e5bfe4d6d8a11d5d5208e3e898b542de3cca756007e0cf",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-05.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-05.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 124,
+      "sha256": "807fe81c9bbfb28f3a7868a86b3ab28495805b6b2c0ecc344f3abe4a879230e3",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-06.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-06.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "c90c69bb5fe6a2fa51d6cb2c4ca1bda77165d5f853cc59acf16cd7424bb2c8cf",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-07.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-07.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "d0c011010e4ba211718b04eb07854b6ad42661d5c309f808caea2c13b3d7a5b1",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-08.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-08.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "920132bbfb2969f008d0ef2eb6e3e32a450ac435a8980a96dfbca78c23706a66",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-09.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-09.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "b459467afc2cd4bbd4c488dc4f30cc1ce0c54f83eb0f8f079864513c18e3d07e",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-10.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-10.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "f42c47841fdd60d4ca3065043a12b4240d2287993d0f8984d701200e0e413b08",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-11.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-11.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "f1e0aec6b0ab8db2349fe0fa9db80ce82222ef425cb317247c1feaa3f94fa08b",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-12.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-12.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "b6cf9269f6f114ac9b6f6c9d63eb31cdeae71a934aa3cda938506c99a35d3a75",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-13.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-13.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "cb30094a2455a7bee89a9ebf284bb0e81a32084cf6c6f26207d985a67ce45181",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-14.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-14.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "77f8bbf90c7aa36de9084a4c631d3199740e972f9c1713ec0080d8d71c89d735",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-15.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-15.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "cfbf49396bfd797e6cfd9664f65af56cca3a966555cad7ad960fb3aa215e064f",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-16.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-16.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "01d0442b192375a05963bd66627733e3f82f16ac4c3feede8abda384b37c6eed",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-17.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-17.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "f8056cd7294ff44d10b004993db3b7889b67ae7f26f1a9985869f794c2764945",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-18.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-18.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "0747445df3b0003a6699e34d9ac03f4008c9e6c2e08397208a551bea80a7bc17",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-19.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-19.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "dc6b7de2e3d101097f5099816e022d9d903c3494228a8f4c5ecfc270eb78dce7",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-20.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-20.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "39db1b5f11584afb41a2c612ca25249871749a34efca213b45e4361b90bd91a7",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-21.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-21.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "be7908f05f9ede70119a4be760c5d274ec4ecf0a1b7affcffba4206f8e9c4a23",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-22.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-22.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "b06aafc803e5efec0f5dd885c8cb4f398205b1fcfeeeb00245ef6f34fcf5cd2f",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-23.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-23.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "ece53670897b8979f2345c584e9cc1200e18021bacca0092664aac43e8de0acf",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-24.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-24.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "6d68185f7c9c491ef22d6771956b96736d14dafb292822d028e4fa0f6bbe9a87",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-25.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-25.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "df6b1a193538742e99cfd3c2a26f01106a8a847970db8afdbca8375be34c35d6",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-26.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-26.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "62a78c1b22602864345684aa8badd6ac6b94b3b78f36533c9bd9b200e7bfd95b",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-27.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-27.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "717a7b490c484e5ff5dce0e9ca7b572bb5706ab1213c1cc6cfa71ca2b19ae131",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-28.safetensors::po19": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort32/eeg/sub-03/run-28.safetensors",
+      "reordered_to_po19": false,
+      "selected_rows": 125,
+      "sha256": "0babe178f95b6ba29380097d527e11dd74ddf520b6ca2c4988e251d3b0bca54f",
+      "source_channels": 19,
+      "x_key": "po19"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/stage2_tokens/sub01_tokens.safetensors::tokens": {
+      "path": "/workspace/mindeye-ubm/outputs/ubm/stage2_tokens/sub01_tokens.safetensors",
+      "reordered_to_po19": true,
+      "selected_rows": 3500,
+      "sha256": "12f78c3d8d8895ea9f0708607651000103e279cc6223e3f40dfc5b44be72964d",
+      "source_channels": 62,
+      "x_key": "tokens"
+    }
+  },
+  "y_files": {
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-000000.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-000000.safetensors",
+      "selected_rows": 128,
+      "sha256": "314f11b751852c76a69d6062917c1b1d61cad82cd2864562e758f4744b064f40"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-000128.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-000128.safetensors",
+      "selected_rows": 128,
+      "sha256": "4196db07f0f4fdb618b45d8171cc08746ce5e2cbe784f5f326cabc0069c9e69b"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-000256.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-000256.safetensors",
+      "selected_rows": 128,
+      "sha256": "5a227a403e07d3d56f9fbd2d8c79c7dc6de0c78d621d8bba87bf89e9ad821660"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-000384.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-000384.safetensors",
+      "selected_rows": 128,
+      "sha256": "b2867bcd9a2577800cb07ae4296414584bbb7c0186985541f3f46276b2a4cc14"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-000512.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-000512.safetensors",
+      "selected_rows": 128,
+      "sha256": "63b36b15a39e92f1c2767c3792565f61407d7af36e2698c39b67248f54747d60"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-000640.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-000640.safetensors",
+      "selected_rows": 128,
+      "sha256": "54426b356b1fffee75049fd10d382223ae030e00584eaf2012838f08074a76ce"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-000768.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-000768.safetensors",
+      "selected_rows": 128,
+      "sha256": "67a0891164ab1aa7ec8abf66dcbd8792d2832ff9b84d34610ed0700301c3b90d"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-000896.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-000896.safetensors",
+      "selected_rows": 128,
+      "sha256": "a131e9fa7c5027fea7ddb0012fcaab0442c9da1cc2bcc5431b11501c772217e2"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-001024.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-001024.safetensors",
+      "selected_rows": 128,
+      "sha256": "c4c6f857d9ad6eb039a9cd53e2efa19dda1565839e850da4bb3e500c830379e1"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-001152.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-001152.safetensors",
+      "selected_rows": 128,
+      "sha256": "5f706453fffedccf70267805bc07f7c4e1f9a4d5296e9d31e85fb2e2caa71bd5"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-001280.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-001280.safetensors",
+      "selected_rows": 128,
+      "sha256": "c1a3426374275b7f35741dceabe98342bd7ddc7ba49984344d21895858b799c0"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-001408.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-001408.safetensors",
+      "selected_rows": 128,
+      "sha256": "671f0fe134d7d900b0d82305c98db66a7f978f4fc410d4d05ce55778615d4ac6"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-001536.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-001536.safetensors",
+      "selected_rows": 128,
+      "sha256": "c4ad469dd52cfce54bd2d5e4ef2d2188196cdc393ccaf98f8677cdf1d45006e0"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-001664.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-001664.safetensors",
+      "selected_rows": 128,
+      "sha256": "e06d61d936fc312e2f8cba5288f7b2871b43ce96fe8c839d044caf432532518d"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-001792.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-001792.safetensors",
+      "selected_rows": 128,
+      "sha256": "cca9de6f7eeb68fbba3e241b6a9cbe071eab432f071e9dd826da6a4279255d18"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-001920.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-001920.safetensors",
+      "selected_rows": 128,
+      "sha256": "53604ddb4c46060a8e41413b569c05d9259cee9ecf689e42b3eb0dbfffc82538"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-002048.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-002048.safetensors",
+      "selected_rows": 128,
+      "sha256": "62608053b3d7d103a38e2679a78face5c8e5ab795e3c5479b92333ed072b80fa"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-002176.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-002176.safetensors",
+      "selected_rows": 128,
+      "sha256": "aefcb16efbc5d513a6356ddbbf9a07a1665d90967d12981e6cba541d78103954"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-002304.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-002304.safetensors",
+      "selected_rows": 128,
+      "sha256": "5a7c5265fc435103fd4a53cf067397a222cd49529eb0447bd23a5a89551123bf"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-002432.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-002432.safetensors",
+      "selected_rows": 128,
+      "sha256": "92e3dc06094fa805c540cd5a1eb6f94f4d51ea1f58a2931c4bff6ff85b21916d"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-002560.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-002560.safetensors",
+      "selected_rows": 128,
+      "sha256": "bd106a023fa90ffd4772d7d6ddc94e2e655278a596b8f621f760075ac587c1b6"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-002688.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-002688.safetensors",
+      "selected_rows": 128,
+      "sha256": "303fff1eb660b82a68480c3e6792df2db3da5398c6711b14556a01478df6f0e7"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-002816.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-002816.safetensors",
+      "selected_rows": 128,
+      "sha256": "fdd135041da87f824e05dfc7df1b2a46d2483ee2d1858dbf1fb6427f93c96a0a"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-002944.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-002944.safetensors",
+      "selected_rows": 128,
+      "sha256": "0586e4859beca8e8eee3f21893cfb02d392103e1bbb35b48a6f12dfeed4e56c4"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-003072.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-003072.safetensors",
+      "selected_rows": 128,
+      "sha256": "f949de10295fb29b7089e8472afb43fdb4a8e72e4331e86da5c04a189092cbb3"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-003200.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-003200.safetensors",
+      "selected_rows": 128,
+      "sha256": "5311115d203f02fbe213ebcfb0e6f5e469c5deeb17aaa9888b818fa072f06076"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-003328.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-003328.safetensors",
+      "selected_rows": 128,
+      "sha256": "8176ebc98e976866307943907f2554b980efa05f605c4386fcf8b4dd4eb82212"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-003456.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-003456.safetensors",
+      "selected_rows": 128,
+      "sha256": "2f241307a186df70dc70c2a778883c3ec48b41af430c9369ef1f7a7215e5e655"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-003584.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-003584.safetensors",
+      "selected_rows": 128,
+      "sha256": "004f170516fd49c01bacbf90485b62c0a58af783247b4062b0b86a00a710acc7"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-003712.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-003712.safetensors",
+      "selected_rows": 128,
+      "sha256": "03c58f9a2aeed7abe2e24e0d9ee832962c343b1ad98bf030d9d8bfa2319eb133"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-003840.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-003840.safetensors",
+      "selected_rows": 128,
+      "sha256": "f4eebf0d83f7dede4802f069979520eb5572ff7f7fd84e9204c61ff445d02337"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-003968.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-003968.safetensors",
+      "selected_rows": 128,
+      "sha256": "8057bc66edec446618a35cae837ddcc11d7d19c9de0eae5f62c237da34d986d2"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-004096.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-004096.safetensors",
+      "selected_rows": 128,
+      "sha256": "4e94d915b7256c57e090ecc4c581ba9408a1ed2d25ab7c4c5c13dd9c5a1191eb"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-004224.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-004224.safetensors",
+      "selected_rows": 128,
+      "sha256": "bf1afa88de321cc189a9a10d8c2b329d44635660f7f3ee2fc781d348614fa235"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-004352.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-004352.safetensors",
+      "selected_rows": 128,
+      "sha256": "92ef231c21622fe0ceb11662d877d5bc0e0c1ca206dea032a291abc9344193a4"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-004480.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-004480.safetensors",
+      "selected_rows": 128,
+      "sha256": "3d12ef11a17008c2b931ceb363df091afde053c4f8c52dd131d77f45dfcee0fb"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-004608.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-004608.safetensors",
+      "selected_rows": 128,
+      "sha256": "db61005e23f1b20273cefbb1549844263050158d42343d82fed87b42f626896e"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-004736.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-004736.safetensors",
+      "selected_rows": 128,
+      "sha256": "904d4b85278d18431224f68295ce54767dd190618d4333c458a08c820e5c750d"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-004864.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-004864.safetensors",
+      "selected_rows": 128,
+      "sha256": "e2eb9d36190ab347ebe951182a96b9163776f039ba90045cc8ba31fbf8213749"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-004992.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-004992.safetensors",
+      "selected_rows": 128,
+      "sha256": "0a2f46f389ce551601c58def934c2e502697ccd0ecb2d6763b76ba26f1e85763"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-005120.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-005120.safetensors",
+      "selected_rows": 128,
+      "sha256": "e72928795edc11251da3229b3aa16c7cf50a5975f1d3994dff73d031bec26ebe"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-005248.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-005248.safetensors",
+      "selected_rows": 128,
+      "sha256": "8c56d5a4354d4dcc47856c0b54ddaf00fe6c7c56a0d858a90b1c8e868b65358e"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-005376.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-005376.safetensors",
+      "selected_rows": 128,
+      "sha256": "6c73102d29659fb6d5fa5f89b0af8a58d2fa86dd6f1d28a7c3a4db9e91ff4807"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-005504.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-005504.safetensors",
+      "selected_rows": 128,
+      "sha256": "c70dbce8b5e9f8ed1aedadb0f123ced1b17b6dd304c5eb251d5487759a0ca343"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-005632.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-005632.safetensors",
+      "selected_rows": 128,
+      "sha256": "71115a76a7f0719350ec3e1b02f054ea33f06e4e3fbb9637b69c9251fb619276"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-005760.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-005760.safetensors",
+      "selected_rows": 128,
+      "sha256": "034e4348394a6874f885a0baaa17c044b4334d260ee3635b5fe1027e5ac31313"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-005888.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-005888.safetensors",
+      "selected_rows": 128,
+      "sha256": "cc08311e215e7e1dccdad0c5d343ac769668fe212511cc8ee8478b4a9626b0b2"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-006016.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-006016.safetensors",
+      "selected_rows": 128,
+      "sha256": "851df2d4db91574b37da52b41cf8e13e4780f80f88ee2402f03d8fa61fcb4c10"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-006144.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-006144.safetensors",
+      "selected_rows": 128,
+      "sha256": "564430908acda801c6f3b28ba07a6180f5c1804a28d731a0d2413128e78c1de5"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-006272.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-006272.safetensors",
+      "selected_rows": 128,
+      "sha256": "6618b73ec57432012620b796501383d724c767e3ba5b048a3f3d8e64abfbc9cb"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-006400.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-006400.safetensors",
+      "selected_rows": 128,
+      "sha256": "6bd3568e030220ba0996733526f8fb8de8f81416b6c4f8dd884b10b7e860a5ce"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-006528.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-006528.safetensors",
+      "selected_rows": 128,
+      "sha256": "67a9cd2ba6bb305671f4c06f84f8bdc734f5ce0656352979d4613d0288df7337"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-006656.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-006656.safetensors",
+      "selected_rows": 128,
+      "sha256": "4e15daac7804bed3061ba3541343ccc5dd52d6f573f3d980aaff9863139e66a6"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-006784.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-006784.safetensors",
+      "selected_rows": 128,
+      "sha256": "21d34d11cbd38f716acb8f550ecd4a752a665d46edfb7b09a352b47e1acd4b46"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-006912.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/cohort/visual/large/part-006912.safetensors",
+      "selected_rows": 87,
+      "sha256": "ae21b7df7c41c4f5a3ddceb3ed363efb9e4ac3d040afe1add1f28f2c19d67304"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-000000.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-000000.safetensors",
+      "selected_rows": 128,
+      "sha256": "0c1f80b65845f2bfc2fd65f7e9280d7fd347a5acadf6f82c29e7f9149d14d9bf"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-000128.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-000128.safetensors",
+      "selected_rows": 128,
+      "sha256": "fd0884cbf3f7091272284ad2b773a6e4f06d638154fea39d2d0ebb9b9a427a67"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-000256.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-000256.safetensors",
+      "selected_rows": 128,
+      "sha256": "d158ff353c9a5d5c4bf434911d4d508b9e23e1e8fe04c2a2e9db036077722890"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-000384.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-000384.safetensors",
+      "selected_rows": 128,
+      "sha256": "e7b7b52699ad2c08b7a1931742eb424a77c5e8252cc00993399873d7c68f5272"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-000512.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-000512.safetensors",
+      "selected_rows": 128,
+      "sha256": "ba96d948225eaea4eca1c8076aae73309351d052f99534ca1eca2975aecdd4f1"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-000640.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-000640.safetensors",
+      "selected_rows": 128,
+      "sha256": "1f5c63c0684018581d948d0be4c6413a3f3fa2aae27aa64479a712db24854663"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-000768.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-000768.safetensors",
+      "selected_rows": 128,
+      "sha256": "236f39e611f25a8eb36022ca0e1de61fc28642a3731f2a8cb3a5b059e6f6ac82"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-000896.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-000896.safetensors",
+      "selected_rows": 128,
+      "sha256": "7e4431bb36aac3a211c0712d72cff3293dd35678267238fadbb8a5cb9b8909a4"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-001024.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-001024.safetensors",
+      "selected_rows": 128,
+      "sha256": "93648c137289edee520a2f9b94fc4a31485c640fc9ffd121a2654bc465a85bb8"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-001152.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-001152.safetensors",
+      "selected_rows": 128,
+      "sha256": "6929605a744ac45af044676872aa4b1800d99a8a6501d59b5f7ca0e5a4539dd0"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-001280.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-001280.safetensors",
+      "selected_rows": 128,
+      "sha256": "ae04d1a2dc4a8f4b0d1e3c818129cf110634288526f2a1a931bcfd352e2111a4"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-001408.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-001408.safetensors",
+      "selected_rows": 128,
+      "sha256": "7604ea2843e07c025a5cc720a17cd780b4c61c2f979c6aaef87a5dfe8f719d3d"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-001536.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-001536.safetensors",
+      "selected_rows": 128,
+      "sha256": "74faf8f9743a68a5b9d2b939ea57296b10450c9f59b955de8746d4bed8f77c44"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-001664.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-001664.safetensors",
+      "selected_rows": 128,
+      "sha256": "e9e50e730818e62deb4851e0ff0a26fc07b5d641c7acf9fa0ca946521d7afe55"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-001792.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-001792.safetensors",
+      "selected_rows": 128,
+      "sha256": "7c887cdb26d5736c8db1d107c9a5f94639e0ead1c36f34bbcc6abb877ec4c54f"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-001920.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-001920.safetensors",
+      "selected_rows": 128,
+      "sha256": "7fb54ea4e5ff06ee6a5e5692c310fc18dafc6e0e7ae6aa1ca0a6891c805c4381"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-002048.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-002048.safetensors",
+      "selected_rows": 128,
+      "sha256": "36bf96625adcdc59fefb4c8672aea3fc5228ac0f33ae0bfae8066efc2c7d763d"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-002176.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-002176.safetensors",
+      "selected_rows": 128,
+      "sha256": "e9945b48b6f046bdc6c0866a4f098299d029493e098ea9da48156387c39e297d"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-002304.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-002304.safetensors",
+      "selected_rows": 128,
+      "sha256": "c99f164f09d6faaa607293361c1ca9411308d11d28adebb8548546b26af1bef9"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-002432.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-002432.safetensors",
+      "selected_rows": 128,
+      "sha256": "e47ee336b0b0ab4f3d02d278eac3ffc64eff984d986c9846959557fce13ad017"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-002560.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-002560.safetensors",
+      "selected_rows": 128,
+      "sha256": "a8d133eeac47a03e3fe85deb4e495999e2dc164f8a732c6ba9df0b8d2120ea66"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-002688.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-002688.safetensors",
+      "selected_rows": 128,
+      "sha256": "343939893da0979113e75edab7e71532913b5632fb4dc10eefdb4470edfbdaa3"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-002816.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-002816.safetensors",
+      "selected_rows": 128,
+      "sha256": "9b66d76243b551094cfab7585fa5ebfc646ee68fd573ddbde4b072a8d1afd010"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-002944.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-002944.safetensors",
+      "selected_rows": 128,
+      "sha256": "505d5741bcbf23c275513d1a54eaf661165914205e340ea74d15da2a54098520"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-003072.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-003072.safetensors",
+      "selected_rows": 128,
+      "sha256": "afb6cf621c75e093052a4a4a72d288772cb0a7de258c9a82ae2eb5934fc67b0e"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-003200.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-003200.safetensors",
+      "selected_rows": 128,
+      "sha256": "a0780a9e091c2e7734a59e5f10c01b20c54447361a0886da82730c96ba4822ee"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-003328.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-003328.safetensors",
+      "selected_rows": 128,
+      "sha256": "4b8a961369f7a2d0529d19b182aed71ffb11f81c1f8460bda3ee266225d98f7e"
+    },
+    "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-003456.safetensors": {
+      "dtype": "F16",
+      "latent_shape": [
+        1024,
+        16,
+        16
+      ],
+      "path": "/workspace/mindeye-ubm/outputs/ubm/recovery/large_dev/part-003456.safetensors",
+      "selected_rows": 44,
+      "sha256": "e6e51d1d782b5b9f0eb2d018fed8bbf9a94c9ae5f8670fdf5fbc01bb15513a5e"
+    }
+  }
+}

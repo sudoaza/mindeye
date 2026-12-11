@@ -1,0 +1,7633 @@
+{
+  "base.real_minus_random": {
+    "clipped_fraction": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "luma_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0208317774515599,
+      "iterations": 10000,
+      "lower": -0.003126608146354556,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.04043364307284355
+    },
+    "luma_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.000452779158949852,
+      "iterations": 10000,
+      "lower": -0.0023831125423312187,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0016889507994055748
+    },
+    "luma_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00229671984910965,
+      "iterations": 10000,
+      "lower": -0.005015610933303833,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.000746228277683258
+    },
+    "luma_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0028223104625940323,
+      "iterations": 10000,
+      "lower": -0.023124450594186784,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.013532891735434533
+    },
+    "luma_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0014846619814634324,
+      "iterations": 10000,
+      "lower": -0.0035579945147037506,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0011763674169778823
+    },
+    "luma_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.028041131969541312,
+      "iterations": 10000,
+      "lower": 0.006943287663161755,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.04913897627592087
+    },
+    "luma_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0008365484029054642,
+      "iterations": 10000,
+      "lower": -0.003120757266879082,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0020855846479535104
+    },
+    "luma_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.03240983409807086,
+      "iterations": 10000,
+      "lower": 0.0004664978161454201,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.06181459186598658
+    },
+    "luma_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0009367719441652298,
+      "iterations": 10000,
+      "lower": -0.002843256279826164,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0013276771306991576
+    },
+    "luma_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0271112919729203,
+      "iterations": 10000,
+      "lower": -0.0010300742201507093,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.05039713934622705
+    },
+    "luma_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.000827365830540657,
+      "iterations": 10000,
+      "lower": -0.002804010473191738,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0016654790267348289
+    },
+    "luma_global_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0022967176735401154,
+      "iterations": 10000,
+      "lower": -0.005015605926513672,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0007462329864501953
+    },
+    "normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.030975635409355162,
+      "iterations": 10000,
+      "lower": 0.029459214687347413,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.03249205613136291
+    },
+    "patch_centered_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.021025235056062228,
+      "iterations": 10000,
+      "lower": 0.01730805626232177,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.024742413849802688
+    },
+    "patch_raw_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.021617910742759705,
+      "iterations": 10000,
+      "lower": -0.02274603319168091,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0204897882938385
+    },
+    "pixel_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0005100363194942474,
+      "iterations": 10000,
+      "lower": -0.0009398534446954728,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0018866006582975387
+    },
+    "pixel_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.015073306932463311,
+      "iterations": 10000,
+      "lower": -0.027390668791951612,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.004346960812574252
+    },
+    "pixel_residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.024682038426399232,
+      "iterations": 10000,
+      "lower": 0.010493936419487,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.040685663223266604
+    },
+    "pixel_residual_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.023381439426448197,
+      "iterations": 10000,
+      "lower": 0.010640440036542714,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.03612243881635368
+    },
+    "pooled_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.1488617234468938,
+      "iterations": 10000,
+      "lower": 0.1035831663326653,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.18533867735470938
+    },
+    "pred_residual_rms": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.10899288342893124,
+      "iterations": 10000,
+      "lower": 0.10845442172139882,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.10959746537357569
+    },
+    "residual_localization_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.049204676508903505,
+      "iterations": 10000,
+      "lower": 0.04552540051937103,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.05383324575424194
+    },
+    "residual_localization_margin": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.010712108636009361,
+      "iterations": 10000,
+      "lower": 0.009922783370446268,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.011932761172543906
+    },
+    "residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.03550431299209595,
+      "iterations": 10000,
+      "lower": 0.03481684803962708,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.03619177794456482
+    },
+    "residual_patch_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.01067564334027702,
+      "iterations": 10000,
+      "lower": 0.009889883133000694,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.011898012665100396
+    },
+    "rgb_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00340005511790514,
+      "iterations": 10000,
+      "lower": -0.01700129796564579,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.01020118772983551
+    },
+    "rgb_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0004983004704117775,
+      "iterations": 10000,
+      "lower": -0.002138519152998924,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.001098100908100605
+    },
+    "rgb_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0019868091526441278,
+      "iterations": 10000,
+      "lower": -0.004086193041410297,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -4.273615777492523e-06
+    },
+    "rgb_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.004369333863258362,
+      "iterations": 10000,
+      "lower": -0.012653914101421833,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.007019877672195435
+    },
+    "rgb_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0014995140023529529,
+      "iterations": 10000,
+      "lower": -0.003686081487685442,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0003781147673726082
+    },
+    "rgb_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.005188104281201958,
+      "iterations": 10000,
+      "lower": -0.008421824108809232,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.01879803267121315
+    },
+    "rgb_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0009498419985175132,
+      "iterations": 10000,
+      "lower": -0.002924913376569748,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.001233595736324787
+    },
+    "rgb_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.005875798683613539,
+      "iterations": 10000,
+      "lower": -0.010129685595631599,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.021881282962858677
+    },
+    "rgb_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0009725690111517906,
+      "iterations": 10000,
+      "lower": -0.0028345028087496758,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0009685228615999221
+    },
+    "rgb_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0019114297535270453,
+      "iterations": 10000,
+      "lower": -0.014138709794729948,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.01796156930178404
+    },
+    "rgb_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0008342687711119652,
+      "iterations": 10000,
+      "lower": -0.002559574343264103,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.001013992741703987
+    },
+    "spatial_specificity": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.006770543716498651,
+      "iterations": 10000,
+      "lower": 0.006205621507251635,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00754499833052978
+    },
+    "ssim": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.039894261725246905,
+      "iterations": 10000,
+      "lower": -0.0420344894528389,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.03728396095335484
+    }
+  },
+  "base.real_minus_shuffled": {
+    "clipped_fraction": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "luma_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.03710102521814406,
+      "iterations": 10000,
+      "lower": 0.029635017428547145,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.044567033007740973
+    },
+    "luma_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0035727161169052126,
+      "iterations": 10000,
+      "lower": -0.004744976699352264,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.001976897329092026
+    },
+    "luma_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.005401670187711716,
+      "iterations": 10000,
+      "lower": -0.007372234106063843,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0017051936984062194
+    },
+    "luma_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.024696487963199617,
+      "iterations": 10000,
+      "lower": 0.010469673842191695,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.04094974216818809
+    },
+    "luma_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.004840490713715553,
+      "iterations": 10000,
+      "lower": -0.006786464989185333,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0022557279914617537
+    },
+    "luma_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.059427386360242966,
+      "iterations": 10000,
+      "lower": 0.045995889445766804,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.07129089224338532
+    },
+    "luma_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.004576824266463518,
+      "iterations": 10000,
+      "lower": -0.0068925640918314456,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0017875751033425331
+    },
+    "luma_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.052663324296474454,
+      "iterations": 10000,
+      "lower": 0.0354821377620101,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.06984451083093882
+    },
+    "luma_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.004343157932162285,
+      "iterations": 10000,
+      "lower": -0.0065695402473211284,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0023307526260614394
+    },
+    "luma_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.04476121215708554,
+      "iterations": 10000,
+      "lower": 0.033423815242946145,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.05609860907122493
+    },
+    "luma_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.003957334160804749,
+      "iterations": 10000,
+      "lower": -0.005624973632395267,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0018629168346524238
+    },
+    "luma_global_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00540166848897934,
+      "iterations": 10000,
+      "lower": -0.007372234225273133,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0017051905691623688
+    },
+    "normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.006828324913978577,
+      "iterations": 10000,
+      "lower": -0.008368679761886596,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0052879700660705565
+    },
+    "patch_centered_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.021246151396888308,
+      "iterations": 10000,
+      "lower": 0.017586054454091938,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.02490624833968468
+    },
+    "patch_raw_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0053075065612792965,
+      "iterations": 10000,
+      "lower": 0.004148231387138367,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.006466781735420227
+    },
+    "pixel_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.003201326236128807,
+      "iterations": 10000,
+      "lower": -0.004063583701848983,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0023390687704086303
+    },
+    "pixel_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.02285014913714258,
+      "iterations": 10000,
+      "lower": 0.019846704636642242,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.025545603082398883
+    },
+    "pixel_residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.025910565972328187,
+      "iterations": 10000,
+      "lower": -0.036008864402771,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.013638561010360718
+    },
+    "pixel_residual_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.03339014729950577,
+      "iterations": 10000,
+      "lower": 0.031060438513755798,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.03571985608525574
+    },
+    "pooled_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.15608016032064131,
+      "iterations": 10000,
+      "lower": 0.11907815631262522,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.19308216432865727
+    },
+    "pred_residual_rms": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0023107478320598604,
+      "iterations": 10000,
+      "lower": 0.0022361536026000977,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.002441445916891098
+    },
+    "residual_localization_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.04352791410684585,
+      "iterations": 10000,
+      "lower": 0.03887592267990112,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.049481557846069335
+    },
+    "residual_localization_margin": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.009768157270336815,
+      "iterations": 10000,
+      "lower": 0.008823473976764945,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.011076700680954673
+    },
+    "residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0029669545888900755,
+      "iterations": 10000,
+      "lower": -0.003511081337928772,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.002566925287246704
+    },
+    "residual_patch_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.009735293285688385,
+      "iterations": 10000,
+      "lower": 0.008797066693892703,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.011041179733234457
+    },
+    "rgb_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.03371928499639034,
+      "iterations": 10000,
+      "lower": 0.029261918634176255,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.037523156486451624
+    },
+    "rgb_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.003668307051062584,
+      "iterations": 10000,
+      "lower": -0.004591444924473762,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0027653254568576814
+    },
+    "rgb_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.005538671874441206,
+      "iterations": 10000,
+      "lower": -0.007326071437448263,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0038258195975795386
+    },
+    "rgb_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.03693418270349503,
+      "iterations": 10000,
+      "lower": 0.025711305506527424,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.05102306627482176
+    },
+    "rgb_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.004994783286005259,
+      "iterations": 10000,
+      "lower": -0.006387366749346256,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.003602199822664261
+    },
+    "rgb_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.05097911106050015,
+      "iterations": 10000,
+      "lower": 0.045707735810428855,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.057344651333987716
+    },
+    "rgb_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.004583926588296891,
+      "iterations": 10000,
+      "lower": -0.006285098776221275,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.002882754400372505
+    },
+    "rgb_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.04499476331844926,
+      "iterations": 10000,
+      "lower": 0.03541861399263144,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.05294555479288101
+    },
+    "rgb_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.004475475162267685,
+      "iterations": 10000,
+      "lower": -0.00595537630468607,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.003091845452785492
+    },
+    "rgb_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.039316713351756336,
+      "iterations": 10000,
+      "lower": 0.03201934519782662,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0448127881474793
+    },
+    "rgb_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00397944163531065,
+      "iterations": 10000,
+      "lower": -0.005148305870592594,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0028271281123161316
+    },
+    "spatial_specificity": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.006204152781981975,
+      "iterations": 10000,
+      "lower": 0.005564964454155415,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.007081210531992838
+    },
+    "ssim": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0026429888606071474,
+      "iterations": 10000,
+      "lower": 0.0019432916417717935,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0030900786221027374
+    }
+  },
+  "base.real_minus_train_mean": {
+    "clipped_fraction": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "luma_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.013788123052567243,
+      "iterations": 10000,
+      "lower": -0.01148944802954793,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.036491759613156316
+    },
+    "luma_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 8.052055537700653e-05,
+      "iterations": 10000,
+      "lower": -0.0019626281559467318,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0022670601457357407
+    },
+    "luma_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0017803290784358977,
+      "iterations": 10000,
+      "lower": -0.004884044885635376,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0015126662850379945
+    },
+    "luma_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.002898915693163872,
+      "iterations": 10000,
+      "lower": -0.020604479134082795,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.013120641380548477
+    },
+    "luma_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00091012704372406,
+      "iterations": 10000,
+      "lower": -0.0033654799461364745,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0020740412771701813
+    },
+    "luma_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.02392919370904565,
+      "iterations": 10000,
+      "lower": 0.001910469062626362,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.047289555240422484
+    },
+    "luma_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0002840043306350708,
+      "iterations": 10000,
+      "lower": -0.0027899610996246337,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.002815618969500065
+    },
+    "luma_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.02701306340843439,
+      "iterations": 10000,
+      "lower": -0.004307917799800634,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.05749575321003795
+    },
+    "luma_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0003855371288955212,
+      "iterations": 10000,
+      "lower": -0.00259703116863966,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00213335420563817
+    },
+    "luma_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.020431310089305044,
+      "iterations": 10000,
+      "lower": -0.008679058462381362,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.046512653110548856
+    },
+    "luma_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0002544050142168999,
+      "iterations": 10000,
+      "lower": -0.002365582674741745,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.002310943774878979
+    },
+    "luma_global_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0017803270518779754,
+      "iterations": 10000,
+      "lower": -0.0048840405941009525,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0015126706957817077
+    },
+    "normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.036137368083000186,
+      "iterations": 10000,
+      "lower": 0.03463944983482361,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.03763528633117676
+    },
+    "patch_centered_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.020692846070392987,
+      "iterations": 10000,
+      "lower": 0.01716589158773422,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.024219800553051753
+    },
+    "patch_raw_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.025720731794834136,
+      "iterations": 10000,
+      "lower": -0.02686151671409607,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.024579946875572203
+    },
+    "pixel_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0011161240190267563,
+      "iterations": 10000,
+      "lower": -0.00043017734587192535,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0025514761805534364
+    },
+    "pixel_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.02634080783824902,
+      "iterations": 10000,
+      "lower": -0.03826009100896772,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.017359678641660138
+    },
+    "pixel_residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.03191306233406067,
+      "iterations": 10000,
+      "lower": 0.016981799244880677,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.04895673406124115
+    },
+    "pixel_residual_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.03806893256679177,
+      "iterations": 10000,
+      "lower": 0.03048932390846312,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.04564854122512042
+    },
+    "pooled_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.14729458917835672,
+      "iterations": 10000,
+      "lower": 0.11097795591182365,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.17907815631262522
+    },
+    "pred_residual_rms": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.16534920236468315,
+      "iterations": 10000,
+      "lower": 0.1647948617041111,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.16599786454439164
+    },
+    "residual_localization_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0439472753405571,
+      "iterations": 10000,
+      "lower": 0.042184529662132264,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.045894087612628934
+    },
+    "residual_localization_margin": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.009854611526337976,
+      "iterations": 10000,
+      "lower": 0.009301717898168135,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.01059395821482758
+    },
+    "residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.04085977947711945,
+      "iterations": 10000,
+      "lower": 0.04009975814819336,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.04154677057266235
+    },
+    "residual_patch_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.009820907708955929,
+      "iterations": 10000,
+      "lower": 0.009266279245493933,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.010556805052561685
+    },
+    "rgb_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.012062280872836709,
+      "iterations": 10000,
+      "lower": -0.024837891211733222,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.000877052079886198
+    },
+    "rgb_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -2.3869916796684266e-05,
+      "iterations": 10000,
+      "lower": -0.0018019773066043853,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0016375902146100998
+    },
+    "rgb_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0014778755232691765,
+      "iterations": 10000,
+      "lower": -0.003818554909899831,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0007455725260078907
+    },
+    "rgb_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.008860022500157357,
+      "iterations": 10000,
+      "lower": -0.01706879410147667,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0008015353679656982
+    },
+    "rgb_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0010447990372776986,
+      "iterations": 10000,
+      "lower": -0.0033751021660864355,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0009168281741440297
+    },
+    "rgb_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00040417005121707916,
+      "iterations": 10000,
+      "lower": -0.010551826614886522,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.009743486512452364
+    },
+    "rgb_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0005212801024317742,
+      "iterations": 10000,
+      "lower": -0.0027645437568426133,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0017655947133898735
+    },
+    "rgb_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0006226290166378021,
+      "iterations": 10000,
+      "lower": -0.013697492145001888,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.012291936427354813
+    },
+    "rgb_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.000550504207611084,
+      "iterations": 10000,
+      "lower": -0.0026773299798369407,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0015730450376868247
+    },
+    "rgb_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0056250956375151874,
+      "iterations": 10000,
+      "lower": -0.019835663525387646,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0072348003461956975
+    },
+    "rgb_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0003440350815653801,
+      "iterations": 10000,
+      "lower": -0.002207142949104309,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0015517516061663628
+    },
+    "spatial_specificity": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00627506147720851,
+      "iterations": 10000,
+      "lower": 0.005908211453584954,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.006795283487532288
+    },
+    "ssim": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.04589125470817089,
+      "iterations": 10000,
+      "lower": -0.04795670323073864,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.042966260462999346
+    }
+  },
+  "large.real_minus_random": {
+    "clipped_fraction": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "luma_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.017706188399344683,
+      "iterations": 10000,
+      "lower": -0.0002458437271416187,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0353824018985033
+    },
+    "luma_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0005414493680000306,
+      "iterations": 10000,
+      "lower": -0.0027763710618019105,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0020226448029279707
+    },
+    "luma_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0007518805861473083,
+      "iterations": 10000,
+      "lower": -0.004915009260177613,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.003835121989250183
+    },
+    "luma_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0032420222014188766,
+      "iterations": 10000,
+      "lower": -0.011581557556986808,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.02223294433951378
+    },
+    "luma_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0012313989847898483,
+      "iterations": 10000,
+      "lower": -0.004616573214530945,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.002308483749628067
+    },
+    "luma_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.02715860777720809,
+      "iterations": 10000,
+      "lower": 0.00463915205001831,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.05437972692400217
+    },
+    "luma_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0006065043769776821,
+      "iterations": 10000,
+      "lower": -0.004060018628835678,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.002969962980598211
+    },
+    "luma_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.02643135476484895,
+      "iterations": 10000,
+      "lower": 0.001781234983354807,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.05569324620068073
+    },
+    "luma_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00042379894107580184,
+      "iterations": 10000,
+      "lower": -0.0030069648772478104,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.002496980346739292
+    },
+    "luma_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.02327295110747218,
+      "iterations": 10000,
+      "lower": 0.0029802485704421996,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.04356565364450216
+    },
+    "luma_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0006348403766751289,
+      "iterations": 10000,
+      "lower": -0.0029977480173110963,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0022434527799487115
+    },
+    "luma_global_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.000751880019903183,
+      "iterations": 10000,
+      "lower": -0.004915008455514908,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0038351232409477233
+    },
+    "normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.03326896750926971,
+      "iterations": 10000,
+      "lower": 0.032559901833534244,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.03369974851608276
+    },
+    "patch_centered_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.01376667577563785,
+      "iterations": 10000,
+      "lower": 0.012247031645383686,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.016066291976254435
+    },
+    "patch_raw_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0073037005452788436,
+      "iterations": 10000,
+      "lower": 0.0059988894627895206,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00959833453822648
+    },
+    "pixel_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0003829660713672638,
+      "iterations": 10000,
+      "lower": -0.001890386238694191,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.001724121406674385
+    },
+    "pixel_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.010923562004143605,
+      "iterations": 10000,
+      "lower": -0.022458045594743452,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0016203524412121623
+    },
+    "pixel_residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.015246177196502685,
+      "iterations": 10000,
+      "lower": -0.0035458217859268186,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.04032145822048187
+    },
+    "pixel_residual_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.02144212526641786,
+      "iterations": 10000,
+      "lower": 0.010556829800829292,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.03232742073200643
+    },
+    "pooled_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.1367254509018036,
+      "iterations": 10000,
+      "lower": 0.11632865731462928,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.15967535070140287
+    },
+    "pred_residual_rms": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.12025118964910507,
+      "iterations": 10000,
+      "lower": 0.11965938372910023,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.12091034561395646
+    },
+    "residual_localization_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.04202217012643814,
+      "iterations": 10000,
+      "lower": 0.038755382657051085,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.04503875988721848
+    },
+    "residual_localization_margin": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.007013891154911107,
+      "iterations": 10000,
+      "lower": 0.006409485629861592,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.007789284178859816
+    },
+    "residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.03587458348274231,
+      "iterations": 10000,
+      "lower": 0.035563287258148196,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.03618587970733642
+    },
+    "residual_patch_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.006991962123953271,
+      "iterations": 10000,
+      "lower": 0.006385793981025927,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.007767670830187853
+    },
+    "rgb_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0013897105138748883,
+      "iterations": 10000,
+      "lower": -0.011600831422954799,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.014380252450704574
+    },
+    "rgb_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0007648904100060463,
+      "iterations": 10000,
+      "lower": -0.0026440757885575292,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0017223127037286757
+    },
+    "rgb_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0008765616193413734,
+      "iterations": 10000,
+      "lower": -0.004463132525794208,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00357836242672056
+    },
+    "rgb_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0008804113343358039,
+      "iterations": 10000,
+      "lower": -0.010314342759549618,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.007986321866512299
+    },
+    "rgb_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0012614890448749065,
+      "iterations": 10000,
+      "lower": -0.004027957454323768,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0020047345086932184
+    },
+    "rgb_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.006849640432745218,
+      "iterations": 10000,
+      "lower": -0.008082379691302776,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.021781660556793214
+    },
+    "rgb_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0007866405099630356,
+      "iterations": 10000,
+      "lower": -0.0033854375183582307,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0024233363270759582
+    },
+    "rgb_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0070120363123714925,
+      "iterations": 10000,
+      "lower": -0.009824474923312664,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.023848547548055647
+    },
+    "rgb_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0006820449754595757,
+      "iterations": 10000,
+      "lower": -0.002731139414012432,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0021856518387794494
+    },
+    "rgb_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.005616279320791364,
+      "iterations": 10000,
+      "lower": -0.008870856415480376,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.020103415057063104
+    },
+    "rgb_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0008533860594034195,
+      "iterations": 10000,
+      "lower": -0.002709255501627922,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0017785097658634186
+    },
+    "spatial_specificity": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.005474871175974841,
+      "iterations": 10000,
+      "lower": 0.004991422354709357,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.006109957181703067
+    },
+    "ssim": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.019639984853565693,
+      "iterations": 10000,
+      "lower": -0.021601476170122622,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.017641746252775193
+    }
+  },
+  "large.real_minus_shuffled": {
+    "clipped_fraction": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "luma_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.03014574333373457,
+      "iterations": 10000,
+      "lower": 0.022500072080641986,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.039640758191235366
+    },
+    "luma_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.003170814111828804,
+      "iterations": 10000,
+      "lower": -0.0051783018410205845,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.001163326382637024
+    },
+    "luma_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0064035019874572755,
+      "iterations": 10000,
+      "lower": -0.009911147832870483,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.002848123222589493
+    },
+    "luma_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.019632705941796304,
+      "iterations": 10000,
+      "lower": 0.009669696927070618,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.02593512624502182
+    },
+    "luma_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.005269642323255539,
+      "iterations": 10000,
+      "lower": -0.008981568157672882,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0015577164888381958
+    },
+    "luma_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.045949786067008974,
+      "iterations": 10000,
+      "lower": 0.03672263516485691,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.062001584604382515
+    },
+    "luma_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00403003766015172,
+      "iterations": 10000,
+      "lower": -0.00780101952701807,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.00025905579328536985
+    },
+    "luma_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.03815538542345166,
+      "iterations": 10000,
+      "lower": 0.023146196279674767,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.05488928085565567
+    },
+    "luma_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0037504231333732605,
+      "iterations": 10000,
+      "lower": -0.0067939417138695715,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0007069045528769494
+    },
+    "luma_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.035020015940070155,
+      "iterations": 10000,
+      "lower": 0.02653985057771206,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.045386441953480246
+    },
+    "luma_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0032955991700291632,
+      "iterations": 10000,
+      "lower": -0.005882435470819473,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0007087628692388535
+    },
+    "luma_global_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0064035035967826845,
+      "iterations": 10000,
+      "lower": -0.009911149978637694,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0028481243550777437
+    },
+    "normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.004365101814270019,
+      "iterations": 10000,
+      "lower": -0.0048968009948730466,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0038334026336669922
+    },
+    "patch_centered_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.013743245905381627,
+      "iterations": 10000,
+      "lower": 0.012515462036710232,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.014971029774053022
+    },
+    "patch_raw_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.013598752997175325,
+      "iterations": 10000,
+      "lower": 0.012422625271603465,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.014774880722747184
+    },
+    "pixel_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0030104465633630753,
+      "iterations": 10000,
+      "lower": -0.004668755650520324,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.001218475952744484
+    },
+    "pixel_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.009453374765900663,
+      "iterations": 10000,
+      "lower": 0.005941360567463562,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.014501040908857248
+    },
+    "pixel_residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.02204901087284088,
+      "iterations": 10000,
+      "lower": -0.04069416546821594,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0005958998203277588
+    },
+    "pixel_residual_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.018494286075234415,
+      "iterations": 10000,
+      "lower": 0.016515543062239884,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.020599094721488655
+    },
+    "pooled_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.13979959919839677,
+      "iterations": 10000,
+      "lower": 0.12116232464929859,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.158436873747495
+    },
+    "pred_residual_rms": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0016536430716514586,
+      "iterations": 10000,
+      "lower": 0.0016138760447502137,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0016934826374053955
+    },
+    "residual_localization_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.03838771826028824,
+      "iterations": 10000,
+      "lower": 0.03550349712371826,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.041271939396858214
+    },
+    "residual_localization_margin": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.006488928783233859,
+      "iterations": 10000,
+      "lower": 0.0061098379142349585,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00686801965223276
+    },
+    "residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0019750401973724365,
+      "iterations": 10000,
+      "lower": -0.0021647181510925295,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0017853622436523437
+    },
+    "residual_patch_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.006469786431407556,
+      "iterations": 10000,
+      "lower": 0.00609017845033668,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0068493944124784325
+    },
+    "rgb_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.01705218869727105,
+      "iterations": 10000,
+      "lower": 0.013237720711156725,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.020866656683385373
+    },
+    "rgb_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0033310172334313393,
+      "iterations": 10000,
+      "lower": -0.005325171560049057,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0013140254095196724
+    },
+    "rgb_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.006161291990429163,
+      "iterations": 10000,
+      "lower": -0.009103514375165106,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.002997645580209792
+    },
+    "rgb_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0136503781452775,
+      "iterations": 10000,
+      "lower": 0.008332309618592262,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.021031824477016927
+    },
+    "rgb_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.005375330049544573,
+      "iterations": 10000,
+      "lower": -0.008298327311873436,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0024523327872157095
+    },
+    "rgb_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.022201235039159654,
+      "iterations": 10000,
+      "lower": 0.0189408641140908,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.025171477984637022
+    },
+    "rgb_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.004139653146266937,
+      "iterations": 10000,
+      "lower": -0.00724086781591177,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0011398907154798507
+    },
+    "rgb_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0194203295763582,
+      "iterations": 10000,
+      "lower": 0.013815224511548877,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0255815086401999
+    },
+    "rgb_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.004010567575693131,
+      "iterations": 10000,
+      "lower": -0.006844863556325436,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0013834745958447457
+    },
+    "rgb_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.019151442700996994,
+      "iterations": 10000,
+      "lower": 0.014812557462602854,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.023490327939391136
+    },
+    "rgb_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0035274673476815223,
+      "iterations": 10000,
+      "lower": -0.005900643669068813,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0011909677386283874
+    },
+    "spatial_specificity": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0050548463003069624,
+      "iterations": 10000,
+      "lower": 0.004736796637676889,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.005362973565293942
+    },
+    "ssim": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.003485840864479542,
+      "iterations": 10000,
+      "lower": 0.0013676177710294723,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.005604063957929611
+    }
+  },
+  "large.real_minus_train_mean": {
+    "clipped_fraction": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "luma_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.01319087078422308,
+      "iterations": 10000,
+      "lower": -0.002205385450273752,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.029195841547101736
+    },
+    "luma_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -6.545089185237885e-05,
+      "iterations": 10000,
+      "lower": -0.0023741033896803854,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0025089293792843817
+    },
+    "luma_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -3.465285897254944e-05,
+      "iterations": 10000,
+      "lower": -0.004995312124490738,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.005299622237682343
+    },
+    "luma_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.004133706316351891,
+      "iterations": 10000,
+      "lower": -0.010146349132061005,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.01948045341670513
+    },
+    "luma_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0006370793879032135,
+      "iterations": 10000,
+      "lower": -0.004384866505861282,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00331685596704483
+    },
+    "luma_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.025246252827346324,
+      "iterations": 10000,
+      "lower": 0.004631952300667762,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.054986293286085126
+    },
+    "luma_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -8.582230657339096e-06,
+      "iterations": 10000,
+      "lower": -0.003788382261991501,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0038285177387297155
+    },
+    "luma_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.02438297474756837,
+      "iterations": 10000,
+      "lower": 0.002392518661916256,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.05296689626947045
+    },
+    "luma_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 5.711253359913826e-05,
+      "iterations": 10000,
+      "lower": -0.002757136806845665,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.003322411362081766
+    },
+    "luma_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.018976367469877006,
+      "iterations": 10000,
+      "lower": 0.0017498511373996734,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.03668693913519382
+    },
+    "luma_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -6.379147619009018e-05,
+      "iterations": 10000,
+      "lower": -0.0025606519132852553,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.002872887872159481
+    },
+    "luma_global_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -3.465297818183899e-05,
+      "iterations": 10000,
+      "lower": -0.004995312303304672,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.005299622595310211
+    },
+    "normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.03841738533973694,
+      "iterations": 10000,
+      "lower": 0.037728187799453736,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.038975848197937014
+    },
+    "patch_centered_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.013441290662973188,
+      "iterations": 10000,
+      "lower": 0.012013798167114146,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.01520416613179259
+    },
+    "patch_raw_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.006383907667419407,
+      "iterations": 10000,
+      "lower": -0.008506416265270673,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.004618173811642918
+    },
+    "pixel_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00012698689103126526,
+      "iterations": 10000,
+      "lower": -0.0015568048506975174,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.002379182532429695
+    },
+    "pixel_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.01811883181988378,
+      "iterations": 10000,
+      "lower": -0.02736959285335615,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.009764543385244906
+    },
+    "pixel_residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.02151773798465729,
+      "iterations": 10000,
+      "lower": 0.000954979658126831,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.04815744459629059
+    },
+    "pixel_residual_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.03534169179806486,
+      "iterations": 10000,
+      "lower": 0.027592384902760385,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.04391195821156725
+    },
+    "pooled_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.1414188376753507,
+      "iterations": 10000,
+      "lower": 0.12961923847695392,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.16103006012024057
+    },
+    "pred_residual_rms": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.18291715782880782,
+      "iterations": 10000,
+      "lower": 0.18228707465529442,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.18364990183711052
+    },
+    "residual_localization_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.03724667811393738,
+      "iterations": 10000,
+      "lower": 0.03502267384529114,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.03947068238258362
+    },
+    "residual_localization_margin": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.006329783556269831,
+      "iterations": 10000,
+      "lower": 0.00584489953389857,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0068146675786410925
+    },
+    "residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.04110494542121887,
+      "iterations": 10000,
+      "lower": 0.04083012199401855,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.041379768848419186
+    },
+    "residual_patch_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.006311054817226249,
+      "iterations": 10000,
+      "lower": 0.005825597388553433,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.006796512245899066
+    },
+    "rgb_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0031236529015004635,
+      "iterations": 10000,
+      "lower": -0.014562109541147948,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00831480373814702
+    },
+    "rgb_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0002941536828875542,
+      "iterations": 10000,
+      "lower": -0.0023184790089726447,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.002311962813138962
+    },
+    "rgb_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 3.5002294927835464e-05,
+      "iterations": 10000,
+      "lower": -0.00411855788435787,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.005105097881518304
+    },
+    "rgb_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0035262752510607244,
+      "iterations": 10000,
+      "lower": -0.01307792029902339,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.004328931108117103
+    },
+    "rgb_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0007373824454843998,
+      "iterations": 10000,
+      "lower": -0.0038495548740029337,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.002866260927170515
+    },
+    "rgb_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0040617129001766445,
+      "iterations": 10000,
+      "lower": -0.0093284405246377,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.01745186632499099
+    },
+    "rgb_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0002560434639453888,
+      "iterations": 10000,
+      "lower": -0.0031865396052598955,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.003305584266781807
+    },
+    "rgb_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.003907751886174083,
+      "iterations": 10000,
+      "lower": -0.011022467453032732,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.018837971225380896
+    },
+    "rgb_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00021668336540460586,
+      "iterations": 10000,
+      "lower": -0.002579704351723194,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.002969741716980934
+    },
+    "rgb_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0014726303312927484,
+      "iterations": 10000,
+      "lower": -0.011156910825520753,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.01410217148810625
+    },
+    "rgb_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00033782415091991423,
+      "iterations": 10000,
+      "lower": -0.002372720569372177,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.002436899766325951
+    },
+    "spatial_specificity": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.004967987255804473,
+      "iterations": 10000,
+      "lower": 0.004571080315392465,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0053648941962164826
+    },
+    "ssim": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.023828949488699437,
+      "iterations": 10000,
+      "lower": -0.025540028169751167,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.022180361941456794
+    }
+  },
+  "large_minus_base.random": {
+    "clipped_fraction": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "luma_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0009786350801587105,
+      "iterations": 10000,
+      "lower": -0.012185218285769224,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00935056944563985
+    },
+    "luma_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -6.980963796377183e-05,
+      "iterations": 10000,
+      "lower": -0.00016046508401632308,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 1.2635141611099244e-06
+    },
+    "luma_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.000214366614818573,
+      "iterations": 10000,
+      "lower": -0.00020239830017089843,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0006311315298080444
+    },
+    "luma_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0030098459720611574,
+      "iterations": 10000,
+      "lower": -0.0033284690380096437,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.008035154998302459
+    },
+    "luma_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -1.750035583972931e-05,
+      "iterations": 10000,
+      "lower": -0.0003371063768863678,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0002511601597070694
+    },
+    "luma_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00024701009690761565,
+      "iterations": 10000,
+      "lower": -0.015822110921144484,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.013833878360688686
+    },
+    "luma_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -7.680602371692658e-06,
+      "iterations": 10000,
+      "lower": -0.0001929982975125313,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00017763709276914596
+    },
+    "luma_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0007543832585215569,
+      "iterations": 10000,
+      "lower": -0.010260178681463002,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.012595804166048765
+    },
+    "luma_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00012393730133771895,
+      "iterations": 10000,
+      "lower": -0.0002314474582672119,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -1.6427144408226012e-05
+    },
+    "luma_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0007816673666238785,
+      "iterations": 10000,
+      "lower": -0.013271598614752293,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.010394228555262088
+    },
+    "luma_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -2.9071472585201265e-05,
+      "iterations": 10000,
+      "lower": -0.00016647574305534362,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 6.193637102842331e-05
+    },
+    "luma_global_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00021436548233032227,
+      "iterations": 10000,
+      "lower": -0.0002023993730545044,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.000631130337715149
+    },
+    "normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -1.331484317779541e-05,
+      "iterations": 10000,
+      "lower": -7.933235168457032e-05,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 5.789077281951904e-05
+    },
+    "patch_centered_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 7.003873004578054e-06,
+      "iterations": 10000,
+      "lower": -0.0004930690482724458,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00046260875498410316
+    },
+    "patch_raw_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.4645763348047622,
+      "iterations": 10000,
+      "lower": -0.46730112921388356,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.46228076022909953
+    },
+    "pixel_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -3.717741370201111e-05,
+      "iterations": 10000,
+      "lower": -0.00015678153932094575,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 7.651875913143159e-05
+    },
+    "pixel_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0038764663764741273,
+      "iterations": 10000,
+      "lower": -0.0003576646139845252,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00811059736693278
+    },
+    "pixel_residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.000959463119506836,
+      "iterations": 10000,
+      "lower": -0.0021272952556610106,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00020087385177612304
+    },
+    "pixel_residual_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0007879266086965799,
+      "iterations": 10000,
+      "lower": -0.00396607116330415,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.001518011612817645
+    },
+    "pooled_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.006260521042084169,
+      "iterations": 10000,
+      "lower": -0.004693386773547087,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.02080561122244489
+    },
+    "pred_residual_rms": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0063096492439508435,
+      "iterations": 10000,
+      "lower": 0.0062848044782876965,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.006338741756975651
+    },
+    "residual_localization_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0004819091558456421,
+      "iterations": 10000,
+      "lower": -0.004937714338302613,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0059015326499938965
+    },
+    "residual_localization_margin": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00017338951103010913,
+      "iterations": 10000,
+      "lower": -0.0007862013911690155,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0011329804132292338
+    },
+    "residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00012510454654693603,
+      "iterations": 10000,
+      "lower": -0.00027493906021118167,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 2.472996711730957e-05
+    },
+    "residual_patch_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00017382832459406926,
+      "iterations": 10000,
+      "lower": -0.0007825887018116191,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0011302453509997577
+    },
+    "rgb_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.005296466238796711,
+      "iterations": 10000,
+      "lower": -5.465011112391949e-05,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.010163550645112991
+    },
+    "rgb_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 5.0802908837795256e-05,
+      "iterations": 10000,
+      "lower": -9.670262783765793e-05,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0002220405787229538
+    },
+    "rgb_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0004893589331768453,
+      "iterations": 10000,
+      "lower": 6.171055044978856e-05,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0009170073159039021
+    },
+    "rgb_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.006395686738193035,
+      "iterations": 10000,
+      "lower": 0.0029478594362735747,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.010129278853535652
+    },
+    "rgb_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 8.319549262523651e-05,
+      "iterations": 10000,
+      "lower": -0.00024612652510404585,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0003371541574597359
+    },
+    "rgb_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.006471802216023207,
+      "iterations": 10000,
+      "lower": -0.0006322475746273994,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.012722294732928276
+    },
+    "rgb_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00012406007200479509,
+      "iterations": 10000,
+      "lower": -7.821034640073776e-05,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00041385793685913086
+    },
+    "rgb_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.006675468498840928,
+      "iterations": 10000,
+      "lower": 0.0013067508153617382,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.012044186182320117
+    },
+    "rgb_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 3.827314823865891e-05,
+      "iterations": 10000,
+      "lower": -9.756239503622054e-05,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00024346332252025605
+    },
+    "rgb_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.005019515313208103,
+      "iterations": 10000,
+      "lower": -0.0009203157089650631,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.010648693151772023
+    },
+    "rgb_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 7.750164717435836e-05,
+      "iterations": 10000,
+      "lower": -0.00010621340572834015,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00028322315961122515
+    },
+    "spatial_specificity": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -1.1401680880226195e-05,
+      "iterations": 10000,
+      "lower": -0.0006419664076529443,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0006191630458924919
+    },
+    "ssim": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0020497521311044695,
+      "iterations": 10000,
+      "lower": -0.002234152652323246,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.001891225852072239
+    }
+  },
+  "large_minus_base.real": {
+    "clipped_fraction": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "luma_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.004104224132373929,
+      "iterations": 10000,
+      "lower": -0.017482634941115974,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0065278647877275945
+    },
+    "luma_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00015847984701395035,
+      "iterations": 10000,
+      "lower": -0.0007986556738615036,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0004816959798336029
+    },
+    "luma_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0017592058777809144,
+      "iterations": 10000,
+      "lower": -0.00018085014820098876,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0036992619037628173
+    },
+    "luma_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.009074178636074065,
+      "iterations": 10000,
+      "lower": -0.016456237807869912,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.030454127296805383
+    },
+    "luma_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0002357626408338547,
+      "iterations": 10000,
+      "lower": -0.0012425512969493867,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.001714076578617096
+    },
+    "luma_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0006355140954256058,
+      "iterations": 10000,
+      "lower": -0.0246169101446867,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.014714031159877777
+    },
+    "luma_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0002223634235560894,
+      "iterations": 10000,
+      "lower": -0.0011322596594691276,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0015769865065813065
+    },
+    "luma_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.005224096074700355,
+      "iterations": 10000,
+      "lower": -0.023185856953263282,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.006414173603057861
+    },
+    "luma_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00038903570175170897,
+      "iterations": 10000,
+      "lower": -0.0005372281223535538,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0013152995258569717
+    },
+    "luma_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.004620008232071995,
+      "iterations": 10000,
+      "lower": -0.02172452374920249,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.009218255937099457
+    },
+    "luma_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00016345398128032683,
+      "iterations": 10000,
+      "lower": -0.0007390791475772858,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0010659871101379394
+    },
+    "luma_global_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0017592031359672546,
+      "iterations": 10000,
+      "lower": -0.00018085014820098876,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.003699256420135498
+    },
+    "normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.002280017256736755,
+      "iterations": 10000,
+      "lower": 0.0011192396879196166,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.003368587493896484
+    },
+    "patch_centered_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.007251555407419801,
+      "iterations": 10000,
+      "lower": -0.00948558867443353,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.004733095870353281
+    },
+    "patch_raw_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.43565472351672363,
+      "iterations": 10000,
+      "lower": -0.4392791091869585,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.43231159220816334
+    },
+    "pixel_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0009301798045635223,
+      "iterations": 10000,
+      "lower": -0.0015972645878791808,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -7.23854899406433e-05
+    },
+    "pixel_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.008026211304793833,
+      "iterations": 10000,
+      "lower": 0.004238428568263771,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.011638094243709929
+    },
+    "pixel_residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.010395324349403382,
+      "iterations": 10000,
+      "lower": -0.018707329988479616,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0012700018882751466
+    },
+    "pixel_residual_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.002727240768726915,
+      "iterations": 10000,
+      "lower": -0.005233655156567693,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0002208263808861375
+    },
+    "pooled_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.005875751503006012,
+      "iterations": 10000,
+      "lower": -0.03289779559118235,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.02808817635270539
+    },
+    "pred_residual_rms": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.01756795546412468,
+      "iterations": 10000,
+      "lower": 0.01747654438018799,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.01765936654806137
+    },
+    "residual_localization_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00670059722661972,
+      "iterations": 10000,
+      "lower": -0.008490716934204102,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0038598193526268006
+    },
+    "residual_localization_margin": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.003524827970068145,
+      "iterations": 10000,
+      "lower": -0.0039757307808031325,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0031419347651317365
+    },
+    "residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0002451659440994263,
+      "iterations": 10000,
+      "lower": -0.0002574349641799927,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0009040486812591553
+    },
+    "residual_patch_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0035098528917296788,
+      "iterations": 10000,
+      "lower": -0.003958707458805293,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0031301693594432438
+    },
+    "rgb_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.010086231870576738,
+      "iterations": 10000,
+      "lower": 0.0023029826786369087,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.014342615365982055
+    },
+    "rgb_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00021578703075647354,
+      "iterations": 10000,
+      "lower": -0.0009150746986269951,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.000855621263384819
+    },
+    "rgb_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0015996064664795995,
+      "iterations": 10000,
+      "lower": -0.0003746589720249176,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.004221894018352032
+    },
+    "rgb_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.009884609267115593,
+      "iterations": 10000,
+      "lower": -0.0020328866988420487,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.021802105233073233
+    },
+    "rgb_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0003212204501032829,
+      "iterations": 10000,
+      "lower": -0.0009224718138575554,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0020939665548503398
+    },
+    "rgb_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.008133338367566465,
+      "iterations": 10000,
+      "lower": -0.0026036909464746713,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.016888123769313097
+    },
+    "rgb_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00028726156055927275,
+      "iterations": 10000,
+      "lower": -0.0008238493651151657,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0017865867167711257
+    },
+    "rgb_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.007811706127598882,
+      "iterations": 10000,
+      "lower": -0.0006222017779946328,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.01401145076751709
+    },
+    "rgb_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00032879718393087387,
+      "iterations": 10000,
+      "lower": -0.0007558016926050186,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0017212629839777947
+    },
+    "rgb_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.008724364880472422,
+      "iterations": 10000,
+      "lower": -0.00036226733960211275,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.013744823073968291
+    },
+    "rgb_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 5.8384358882904055e-05,
+      "iterations": 10000,
+      "lower": -0.0009008480608463287,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0012117161750793456
+    },
+    "spatial_specificity": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0013070742214040365,
+      "iterations": 10000,
+      "lower": -0.0015676911142654716,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0010129988801490981
+    },
+    "ssim": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.018204524740576745,
+      "iterations": 10000,
+      "lower": 0.016021332226693632,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.020198647268116474
+    }
+  },
+  "large_minus_base.real_minus_random": {
+    "clipped_fraction": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "luma_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0031255890522152185,
+      "iterations": 10000,
+      "lower": -0.007085580810904503,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0020757042150944473
+    },
+    "luma_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -8.867020905017852e-05,
+      "iterations": 10000,
+      "lower": -0.0006986403316259385,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0005212999135255814
+    },
+    "luma_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0015448392629623412,
+      "iterations": 10000,
+      "lower": 2.1548151969909666e-05,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.003068130373954773
+    },
+    "luma_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.006064332664012909,
+      "iterations": 10000,
+      "lower": -0.012952090725302696,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.024601044252514838
+    },
+    "luma_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00025326299667358397,
+      "iterations": 10000,
+      "lower": -0.0010585786998271941,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0015651046931743622
+    },
+    "luma_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0008825241923332215,
+      "iterations": 10000,
+      "lower": -0.011260900415480137,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.009495852030813694
+    },
+    "luma_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00023004402592778205,
+      "iterations": 10000,
+      "lower": -0.0009392613619565964,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0013993494138121606
+    },
+    "luma_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.005978479333221912,
+      "iterations": 10000,
+      "lower": -0.013433593530207873,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0013147371672093868
+    },
+    "luma_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0005129730030894279,
+      "iterations": 10000,
+      "lower": -0.0004111698716878891,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.001437115877866745
+    },
+    "luma_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0038383408654481172,
+      "iterations": 10000,
+      "lower": -0.010794240389019251,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.005204345056787133
+    },
+    "luma_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00019252545386552812,
+      "iterations": 10000,
+      "lower": -0.0006312655210494995,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0010163164287805557
+    },
+    "luma_global_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0015448376536369324,
+      "iterations": 10000,
+      "lower": 2.1549224853515625e-05,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.003068126082420349
+    },
+    "normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.002293332099914551,
+      "iterations": 10000,
+      "lower": 0.0011829745769500733,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.003378971815109253
+    },
+    "patch_centered_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0072585592804243785,
+      "iterations": 10000,
+      "lower": -0.009776214143494144,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.004740904417354613
+    },
+    "patch_raw_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.028921611288038548,
+      "iterations": 10000,
+      "lower": 0.027545966024976224,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.03047394518466899
+    },
+    "pixel_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0008930023908615112,
+      "iterations": 10000,
+      "lower": -0.0015659951269626617,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0001624792516231537
+    },
+    "pixel_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.004149744928319705,
+      "iterations": 10000,
+      "lower": 0.0021666808166482952,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.005681258699041791
+    },
+    "pixel_residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.009435861229896545,
+      "iterations": 10000,
+      "lower": -0.01658752989768982,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.00047193169593811034
+    },
+    "pixel_residual_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0019393141600303353,
+      "iterations": 10000,
+      "lower": -0.003795018084347248,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -8.36102357134223e-05
+    },
+    "pooled_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.012136272545090178,
+      "iterations": 10000,
+      "lower": -0.05204008016032061,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.026757515030060127
+    },
+    "pred_residual_rms": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.011258306220173835,
+      "iterations": 10000,
+      "lower": 0.011191739901900291,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.01132487253844738
+    },
+    "residual_localization_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.007182506382465362,
+      "iterations": 10000,
+      "lower": -0.011111980080604553,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.003253032684326172
+    },
+    "residual_localization_margin": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0036982174810982543,
+      "iterations": 10000,
+      "lower": -0.004316555247762153,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.003079879714434355
+    },
+    "residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0003702704906463623,
+      "iterations": 10000,
+      "lower": -5.898237228393555e-06,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0008551813364028931
+    },
+    "residual_patch_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0036836812163237483,
+      "iterations": 10000,
+      "lower": -0.004299900860292837,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0030674615723546594
+    },
+    "rgb_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.004789765631780028,
+      "iterations": 10000,
+      "lower": 0.0024414868317544462,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.007748745342716574
+    },
+    "rgb_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0002665899395942688,
+      "iterations": 10000,
+      "lower": -0.0009184249788522721,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0006321726962924003
+    },
+    "rgb_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0011102475333027541,
+      "iterations": 10000,
+      "lower": -0.00043636952247470617,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.003371294274460524
+    },
+    "rgb_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.003488922528922558,
+      "iterations": 10000,
+      "lower": -0.006166498318314552,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.013144343376159669
+    },
+    "rgb_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00023802495747804643,
+      "iterations": 10000,
+      "lower": -0.000983459446579218,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0018807246498763561
+    },
+    "rgb_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0016615361515432596,
+      "iterations": 10000,
+      "lower": -0.0014186121039092541,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.004741684406995773
+    },
+    "rgb_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0001632014885544777,
+      "iterations": 10000,
+      "lower": -0.0008371836170554161,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0014032436460256576
+    },
+    "rgb_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0011362376287579537,
+      "iterations": 10000,
+      "lower": -0.0017587816920131445,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.003953518655151129
+    },
+    "rgb_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.000290524035692215,
+      "iterations": 10000,
+      "lower": -0.0007349248901009559,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0014965584054589271
+    },
+    "rgb_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0037048495672643185,
+      "iterations": 10000,
+      "lower": 0.0005580483693629503,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00841465457715094
+    },
+    "rgb_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -1.9117288291454314e-05,
+      "iterations": 10000,
+      "lower": -0.0009170478358864785,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0009547241926193237
+    },
+    "spatial_specificity": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0012956725405238103,
+      "iterations": 10000,
+      "lower": -0.0016656203744350932,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0009257247066125273
+    },
+    "ssim": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.020254276871681215,
+      "iterations": 10000,
+      "lower": 0.017976508028805255,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.022261342898011207
+    }
+  },
+  "large_minus_base.real_minus_shuffled": {
+    "clipped_fraction": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "luma_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.006955281884409487,
+      "iterations": 10000,
+      "lower": -0.012701659170910717,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0012089045979082585
+    },
+    "luma_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0004019020050764084,
+      "iterations": 10000,
+      "lower": -0.0004718295931816101,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0014049726128578185
+    },
+    "luma_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0010018317997455596,
+      "iterations": 10000,
+      "lower": -0.0025389137268066408,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0008952068090438842
+    },
+    "luma_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0050637820214033125,
+      "iterations": 10000,
+      "lower": -0.03128004524111748,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.014832164272665977
+    },
+    "luma_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00042915160953998566,
+      "iterations": 10000,
+      "lower": -0.0024699357151985167,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0016116324961185455
+    },
+    "luma_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.01347760029323399,
+      "iterations": 10000,
+      "lower": -0.024148193329572677,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.002807007256895304
+    },
+    "luma_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0005467866063117981,
+      "iterations": 10000,
+      "lower": -0.0010885615646839143,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0021821347773075105
+    },
+    "luma_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.014507938873022794,
+      "iterations": 10000,
+      "lower": -0.02375354689359665,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.006224678929895163
+    },
+    "luma_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0005927347987890243,
+      "iterations": 10000,
+      "lower": -0.0006826813146471977,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0018681509122252464
+    },
+    "luma_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.009741196217015385,
+      "iterations": 10000,
+      "lower": -0.02058814808540046,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0008008680455386638
+    },
+    "luma_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0006617349907755851,
+      "iterations": 10000,
+      "lower": -0.00046975472569465635,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0019444453418254852
+    },
+    "luma_global_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0010018351078033448,
+      "iterations": 10000,
+      "lower": -0.002538915753364563,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0008952012658119202
+    },
+    "normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.002463223099708557,
+      "iterations": 10000,
+      "lower": 0.0014545674324035645,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0034718787670135498
+    },
+    "patch_centered_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.007502905491506681,
+      "iterations": 10000,
+      "lower": -0.009935218565631659,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0050705924173817035
+    },
+    "patch_raw_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.008291246435896028,
+      "iterations": 10000,
+      "lower": 0.007998535494785755,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0085839573770063
+    },
+    "pixel_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00019087967276573182,
+      "iterations": 10000,
+      "lower": -0.0007388984262943268,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0011436096727848054
+    },
+    "pixel_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.013396774371241918,
+      "iterations": 10000,
+      "lower": -0.01655468589992961,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.01052215033970424
+    },
+    "pixel_residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0038615550994873047,
+      "iterations": 10000,
+      "lower": -0.0046853010654449466,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.013042661190032959
+    },
+    "pixel_residual_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.014895861224271357,
+      "iterations": 10000,
+      "lower": -0.018885439315810798,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.012318398835137486
+    },
+    "pooled_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.01628056112224449,
+      "iterations": 10000,
+      "lower": -0.03464529058116233,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.008424849699398785
+    },
+    "pred_residual_rms": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0006571047604084014,
+      "iterations": 10000,
+      "lower": -0.0007844695746898651,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.000573257565498352
+    },
+    "residual_localization_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.005140195846557618,
+      "iterations": 10000,
+      "lower": -0.009169667363166809,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0010707722902297974
+    },
+    "residual_localization_margin": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.003279228487102955,
+      "iterations": 10000,
+      "lower": -0.0043071752260293574,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0024522470494994196
+    },
+    "residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0009919143915176393,
+      "iterations": 10000,
+      "lower": 0.0006054637432098388,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.001394991397857666
+    },
+    "residual_patch_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0032655068542808293,
+      "iterations": 10000,
+      "lower": -0.004289573454589118,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.00244444186904002
+    },
+    "rgb_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.016667096299119295,
+      "iterations": 10000,
+      "lower": -0.02190709982253611,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.01314038351085037
+    },
+    "rgb_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00033728981763124467,
+      "iterations": 10000,
+      "lower": -0.0007337266355752945,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0014546439871191978
+    },
+    "rgb_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0006226201159879565,
+      "iterations": 10000,
+      "lower": -0.0023083229986950757,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0012280609868466853
+    },
+    "rgb_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.023283804558217526,
+      "iterations": 10000,
+      "lower": -0.0426907566562295,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.004679481029510498
+    },
+    "rgb_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0003805467635393143,
+      "iterations": 10000,
+      "lower": -0.002063092675060034,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0013045378141105174
+    },
+    "rgb_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.02877787602134049,
+      "iterations": 10000,
+      "lower": -0.03831324511393905,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.022141174091026186
+    },
+    "rgb_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.000444273442029953,
+      "iterations": 10000,
+      "lower": -0.001111583635210991,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0019109167605638503
+    },
+    "rgb_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.02557443374209106,
+      "iterations": 10000,
+      "lower": -0.03337968150153756,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.019654967149719597
+    },
+    "rgb_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0004649075865745544,
+      "iterations": 10000,
+      "lower": -0.0008894872516393661,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0018769662082195283
+    },
+    "rgb_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.020165270650759338,
+      "iterations": 10000,
+      "lower": -0.02751234151981771,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.015219558086246253
+    },
+    "rgb_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0004519742876291275,
+      "iterations": 10000,
+      "lower": -0.0007523377984762192,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0016361603736877442
+    },
+    "spatial_specificity": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.001149306481675012,
+      "iterations": 10000,
+      "lower": -0.0017652724724030121,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0006232475266151596
+    },
+    "ssim": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0008428520038723945,
+      "iterations": 10000,
+      "lower": -0.0009483048915863037,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.002634008899331093
+    }
+  },
+  "large_minus_base.real_minus_train_mean": {
+    "clipped_fraction": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "luma_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0005972522683441639,
+      "iterations": 10000,
+      "lower": -0.0076135583147406575,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.007367234081029892
+    },
+    "luma_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00014597144722938536,
+      "iterations": 10000,
+      "lower": -0.0007614126354455947,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.000469469740986824
+    },
+    "luma_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0017456762194633484,
+      "iterations": 10000,
+      "lower": -0.00017866027355194092,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0036700127124786376
+    },
+    "luma_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.007032622009515762,
+      "iterations": 10000,
+      "lower": -0.017885109171271323,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.02772718285024166
+    },
+    "luma_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0002730476558208466,
+      "iterations": 10000,
+      "lower": -0.0012941324710845946,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.001840227782726288
+    },
+    "luma_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0013170591183006763,
+      "iterations": 10000,
+      "lower": -0.011858655631542207,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.01449277386814356
+    },
+    "luma_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0002754220999777317,
+      "iterations": 10000,
+      "lower": -0.0011012830063700677,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.001652127206325531
+    },
+    "luma_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.002630088660866022,
+      "iterations": 10000,
+      "lower": -0.012084516126662493,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0069634770229458805
+    },
+    "luma_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00044264966249465943,
+      "iterations": 10000,
+      "lower": -0.0005196929574012756,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0014049922823905945
+    },
+    "luma_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0014549426194280387,
+      "iterations": 10000,
+      "lower": -0.011282670069485903,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.010626982593908907
+    },
+    "luma_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0001906135380268097,
+      "iterations": 10000,
+      "lower": -0.0006770660430192948,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0010582931190729142
+    },
+    "luma_global_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0017456740736961364,
+      "iterations": 10000,
+      "lower": -0.00017866027355194092,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0036700084209442137
+    },
+    "normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.002280017256736755,
+      "iterations": 10000,
+      "lower": 0.0011192396879196166,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.003368587493896484
+    },
+    "patch_centered_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.007251555407419801,
+      "iterations": 10000,
+      "lower": -0.00948558867443353,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.004733095870353281
+    },
+    "patch_raw_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.01933682412741473,
+      "iterations": 10000,
+      "lower": 0.017604978147894145,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.021068670106935316
+    },
+    "pixel_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0009891371279954911,
+      "iterations": 10000,
+      "lower": -0.0016684902310371398,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.00017229364812374116
+    },
+    "pixel_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00822197601836524,
+      "iterations": 10000,
+      "lower": 0.0055737722990452316,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.010870179737685249
+    },
+    "pixel_residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.010395324349403382,
+      "iterations": 10000,
+      "lower": -0.018707329988479616,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0012700018882751466
+    },
+    "pixel_residual_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.002727240768726915,
+      "iterations": 10000,
+      "lower": -0.005233655156567693,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0002208263808861375
+    },
+    "pooled_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.005875751503006013,
+      "iterations": 10000,
+      "lower": -0.03289779559118235,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0280881763527054
+    },
+    "pred_residual_rms": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.01756795546412468,
+      "iterations": 10000,
+      "lower": 0.01747654438018799,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.01765936654806137
+    },
+    "residual_localization_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00670059722661972,
+      "iterations": 10000,
+      "lower": -0.008490716934204102,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0038598193526268006
+    },
+    "residual_localization_margin": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.003524827970068145,
+      "iterations": 10000,
+      "lower": -0.0039757307808031325,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0031419347651317365
+    },
+    "residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0002451659440994263,
+      "iterations": 10000,
+      "lower": -0.0002574349641799927,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0009040486812591553
+    },
+    "residual_patch_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0035098528917296788,
+      "iterations": 10000,
+      "lower": -0.003958707458805293,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0031301693594432438
+    },
+    "rgb_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.008938627971336245,
+      "iterations": 10000,
+      "lower": 0.003631370024755597,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.01399265807121992
+    },
+    "rgb_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0002702837660908699,
+      "iterations": 10000,
+      "lower": -0.0010161924585700035,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0007363839894533157
+    },
+    "rgb_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.001512877818197012,
+      "iterations": 10000,
+      "lower": -0.00041934472136199476,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0041281235963106155
+    },
+    "rgb_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.005333747249096632,
+      "iterations": 10000,
+      "lower": -0.006493633799254894,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.017161128297448158
+    },
+    "rgb_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00030741659179329874,
+      "iterations": 10000,
+      "lower": -0.0009760705009102821,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0021173990853130815
+    },
+    "rgb_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.004465882951393723,
+      "iterations": 10000,
+      "lower": -0.003062980918213725,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.011033065658062696
+    },
+    "rgb_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00026523663848638536,
+      "iterations": 10000,
+      "lower": -0.0009292074739933014,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0017795645371079445
+    },
+    "rgb_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.004530380902811885,
+      "iterations": 10000,
+      "lower": -0.001058850359171629,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.009461681324988603
+    },
+    "rgb_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00033382084220647814,
+      "iterations": 10000,
+      "lower": -0.0008308013528585434,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0017061723396182061
+    },
+    "rgb_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.007097725968807936,
+      "iterations": 10000,
+      "lower": 0.0003284933138638735,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.01409731345064938
+    },
+    "rgb_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 6.2109306454658505e-06,
+      "iterations": 10000,
+      "lower": -0.0010274377763271332,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0011324838623404502
+    },
+    "spatial_specificity": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0013070742214040365,
+      "iterations": 10000,
+      "lower": -0.0015676911142654716,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0010129988801490981
+    },
+    "ssim": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.022062305219471456,
+      "iterations": 10000,
+      "lower": 0.0197344633936882,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.02411011180281639
+    }
+  },
+  "large_minus_base.shuffled": {
+    "clipped_fraction": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "luma_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.002851057752035558,
+      "iterations": 10000,
+      "lower": -0.005430735679343343,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.01113285118341446
+    },
+    "luma_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0005603818520903588,
+      "iterations": 10000,
+      "lower": -0.0012261451482772827,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 5.316001176834106e-05
+    },
+    "luma_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.002761037677526474,
+      "iterations": 10000,
+      "lower": 0.0018590553104877471,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.004065994143486023
+    },
+    "luma_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.01413796065747738,
+      "iterations": 10000,
+      "lower": -0.002440137416124344,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.031345326617360114
+    },
+    "luma_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0006649142503738403,
+      "iterations": 10000,
+      "lower": -0.0004178265780210495,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0016837302297353744
+    },
+    "luma_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.012842086197808385,
+      "iterations": 10000,
+      "lower": 0.0005004130154848098,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.02312193986773491
+    },
+    "luma_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0003244231827557087,
+      "iterations": 10000,
+      "lower": -0.0011163052693009376,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00046745890378952024
+    },
+    "luma_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00928384279832244,
+      "iterations": 10000,
+      "lower": 0.000190387025475502,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.01653504108265042
+    },
+    "luma_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00020369909703731536,
+      "iterations": 10000,
+      "lower": -0.0009725917465984821,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0003769930675625801
+    },
+    "luma_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.00512118798494339,
+      "iterations": 10000,
+      "lower": -0.002522769220173359,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.012519755028188228
+    },
+    "luma_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0004982810094952584,
+      "iterations": 10000,
+      "lower": -0.0011614056527614594,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 6.861774623394013e-05
+    },
+    "luma_global_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0027610382437705996,
+      "iterations": 10000,
+      "lower": 0.0018590562343597412,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0040659928917884825
+    },
+    "normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00018320584297180177,
+      "iterations": 10000,
+      "lower": -0.0005553054809570312,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00018889379501342774
+    },
+    "patch_centered_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0002513500840868801,
+      "iterations": 10000,
+      "lower": -0.0003278745394200087,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.000775244019459933
+    },
+    "patch_raw_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.44394596995261965,
+      "iterations": 10000,
+      "lower": -0.4472695382803213,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.4409042957351776
+    },
+    "pixel_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0011210594773292542,
+      "iterations": 10000,
+      "lower": -0.001446729525923729,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.0008245829194784164
+    },
+    "pixel_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.02142298567603575,
+      "iterations": 10000,
+      "lower": 0.018311690408503636,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.02449846759607317
+    },
+    "pixel_residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.014256879448890687,
+      "iterations": 10000,
+      "lower": -0.015169840097427369,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.013288135170936584
+    },
+    "pixel_residual_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.012168620455544442,
+      "iterations": 10000,
+      "lower": 0.009513382996898145,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.014180620882660151
+    },
+    "pooled_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.010404809619238477,
+      "iterations": 10000,
+      "lower": -0.0030220440881763527,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.023831663326653305
+    },
+    "pred_residual_rms": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.01822506022453308,
+      "iterations": 10000,
+      "lower": 0.018133390486240387,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.018316729962825774
+    },
+    "residual_localization_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0015604013800621032,
+      "iterations": 10000,
+      "lower": -0.004539214730262756,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0014184119701385499
+    },
+    "residual_localization_margin": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00024559948296518997,
+      "iterations": 10000,
+      "lower": -0.0008263094805006404,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00033511051457026043
+    },
+    "residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0007467484474182129,
+      "iterations": 10000,
+      "lower": -0.0015453667640686036,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 5.186986923217773e-05
+    },
+    "residual_patch_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0002443460374488495,
+      "iterations": 10000,
+      "lower": -0.0008212406642269343,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00033254858932923526
+    },
+    "rgb_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.02675332816969603,
+      "iterations": 10000,
+      "lower": 0.024173912006430327,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.02869827034138143
+    },
+    "rgb_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0005530768483877182,
+      "iterations": 10000,
+      "lower": -0.000983244150876999,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.00011395113170146943
+    },
+    "rgb_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.002222226582467556,
+      "iterations": 10000,
+      "lower": 0.0012714610174298286,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0031729921475052835
+    },
+    "rgb_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.033168413825333115,
+      "iterations": 10000,
+      "lower": 0.02054172357916832,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.045795104071497915
+    },
+    "rgb_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0007017672136425972,
+      "iterations": 10000,
+      "lower": 0.00011062943935394288,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0013163309320807456
+    },
+    "rgb_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.03691121438890695,
+      "iterations": 10000,
+      "lower": 0.031450271861627695,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.04227562069706619
+    },
+    "rgb_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00015701188147068023,
+      "iterations": 10000,
+      "lower": -0.0006344398707151413,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0003321197256445885
+    },
+    "rgb_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.03338613986968994,
+      "iterations": 10000,
+      "lower": 0.028695827197283506,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.03772757771238685
+    },
+    "rgb_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00013611040264368057,
+      "iterations": 10000,
+      "lower": -0.0005516800209879875,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0002656778246164322
+    },
+    "rgb_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.02888963553123176,
+      "iterations": 10000,
+      "lower": 0.027150074180215596,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.03055445125326514
+    },
+    "rgb_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00039358992874622344,
+      "iterations": 10000,
+      "lower": -0.0007881572842597961,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -2.727256715297699e-05
+    },
+    "spatial_specificity": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.00015776773972902446,
+      "iterations": 10000,
+      "lower": -0.0005062154792249202,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00020368757669348268
+    },
+    "ssim": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.01736167273670435,
+      "iterations": 10000,
+      "lower": 0.01602196727693081,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.01870137819647789
+    }
+  },
+  "large_minus_base.train_mean": {
+    "clipped_fraction": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "luma_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.003506971864029765,
+      "iterations": 10000,
+      "lower": -0.012503081750124692,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.005489138022065162
+    },
+    "luma_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -1.2508399784564971e-05,
+      "iterations": 10000,
+      "lower": -0.00012475908547639848,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 9.81043130159378e-05
+    },
+    "luma_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 1.3529658317565919e-05,
+      "iterations": 10000,
+      "lower": -2.0143866539001466e-05,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 3.745865821838379e-05
+    },
+    "luma_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.002041556626558304,
+      "iterations": 10000,
+      "lower": 0.0010427226424217224,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0030403906106948853
+    },
+    "luma_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -3.7285014986991885e-05,
+      "iterations": 10000,
+      "lower": -0.00016600589454174043,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 9.434771537780762e-05
+    },
+    "luma_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.001952573213726282,
+      "iterations": 10000,
+      "lower": -0.012990369632840157,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.009085223205387592
+    },
+    "luma_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -5.30586764216423e-05,
+      "iterations": 10000,
+      "lower": -0.00016946481168270112,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 6.334745883941651e-05
+    },
+    "luma_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0025940074138343333,
+      "iterations": 10000,
+      "lower": -0.012261212311685084,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.007529506899416447
+    },
+    "luma_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -5.361396074295044e-05,
+      "iterations": 10000,
+      "lower": -0.00013474190980196,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 6.359278410673142e-05
+    },
+    "luma_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.003165065612643957,
+      "iterations": 10000,
+      "lower": -0.013378182873129845,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.007048051647841931
+    },
+    "luma_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -2.7159556746482848e-05,
+      "iterations": 10000,
+      "lower": -0.0001511089876294136,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 6.193632632493972e-05
+    },
+    "luma_global_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 1.3529062271118163e-05,
+      "iterations": 10000,
+      "lower": -2.014338970184326e-05,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 3.745734691619873e-05
+    },
+    "normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "patch_centered_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "patch_raw_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.45499154764413835,
+      "iterations": 10000,
+      "lower": -0.4574271463546902,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.45255594893358647
+    },
+    "pixel_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 5.895732343196869e-05,
+      "iterations": 10000,
+      "lower": -3.133910894393921e-05,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0001492537558078766
+    },
+    "pixel_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0001957647135714069,
+      "iterations": 10000,
+      "lower": -0.0036335999090224506,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0032420704818796366
+    },
+    "pixel_residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "pixel_residual_pearson_r": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "pooled_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "pred_residual_rms": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "residual_localization_2way": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "residual_localization_margin": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "residual_normalized_mse": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "residual_patch_cos": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "rgb_16x16_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0011476038992404938,
+      "iterations": 10000,
+      "lower": -0.0028555517494678498,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.005150759547948837
+    },
+    "rgb_16x16_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 5.449673533439636e-05,
+      "iterations": 10000,
+      "lower": -5.686482787132263e-05,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00016585829854011535
+    },
+    "rgb_1x1_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 8.672864828258752e-05,
+      "iterations": 10000,
+      "lower": 4.468574933707714e-05,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00012877154722809792
+    },
+    "rgb_2x2_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.004550862018018961,
+      "iterations": 10000,
+      "lower": 0.0019794635772705078,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.007122260458767414
+    },
+    "rgb_2x2_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 1.3803858309984208e-05,
+      "iterations": 10000,
+      "lower": -2.6528257876634598e-05,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 9.087774157524109e-05
+    },
+    "rgb_3x3_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.003667455416172743,
+      "iterations": 10000,
+      "lower": -0.0006626319736242294,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.007997542805969714
+    },
+    "rgb_3x3_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 2.2024922072887422e-05,
+      "iterations": 10000,
+      "lower": -5.265862494707107e-05,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00010535810887813568
+    },
+    "rgb_4x4_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.003281325224786997,
+      "iterations": 10000,
+      "lower": -0.0009027655199170113,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.007465415969491005
+    },
+    "rgb_4x4_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -5.023658275604248e-06,
+      "iterations": 10000,
+      "lower": -0.00010516127943992615,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 9.511396288871765e-05
+    },
+    "rgb_8x8_corr": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.001626638911664486,
+      "iterations": 10000,
+      "lower": -0.0026698899418115614,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.005923167765140533
+    },
+    "rgb_8x8_mae": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 5.21734282374382e-05,
+      "iterations": 10000,
+      "lower": -4.930174350738525e-05,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.00015364859998226167
+    },
+    "spatial_specificity": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": 0.0,
+      "iterations": 10000,
+      "lower": 0.0,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": 0.0
+    },
+    "ssim": {
+      "blocks": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "confidence_level": 0.95,
+      "delta": -0.0038577804788947107,
+      "iterations": 10000,
+      "lower": -0.004134756833314895,
+      "method": "paired subject/run percentile bootstrap, trial-weighted",
+      "seed": 13,
+      "upper": -0.003621433414518833
+    }
+  }
+}

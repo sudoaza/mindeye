@@ -1,0 +1,67 @@
+{
+  "bank_sha256": {
+    "train": {
+      "x": "6d391d8193c5aec0ff9bd34845f954823d7a93daa32de1dfc23c36f3d3f6a963",
+      "y": "c8f480dbf4c096bc44e68b7ffd0973f10bfaaab0eff45c7a8b096c9df340ac03"
+    },
+    "val": {
+      "x": "e0f6988526fc7dd9f33467b2ea012a280ebaf8c501c974ebf6d77283328a7929",
+      "y": "d4a1190bee093f2fabf5c0652173f46ecb252fa85d89a7de50dfb9450a0a3004"
+    }
+  },
+  "batch_size": 32,
+  "channels": [
+    "P7",
+    "P5",
+    "P3",
+    "P1",
+    "Pz",
+    "P2",
+    "P4",
+    "P6",
+    "P8",
+    "PO7",
+    "PO5",
+    "PO3",
+    "POz",
+    "PO4",
+    "PO6",
+    "PO8",
+    "O1",
+    "Oz",
+    "O2"
+  ],
+  "code_sha256": {
+    "reconstruction_first.py": "72a4e1328dee36dc5d3ce84ec58f72c7a9e483f3b80e990b58c721e924e2b9da",
+    "recovery_cohort.py": "e507bd7412f546665efbcc3dbb385d57c10627fbbc93e65bfe63dd07b2b2d974",
+    "retrieval.py": "0ed1712d039e4bd7381f7d2af34feda27b5ca32850777656fae6c6b374c75659",
+    "spatial_readout.py": "ffbdeaeee80c159d83ca1c42e56e29f2e607b59773e213c6e26687736b343dcf",
+    "train_stage3f_recovery.py": "b0fcef734a68316774b7ae01874e33e327ff026ec27de72b47cda50f139ec028"
+  },
+  "cohort_sha256": "a98b5e73db12f2bd5632577e5bb4987cd76ed6f1d87794d997849fa6f71e295d",
+  "device": "cuda",
+  "epochs": 12,
+  "lr": 0.0003,
+  "model_kwargs": {
+    "d_model": 256,
+    "dropout": 0.25,
+    "grid_size": 16,
+    "in_dim": 768,
+    "input_noise_std": 0.1,
+    "n_channels": 19,
+    "n_heads": 8,
+    "n_layers": 2,
+    "n_times": 2,
+    "out_dim": 1024
+  },
+  "numpy": "2.5.5",
+  "objective": "0.25 global_nmse + spatial_nmse",
+  "optimizer": "AdamW, cosine to 5% lr, clip norm 1",
+  "precision": "FP32; TF32 off",
+  "release": "de59cdf32cc515014081afcfc3ec24d82605b7fb",
+  "schema": 1,
+  "seed": 13,
+  "selection": "minimum val.spatial_nmse (all validation trials, first epoch on ties)",
+  "torch": "2.10.0+cu128",
+  "weight_decay": 0.05
+}

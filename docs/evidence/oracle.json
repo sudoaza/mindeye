@@ -1,0 +1,91 @@
+{
+  "alignment_max_abs": 0.0,
+  "batch_singleton_max_abs": 0.00013577938079833984,
+  "batch_singleton_relative_rms": 5.560062163567636e-06,
+  "clipped_fraction": 0.0297970250248909,
+  "constant_color_mae": [
+    0.25444495677948,
+    0.23831889033317566,
+    0.13198451697826385
+  ],
+  "ids_sha256": "17f48f015786e691ad3675bf3540aa0953057c9532f640dc5f2fc6289d218829",
+  "image_ids": [
+    "n04461696_14679",
+    "n04552348_2136",
+    "n04296562_50418"
+  ],
+  "latent_shape": [
+    3,
+    1024,
+    16,
+    16
+  ],
+  "mae": [
+    0.10243892669677734,
+    0.09104200452566147,
+    0.068765789270401
+  ],
+  "manifest": "f51ee38a15f014de07ba256909526b2ac03602d020b7339c2443b09080b1383e",
+  "model": "nyu-visionx/RAE-dinov2-wReg-large-ViTXL-n08",
+  "presentation": {
+    "design_source": "https://github.com/BNUCNL/NaturalVisionProject/tree/caea6fcb03df89c8e3839bb62f33f0f5e87f3dfa/ImageNet",
+    "exact_presentation_verified": false,
+    "scope": "source image content only; EEG crop, fixation overlay, margins and raster filter not verified",
+    "screen_size_px": [
+      1440,
+      960
+    ],
+    "source": "https://doi.org/10.1038/s41597-025-05174-7",
+    "stimulus_size_px": [
+      600,
+      600
+    ]
+  },
+  "raw_range": [
+    -0.3961349129676819,
+    1.8171366453170776
+  ],
+  "register_tokens": 4,
+  "release": "de59cdf32cc515014081afcfc3ec24d82605b7fb",
+  "revision": "de59cdf32cc515014081afcfc3ec24d82605b7fb",
+  "rgb_shape": [
+    3,
+    3,
+    256,
+    256
+  ],
+  "source": {
+    "prepare_rae_stage3c.py": "b4c3fd0711b679032237ad7f0454a6f041de9f0a594e6d770c61ccb6c10b9749",
+    "rae_backend.py": "420dc59b75f9b294367da52ebe03d9d860e75a73e4721f034b952d16fac23feb",
+    "recovery_rae.py": "136b06c41ebfdc8beeae50452e8880b926f4bcb941a746bea1253cb41017d272",
+    "smoke_ubm.py": "41780d6b329ec4ddf1db0e959c4241d0ff2239326f63a4028795be2133e43605"
+  },
+  "source_sha256": [
+    "f7d7c538e3e6f5fe39b9b04d5d80439cfa638e0be80e5c4b0b5e6949658156f5",
+    "305077c8b07a1445a64471b328141c7a0897d0d58f14c13237761361bc62c187",
+    "b45d45ab66ff58196375542e760f0afeacbe5270851773095bdb30301d0230e8"
+  ],
+  "versions": {
+    "diffusers": "0.43.0",
+    "pillow": "13.0.0",
+    "safetensors": "0.8.0",
+    "torch": "2.10.0+cu128",
+    "transformers": "5.27.0"
+  },
+  "weights": {
+    "bytes": 2882277992,
+    "key_count": 898,
+    "keys_sha256": "5d027abcbb61041758e2ca6560a79b010b4332b5120bcf764c80b0f1320dc564",
+    "namespaces": {
+      "_latents_mean": 1,
+      "_latents_std": 1,
+      "decoder": 456,
+      "encoder": 438,
+      "encoder_mean": 1,
+      "encoder_std": 1
+    },
+    "renamed_checkpoint_tensors": 192,
+    "sha256": "0f4e8338d995026119dcaaf6d341ec59e67a4419171da25654c66ccf002fc158",
+    "verified_checkpoint_tensors": 898
+  }
+}
