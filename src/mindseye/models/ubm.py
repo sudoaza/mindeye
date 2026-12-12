@@ -101,7 +101,7 @@ class UBMEncoder:
         self.last_input = {}
 
     @torch.inference_mode()
-    def encode(self, fif_path, starts, duration):
+    def encode(self, fif_path, starts, duration, *, return_processed=False):
         path = Path(fif_path).resolve(strict=True)
         stat = path.stat()
         names, expected_positions, length = _geometry(path, stat.st_mtime_ns, stat.st_size)
@@ -135,4 +135,6 @@ class UBMEncoder:
                            "input_shape": list(x.shape), "tokens_shape": list(tokens.shape),
                            "input_range": [x.min().item(), x.max().item()],
                            "token_dtype": str(tokens.dtype), "output_device": str(tokens.device)}
+        if return_processed:
+            return tokens, tokens.float().mean(1), x.detach().cpu(), pos.detach().cpu()
         return tokens, tokens.float().mean(1)

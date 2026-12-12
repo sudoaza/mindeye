@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "source_artifact": "/workspace/things-eeg2/ubm-context-pilot.json",
+  "source_artifact_sha256": "ce7a81a77d68cb9b298f8ffe44e386eea9dd13eebc7d815d4b8e151c127a424c",
+  "source_log": "/workspace/things-eeg2/ubm-context-pilot.log",
+  "official_test_opened": false,
+  "manifest_sha256": "a13ca3cb1617c34e9fe5b761a9a2d7959ce19cb286725aa42c1fb5a74c394f34",
+  "selected_sample_ids_sha256": "b8840f8f073264e5a622dd6be087386d8cecd2fc6235297c0ceb791766115559",
+  "windows_s": [[0.0, 1.0], [-0.5, 1.0]],
+  "selected_presentations": {"train": 128, "val": 64},
+  "retained_presentations": {"train": 127, "val": 64},
+  "retained_images": {"train": 127, "val": 64},
+  "signal_quality_rejections": {
+    "f6dcf3c947269b02b302f220f8be8e5b9131dde07125f4e3152d5b92fe7ac7fa": "Saturated EEG channel (at least half the samples at clip limit)"
+  },
+  "repeats_per_image": 1,
+  "alpha": 100.0,
+  "ubm_revision": "c1037dab736c085c169bac5eccf19ce5b40ca60e",
+  "rae_model": "nyu-visionx/RAE-dinov2-wReg-large-ViTXL-n08",
+  "rae_revision": "de59cdf32cc515014081afcfc3ec24d82605b7fb",
+  "rae_weights_sha256": "0f4e8338d995026119dcaaf6d341ec59e67a4419171da25654c66ccf002fc158",
+  "chance_top1": 0.015625,
+  "metrics": {
+    "onset_target": {"hits": 0, "total": 64, "readout_width": 768},
+    "context_target": {"hits": 1, "total": 64, "readout_width": 768},
+    "context_all": {"hits": 1, "total": 64, "readout_width": 768},
+    "context_ordered": {"hits": 0, "total": 64, "readout_width": 145152},
+    "deranged_image_group": {"hits": 1, "total": 64},
+    "train_mean_no_eeg": {"hits": 1, "total": 64}
+  },
+  "interpretation": "Small train-derived development pilot; no demonstrated context advantage over matched controls and no image-generation claim. Full stimulus SHA-256 mapping and UBM contract remain in source_artifact."
+}

@@ -51,6 +51,15 @@ def test_native_api_and_pool(wrapped):
     assert wrapper.revision == wrapper.contract["revision"] == "a"*40
 
 
+def test_native_processed_return_does_not_change_frozen_tokens(wrapped):
+    wrapper, _, path = wrapped
+    tokens, pooled, x, pos = wrapper.encode(path, [1., 3.], .75, return_processed=True)
+    assert x.shape == (2, 2, 150) and pos.shape == (2, 2, 3)
+    torch.testing.assert_close(pooled, tokens.float().mean(1))
+    torch.testing.assert_close(x[0, 0], torch.arange(150).float() / 100)
+    assert not x.requires_grad and not pos.requires_grad
+
+
 @pytest.mark.parametrize("starts,duration", [([], 1), ([-1], 1), ([0], 0), ([8], 1), ([float("nan")], 1)])
 def test_bad_window_before_processing(wrapped, starts, duration):
     wrapper, processor, path = wrapped
