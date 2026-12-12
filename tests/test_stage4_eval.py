@@ -33,6 +33,27 @@ def test_recording_disjoint_protocol_keeps_training_singletons_and_fails_closed(
                                           *rows[1:]]), disjoint=True)
 
 
+def test_alternate_holdout_is_validation_and_its_identities_leave_training():
+    def row(onset, image, session, run, *, split="train", rep="1"):
+        return replace(trial(onset, image=image, run=run, split=split, rep=rep),
+                       dataset="things-eeg2", subject_id="sub-01", session_id=session,
+                       recording_path=f"source-{session}-{run}.fif")
+
+    holdout = ("things-eeg2", "sub-01", "ses-03", "task-train_run-05")
+    rows = [row(100, "held-a", "ses-03", "task-train_run-05"),
+            row(400, "held-b", "ses-03", "task-train_run-05"),
+            row(100, "held-a", "ses-01", "task-train_run-01", rep="2"),  # identity must leave training
+            row(400, "kept", "ses-01", "task-train_run-01"),
+            row(700, "kept-2", "ses-01", "task-train_run-01"),
+            row(100, "val-x", "ses-04", "task-train_run-05", split="val")]  # labelled val elsewhere
+    selected, roles = select_windows(RecordingManifest(rows), disjoint=True, holdout=holdout)
+    assert roles == {"train": {("things-eeg2", "sub-01", "ses-01", "task-train_run-01")},
+                     "val": {holdout}}
+    train, val, repeats = evaluation_rows(selected, {}, disjoint=True, holdout=holdout)
+    assert sorted(val) == ["held-a", "held-b"] and repeats == 1
+    assert sorted(selected[key][0].trial.image_id for key in train) == ["kept", "kept-2"]
+
+
 def test_shared_protocol_trains_on_singletons_and_keeps_same_gallery_for_budgets():
     from types import SimpleNamespace
 
@@ -123,3 +144,4 @@ def test_paired_retrieval_difference_cluster_bootstrap():
     assert result["top1"]["cluster_bootstrap_95_ci"] == [5 / 6, 5 / 6]
     assert result["pairwise"]["delta"] == .5
     assert result["matched_minus_mismatched"]["delta"] == 1.
+    assert result["top10"]["a"] == 1. and result["top10"]["delta"] == 0.

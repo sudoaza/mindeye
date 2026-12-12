@@ -101,14 +101,20 @@ def electrode_readout_bank(tokens, train_rows, val_rows, ytrain, gallery, baseli
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    for name in ("manifest", "native-cache", "features-cache", "reference-artifact",
-                 "predictions-out", "out"):
+    for name in ("manifest", "native-cache", "features-cache", "predictions-out", "out"):
         p.add_argument(f"--{name}", required=True, type=Path)
+    p.add_argument("--reference-artifact", type=Path,
+                   help="historical cohort to match exactly (default holdout only)")
+    p.add_argument("--holdout", default="ses-04/task-train_run-05",
+                   help="held-out recording as session/run within sub-01")
     p.add_argument("--batch-size", type=int, default=16)
     args = p.parse_args()
+    holdout = ("things-eeg2", "sub-01", *args.holdout.split("/"))
+    if args.reference_artifact is not None and holdout != REFERENCE:
+        p.error("--reference-artifact only applies to the historical holdout")
     manifest_sha = sha256_file(args.manifest)
     manifest = RecordingManifest.read(args.manifest)
-    selected, partitions = select_windows(manifest, disjoint=True)
+    selected, partitions = select_windows(manifest, disjoint=True, holdout=holdout)
     if partitions["train"] & partitions["val"]:
         raise ValueError("recording-disjoint invariant failed")
     encoder = UBMEncoder(size="base", revision=UBM_REVISION, compute_device="cuda")
@@ -168,18 +174,19 @@ def main():
     del encoder
     torch.cuda.empty_cache()
 
-    train, val, repeats = evaluation_rows(selected, rejected, disjoint=True)
+    train, val, repeats = evaluation_rows(selected, rejected, disjoint=True, holdout=holdout)
     if repeats != 1:
         raise ValueError("primary experiment requires one validation presentation")
     row = {key: i for i, key in enumerate(ids)}
     train_rows = torch.tensor([row[key] for key in train])
     val_keys = [keys[0] for keys in val.values()]
     val_rows = torch.tensor([row[key] for key in val_keys])
-    reference = json.loads(args.reference_artifact.read_text())
-    if (reference["train_ids_sha256"] != digest(train)
-            or reference["validation_ids_sha256"] != digest(val)
-            or reference["quality_rejections"] != rejected):
-        raise ValueError("granular extraction cohort differs from the historical full benchmark")
+    if args.reference_artifact is not None:
+        reference = json.loads(args.reference_artifact.read_text())
+        if (reference["train_ids_sha256"] != digest(train)
+                or reference["validation_ids_sha256"] != digest(val)
+                or reference["quality_rejections"] != rejected):
+            raise ValueError("granular extraction cohort differs from the historical full benchmark")
     image_paths = {}
     for window, _ in selected.values():
         image_paths.setdefault(window.trial.image_id, window.trial.image_path)
@@ -226,8 +233,11 @@ def main():
         "schema": 1, "official_test_opened": False, "protocol": "recording-disjoint",
         "hypothesis": "electrode-specific layer-12 target-patch maps improve over occipital averaging",
         "practical_delta_pairwise": .01, "decision_metric": "pairwise_identification",
-        "manifest_sha256": manifest_sha, "reference_artifact_sha256": sha256_file(
-            args.reference_artifact), "prediction_artifact": str(args.predictions_out),
+        "manifest_sha256": manifest_sha, "holdout": "/".join(holdout),
+        "reference_artifact_sha256": (sha256_file(args.reference_artifact)
+                                      if args.reference_artifact is not None else None),
+        "train_ids_sha256": digest(train), "validation_ids_sha256": digest(val),
+        "prediction_artifact": str(args.predictions_out),
         "prediction_artifact_sha256": sha256_file(args.predictions_out),
         "features": provenance, "rae": rae, "stimulus_sha256_digest": stimulus_digest,
         "train_presentations": len(train), "train_images": len(set(
@@ -239,9 +249,9 @@ def main():
         "electrode_bank": {
             "alpha": ALPHA, "seed": ELECTRODE_SEED, "readouts": list(bank_metrics),
             "primary_contrast": "channel_concat_vs_occipital_mean",
-            "primary_paired": bank_paired["pairwise"],
+            "primary_paired": bank_paired,
             "dimension_control": "channel_concat_pca768_vs_occipital_mean",
-            "dimension_control_paired": control_paired["pairwise"], "metrics": bank_metrics,
+            "dimension_control_paired": control_paired, "metrics": bank_metrics,
         },
     })
 

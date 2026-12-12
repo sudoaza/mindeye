@@ -155,3 +155,18 @@ Fixed before any validation score is inspected. The regional mean is abandoned a
 - **Note on this revision:** the primary contrast was named as the channel concatenation before running. The earlier draft's "best pre-specified combination" was ambiguous and has been replaced by this single contrast.
 - **Stop rule:** if no readout or combination clears the gate, the Large RAE EEG-readout line is closed for this subject. Generation and the official test stay closed.
 
+
+## Pre-registered confirmation on a second held-out recording
+
+Fixed before the confirmation run and before any of its validation scores are inspected. It re-tests the joint channel readout and its dimension control on a different held-out recording, and replaces top-1 as the retrieval read-out with top-10.
+
+- **Holdout:** `things-eeg2/sub-01/ses-03/task-train_run-05`: 3,342 presentations and 2,972 image identities. Chosen because the manifest shows zero image-identity overlap with the ses-04 run-05 gallery (2,977 identities), no shared recording, and the same run index as the first holdout. Its manifest labels are all `train`; its validation role comes from this protocol, not from the label.
+- **Training:** `train`-labelled presentations of every other recording, excluding any presentation whose image identity is in the holdout gallery. Other-run presentations with holdout identities that are labelled `train` (8,776 rows) are removed by identity. The ses-04 run-05 recording and its interleaved `val` rows stay out of training, as in the first protocol.
+- **Gallery:** one presentation per holdout identity (the first sorted key), after the same quality rejections. Dry run on the manifest, before any EEG extraction: 14,122 training presentations (7,182 images) and 2,971 gallery images. Training is smaller than the ses-04 cohort's 20,953 presentations because other runs' copies of these identities are removed. This is a stated confound for absolute levels. Within-protocol contrasts, which share the same training pool, are unaffected.
+- **Readouts and fitting:** unchanged from the per-electrode readout bank: occipital mean (baseline), channel-preserving concatenation (primary), PCA-768 dimension control, and the eight separate electrode readouts (secondary). Layer 12, native onset patch [0, 0.5), one ridge with α = 100 fit on training recordings only, seed 20261212.
+- **Primary gate (pairwise identification):** the concatenation must beat occipital mean by at least +1 pp with a cluster-bootstrap 95% CI above zero, **and** the PCA-768 control must also clear +1 pp with CI above zero. Both must pass on this holdout.
+- **Retrieval read-out (top-10):** k = 10 of 2,972 (chance 10/2,972 ≈ 0.34%), paired against occipital mean with the same cluster bootstrap. Pass requires the concatenation's top-10 delta CI above zero and the PCA-768 control's top-10 CI above zero. Top-1 is reported for comparison with earlier runs only and is not part of any gate.
+- **Controls:** the seeded single-cycle derangement must score pairwise within 1 pp of chance (50%). The no-EEG baseline is the training-mean predictor, as in earlier runs.
+- **Per-electrode readouts:** reported with pairwise and top-10 paired deltas. They do not gate the decision.
+- **Stop rule:** if either primary gate fails, the joint-readout claim is not replicated on this holdout, and generation and the official test stay closed.
+- **Provenance:** the script gained a `--holdout` argument and an optional `--reference-artifact`. The default holdout reproduces the ses-04 run-05 train and validation digests from the historical full-disjoint artifact before any run.

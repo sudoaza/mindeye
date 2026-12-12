@@ -115,6 +115,7 @@ def paired_retrieval_difference(scores_a, scores_b, clusters, bootstraps=4096, s
         tied = (scores == true).sum(1)
         return {
             "top1": np.clip((1 - better) / tied, 0, 1),
+            "top10": np.clip((10 - better) / tied, 0, 1),
             "pairwise": 1 - (better + (tied - 1) / 2) / (len(scores) - 1),
             "matched_minus_mismatched": scores[rows, rows] - (
                 (scores.sum(1) - scores[rows, rows]) / (len(scores) - 1)),

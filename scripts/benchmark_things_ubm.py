@@ -32,7 +32,13 @@ ALPHA = 100.
 CLIP_SHA256 = "b8156300f59d058600fc9a2c9e1586c5fbd4a113f236031acc64c6511d56b432"
 
 
-def select_windows(manifest, *, disjoint):
+def is_validation(trial, *, disjoint, holdout):
+    """Recording-disjoint: the holdout recording is validation whatever its label; the manifest's
+    `val` labels in other recordings are excluded from training (not validation)."""
+    return trial.recording_id == holdout if disjoint else trial.split != "train"
+
+
+def select_windows(manifest, *, disjoint, holdout=REFERENCE):
     if any(t.official_split != "train" or (t.dataset, t.subject_id) != REFERENCE[:2]
            for t in manifest.trials):
         raise ValueError("only sub-01 official-training manifest rows are allowed")
@@ -40,31 +46,34 @@ def select_windows(manifest, *, disjoint):
     for spec in SPECS:
         eligible.append({w.trial.sample_id: w for w in manifest.windows(spec, protect_validation=True)
                          if w.rejection is None and w.trial.split in {"train", "val"}})
+    # Disjoint training excludes holdout identities even when another recording labels them train.
+    held_images = {w.trial.image_id for w in eligible[0].values() if w.trial.recording_id == holdout}
     selected = {}
     for key in sorted(eligible[0].keys() & eligible[1].keys()):
         w = eligible[0][key]
-        is_reference = w.trial.recording_id == REFERENCE
-        if disjoint and is_reference != (w.trial.split == "val"):
+        if disjoint and w.trial.recording_id != holdout and (
+                w.trial.split != "train" or w.trial.image_id in held_images):
             continue
         selected[key] = (w, eligible[1][key])
-    partitions = {s: {v[0].trial.recording_id for v in selected.values() if v[0].trial.split == s}
-                  for s in ("train", "val")}
-    if not all(partitions.values()) or (disjoint and partitions["train"] & partitions["val"]):
+    roles = {s: {v[0].trial.recording_id for v in selected.values()
+                 if is_validation(v[0].trial, disjoint=disjoint, holdout=holdout) == (s == "val")}
+             for s in ("train", "val")}
+    if not all(roles.values()) or (disjoint and roles["train"] & roles["val"]):
         raise ValueError("invalid benchmark recording partition")
-    return selected, partitions
+    return selected, roles
 
 
-def evaluation_rows(selected, rejected, *, disjoint):
+def evaluation_rows(selected, rejected, *, disjoint, holdout=REFERENCE):
     """`selected` maps presentation keys to one or more windows; all share the trial identity."""
     train, val = [], defaultdict(list)
     for key, windows in sorted(selected.items()):
         if key in rejected:
             continue
         t = windows[0].trial
-        if t.split == "train":
-            train.append(key)
-        else:
+        if is_validation(t, disjoint=disjoint, holdout=holdout):
             val[t.image_id].append(key)
+        else:
+            train.append(key)
     repeats = 1 if disjoint else 4
     val = {image: keys[:repeats] for image, keys in sorted(val.items()) if len(keys) >= repeats}
     if len(train) < 2 or len(val) < 2:
