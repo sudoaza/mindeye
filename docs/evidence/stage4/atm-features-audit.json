@@ -1,0 +1,15 @@
+{
+  "features_sha256": "b8156300f59d058600fc9a2c9e1586c5fbd4a113f236031acc64c6511d56b432",
+  "image_feature_index": "zero-based tot_img_number - 1; sorted original training folder and filename",
+  "image_features_shape": [
+    16540,
+    1024
+  ],
+  "official_test_opened": false,
+  "schema": 1,
+  "stimuli_sha256": "9669cd5ec4cb544e82e74c5fbd80b88e60197c30c663768dfc684aa112a55715",
+  "text_features_shape": [
+    1654,
+    1024
+  ]
+}

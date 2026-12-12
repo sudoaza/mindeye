@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "source_sha256": "a13ca3cb1617c34e9fe5b761a9a2d7959ce19cb286725aa42c1fb5a74c394f34",
+  "counts": {
+    "train": 23104,
+    "val": 12138
+  },
+  "official_test_opened": false,
+  "whitening": "session train-only epoch covariance",
+  "sampling_hz": 250,
+  "channels": 63,
+  "epoch_s": [
+    -0.2,
+    1.0
+  ],
+  "baseline_s": [
+    -0.2,
+    0.0
+  ],
+  "model_window_s": [
+    0.0,
+    1.0
+  ],
+  "validation_policy": "protect_validation; purged overlapping training windows"
+}

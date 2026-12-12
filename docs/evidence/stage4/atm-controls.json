@@ -1,0 +1,20 @@
+{
+  "chance_top1": 0.0003359086328518643,
+  "checkpoint_epoch": 19,
+  "eeg": {
+    "averaged_top1": 0.022841786965727806,
+    "cosine": 0.11554577205656073,
+    "examples": 12138,
+    "gallery_size": 2977,
+    "top1": 0.0070028011204481795
+  },
+  "features_sha256": "b8156300f59d058600fc9a2c9e1586c5fbd4a113f236031acc64c6511d56b432",
+  "gallery_size": 2977,
+  "manifest_sha256": "a13ca3cb1617c34e9fe5b761a9a2d7959ce19cb286725aa42c1fb5a74c394f34",
+  "no_eeg_mean_training_feature_averaged_top1": 0.00033590864040888846,
+  "official_test_opened": false,
+  "presentations": 12138,
+  "random_latent_averaged_top1": 0.00033590864040888846,
+  "schema": 1,
+  "shuffled_eeg_averaged_top1": 0.00033590864040888846
+}

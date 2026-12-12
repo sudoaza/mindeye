@@ -1,0 +1,10 @@
+{"averaged_top1": 0.00033590864040888846, "cosine": 0.06728194372366005, "epoch": 1, "examples": 12138, "gallery_size": 2977, "top1": 0.00032954358213873783, "train_loss": 11.722889226559456}
+{"averaged_top1": 0.002351360395550728, "cosine": 0.06782040507224978, "epoch": 2, "examples": 12138, "gallery_size": 2977, "top1": 0.0011534025374855825, "train_loss": 8.507657097317175}
+{"averaged_top1": 0.004030903801321983, "cosine": 0.07630572858801939, "epoch": 3, "examples": 12138, "gallery_size": 2977, "top1": 0.003213049925852694, "train_loss": 6.788020136613925}
+{"averaged_top1": 0.004030903801321983, "cosine": 0.08066249361225203, "epoch": 4, "examples": 12138, "gallery_size": 2977, "top1": 0.003542593507991432, "train_loss": 5.668703902130972}
+{"averaged_top1": 0.007725898642092943, "cosine": 0.08411482661535288, "epoch": 5, "examples": 12138, "gallery_size": 2977, "top1": 0.004119294776734223, "train_loss": 4.898480457612352}
+{"averaged_top1": 0.009069533087313175, "cosine": 0.09928822348470998, "epoch": 6, "examples": 12138, "gallery_size": 2977, "top1": 0.005849398582962597, "train_loss": 4.34124430526987}
+{"averaged_top1": 0.013436345383524895, "cosine": 0.1086606660378708, "epoch": 7, "examples": 12138, "gallery_size": 2977, "top1": 0.00535508320975449, "train_loss": 3.938574483189887}
+{"averaged_top1": 0.014444071799516678, "cosine": 0.1277318902769166, "epoch": 8, "examples": 12138, "gallery_size": 2977, "top1": 0.006261328060636019, "train_loss": 3.6490952387410847}
+{"averaged_top1": 0.015451797284185886, "cosine": 0.1421889047250262, "epoch": 9, "examples": 12138, "gallery_size": 2977, "top1": 0.006343713956170703, "train_loss": 3.41774530754195}
+{"averaged_top1": 0.016795432195067406, "cosine": 0.13883139238971956, "epoch": 10, "examples": 12138, "gallery_size": 2977, "top1": 0.007167572911517549, "train_loss": 3.2655913572232147}
