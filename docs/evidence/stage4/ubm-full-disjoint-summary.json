@@ -1,0 +1,52 @@
+{
+  "best_clip_top1": 0.000684,
+  "best_large_rae": {
+    "delta_top1_vs_no_eeg": 0.001369,
+    "holm_p_top1": [
+      0.06346106907493287,
+      0.0854283622162558
+    ],
+    "median_rank": [
+      990.0,
+      985.5
+    ],
+    "paired_image_bootstrap_delta_95_ci": [
+      0.0,
+      0.00308
+    ],
+    "pairwise_identification": [
+      0.613,
+      0.6141
+    ],
+    "permutation_p_top1": [
+      0.00244081034903588,
+      0.003417134488650232
+    ],
+    "readouts": [
+      "large/layer_9_occipital/1",
+      "large/layer_12_occipital/1"
+    ],
+    "top1": 0.001711,
+    "top1_hits": 5,
+    "top5": 0.006845
+  },
+  "chance_top1": 0.00034223134839151266,
+  "gate": {
+    "passed": false,
+    "require_holm_p_top1_lt": 0.05,
+    "require_paired_bootstrap_delta_ci_above_zero": true
+  },
+  "interpretation": "Full-cohort recording-disjoint frozen UBM ridge probes remain near chance on the 2,922-image Large RAE gallery. The strongest unadjusted occipital Large RAE signals do not survive Holm correction or a paired bootstrap CI strictly above zero, so the generative and official-test gates stay closed.",
+  "large_onset_target_top1": 0.000342,
+  "official_test_opened": false,
+  "protocol": "recording-disjoint",
+  "quality_rejections": 127,
+  "schema": 1,
+  "shared_recordings": [],
+  "source_artifact": "/workspace/things-eeg2/ubm-full-disjoint.json",
+  "source_artifact_sha256": "6fcbf442bdd1d507f60ce072117740e8797062bb20f1a11ea3ef1bd2737e1f3f",
+  "source_log": "/workspace/things-eeg2/ubm-full-disjoint.log",
+  "train_images": 10117,
+  "train_presentations": 20953,
+  "validation_images": 2922
+}
