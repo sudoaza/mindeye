@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "protocol": "recording-disjoint",
+  "official_test_opened": false,
+  "hypothesis": "a locked native 500 ms occipital offset improves over onset [0, 0.5)",
+  "decision_metric": "pairwise_identification",
+  "practical_delta_pairwise": 0.01,
+  "decision": "keep onset [0, 0.5) native patch as temporal baseline",
+  "best_vs_onset": "context",
+  "interpretation": "On the matched recording-disjoint occipital cohort, native 500 ms onset [0, 0.5) beat early [-0.2, 0.3) and late [0.2, 0.7) by clear negative pairwise deltas with entirely negative cluster-bootstrap CIs. Extended context [-0.5, 1) with the middle patch was statistically indistinguishable from onset (delta −0.15 pp, CI crossing zero) and did not clear the +1 pp gate. Keep the onset native patch as the temporal baseline.",
+  "channels": ["O1", "OZ", "O2", "PO3", "PO4", "PO7", "PO8", "POZ"],
+  "conditions": {
+    "early": {"window_s": [-0.2, 0.3], "patch": 0},
+    "onset": {"window_s": [0.0, 0.5], "patch": 0},
+    "late": {"window_s": [0.2, 0.7], "patch": 0},
+    "context": {"window_s": [-0.5, 1.0], "response_s": [0.0, 0.5], "patch": 1}
+  },
+  "metrics": {
+    "early": {
+      "top1": 0.001375,
+      "pairwise_identification": 0.592199,
+      "median_rank": 1069.0
+    },
+    "onset": {
+      "top1": 0.001031,
+      "pairwise_identification": 0.614835,
+      "median_rank": 978.0
+    },
+    "late": {
+      "top1": 0.001375,
+      "pairwise_identification": 0.579252,
+      "median_rank": 1122.5
+    },
+    "context": {
+      "top1": 0.001718,
+      "pairwise_identification": 0.613361,
+      "median_rank": 981.0
+    }
+  },
+  "paired": {
+    "early_vs_onset_pairwise_delta": -0.022636,
+    "early_vs_onset_pairwise_ci": [-0.030515, -0.015002],
+    "late_vs_onset_pairwise_delta": -0.035583,
+    "late_vs_onset_pairwise_ci": [-0.043833, -0.027616],
+    "context_vs_onset_pairwise_delta": -0.001474,
+    "context_vs_onset_pairwise_ci": [-0.007483, 0.004300]
+  },
+  "no_eeg_controls": {
+    "note": "top1 delta vs train-mean (no-EEG) predictor on the same gallery; bootstrap over validation images. A constant predictor has pairwise identification 0.5 by construction, so pairwise deltas vs no-EEG are not reported separately.",
+    "early": {"top1": 0.001375, "delta_top1_vs_no_eeg": 0.001031, "bootstrap_95_ci": [0.0, 0.002411], "permutation_p_top1": 0.0207},
+    "onset": {"top1": 0.001031, "delta_top1_vs_no_eeg": 0.000687, "bootstrap_95_ci": [-0.000687, 0.002062], "permutation_p_top1": 0.0847},
+    "late": {"top1": 0.001375, "delta_top1_vs_no_eeg": 0.001031, "bootstrap_95_ci": [-0.000344, 0.002749], "permutation_p_top1": 0.0164},
+    "context": {"top1": 0.001718, "delta_top1_vs_no_eeg": 0.001374, "bootstrap_95_ci": [0.0, 0.003093], "permutation_p_top1": 0.0046}
+  },
+  "no_eeg_interpretation": "Top-1 advantages over no-EEG are 1 to 4 images out of 2,910 and all are unadjusted for the four conditions. Onset's CI includes zero. The temporal result therefore does not establish image-specific EEG matching; the derangement control in the per-electrode bank run is needed for that.",
+  "train_presentations": 20931,
+  "train_images": 10109,
+  "validation_images": 2910,
+  "quality_rejections": 161,
+  "source_artifact": "/workspace/things-eeg2/ubm-temporal-alignment.json",
+  "source_artifact_sha256": "631c7ba775ba6835cae6dbead69ef6d44b4148c0c6a1345fd5b323fabbc79d74",
+  "prediction_artifact": "/workspace/things-eeg2/ubm-temporal-alignment.predictions.safetensors",
+  "prediction_artifact_sha256": "13c061b5f55a074a5801be9e139dedce57e5a258de21022b50438a55b8bede2c",
+  "source_log": "/workspace/things-eeg2/ubm-temporal-alignment.log",
+  "source_log_sha256": "822e2ca84683f866f18368efcece601062cd674c68a81adeddf054a0c59aefa5"
+}

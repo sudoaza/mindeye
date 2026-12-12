@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "protocol": "recording-disjoint",
+  "official_test_opened": false,
+  "hypothesis": "the joint channel-preserving layer-12 gain is not explained by feature count (dimension-matched PCA-768 control)",
+  "decision_rule": "the joint spatial-readout claim survives only if the PCA-768 control's pairwise delta versus occipital mean is at least +1 pp with cluster-bootstrap CI above zero",
+  "decision": "control passes; capacity does not explain the gain",
+  "results": {
+    "occipital_mean_pairwise": 0.614064,
+    "channel_concat_pairwise": 0.664386,
+    "channel_concat_pca768_pairwise": 0.671108,
+    "channel_concat_pca768_vs_occipital_mean_delta": 0.0571,
+    "channel_concat_pca768_vs_occipital_mean_ci": [0.0506, 0.0641],
+    "channel_concat_pca768_derangement_pairwise": 0.4961,
+    "channel_concat_pca768_top1": 0.003080,
+    "channel_concat_pca768_top1_count": "9 of 2922",
+    "channel_concat_pca768_top1_permutation_p": 0.0002,
+    "channel_concat_pca768_holm_p_top1_across_10_readouts": 0.002,
+    "channel_concat_pca768_no_eeg_top1_delta_ci": [0.00068, 0.00513]
+  },
+  "caveats": [
+    "The PCA-768 readout is the best of ten readouts and was identified after the fact, although the control itself was pre-registered. Treat as a candidate that needs confirmation on a different held-out run or subject.",
+    "Top-1 for the unreduced concatenation is 2 of 2,922 and is unresolved; the two readouts disagree on top-1 but agree on pairwise.",
+    "Single subject; one held-out run; the image bootstrap is conditional on the fixed gallery."
+  ],
+  "source_artifact": "/workspace/things-eeg2/ubm-electrode-control.json",
+  "source_artifact_sha256": "3e98d3468ad562dc7d070f7c7001ff57b158f58db0017761bf1537853c49e22b",
+  "source_log": "/workspace/things-eeg2/ubm-electrode-control.log",
+  "note": "Local copy not pulled: direct SSH refused after the pod restarted. Figures were read on the pod and the artifact remains on the persistent volume."
+}

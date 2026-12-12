@@ -1,0 +1,59 @@
+{
+  "channels": [
+    "O1",
+    "OZ",
+    "O2",
+    "PO3",
+    "PO4",
+    "PO7",
+    "PO8",
+    "POZ"
+  ],
+  "decision": "reject electrode-specific averaged ridge for now; keep occipital pooling as spatial baseline; next locked change is temporal alignment",
+  "decision_metric": "pairwise_identification",
+  "filter_warning_audit": "BAD_ACQ_SKIP annotations with duration 0.0 at recording ends; matches native BDF trailing-skip staging; not evidence that selected windows are empty",
+  "hypothesis": "electrode-specific layer-12 target-patch maps improve over occipital averaging",
+  "interpretation": "Preserving eight occipital electrodes and fitting separate layer-12 target-patch ridge maps, then averaging those predictions, reduced pairwise identification relative to occipital pooling. Occipital pooling still beats global pooling. Spatial selectivity helps; this electrode-specific linear combiner does not.",
+  "metrics": {
+    "electrode_specific": {
+      "median_rank": 1101.5,
+      "pairwise_identification": 0.589139,
+      "top1": 0.000684
+    },
+    "global_mean": {
+      "median_rank": 1229.5,
+      "pairwise_identification": 0.558802,
+      "top1": 0.001027
+    },
+    "occipital_mean": {
+      "median_rank": 985.5,
+      "pairwise_identification": 0.614064,
+      "top1": 0.001711
+    }
+  },
+  "official_test_opened": false,
+  "paired": {
+    "electrode_specific_vs_occipital_mean_pairwise_ci": [
+      -0.029583,
+      -0.020407
+    ],
+    "electrode_specific_vs_occipital_mean_pairwise_delta": -0.024925,
+    "occipital_mean_vs_global_mean_pairwise_ci": [
+      0.048625,
+      0.061719
+    ],
+    "occipital_mean_vs_global_mean_pairwise_delta": 0.055262
+  },
+  "practical_delta_pairwise": 0.01,
+  "prediction_artifact": "/workspace/things-eeg2/ubm-occipital-resolution.predictions.safetensors",
+  "prediction_artifact_sha256": "a24909245b2f44640c54d4a910dbb8264cf6b59704c095d3707521880e436dac",
+  "protocol": "recording-disjoint",
+  "quality_rejections": 127,
+  "schema": 1,
+  "source_artifact": "/workspace/things-eeg2/ubm-occipital-resolution.json",
+  "source_artifact_sha256": "36b8ef54aba9345d8263de0b7b0f01ba0d8b34a6e6e37ee0d5fb17b04366d94f",
+  "source_log": "/workspace/things-eeg2/ubm-occipital-resolution.log",
+  "train_images": 10117,
+  "train_presentations": 20953,
+  "validation_images": 2922
+}

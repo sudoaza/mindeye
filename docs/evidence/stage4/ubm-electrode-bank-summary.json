@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "protocol": "recording-disjoint",
+  "official_test_opened": false,
+  "hypothesis": "channel-preserving layer-12 onset [0, 0.5) occipital readout beats occipital-mean pooling; per-electrode readouts are reported separately",
+  "decision_metric": "pairwise_identification",
+  "practical_delta_pairwise": 0.01,
+  "primary_contrast": "channel_concat_vs_occipital_mean",
+  "primary_result": {
+    "channel_concat_pairwise": 0.664386,
+    "occipital_mean_pairwise": 0.614064,
+    "delta_pairwise": 0.050322,
+    "cluster_bootstrap_95_ci": [0.043139, 0.057368],
+    "gate_passed": true
+  },
+  "primary_control": {
+    "channel_concat_derangement_pairwise": 0.4975,
+    "interpretation": "Scoring each validation image with another image's EEG readout drops pairwise identification to chance (about 50%), so the pairwise gain depends on image-specific EEG matching rather than a generic similarity structure."
+  },
+  "top1_caveat": {
+    "channel_concat_top1": 0.000684,
+    "chance_top1": 0.000342,
+    "top1_permutation_p": 0.2582,
+    "no_eeg_top1_delta": 0.000342,
+    "no_eeg_top1_delta_ci": [-0.000684, 0.001708],
+    "interpretation": "Top-1 is 2 of 2,922 images, not significant, and its no-EEG CI includes zero. The pre-specified primary metric is pairwise, but top-1 does not corroborate it."
+  },
+  "per_electrode_readouts": {
+    "note": "Eight separate ridge readouts, each scored on its own. None clears the +1 pp gate on pairwise. Holm adjustment across all nine readouts' top-1 p-values is at least 0.176.",
+    "pairwise": {
+      "O1": 0.5882, "O2": 0.5773, "OZ": 0.6094, "PO3": 0.5865,
+      "PO4": 0.5576, "PO7": 0.5760, "PO8": 0.5648, "POZ": 0.5782
+    },
+    "unadjusted_top1_perm_p_lowest": {"O2": 0.0195, "PO7": 0.0217}
+  },
+  "earlier_runs_same_cohort": {
+    "global_mean_pairwise": 0.558802,
+    "occipital_mean_pairwise": 0.614064,
+    "electrode_averaged_ridge_pairwise": 0.589139
+  },
+  "cohort": {
+    "train_presentations": 20953,
+    "train_images": 10117,
+    "validation_images": 2922,
+    "reference_check": "train/validation ID digests and quality rejections match ubm-full-disjoint.json"
+  },
+  "open_controls": [
+    "Dimension-matched control: the concatenation has 6,144 features versus 768 for the pooled readout. A PCA-768 readout fit on training data is needed to rule out capacity as the explanation.",
+    "Top-1 must be reconciled with the pairwise gain before any generative conditioning."
+  ],
+  "source_artifact": "/workspace/things-eeg2/ubm-electrode-bank.json",
+  "source_artifact_sha256": "5864b0440232881fb21f4db9fbecda84010ae4837c4face70b760a9adc3230a7",
+  "source_log": "/workspace/things-eeg2/ubm-electrode-bank.log",
+  "prediction_artifact": "/workspace/things-eeg2/ubm-electrode-bank.predictions.safetensors"
+}
