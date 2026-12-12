@@ -1,0 +1,428 @@
+{
+  "channels": [
+    "Fp1",
+    "F3",
+    "F7",
+    "FT9",
+    "FC5",
+    "FC1",
+    "C3",
+    "T7",
+    "TP9",
+    "CP5",
+    "CP1",
+    "Pz",
+    "P3",
+    "P7",
+    "O1",
+    "Oz",
+    "O2",
+    "P4",
+    "P8",
+    "TP10",
+    "CP6",
+    "CP2",
+    "Cz",
+    "C4",
+    "T8",
+    "FT10",
+    "FC6",
+    "FC2",
+    "F4",
+    "F8",
+    "Fp2",
+    "AF7",
+    "AF3",
+    "AFz",
+    "F1",
+    "F5",
+    "FT7",
+    "FC3",
+    "FCz",
+    "C1",
+    "C5",
+    "TP7",
+    "CP3",
+    "P1",
+    "P5",
+    "PO7",
+    "PO3",
+    "POz",
+    "PO4",
+    "PO8",
+    "P6",
+    "P2",
+    "CPz",
+    "CP4",
+    "TP8",
+    "C6",
+    "C2",
+    "FC4",
+    "FT8",
+    "F6",
+    "F2",
+    "AF4",
+    "AF8"
+  ],
+  "commit": "690b82d13667f87e1dd3858de7b6c6c362ac1405",
+  "development_split_policy": "Validation identities from ses-04 task-train run-05; all their repetitions held out.",
+  "development_val_images": 2977,
+  "distinct_training_images": 16540,
+  "geometry_digest_by_session": {
+    "ses-01": "d35084dcd84a131f71f6b3a64b05b35036dec2bf8006277697d1d29c9811d94d",
+    "ses-02": "d35084dcd84a131f71f6b3a64b05b35036dec2bf8006277697d1d29c9811d94d",
+    "ses-03": "d35084dcd84a131f71f6b3a64b05b35036dec2bf8006277697d1d29c9811d94d",
+    "ses-04": "d35084dcd84a131f71f6b3a64b05b35036dec2bf8006277697d1d29c9811d94d"
+  },
+  "position_frame": "CapTrak (meters)",
+  "release": "v1.1.1",
+  "repeats_per_image_histogram": {
+    "4": 15866,
+    "5": 668,
+    "6": 6
+  },
+  "runs": [
+    {
+      "catch_rows": 18,
+      "distinct_images": 2995,
+      "median_within_sequence_soa_s": 0.2,
+      "run": "task-train_run-01",
+      "session": "ses-01",
+      "stimulus_rows": 3342,
+      "val_stimulus_rows": 596
+    },
+    {
+      "catch_rows": 18,
+      "distinct_images": 3013,
+      "median_within_sequence_soa_s": 0.2,
+      "run": "task-train_run-02",
+      "session": "ses-01",
+      "stimulus_rows": 3342,
+      "val_stimulus_rows": 594
+    },
+    {
+      "catch_rows": 18,
+      "distinct_images": 3015,
+      "median_within_sequence_soa_s": 0.2,
+      "run": "task-train_run-03",
+      "session": "ses-01",
+      "stimulus_rows": 3342,
+      "val_stimulus_rows": 589
+    },
+    {
+      "catch_rows": 18,
+      "distinct_images": 3017,
+      "median_within_sequence_soa_s": 0.2,
+      "run": "task-train_run-04",
+      "session": "ses-01",
+      "stimulus_rows": 3342,
+      "val_stimulus_rows": 593
+    },
+    {
+      "catch_rows": 18,
+      "distinct_images": 2999,
+      "median_within_sequence_soa_s": 0.2,
+      "run": "task-train_run-05",
+      "session": "ses-01",
+      "stimulus_rows": 3342,
+      "val_stimulus_rows": 602
+    },
+    {
+      "catch_rows": 18,
+      "distinct_images": 3010,
+      "median_within_sequence_soa_s": 0.2,
+      "run": "task-train_run-01",
+      "session": "ses-02",
+      "stimulus_rows": 3342,
+      "val_stimulus_rows": 590
+    },
+    {
+      "catch_rows": 18,
+      "distinct_images": 3025,
+      "median_within_sequence_soa_s": 0.2,
+      "run": "task-train_run-02",
+      "session": "ses-02",
+      "stimulus_rows": 3342,
+      "val_stimulus_rows": 581
+    },
+    {
+      "catch_rows": 18,
+      "distinct_images": 3000,
+      "median_within_sequence_soa_s": 0.2,
+      "run": "task-train_run-03",
+      "session": "ses-02",
+      "stimulus_rows": 3342,
+      "val_stimulus_rows": 626
+    },
+    {
+      "catch_rows": 18,
+      "distinct_images": 3002,
+      "median_within_sequence_soa_s": 0.2,
+      "run": "task-train_run-04",
+      "session": "ses-02",
+      "stimulus_rows": 3342,
+      "val_stimulus_rows": 605
+    },
+    {
+      "catch_rows": 18,
+      "distinct_images": 2997,
+      "median_within_sequence_soa_s": 0.2,
+      "run": "task-train_run-05",
+      "session": "ses-02",
+      "stimulus_rows": 3342,
+      "val_stimulus_rows": 638
+    },
+    {
+      "catch_rows": 18,
+      "distinct_images": 2991,
+      "median_within_sequence_soa_s": 0.2,
+      "run": "task-train_run-01",
+      "session": "ses-03",
+      "stimulus_rows": 3342,
+      "val_stimulus_rows": 0
+    },
+    {
+      "catch_rows": 18,
+      "distinct_images": 3016,
+      "median_within_sequence_soa_s": 0.2,
+      "run": "task-train_run-02",
+      "session": "ses-03",
+      "stimulus_rows": 3342,
+      "val_stimulus_rows": 0
+    },
+    {
+      "catch_rows": 18,
+      "distinct_images": 2991,
+      "median_within_sequence_soa_s": 0.2,
+      "run": "task-train_run-03",
+      "session": "ses-03",
+      "stimulus_rows": 3342,
+      "val_stimulus_rows": 0
+    },
+    {
+      "catch_rows": 18,
+      "distinct_images": 2997,
+      "median_within_sequence_soa_s": 0.2,
+      "run": "task-train_run-04",
+      "session": "ses-03",
+      "stimulus_rows": 3342,
+      "val_stimulus_rows": 0
+    },
+    {
+      "catch_rows": 18,
+      "distinct_images": 2971,
+      "median_within_sequence_soa_s": 0.2,
+      "run": "task-train_run-05",
+      "session": "ses-03",
+      "stimulus_rows": 3342,
+      "val_stimulus_rows": 0
+    },
+    {
+      "catch_rows": 18,
+      "distinct_images": 2976,
+      "median_within_sequence_soa_s": 0.2,
+      "run": "task-train_run-01",
+      "session": "ses-04",
+      "stimulus_rows": 3342,
+      "val_stimulus_rows": 679
+    },
+    {
+      "catch_rows": 18,
+      "distinct_images": 3012,
+      "median_within_sequence_soa_s": 0.2,
+      "run": "task-train_run-02",
+      "session": "ses-04",
+      "stimulus_rows": 3342,
+      "val_stimulus_rows": 727
+    },
+    {
+      "catch_rows": 18,
+      "distinct_images": 3014,
+      "median_within_sequence_soa_s": 0.2,
+      "run": "task-train_run-03",
+      "session": "ses-04",
+      "stimulus_rows": 3342,
+      "val_stimulus_rows": 705
+    },
+    {
+      "catch_rows": 18,
+      "distinct_images": 3004,
+      "median_within_sequence_soa_s": 0.2,
+      "run": "task-train_run-04",
+      "session": "ses-04",
+      "stimulus_rows": 3342,
+      "val_stimulus_rows": 671
+    },
+    {
+      "catch_rows": 18,
+      "distinct_images": 2977,
+      "median_within_sequence_soa_s": 0.2,
+      "run": "task-train_run-05",
+      "session": "ses-04",
+      "stimulus_rows": 3342,
+      "val_stimulus_rows": 3342
+    }
+  ],
+  "schema": 1,
+  "scope": "published official-training sidecars only; not EEG/pixel/boundary validation",
+  "sfreq": 1000.0,
+  "source_sha256": {
+    "stimuli/stimuli.tsv": "9669cd5ec4cb544e82e74c5fbd80b88e60197c30c663768dfc684aa112a55715",
+    "sub-01/ses-01/eeg/sub-01_ses-01_space-CapTrak_coordsystem.json": "7bfbe1a433824977685d319bb2299c6c860e8d3bbf793f3ab0772a10ef306132",
+    "sub-01/ses-01/eeg/sub-01_ses-01_space-CapTrak_electrodes.tsv": "e5a72c51d08cb2d1c1e2d17e5c6ab5b2e32c2a7cff5e893fd0e8ef2ad67ded8b",
+    "sub-01/ses-01/eeg/sub-01_ses-01_task-train_run-01_channels.tsv": "23053460eabb5926c904e2c9bee4f53d783e0dcc8c15aeb7c253a17b443cd568",
+    "sub-01/ses-01/eeg/sub-01_ses-01_task-train_run-01_eeg.json": "830d5506cf8e7aa8b478997ad6b04cb0a63121db15056f0fb79928ff91b3e586",
+    "sub-01/ses-01/eeg/sub-01_ses-01_task-train_run-01_events.tsv": "ffa8492484d4b557e1cbffb91cd6f02347c3d958d21605b7ca601fd8bd2b80fd",
+    "sub-01/ses-01/eeg/sub-01_ses-01_task-train_run-02_channels.tsv": "23053460eabb5926c904e2c9bee4f53d783e0dcc8c15aeb7c253a17b443cd568",
+    "sub-01/ses-01/eeg/sub-01_ses-01_task-train_run-02_eeg.json": "63704c861a61d3e4bb303bc18e77744c203f041515dfe4c53c9e9c956b0e184a",
+    "sub-01/ses-01/eeg/sub-01_ses-01_task-train_run-02_events.tsv": "b8b3fd2dca64eda2cae0a3f6a42a66afe26f822d315aa9633233b375a65ccd03",
+    "sub-01/ses-01/eeg/sub-01_ses-01_task-train_run-03_channels.tsv": "23053460eabb5926c904e2c9bee4f53d783e0dcc8c15aeb7c253a17b443cd568",
+    "sub-01/ses-01/eeg/sub-01_ses-01_task-train_run-03_eeg.json": "c315660e9f6a02808fab2e0e834b4c92ccfe5ff24c45a6551f216572a642c60f",
+    "sub-01/ses-01/eeg/sub-01_ses-01_task-train_run-03_events.tsv": "3fe8bc3afe290a614b7e10c1da2b9cdb5cb33b2f765c425c5d2acfe4824862f0",
+    "sub-01/ses-01/eeg/sub-01_ses-01_task-train_run-04_channels.tsv": "23053460eabb5926c904e2c9bee4f53d783e0dcc8c15aeb7c253a17b443cd568",
+    "sub-01/ses-01/eeg/sub-01_ses-01_task-train_run-04_eeg.json": "d05ca4969e864c2a75437385805f860d59b9bb9e40959aec7c048bff0708cc33",
+    "sub-01/ses-01/eeg/sub-01_ses-01_task-train_run-04_events.tsv": "ce37041caee8eb5f3e719ce4547f14aee5e470691876b452335f6e183bc5d285",
+    "sub-01/ses-01/eeg/sub-01_ses-01_task-train_run-05_channels.tsv": "23053460eabb5926c904e2c9bee4f53d783e0dcc8c15aeb7c253a17b443cd568",
+    "sub-01/ses-01/eeg/sub-01_ses-01_task-train_run-05_eeg.json": "5f2f9c9b9b1ad3f2ba495f8f95c735fb85f49f09d17ac49cd491d4ca67263ec2",
+    "sub-01/ses-01/eeg/sub-01_ses-01_task-train_run-05_events.tsv": "1f25f17800f680069221a4ec381f06e32c6e01b6452d6919908eba6884b3f68b",
+    "sub-01/ses-02/eeg/sub-01_ses-02_space-CapTrak_coordsystem.json": "7bfbe1a433824977685d319bb2299c6c860e8d3bbf793f3ab0772a10ef306132",
+    "sub-01/ses-02/eeg/sub-01_ses-02_space-CapTrak_electrodes.tsv": "2bc11c8b8181632e5b14b054c8a68463f2343b57c0f927c2691db4d60cfa6a78",
+    "sub-01/ses-02/eeg/sub-01_ses-02_task-train_run-01_channels.tsv": "23053460eabb5926c904e2c9bee4f53d783e0dcc8c15aeb7c253a17b443cd568",
+    "sub-01/ses-02/eeg/sub-01_ses-02_task-train_run-01_eeg.json": "37f008d83e23345c164b3891ffc72735b4010ddd6010c30b8e946a6e4b02c427",
+    "sub-01/ses-02/eeg/sub-01_ses-02_task-train_run-01_events.tsv": "da8bd366ac4ec4e84d47283d7234554c1185a8832fb0449614b4c05cb432252c",
+    "sub-01/ses-02/eeg/sub-01_ses-02_task-train_run-02_channels.tsv": "23053460eabb5926c904e2c9bee4f53d783e0dcc8c15aeb7c253a17b443cd568",
+    "sub-01/ses-02/eeg/sub-01_ses-02_task-train_run-02_eeg.json": "24b6ba8855629c9b038dac8a631aa57797f8e3bfcbe2270c6ba4d6b5aea11a7a",
+    "sub-01/ses-02/eeg/sub-01_ses-02_task-train_run-02_events.tsv": "aabdc74b2c8b85fefb72c4d7f6d42edfc2e457ffef3c1da9bdc2aa99722bd011",
+    "sub-01/ses-02/eeg/sub-01_ses-02_task-train_run-03_channels.tsv": "23053460eabb5926c904e2c9bee4f53d783e0dcc8c15aeb7c253a17b443cd568",
+    "sub-01/ses-02/eeg/sub-01_ses-02_task-train_run-03_eeg.json": "6589d4c102b7b526b0dc6c2cb02293f2b2dec628f7d6672c93b58bb5bd9e6299",
+    "sub-01/ses-02/eeg/sub-01_ses-02_task-train_run-03_events.tsv": "2fe9081def86a6c0c0a70257134d3418a743db8ecd85814bf3481ac1109a3c01",
+    "sub-01/ses-02/eeg/sub-01_ses-02_task-train_run-04_channels.tsv": "23053460eabb5926c904e2c9bee4f53d783e0dcc8c15aeb7c253a17b443cd568",
+    "sub-01/ses-02/eeg/sub-01_ses-02_task-train_run-04_eeg.json": "9d29577e874ca16ec222c96eb1a17992c373cccab6bd4d32c58400e35e44d7a1",
+    "sub-01/ses-02/eeg/sub-01_ses-02_task-train_run-04_events.tsv": "1b6e8ac9acd1865c8bc48f7e601ec6c0ed6833a3c9ba1af7a6d5fceb9f18c455",
+    "sub-01/ses-02/eeg/sub-01_ses-02_task-train_run-05_channels.tsv": "23053460eabb5926c904e2c9bee4f53d783e0dcc8c15aeb7c253a17b443cd568",
+    "sub-01/ses-02/eeg/sub-01_ses-02_task-train_run-05_eeg.json": "a98deee3700963f3dee3f50f0048ed6cbb43c9a80108f7686b882eabc2eac341",
+    "sub-01/ses-02/eeg/sub-01_ses-02_task-train_run-05_events.tsv": "4219942fc2389e4301a2814c21257ea4fe933759553dac4920eaddecf9ab2d4f",
+    "sub-01/ses-03/eeg/sub-01_ses-03_space-CapTrak_coordsystem.json": "7bfbe1a433824977685d319bb2299c6c860e8d3bbf793f3ab0772a10ef306132",
+    "sub-01/ses-03/eeg/sub-01_ses-03_space-CapTrak_electrodes.tsv": "09fbbd77146fa8609d7a101cacec59073c6c9c0987d2d0d85b0b5eeb429a9472",
+    "sub-01/ses-03/eeg/sub-01_ses-03_task-train_run-01_channels.tsv": "23053460eabb5926c904e2c9bee4f53d783e0dcc8c15aeb7c253a17b443cd568",
+    "sub-01/ses-03/eeg/sub-01_ses-03_task-train_run-01_eeg.json": "abd63953f8f7e71d30039defb0539ee19cd65e83b805e101168ba4520b6f53cc",
+    "sub-01/ses-03/eeg/sub-01_ses-03_task-train_run-01_events.tsv": "14a23e29176d7bc10088dd2f43961bd5fe991a245c244b81d4d2f71f7e70c7d2",
+    "sub-01/ses-03/eeg/sub-01_ses-03_task-train_run-02_channels.tsv": "23053460eabb5926c904e2c9bee4f53d783e0dcc8c15aeb7c253a17b443cd568",
+    "sub-01/ses-03/eeg/sub-01_ses-03_task-train_run-02_eeg.json": "3ee94e99e79bb98a36602dc8ecb9610a206cafe84b19d4b7f88d5be2dfba0402",
+    "sub-01/ses-03/eeg/sub-01_ses-03_task-train_run-02_events.tsv": "fe2e47dfe12ad664311175ba06b4e5bc4a81679758eb808add37741f4f5f6501",
+    "sub-01/ses-03/eeg/sub-01_ses-03_task-train_run-03_channels.tsv": "23053460eabb5926c904e2c9bee4f53d783e0dcc8c15aeb7c253a17b443cd568",
+    "sub-01/ses-03/eeg/sub-01_ses-03_task-train_run-03_eeg.json": "61a6257980e4fb0f51e26755764f7079465b68b15a69f357238ae7ed6721aad8",
+    "sub-01/ses-03/eeg/sub-01_ses-03_task-train_run-03_events.tsv": "949056b94333e88619d4b4b8e0e7d960730da4fcc196fc0122fd6c36ee0c60f1",
+    "sub-01/ses-03/eeg/sub-01_ses-03_task-train_run-04_channels.tsv": "23053460eabb5926c904e2c9bee4f53d783e0dcc8c15aeb7c253a17b443cd568",
+    "sub-01/ses-03/eeg/sub-01_ses-03_task-train_run-04_eeg.json": "b402ef26c69e64d4a5381270c1c8a5f19592967622e320ba49d75e9c2d16ba35",
+    "sub-01/ses-03/eeg/sub-01_ses-03_task-train_run-04_events.tsv": "7870d0abf4f3290a34d8b5f6589aa6ff76e874ff62f31d0fe3e3d3524a628c8e",
+    "sub-01/ses-03/eeg/sub-01_ses-03_task-train_run-05_channels.tsv": "23053460eabb5926c904e2c9bee4f53d783e0dcc8c15aeb7c253a17b443cd568",
+    "sub-01/ses-03/eeg/sub-01_ses-03_task-train_run-05_eeg.json": "ff321961cb4c76111a156ad572e9f8173145dbc37dde85d143660876f9ebda5b",
+    "sub-01/ses-03/eeg/sub-01_ses-03_task-train_run-05_events.tsv": "282828183503b06d21c44c270cb18a8f0e6fbc76d881c27678d03e112f700b16",
+    "sub-01/ses-04/eeg/sub-01_ses-04_space-CapTrak_coordsystem.json": "7bfbe1a433824977685d319bb2299c6c860e8d3bbf793f3ab0772a10ef306132",
+    "sub-01/ses-04/eeg/sub-01_ses-04_space-CapTrak_electrodes.tsv": "751fd06a31130644d294731d4b00ca3ee2a0f5ad5e389fa976cfcd3d3aad5912",
+    "sub-01/ses-04/eeg/sub-01_ses-04_task-train_run-01_channels.tsv": "23053460eabb5926c904e2c9bee4f53d783e0dcc8c15aeb7c253a17b443cd568",
+    "sub-01/ses-04/eeg/sub-01_ses-04_task-train_run-01_eeg.json": "58784ea10cfbb1f9d378d915dc26b701eb665bc6d372829c33c92cc71dde4b41",
+    "sub-01/ses-04/eeg/sub-01_ses-04_task-train_run-01_events.tsv": "e07a9665ef495661b29add65ae617eaf211942b8357ee106803fc7ed66315b8c",
+    "sub-01/ses-04/eeg/sub-01_ses-04_task-train_run-02_channels.tsv": "23053460eabb5926c904e2c9bee4f53d783e0dcc8c15aeb7c253a17b443cd568",
+    "sub-01/ses-04/eeg/sub-01_ses-04_task-train_run-02_eeg.json": "14abd6e470bd9ce795879be92e5a302821e7e5f6a3d6197841804b252a3d77f1",
+    "sub-01/ses-04/eeg/sub-01_ses-04_task-train_run-02_events.tsv": "6b29171d40dfd0fe860a0ff5eb99b66ebc4bbf1ce601f284a7f8a5c7b8585c19",
+    "sub-01/ses-04/eeg/sub-01_ses-04_task-train_run-03_channels.tsv": "23053460eabb5926c904e2c9bee4f53d783e0dcc8c15aeb7c253a17b443cd568",
+    "sub-01/ses-04/eeg/sub-01_ses-04_task-train_run-03_eeg.json": "c6f2dbc02769ab39684981c16584811d5633cc5f23245b303fc2da5b7c0e2016",
+    "sub-01/ses-04/eeg/sub-01_ses-04_task-train_run-03_events.tsv": "854a6b6e0e40d042d3cc335e3ce4a85164ae11fc4847ae6b40d2d77473e1097f",
+    "sub-01/ses-04/eeg/sub-01_ses-04_task-train_run-04_channels.tsv": "23053460eabb5926c904e2c9bee4f53d783e0dcc8c15aeb7c253a17b443cd568",
+    "sub-01/ses-04/eeg/sub-01_ses-04_task-train_run-04_eeg.json": "a9dfcd5d6016221cb3daa2a919cf38a69fbf1c45592030a74e2c65471a47d84b",
+    "sub-01/ses-04/eeg/sub-01_ses-04_task-train_run-04_events.tsv": "167500488788a5c16eb3c0ee8720d3859ba716ca962b9e153dd3575595fde448",
+    "sub-01/ses-04/eeg/sub-01_ses-04_task-train_run-05_channels.tsv": "23053460eabb5926c904e2c9bee4f53d783e0dcc8c15aeb7c253a17b443cd568",
+    "sub-01/ses-04/eeg/sub-01_ses-04_task-train_run-05_eeg.json": "350cdca520d2fd4248aefeb9b83bea8f35f2322790f3a0d37a9416094a90c84b",
+    "sub-01/ses-04/eeg/sub-01_ses-04_task-train_run-05_events.tsv": "d42a9852af23518b637efb88650568357e92522bf3f36fb16fa270d8e7216567"
+  },
+  "subject": "sub-01",
+  "training_stimulus_rows": 66840,
+  "window_availability_upper_bounds": [
+    {
+      "eligible_repetition_histograms": {
+        "train": {
+          "1": 2119,
+          "2": 5594,
+          "3": 3200,
+          "4": 554,
+          "5": 12
+        },
+        "val": {
+          "1": 2616,
+          "2": 356,
+          "3": 5
+        }
+      },
+      "exclusions": {
+        "excluded:excluded_target": 360,
+        "train:opposing_stimulus": 19864,
+        "train:overlapping_opposing_windows": 9655,
+        "val:opposing_stimulus": 8264,
+        "val:overlapping_opposing_windows": 531
+      },
+      "right_recording_boundary_not_applied": true,
+      "window_s": [
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "eligible_repetition_histograms": {
+        "train": {
+          "1": 2004,
+          "2": 5942,
+          "3": 2605,
+          "4": 339,
+          "5": 9
+        },
+        "val": {
+          "1": 2617,
+          "2": 355,
+          "3": 5
+        }
+      },
+      "exclusions": {
+        "excluded:excluded_target": 360,
+        "train:opposing_stimulus": 23086,
+        "train:overlapping_opposing_windows": 8512,
+        "val:opposing_stimulus": 8698,
+        "val:overlapping_opposing_windows": 98
+      },
+      "right_recording_boundary_not_applied": true,
+      "window_s": [
+        -0.2,
+        1.0
+      ]
+    },
+    {
+      "eligible_repetition_histograms": {
+        "train": {
+          "1": 1627,
+          "2": 6387,
+          "3": 1948,
+          "4": 186,
+          "5": 5
+        },
+        "val": {
+          "1": 2617,
+          "2": 355,
+          "3": 5
+        }
+      },
+      "exclusions": {
+        "excluded:excluded_target": 360,
+        "train:opposing_stimulus": 26263,
+        "train:overlapping_opposing_windows": 7425,
+        "val:opposing_stimulus": 8784,
+        "val:overlapping_opposing_windows": 12
+      },
+      "right_recording_boundary_not_applied": true,
+      "window_s": [
+        -0.5,
+        1.0
+      ]
+    }
+  ]
+}

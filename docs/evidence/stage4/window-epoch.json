@@ -1,0 +1,66 @@
+{
+  "groups": [
+    {
+      "counts": {
+        "excluded_target": 360
+      },
+      "dataset": "things-eeg2",
+      "eligible_adjacent_stimuli_histogram": {},
+      "eligible_repetitions_per_image_histogram": {},
+      "split": "excluded",
+      "subject_id": "sub-01"
+    },
+    {
+      "counts": {
+        "eligible": 23104,
+        "opposing_stimulus": 23086,
+        "overlapping_opposing_windows": 8512
+      },
+      "dataset": "things-eeg2",
+      "eligible_adjacent_stimuli_histogram": {
+        "1": 1477,
+        "2": 1358,
+        "3": 1252,
+        "4": 2483,
+        "5": 10451,
+        "6": 6083
+      },
+      "eligible_repetitions_per_image_histogram": {
+        "1": 2004,
+        "2": 5942,
+        "3": 2605,
+        "4": 339,
+        "5": 9
+      },
+      "split": "train",
+      "subject_id": "sub-01"
+    },
+    {
+      "counts": {
+        "eligible": 12138
+      },
+      "dataset": "things-eeg2",
+      "eligible_adjacent_stimuli_histogram": {
+        "1": 600,
+        "2": 584,
+        "3": 616,
+        "4": 1139,
+        "5": 5808,
+        "6": 3391
+      },
+      "eligible_repetitions_per_image_histogram": {
+        "4": 2747,
+        "5": 230
+      },
+      "split": "val",
+      "subject_id": "sub-01"
+    }
+  ],
+  "manifest_sha256": "a13ca3cb1617c34e9fe5b761a9a2d7959ce19cb286725aa42c1fb5a74c394f34",
+  "protect_validation": true,
+  "schema": 1,
+  "window_s": [
+    -0.2,
+    1.0
+  ]
+}

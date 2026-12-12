@@ -1,0 +1,24 @@
+{
+  "dataset": "things-eeg2",
+  "manifest_sha256": "a13ca3cb1617c34e9fe5b761a9a2d7959ce19cb286725aa42c1fb5a74c394f34",
+  "recordings": 20,
+  "repetitions_per_image_histogram": {
+    "train": {
+      "4": 13119,
+      "5": 438,
+      "6": 6
+    },
+    "val": {
+      "4": 2747,
+      "5": 230
+    }
+  },
+  "rows_by_split": {
+    "excluded": 360,
+    "train": 54702,
+    "val": 12138
+  },
+  "schema": 1,
+  "source_audit": null,
+  "subject_id": "sub-01"
+}
