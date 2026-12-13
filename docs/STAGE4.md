@@ -170,3 +170,18 @@ Fixed before the confirmation run and before any of its validation scores are in
 - **Per-electrode readouts:** reported with pairwise and top-10 paired deltas. They do not gate the decision.
 - **Stop rule:** if either primary gate fails, the joint-readout claim is not replicated on this holdout, and generation and the official test stay closed.
 - **Provenance:** the script gained a `--holdout` argument and an optional `--reference-artifact`. The default holdout reproduces the ses-04 run-05 train and validation digests from the historical full-disjoint artifact before any run.
+
+### Confirmation result (ses-03 run-05 holdout)
+
+Run on the L4 at commit `3caf001` (the pre-registration), with the artifact bound by SHA-256 in the [evidence summary](evidence/stage4/ubm-electrode-confirm-ses03-summary.json). The cohort had 14,066 training presentations (7,146 images) and 2,971 gallery images after 56 quality rejections. Its train and validation digests are recorded in the summary. The gallery shares no image identity with the ses-04 run-05 gallery.
+
+- **Primary gate passes:** channel concatenation **67.11%** versus occipital mean **61.97%** pairwise, delta **+5.14 pp**, cluster-bootstrap CI **[+4.34, +5.91]**. The first holdout gave +5.03 pp.
+- **Dimension control passes:** PCA-768 reached **68.04%**, delta **+6.07 pp** versus occipital mean, CI **[+5.37, +6.75]**.
+- **Derangement at chance:** concatenation 50.28%, PCA-768 49.94%.
+- **Top-10 gate passes:** top-10 is 1.68% (50 of 2,971) for both the concatenation and PCA-768, against 1.04% for occipital mean and 0.34% chance. The paired delta is **+0.64 pp**, with CIs **[+0.07, +1.24]** for the concatenation and **[+0.13, +1.15]** for PCA-768. The lower bound of the concatenation's interval is close to zero, so this margin is small.
+- **Top-1 (historical only, not gated):** concatenation 6 of 2,971 (0.20%), occipital mean 3 of 2,971. The paired delta is +0.10 pp with CI [−0.10, +0.30], so top-1 is not supported as a contrast against occipital mean.
+- **Per-electrode readouts (reported only):** pairwise 55.9–61.4%, none above occipital mean (61.97%). The averaged electrode-specific readout reached 60.19%. This matches the earlier finding that separate per-electrode readouts do not help.
+
+Interpretation: the joint channel-preserving readout replicates on a second held-out recording of sub-01. The PCA-768 control clears its gate and beats the concatenation on both holdouts (+0.67 and +0.93 pp), so the gain comes from the joint multi-electrode pattern rather than from the 6,144-dimensional width. This is still one subject. The training pool here is smaller than in the first holdout (14,066 versus 20,953 presentations), so absolute levels are not comparable across holdouts. Within-protocol contrasts share a pool and are the valid comparisons. Generation and the official test stay closed.
+
+The [control summary](evidence/stage4/ubm-electrode-control-summary.json) now records that its local copy was pulled and hash-verified.

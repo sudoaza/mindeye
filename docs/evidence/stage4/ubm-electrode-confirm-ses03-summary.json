@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "protocol": "pre-registered confirmation on a second held-out recording (see docs/STAGE4.md)",
+  "pre_registration_commit": "3caf001",
+  "script_sha256_prefix": "37a50ee148ff7e72",
+  "holdout": "things-eeg2/sub-01/ses-03/task-train_run-05",
+  "official_test_opened": false,
+  "source_artifact": "/workspace/things-eeg2/ubm-electrode-confirm-ses03.json",
+  "source_artifact_sha256": "a30dac8297fc90cad3aa63a39d3e25303fd2046e5ea21fa0642b46237bb00203",
+  "source_manifest": "/workspace/things-eeg2/dev.jsonl",
+  "source_manifest_sha256": "a13ca3cb1617c34e9fe5b761a9a2d7959ce19cb286725aa42c1fb5a74c394f34",
+  "cohort": {
+    "train_presentations": 14066,
+    "train_images": 7146,
+    "validation_images": 2971,
+    "quality_rejections": 56,
+    "train_ids_sha256": "3d391fb978634abd8a730d70be9e303f038b251cab3b0529f2c3120618354b5d",
+    "validation_ids_sha256": "6dd3841da69acaf84c778f9404b5f736bb50ea67822a5c800ecd6d49a91ae7e9",
+    "chance_top1": 0.000337,
+    "chance_top10": 0.003366
+  },
+  "primary_gate": {
+    "contrast": "channel_concat vs occipital_mean (pairwise identification)",
+    "channel_concat_pairwise": 0.6711,
+    "occipital_mean_pairwise": 0.6197,
+    "delta_pp": 5.14,
+    "cluster_bootstrap_95_ci_pp": [4.34, 5.91],
+    "passes": true
+  },
+  "dimension_control_gate": {
+    "contrast": "channel_concat_pca768 vs occipital_mean (pairwise identification)",
+    "pca768_pairwise": 0.6804,
+    "occipital_mean_pairwise": 0.6197,
+    "delta_pp": 6.07,
+    "cluster_bootstrap_95_ci_pp": [5.37, 6.75],
+    "passes": true
+  },
+  "derangement_control": {
+    "rule": "pairwise within 1 pp of 50%",
+    "channel_concat_derangement_pairwise": 0.5028,
+    "pca768_derangement_pairwise": 0.4994,
+    "passes": true
+  },
+  "retrieval_gate_top10": {
+    "rule": "paired top-10 delta vs occipital_mean, cluster-bootstrap CI above zero",
+    "occipital_mean_top10": 0.01043,
+    "channel_concat_top10": 0.01683,
+    "channel_concat_delta_pp": 0.64,
+    "channel_concat_ci_pp": [0.07, 1.24],
+    "pca768_top10": 0.01683,
+    "pca768_delta_pp": 0.64,
+    "pca768_ci_pp": [0.13, 1.15],
+    "passes": true
+  },
+  "top1_historical_not_gated": {
+    "channel_concat_top1": 0.00202,
+    "channel_concat_top1_hits": "6 of 2971",
+    "channel_concat_permutation_p": 0.0005,
+    "channel_concat_holm_p_across_ten_readouts": 0.0049,
+    "occipital_mean_top1_hits": "3 of 2971",
+    "paired_delta_pp": 0.10,
+    "paired_ci_pp": [-0.10, 0.30],
+    "pca768_top1": 0.00236,
+    "pca768_permutation_p": 0.0005
+  },
+  "per_electrode_secondary": {
+    "pairwise_range": [0.5590, 0.6141],
+    "best": "electrode_OZ 61.41",
+    "top10_range": [0.00606, 0.01111],
+    "averaged_electrode_specific_pairwise": 0.6019,
+    "gate": "none (reported only)"
+  },
+  "interpretation": "The joint channel-preserving readout beats occipital pooling on a second held-out recording of sub-01 by a similar margin to the first holdout (+5.14 vs +5.03 pp). The PCA-768 dimension control also clears its gate and slightly exceeds the concatenation on both holdouts (+0.67 and +0.93 pp), so the gain is carried by the joint multi-electrode pattern rather than by the 6,144-dimensional width. Top-10 is about 5x chance (1.68% vs 0.34%) but the margin over occipital pooling is small (+0.64 pp, CI lower bound +0.07). Top-1 remains at a few images and is not a gate. This is one subject, one held-out recording per run, and a smaller training pool than the first holdout (14,066 vs 20,953 presentations); absolute levels are not directly comparable across holdouts, but contrasts within each protocol share one pool.",
+  "generation_and_official_test": "closed"
+}

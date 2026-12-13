@@ -26,5 +26,5 @@
   "source_artifact": "/workspace/things-eeg2/ubm-electrode-control.json",
   "source_artifact_sha256": "3e98d3468ad562dc7d070f7c7001ff57b158f58db0017761bf1537853c49e22b",
   "source_log": "/workspace/things-eeg2/ubm-electrode-control.log",
-  "note": "Local copy not pulled: direct SSH refused after the pod restarted. Figures were read on the pod and the artifact remains on the persistent volume."
+  "note": "Local copy pulled after the pod restarted and verified against source_artifact_sha256 (3e98d346...). Figures were first read on the pod and are unchanged."
 }
