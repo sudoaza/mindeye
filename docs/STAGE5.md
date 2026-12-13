@@ -26,7 +26,7 @@ Audited files in `/workspace/ref-neuroai`:
    - All `63` THINGS-EEG2 electrodes with native MNI coordinates (`channel_positions_mni_m`) and channel identities; all valid electrode/time tokens passed to readout (`63` tokens for isolated `[0, 0.5)`, `126` tokens for isolated `[0, 1.0)`).
    - **LoRA target audit:** `48` `nn.Linear` layers match `["wq", "wk", "wv", "wo"]` across the 12 backbone blocks (`0` `nn.MultiheadAttention` modules). PEFT `LoraConfig(r=8, lora_alpha=16, lora_dropout=0.1)` adds exactly `589,824` trainable adapter parameters with verified non-zero gradient flow.
 2. **Readout (`AttentivePool`):**
-   - Single learned query (`1 × 768`), `8` attention heads (`AttentionBlock` cross-attention + `LayerNorm` + 2-layer `GELU` MLP with hidden `3072`), proper padding mask (`~valid_mask`), linear projection `768 -> 1024`. Total readout parameters: `3,150,592`.
+   - Single learned query (`1 × 768`), `8`-head cross-attention (`nn.MultiheadAttention`) with proper padding mask (`~valid_mask`) + `LayerNorm`, followed directly by a linear projection (`768 -> 1024`) — **no** additional transformer MLP block. Total readout parameters: `3,150,592`.
    - **Numerical parity verified against upstream `neuralbench.modules.AttentivePool`:** max abs diff **`0.000e+00`**.
 3. **Visual supervision (`meta_dinov2`):**
    - `facebook/dinov2-large` (`AutoImageProcessor(do_rescale=False)` on `ToTensor()` RGB), `hidden_states` has 25 tensors (embeddings + 24 blocks), layer fraction `0.6667` -> `round(0.6667 * 24) = 16`, `mean` aggregation over all `257` tokens (CLS + 256 patches) -> `1024`-d vector.
@@ -71,12 +71,12 @@ All matched-random (`49.42–50.31%`) and training-mean (`50.00%`) controls acro
 ### Key empirical findings
 
 1. **Massive jump from Meta's native readout + loss + 63 electrodes:** Even with a completely frozen UBM backbone, `frozen_no-agg_attentive` jumped **+16.49 pp** on `sub-01` (`67.11% -> 83.60%`) and **+16.88 pp** on `sub-02` (`66.12% -> 83.00%`), reducing full-gallery median rank by ~3× (`791 -> 268` on `sub-01`, `832 -> 303` on `sub-02`).
-2. **Temporal window (`[0, 0.5)` vs `[0, 1.0)`):** Isolated `[0, 0.5)` beat `[0, 1.0)` on every metric (**+1.10 pp** single-trial holdout, **+1.73 pp** multi-rep averaged, **+4.30 pp** averaged 100-way Top-1, **+7.50 pp** averaged 100-way Top-5) while halving token count and VRAM. In THINGS-EEG2's 5 Hz RSVP stream (0.2 s SOA), `[0.5, 1.0)` overlaps 2–3 unrelated subsequent images.
+2. **Temporal window (`[0, 0.5)` vs `[0, 1.0)`):** Isolated `[0, 0.5)` outperformed `[0, 1.0)` on full-gallery single-trial (**+1.10 pp**), multi-rep averaged (**+1.73 pp**), averaged 100-way Top-1 (**+4.30 pp**), and averaged 100-way Top-5 (**+7.50 pp**) while halving token count and VRAM, with `[0, 1.0)` marginally higher only on single-trial 100-way Top-1 (`10.67%` vs `10.57%`). Note that minor EEG QC differences resulted in slightly different retained sample counts (`25,069 / 3,283` vs `25,085 / 3,286`). In THINGS-EEG2's 5 Hz RSVP stream (0.2 s SOA), `[0.5, 1.0)` overlaps 2–3 unrelated subsequent images.
 3. **Visual target ablation (`meta_dinov2` vs `rae_large`, identical partitions/architecture):** Both hypotheses held simultaneously — switching from Stage 4 8-elec ridge to Stage 5 63-elec `AttentivePool` + `ClipLoss` gained **+8.76 pp** on the *same* `rae_large` target (`67.11% -> 75.87%`), and switching from `rae_large` to Meta's intermediate `facebook/dinov2-large` layer-16 mean gained an *additional* **+7.73 pp** single-trial (`75.87% -> 83.60%`) and **+8.72 pp** multi-rep averaged (`83.77% -> 92.49%`, 100-way Top-5 `34.80% -> 59.00%`).
 4. **Adaptation (`frozen` vs `LP-LoRA` vs `AP-FT`):**
-   - On `sub-01`, both `lplora-r8_no-agg_attentive` and `lpft_no-agg_attentive` beat frozen across every metric (`+1.00 / +1.20 pp` single-trial, `+3.17 / +2.50 pp` 100-way Top-1, `+0.86 / +0.59 pp` multi-rep averaged).
-   - `LP-LoRA` matched or beat `AP-FT` on multi-repeat generalization (**93.35%** vs 93.08%, median rank **76.0** vs 84.0, 100-way Top-5 **65.70%** vs 61.80%) and single-trial 100-way Top-1 (**13.74%** vs 13.07%) while modifying only `0.59M` adapter parameters (~15 MB artifact vs ~355 MB full weights) and avoiding `AP-FT`'s rapid overfitting after epoch 7 (`train loss -> 0.14`).
-   - On `sub-02`, `LP-LoRA` edged frozen on single-trial holdout (`83.28%` vs `83.00%`, Top-10 `6.01%` vs `5.86%`) while trailing slightly on multi-repeat averaged (`90.15%` vs `90.60%`), highlighting that per-subject adaptation gains vary modestly when training on a single subject's data.
+   - Most of the Stage 5 leap comes from the combined switch to 63 electrodes, `AttentivePool`, `ClipLoss`, and Meta's visual target; backbone adaptation adds a more modest increment (`+1.00 pp` single-trial on `sub-01`, `+0.28 pp` on `sub-02`).
+   - On `sub-01`, `lplora-r8_no-agg_attentive` peaked at epoch 3 (the first epoch after unfreezing) and matched or beat `AP-FT` on multi-repeat generalization (**93.35%** vs 93.08%, median rank **76.0** vs 84.0, 100-way Top-5 **65.70%** vs 61.80%) using only `0.59M` adapter parameters (~15 MB artifact vs ~355 MB full weights).
+   - On `sub-02`, `LP-LoRA` edged frozen on single-trial holdout (`83.28%` vs `83.00%`, Top-10 `6.01%` vs `5.86%`) while frozen outperformed LoRA on multi-repeat averaged retrieval (`90.60%` vs `90.15%`, 100-way Top-1 `21.40%` vs `19.40%`). The rapid epoch-3 peak suggests premature overfitting at `lr=5e-4` and motivates lower adaptation learning rates, larger contrastive batches, and multi-subject training.
 
 ---
 
@@ -112,7 +112,98 @@ Visual inspection of [`ubm-stage5-generation-grid.png`](evidence/stage5/ubm-stag
 
 ### Reproducibility artifacts
 
-- Code: `src/mindseye/stage5_ubm.py`, `src/mindseye/stage5_targets.py`, `src/mindseye/stage5_eval.py`, `scripts/cache_stage5_neuro.py`, `scripts/train_stage5_ubm.py`, `scripts/generate_stage5_ubm.py`
-- Tests: `tests/test_stage5_ubm.py`
-- Evidence JSONs & grid: `docs/evidence/stage5/`
-- Saved RunPod persistent volume (`jbezk2z5k3`) artifacts: `/workspace/things-eeg2/stage5-artifacts/`, `/workspace/things-eeg2/stage5-neuro-cache/`, `/workspace/things-eeg2/stage5-visual-cache/`
+- Code: `src/mindseye/stage5_ubm.py`, `src/mindseye/stage5_targets.py`, `src/mindseye/stage5_eval.py`, `src/mindseye/stage5_gen.py`, `scripts/cache_stage5_neuro.py`, `scripts/train_stage5_ubm.py`, `scripts/generate_stage5_ubm.py`, `scripts/infer_stage5_eeg2img.py`, `scripts/train_stage5_spatial.py`, `scripts/benchmark_stage5_continuous.py`
+- Tests: `tests/test_stage5_ubm.py` (29 regression tests covering P0–P4)
+- Evidence JSONs & grids: `docs/evidence/stage5/` and `docs/evidence/stage5/continuation/`
+- Saved RunPod persistent volume (`jbezk2z5k3`) artifacts: `/workspace/things-eeg2/stage5-artifacts/`, `/workspace/things-eeg2/stage5-cont-artifacts/`, `/workspace/things-eeg2/stage5-adapter-v2/`, `/workspace/things-eeg2/stage5-neuro-cache/`, `/workspace/things-eeg2/stage5-visual-cache/`, `/workspace/things-eeg2/stage5-nod/`
+
+---
+
+## 5. Stage 5 Continuation (P0–P5)
+
+Preserving commit `011fd27` as the baseline and keeping the canonical Meta-native UBM architecture unchanged, all P0 audit fixes and P1–P5 continuation experiments were implemented, verified, and executed on the RunPod L4 GPU (`24 GB`, pod `rulqu1xnisoo2o`, stopped upon completion).
+
+### P0 — Audit fixes (10/10 complete & regression-tested)
+
+1. **Zero evaluation-image dependency in generation calibration:** `target_clip_norm` (`22.187`), `mu`, `sd`, `tr_mean`, and `tr_centered_norm` (`1.891`) are fit exclusively on `adapter_train` images (`n = 256` calibration subset) and persisted inside `stage5-adapter-v2/adapter_config.json`.
+2. **Complete reserved stimulus exclusion:** `cache_stage5_neuro.py` persists `complete_reserved_image_ids` (`2,977` IDs, including EEG QC-rejected identities) prior to QC filtering, and `partition_adapter_images()` excludes every reserved identity from adapter training.
+3. **Strict 3-way disjoint image partition:** `adapter_train` (`12,207`, SHA-256 `45074866...`) / `adapter_val` (`1,356`, SHA-256 `269eea58...`) / `reserved_eval` (`2,977`, SHA-256 `ab87da8d...`), with pairwise intersection verified empty.
+4. **Content-hash cache integrity:** Visual cache (`stage5_targets.py`) binds pinned HuggingFace `model_revision` (`47b73eefe95e8d44ec3623f8890bd894b6ea2d6c`), `processor_config`, `extraction_version`, per-image `stimulus_sha256`, and `tensor_sha256` verified on every load. Neural cache (`cache_stage5_neuro.py`) binds `manifest_sha256`, per-recording `fif_sha256`, `channel_positions_sha256`, and `tensor_sha256`.
+5. **Per-recording electrode geometry verification:** Every recording's 3D electrode coordinates and channel order are verified against the reference geometry (`atol = 1e-5` m) during caching.
+6. **Persisted reusable image-only adapter (`stage5-adapter-v2`):** Exports `adapter.safetensors` + `adapter_config.json` (with SHA-256 checksum). On independent `adapter_val` (`n = 1,356`), achieves `cos = 0.7429`, `pairwise = 99.93%`, `top-1 = 90.93%`, `top-5 = 98.60%`.
+7. **Standalone EEG-to-image inference CLI (`scripts/infer_stage5_eeg2img.py`):** Verified end-to-end on 4 raw EEG trials (`inference_summary.json`) requiring zero stimulus images, zero galleries, and zero retraining.
+8. **Documentation fixes:** Corrected `AttentivePool` architecture description (single-query 8-head attention + linear projection, no 2-layer GELU MLP), temporal cohort counts, balanced LoRA framing, and `docs/STAGE4.md` `ses-03/run-05` contextual exclusion caveat.
+9. **Regression test suite (`tests/test_stage5_ubm.py`):** 29/29 tests passing locally.
+
+### P1 — Independent NOD validation (`ds005811`, explicitly excluded from UBM pretraining)
+
+Ported the exact canonical Stage 5 architecture to `NOD sub-01` (all `62` EEG channels, `[0, 0.5)`, `3,000` single-presentation training trials, `500` unseen ImageNet validation images, per-recording electrode geometry verified, `0` rejections):
+
+| Model (`NOD sub-01`, 62 ch, `[0, 0.5)`) | Best Ep | Single-Trial Pairwise (500-gal) | Median Rank (chance 250.5) | 100-Way Top-1 / Top-5 | Standalone Reload Err |
+|---|---:|---:|---:|---:|---:|
+| `frozen_no-agg_attentive` (`bs=64`) | 5 | **56.95%** | 194.0 | **2.70%** / 7.60% | `0.000e+00` |
+| `lplora-r8_no-agg_attentive` (`bs=64, lr=1e-4`) | 7 | **57.43%** | **189.0** | 1.80% / **9.00%** | `0.000e+00` |
+
+- **Zero-shot generative transfer (`p1_nod_gen_n32x3.json`, `p1-nod-generation-grid.png`, `n = 32 × 3 seeds` reusing THINGS `stage5-adapter-v2` without retraining):**
+  - **Oracle (`Image -> DINOv2 -> THINGS Adapter -> SDXL`):** CLIP **99.8%**, DINOv2 **100.0%**, Independent ConvNeXt-Base **97.4%** — confirming zero-shot cross-dataset transfer of the persisted image-only adapter.
+  - **Single-trial NOD EEG vs Shuffled EEG:** CLIP `49.4%` vs `44.5%` (`Δcos = +0.0114`, 95% CI `[-0.0168, +0.0418]`), DINOv2 `49.8%` vs `45.2%` (`Δcos = +0.0122`, 95% CI `[-0.0164, +0.0417]`), 4×4 spatial `54.6%` vs `47.4%` (`Δ = +0.0822`, 95% CI `[-0.0128, +0.1792]`). With only `3,000` single-presentation training trials (8.3× fewer than THINGS `sub-01` and no multi-rep averaging), UBM transfers cleanly above chance in retrieval (`+7.43 pp`), while single-trial generation remains noise-limited.
+
+### P2 — Expanded generation evaluation (`n = 64 × 3 seeds` = 192 images/condition, Frozen vs LP-LoRA)
+
+Using the P0-corrected persisted `stage5-adapter-v2` on an expanded 64-image reserved cohort (`p2_gen_lplora_n64x3.json`, `p2_gen_frozen_n64x3.json`, `p2-lplora-generation-grid.png`, `p2-frozen-generation-grid.png`), evaluated with CLIP ViT-H/14, DINOv2-L16, **Independent ConvNeXt-Base** (not in the training pipeline), and spatial appearance metrics (Luminance, RGB, Sobel Edge, 4×4 layout):
+
+| Model & Condition (`n = 64 × 3 seeds`) | CLIP Pair | DINO Pair | **Indep. ConvNeXt Pair** | Lum / RGB / Edge / 4×4 Pair | Paired 95% CI vs Shuffled (CLIP / DINO / **ConvNeXt**) |
+|---|---:|---:|---:|---:|---|
+| **Oracle (`stage5-adapter-v2`)** | **100.0%** | **100.0%** | **96.4%** | 67.5 / 75.3 / 67.8 / 73.0% | — |
+| **LP-LoRA (`lr=1e-4, bs=256`) — EEG avg** | **72.5%** | **78.0%** | **60.0%** | 51.0 / 54.0 / 52.6 / 54.3% | `[+.030, +.073]` / `[+.054, +.101]` / **`[+.009, +.074]`** |
+| **LP-LoRA (`lr=1e-4, bs=256`) — EEG 1-trial** | **69.7%** | **71.8%** | **57.7%** | 56.1 / 55.6 / 54.8 / 54.8% | `[+.017, +.061]` / `[+.026, +.073]` / **`[+.014, +.091]`** |
+| Frozen (`bs=256`) — EEG avg | 70.8% | 75.0% | 58.4% | 50.7 / 53.7 / 53.7 / 55.0% | `[+.021, +.071]` / `[+.055, +.105]` / `[-.020, +.068]` |
+| Frozen (`bs=256`) — EEG 1-trial | 65.9% | 65.0% | 57.0% | 57.2 / 56.5 / 50.8 / 56.0% | `[+.003, +.054]` / `[+.026, +.070]` / `[-.020, +.057]` |
+| Shuffled EEG (LP-LoRA / Frozen) | 50.0% / 49.4% | 50.0% / 47.4% | 52.1% / 54.1% | ~48–52% | Reference |
+| Random / Unconditional | 49.8% / 48.2% | 54.1% / 49.5% | 51.5% / 48.7% | ~48–52% | Chance |
+
+- **Permanent adaptation decision:** **LP-LoRA (`adapt_lr = 1e-4, bs = 256`)** outperforms Frozen on every semantic metric in actual image generation (**+6.8 pp** single-trial DINOv2, **+3.8 pp** single-trial CLIP, **+3.0 pp** averaged DINOv2) and is the **only** model whose **Independent ConvNeXt-Base** 95% paired bootstrap CI is strictly positive for both single-trial and averaged EEG.
+
+### P3 — Contrastive batch-size scaling, lower LoRA LR & multi-subject training
+
+| Experiment (`meta_dinov2`, `[0, 0.5)`, `sub-01` eval) | Train Trials | BS | Adapt LR | Best Ep | 1-Trial Pair (2,925) | 1-Trial 100-Way T1 / T5 | Multi-Rep Avg Pair (2,977) | Avg 100-Way T1 / T5 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Frozen (baseline) | 25,069 | 64 | — | 5 | 83.60% | 10.57% / 36.18% | 92.49% | 24.00% / 59.00% |
+| Frozen | 25,069 | 128 | — | 5 | 84.15% | 12.55% / 37.68% | 92.96% | 27.70% / 63.00% |
+| Frozen | 25,069 | 256 | — | 8 | 84.00% | 13.89% / 39.07% | 93.45% | 26.90% / 66.70% |
+| Frozen | 25,069 | 512 | — | 10 | 83.98% | 12.21% / 36.07% | 93.39% | 29.10% / 64.10% |
+| LP-LoRA (`011fd27` ref) | 25,069 | 64 | `5e-4` | 3 | 84.60% | 13.74% / 37.71% | 93.35% | 27.50% / 65.70% |
+| LP-LoRA (lower LR) | 25,069 | 64 | `1e-4` | 9 | 85.19% | **14.46%** / 41.65% | 94.67% | 32.80% / 70.20% |
+| **LP-LoRA (NEW BEST)** | **25,069** | **256** | **`1e-4`** | **18** | **86.07%** | 14.29% / **43.96%** | **95.07%** | 34.10% / **70.50%** |
+| Joint `sub-01+02` Frozen (matched N) | 25,069 | 256 | — | 4 | 80.71% | 9.32% / 30.10% | 89.64% | 16.60% / 50.30% |
+| Joint `sub-01+02` Frozen (full pooled) | 45,617 | 256 | — | 6 | 83.42% | 11.54% / 36.99% | 92.23% | 25.20% / 57.80% |
+| Joint `sub-01+02` LP-LoRA (full pooled) | 45,617 | 256 | `1e-4` | 18 | 85.20% | 14.02% / 39.07% | 94.48% | **34.40%** / 69.20% |
+
+- Lowering `adapt_lr` from `5e-4` to `1e-4` eliminated premature epoch-3 overfitting (peaking at epoch 9–18) and, combined with `bs = 256` unique-stimulus contrastive batches, lifted `sub-01` from **84.60% -> 86.07%** single-trial (**95.07%** multi-rep averaged, **70.50%** 100-way Top-5).
+- Naive multi-subject pooling with a frozen backbone still incurs a `-3.29 pp` penalty at matched sample count (`80.71%` vs `84.00%`), whereas LP-LoRA on full pooled `sub-01+02` recovers to **85.20%** single-trial / **94.48%** multi-rep averaged (**34.40%** 100-way Top-1), motivating subject-specific adapters before scaling to 5–10 subjects.
+
+### P4 — Spatial conditioning (`2×2` and `4×4` DINOv2-L16 patch grids, CLS excluded)
+
+Trained multi-query spatial `AttentivePool` heads independently on shared LP-LoRA UBM tokens (`p4_spatial_results.json`, `p4-spatial-generation-grid.png`):
+
+| Spatial Grid (`sub-01`) | Split | True Pos Cos | Wrong-Pos Ctrl | Shuffled EEG Ctrl | Train-Mean Ctrl | **Within-Image Loc Pairwise** | **Within-Image Loc Top-1 (Chance)** | Cross-Image Pairwise |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| **`2×2`** (4 cells) | Single-trial (`n=3,283`) | 0.1313 | 0.0783 | 0.0028 | 0.0000 | **71.54%** | **48.96%** (25.0%) | 81.97% |
+| **`2×2`** (4 cells) | Multi-rep avg (`n=2,977`) | 0.1867 | 0.1118 | 0.0068 | 0.0000 | **79.76%** | **59.82%** (25.0%) | 90.92% |
+| **`4×4`** (16 cells) | Single-trial (`n=3,283`) | 0.0953 | 0.0509 | 0.0017 | 0.0000 | **70.72%** | **22.69%** (6.25%) | 82.38% |
+| **`4×4`** (16 cells) | Multi-rep avg (`n=2,977`) | 0.1364 | 0.0730 | 0.0039 | 0.0000 | **78.49%** | **30.51%** (6.25%) | 91.28% |
+
+- **Image-only combined Semantic + 4×4 Spatial generator oracle (`n = 32`):** Adding 4×4 spatial layout initialization to SDXL-Turbo + IP-Adapter jumped **Luminance `69.7% -> 97.4%` (+27.7 pp)**, **RGB `77.9% -> 98.2%` (+20.3 pp)**, **4×4 layout `77.3% -> 98.0%` (+20.7 pp)**, and **Edge `71.9% -> 78.2%` (+6.3 pp)** with zero semantic loss (`CLIP 100.0%`, `ConvNeXt 95.0%`).
+- **EEG-predicted Semantic + 4×4 Spatial:** Improved **Edge pairwise `59.7% -> 67.5%` (+7.8 pp)**, while direct RGB img2img at `strength = 0.75` slightly reduced CLIP (`70.7% -> 67.9%`) and RGB (`55.9% -> 54.4%`) due to blurred color carryover, pointing to latent/ControlNet spatial injection as the next refinement.
+
+### P5 — Continuous EEG-to-image inference (`I_t = G(I_{t-1}, z_t, eps_t)`)
+
+Benchmarked on a 16-frame held-out EEG sequence (`4 stimuli × 4 consecutive trials`) via the standalone `EEGToImagePipeline` (`p5_continuous_results.json`, `p5-continuous-grid.png`):
+
+| Mode (NVIDIA L4, 4-step SDXL-Turbo) | EEG Encode | Total Latency / Frame | FPS | Semantic CLIP Cos | Within-Stim Frame Cos | Cross-Transition Cos | Within-Stim Pixel L1 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `independent` (`strength = 1.0`) | 3.0 ms | 514.8 ms | 1.94 | 0.2838 | 0.385 | 0.275 | 0.254 |
+| `continuous_s0.75` (`strength = 0.75`) | 3.0 ms | 567.0 ms | 1.76 | 0.2838 | 0.408 | 0.328 | 0.182 (-28%) |
+| `continuous_s0.50` (`strength = 0.50`) | 3.0 ms | **485.6 ms** | **2.06** | **0.2902** | **0.634** | 0.560 | **0.075 (-70%)** |
+
+`continuous_s0.50` reaches **2.06 FPS** (3.0 ms EEG encode + 482.6 ms diffusion) and cuts frame-to-frame pixel flicker by **70%** while slightly improving semantic cosine (`0.2902` vs `0.2838`); `strength ≈ 0.65–0.75` balances temporal coherence with faster stimulus-transition responsiveness.

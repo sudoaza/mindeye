@@ -1,0 +1,62 @@
+{
+  "stage": "5_p5_continuous",
+  "n_stimuli": 4,
+  "frames_per_stimulus": 4,
+  "sequence_image_ids": [
+    "stim-train04041",
+    "stim-train04041",
+    "stim-train04041",
+    "stim-train04041",
+    "stim-train07042",
+    "stim-train07042",
+    "stim-train07042",
+    "stim-train07042",
+    "stim-train09923",
+    "stim-train09923",
+    "stim-train09923",
+    "stim-train09923",
+    "stim-train10754",
+    "stim-train10754",
+    "stim-train10754",
+    "stim-train10754"
+  ],
+  "modes": {
+    "independent": {
+      "strength": null,
+      "encode_ms_per_frame": 2.9761641890218016,
+      "diffusion_ms_per_frame_mean": 511.79955343104666,
+      "total_ms_per_frame_mean": 514.7757176200685,
+      "fps_estimate": 1.942593571863179,
+      "semantic_clip_cosine": 0.28381386399269104,
+      "within_stimulus_frame_clip_cos": 0.38478899002075195,
+      "transition_frame_clip_cos": 0.2754008273283641,
+      "within_stimulus_pixel_l1": 0.2535562751193841,
+      "transition_pixel_l1": 0.2743184119462967
+    },
+    "continuous_s0.75": {
+      "strength": 0.75,
+      "encode_ms_per_frame": 2.9761641890218016,
+      "diffusion_ms_per_frame_mean": 564.0184748772299,
+      "total_ms_per_frame_mean": 566.9946390662517,
+      "fps_estimate": 1.7636851058183514,
+      "semantic_clip_cosine": 0.28378888964653015,
+      "within_stimulus_frame_clip_cos": 0.4077381168802579,
+      "transition_frame_clip_cos": 0.32798705001672107,
+      "within_stimulus_pixel_l1": 0.18160353414714336,
+      "transition_pixel_l1": 0.20975956817468008
+    },
+    "continuous_s0.50": {
+      "strength": 0.5,
+      "encode_ms_per_frame": 2.9761641890218016,
+      "diffusion_ms_per_frame_mean": 482.58171161432983,
+      "total_ms_per_frame_mean": 485.55787580335164,
+      "fps_estimate": 2.059486726161136,
+      "semantic_clip_cosine": 0.2901814579963684,
+      "within_stimulus_frame_clip_cos": 0.6343383441368738,
+      "transition_frame_clip_cos": 0.5603807270526886,
+      "within_stimulus_pixel_l1": 0.07477625211079915,
+      "transition_pixel_l1": 0.07654377818107605
+    }
+  },
+  "grid_path": "/workspace/things-eeg2/stage5-cont-results/p5-continuous-grid.png"
+}

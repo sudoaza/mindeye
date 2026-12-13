@@ -312,11 +312,14 @@ def build_optimizer_and_scheduler(
     *,
     steps_per_epoch: int,
     max_epochs: int,
+    adapt_lr_override: float | None = None,
 ) -> tuple[torch.optim.Optimizer, torch.optim.lr_scheduler.LRScheduler]:
     """Build AdamW and upstream scheduler (`OneCycleLR` or `TwoPhaseCosine`)."""
     if preset_name not in PRESETS:
         raise ValueError(f"Unknown preset {preset_name!r}; expected one of {list(PRESETS)}")
-    cfg = PRESETS[preset_name]
+    cfg = dict(PRESETS[preset_name])
+    if adapt_lr_override is not None:
+        cfg["lr"] = float(adapt_lr_override)
     total_steps = max(1, int(steps_per_epoch) * int(max_epochs))
     # Include all parameters that will ever train (head + LoRA/backbone) so optimizer
     # state exists immediately when phase 2 unfreezes (matches upstream UnfreezeAtEpoch).

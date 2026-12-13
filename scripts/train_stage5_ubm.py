@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from mindseye.cache import atomic_path
+from mindseye.cache import atomic_path, sha256_file
 from mindseye.stage5_eval import full_stage5_evaluation, retrieval_metrics_against_gallery
 from mindseye.stage5_targets import extract_meta_dinov2_targets, load_rae_large_targets
 from mindseye.stage5_ubm import (
@@ -47,6 +47,25 @@ from mindseye.stage5_ubm import (
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Train Stage 5 Meta-native UBM decoder")
     p.add_argument("--neuro-cache-json", type=Path, required=True)
+    p.add_argument(
+        "--extra-neuro-cache-json",
+        type=Path,
+        action="append",
+        default=[],
+        help="Optional extra subject neuro cache(s) whose training split is pooled for multi-subject training",
+    )
+    p.add_argument(
+        "--max-train-samples",
+        type=int,
+        default=None,
+        help="Optional seeded subsample cap on training presentations for matched-sample-count multi-subject comparisons",
+    )
+    p.add_argument(
+        "--adapt-lr",
+        type=float,
+        default=None,
+        help="Optional override for Phase-2 adaptation learning rate (e.g. 1e-4 for lower-LR LP-LoRA)",
+    )
     p.add_argument("--preset", choices=sorted(PRESETS), required=True)
     p.add_argument("--target", choices=["meta_dinov2", "rae_large"], default="meta_dinov2")
     p.add_argument("--visual-cache", type=Path, required=True)
@@ -134,15 +153,47 @@ def main() -> None:
     device = torch.device(args.device)
 
     neuro_meta = json.loads(args.neuro_cache_json.read_text())
-    tensors = load_file(neuro_meta["safetensors_path"])
+    st_file = Path(neuro_meta["safetensors_path"])
+    if "tensor_sha256" in neuro_meta and sha256_file(st_file) != neuro_meta["tensor_sha256"]:
+        raise RuntimeError(f"Neural cache SHA-256 mismatch for {st_file}")
+    tensors = load_file(str(st_file))
     train_x = torch.from_numpy(tensors["train_x"])  # (N_tr, C, T) fp16
     val_h_x = torch.from_numpy(tensors["val_holdout_x"])
     val_m_x = torch.from_numpy(tensors["val_multirep_x"])
     pos_single = torch.from_numpy(tensors["channel_positions_mni_m"]).float()  # (C, 3)
 
-    train_rows = neuro_meta["train_rows"]
-    val_h_rows = neuro_meta["val_holdout_rows"]
-    val_m_rows = neuro_meta["val_multirep_rows"]
+    train_rows = list(neuro_meta["train_rows"])
+    val_h_rows = list(neuro_meta["val_holdout_rows"])
+    val_m_rows = list(neuro_meta["val_multirep_rows"])
+
+    # P3: Optional multi-subject pooling (excluding primary subject's held-out images!)
+    primary_held = set(neuro_meta.get("complete_reserved_image_ids", [])) | {r["image_id"] for r in val_h_rows}
+    extra_subjects: list[str] = []
+    if args.extra_neuro_cache_json:
+        train_x_parts = [train_x]
+        for extra_path in args.extra_neuro_cache_json:
+            em = json.loads(extra_path.read_text())
+            est_file = Path(em["safetensors_path"])
+            if "tensor_sha256" in em and sha256_file(est_file) != em["tensor_sha256"]:
+                raise RuntimeError(f"Extra neural cache SHA-256 mismatch for {est_file}")
+            et = load_file(str(est_file))
+            epos = torch.from_numpy(et["channel_positions_mni_m"]).float()
+            if not torch.allclose(epos, pos_single, atol=1e-4):
+                raise RuntimeError(f"Electrode geometry mismatch between primary and extra cache {extra_path}")
+            ex = torch.from_numpy(et["train_x"])
+            erows = em["train_rows"]
+            keep = [i for i, r in enumerate(erows) if r["image_id"] not in primary_held]
+            train_x_parts.append(ex[keep])
+            train_rows.extend(erows[i] for i in keep)
+            extra_subjects.append(em["subject"])
+        train_x = torch.cat(train_x_parts, dim=0)
+
+    if args.max_train_samples is not None and len(train_rows) > args.max_train_samples:
+        rng_sub = np.random.default_rng(args.seed)
+        sub_idx = np.sort(rng_sub.choice(len(train_rows), size=args.max_train_samples, replace=False))
+        train_x = train_x[torch.from_numpy(sub_idx)]
+        train_rows = [train_rows[i] for i in sub_idx.tolist()]
+
     train_ids = [r["image_id"] for r in train_rows]
     val_h_ids = [r["image_id"] for r in val_h_rows]
     val_m_ids = [r["image_id"] for r in val_m_rows]
@@ -199,6 +250,7 @@ def main() -> None:
         args.preset,
         steps_per_epoch=steps_per_epoch,
         max_epochs=args.max_epochs,
+        adapt_lr_override=args.adapt_lr,
     )
 
     preset_cfg = PRESETS[args.preset]

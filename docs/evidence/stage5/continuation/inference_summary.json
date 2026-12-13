@@ -1,0 +1,17 @@
+{
+  "stage5_artifact_dir": "/workspace/things-eeg2/stage5-cont-artifacts/sub01_d0.5_meta_lplora_lr1e4_bs256",
+  "adapter_dir": "/workspace/things-eeg2/stage5-adapter-v2",
+  "eeg_safetensors": "/workspace/things-eeg2/stage5-neuro-cache/sub-01_ses-04_task-train_run-05_s0_d0.5.safetensors",
+  "n_inputs": 4,
+  "n_outputs": 4,
+  "average_trials": false,
+  "load_time_s": 75.45659050100949,
+  "inference_time_s": 37.95167739997851,
+  "ms_per_image": 9487.919349994627,
+  "outputs": [
+    "/workspace/things-eeg2/stage5-standalone-test/eeg_recon_000.png",
+    "/workspace/things-eeg2/stage5-standalone-test/eeg_recon_001.png",
+    "/workspace/things-eeg2/stage5-standalone-test/eeg_recon_002.png",
+    "/workspace/things-eeg2/stage5-standalone-test/eeg_recon_003.png"
+  ]
+}

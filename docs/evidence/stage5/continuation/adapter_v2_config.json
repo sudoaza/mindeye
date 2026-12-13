@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "target_kind": "meta_dinov2",
+  "in_dim": 1024,
+  "out_dim": 1024,
+  "hidden": 2048,
+  "tr_centered_norm": 1.8914413452148438,
+  "target_clip_norm": 22.186697006225586,
+  "corrupt_prob": 0.5,
+  "val_metrics": {
+    "val_cosine": 0.7428624629974365,
+    "val_pairwise": 0.9993343782995353,
+    "val_top1": 0.9092920353982301,
+    "val_top5": 0.9859882005899705,
+    "train_n": 12207,
+    "val_n": 1356
+  },
+  "generator_config": {
+    "model": "stabilityai/sdxl-turbo",
+    "ip_adapter": "h94/IP-Adapter (sdxl_models/ip-adapter_sdxl_vit-h.safetensors)",
+    "steps": 4,
+    "ip_scale": 1.0,
+    "size": 512
+  },
+  "partition_meta": {
+    "n_adapter_train": 12207,
+    "n_adapter_val": 1356,
+    "n_complete_reserved_excluded": 2977,
+    "adapter_train_digest": "45074866ede9a59e4234e9284b162a8ea0e59c97ec3a48f2379201db291f5ce2",
+    "adapter_val_digest": "269eea58aa339126ce524a3f707ad05d659ffb52ca8c5986c85ce221e868bdf1",
+    "reserved_digest": "ab87da8da18efae1ef748ddb467b631cdbd753dc400de69ff4b52af2eb85a8ce",
+    "n_norm_calibration_train_images": 256
+  },
+  "tensor_sha256": "983c3bd21dad0ff3717d006bf4cee46868850e3892482ef4197c2437d46edefd"
+}
