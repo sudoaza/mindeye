@@ -119,6 +119,13 @@ def test_dry_plan_excludes_official_test_and_rest(tmp_path):
     assert len(opt_in["payload"]) == 26
     assert "stimuli/test_images.zip" in opt_in["payload"]
     assert sum("task-test" in p for p in opt_in["payload"]) == 4
+    sub2 = adapter.acquisition_plan("sub-02")
+    assert sub2["subject_id"] == "sub-02"
+    assert all("sub-01" not in p for p in sub2["metadata"] + sub2["payload"])
+    assert any("sub-02/ses-01/eeg/sub-02_ses-01_space-CapTrak_electrodes.tsv" == p for p in sub2["metadata"])
+    assert any("sub-02/ses-04/eeg/sub-02_ses-04_task-train_run-05_eeg.bdf" == p for p in sub2["payload"])
+    with pytest.raises(ValueError, match="Invalid THINGS-EEG2 subject ID"):
+        adapter.acquisition_plan("bad-subject")
 
 
 def test_real_bdf_clock_and_image_join_keep_repetitions_in_one_split(release):

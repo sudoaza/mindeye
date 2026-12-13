@@ -47,6 +47,15 @@ def atm_model(atm_root):
     reformer.LSHSelfAttention = UnusedReformer
     sys.modules["eegdatasets_leaveone"] = dataset
     sys.modules["reformer_pytorch"] = reformer
+    if "clip" not in sys.modules:
+        try:
+            __import__("clip")
+        except ImportError:
+            sys.modules["clip"] = types.ModuleType("clip")
+    import braindecode.models as _bdm
+    for _unused_cls in ("EEGNetv4", "ATCNet", "EEGConformer", "EEGITNet", "ShallowFBCSPNet"):
+        if not hasattr(_bdm, _unused_cls):
+            setattr(_bdm, _unused_cls, object)
     sys.path[:0] = [str(atm_root / "Generation"), str(atm_root)]
     from ATMS_reconstruction import ATMS
 

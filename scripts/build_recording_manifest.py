@@ -15,6 +15,8 @@ def main(argv=None):
     parser.add_argument("--dataset", required=True, choices=["nod-eeg", "things-eeg2"])
     parser.add_argument("--root", required=True, type=Path)
     parser.add_argument("--subject", default="sub-01")
+    parser.add_argument("--holdout", default="ses-04/task-train_run-05",
+                        help="THINGS-EEG2 default validation holdout as session/run")
     parser.add_argument("--out", required=True, type=Path, help="Canonical JSONL manifest")
     parser.add_argument("--audit", required=True, type=Path)
     args = parser.parse_args(argv)
@@ -27,8 +29,12 @@ def main(argv=None):
     else:
         from mindseye.datasets.things_eeg2 import iter_recording_rows
 
-        manifest = RecordingManifest(tuple(Presentation(**r)
-                                           for r in iter_recording_rows(args.root, args.subject, include_catch=True)))
+        holdout = tuple(args.holdout.split("/"))
+        if len(holdout) != 2:
+            parser.error("--holdout must have the form session/run")
+        manifest = RecordingManifest(tuple(
+            Presentation(**r) for r in iter_recording_rows(
+                args.root, args.subject, include_catch=True, holdout=holdout)))
         source = None
     if any(t.split == "test" for t in manifest.trials):
         raise ValueError("developer manifest contains test rows")

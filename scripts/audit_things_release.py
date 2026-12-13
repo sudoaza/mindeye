@@ -12,7 +12,7 @@ from mindseye.datasets import things_eeg2 as source
 from mindseye.datasets.recordings import Presentation, RecordingManifest, WindowSpec
 
 
-def audit(root):
+def audit(root, subject_id=source.SUBJECT, holdout=source.DEFAULT_HOLDOUT):
     source.check_release(root)
     stimuli = source.stimulus_index(root)
     repeats = Counter()
@@ -22,7 +22,8 @@ def audit(root):
     geometry_digests = {}
     per_run_images = []
     schedules = []
-    for run in source.runs_for_subject():
+    subject_runs = source.runs_for_subject(subject_id)
+    for run in subject_runs:
         eeg = root / f"{run.stem}_eeg.json"
         events = root / f"{run.stem}_events.tsv"
         metadata = source._json(eeg)
@@ -56,7 +57,11 @@ def audit(root):
                 source_hashes[name] = sha256_file(p)
     if set(repeats) != set(stimuli):
         raise ValueError("training events do not cover the published training stimulus universe")
-    validation_images = set(per_run_images[-1])
+    holdout_index = next(
+        (i for i, r in enumerate(subject_runs) if (r.session_id, r.run_id) == tuple(holdout)), None)
+    if holdout_index is None:
+        raise ValueError(f"holdout {holdout!r} not in subject {subject_id} runs")
+    validation_images = set(per_run_images[holdout_index])
     for record, images in zip(runs, per_run_images, strict=True):
         record["val_stimulus_rows"] = sum(n for image, n in images.items() if image in validation_images)
     trial_reps = Counter()
@@ -69,7 +74,7 @@ def audit(root):
             image = e.image_id
             trial_reps[image] += 1
             rows.append(Presentation(
-                source.DATASET, source.SUBJECT, run.session_id, run.run_id, f"{e.block}-{e.sequence}",
+                source.DATASET, subject_id, run.session_id, run.run_id, f"{e.block}-{e.sequence}",
                 f"{run.stem}_eeg.bdf", sfreq, channels, positions, "head",
                 # BDF not opened: deliberately ignore the unknown right boundary.
                 10**9, e.sample, e.duration, image, stimuli[image].image_file if image else None,
@@ -85,11 +90,11 @@ def audit(root):
                 else:
                     usable[window][w.trial.split, w.trial.image_id] += 1
     return {"schema": 1, "scope": "published official-training sidecars only; not EEG/pixel/boundary validation",
-            "release": source.VERSION, "commit": source.COMMIT, "subject": source.SUBJECT,
+            "release": source.VERSION, "commit": source.COMMIT, "subject": subject_id,
             "channels": list(channels), "position_frame": "CapTrak (meters)", "geometry_digest_by_session": geometry_digests,
             "sfreq": sfreq, "runs": runs, "source_sha256": source_hashes,
             "distinct_training_images": len(repeats), "training_stimulus_rows": sum(repeats.values()),
-            "development_split_policy": source.SPLIT_POLICY, "development_val_images": len(validation_images),
+            "development_split_policy": source.split_policy(holdout), "development_val_images": len(validation_images),
             "window_availability_upper_bounds": [
                 {"window_s": window, "right_recording_boundary_not_applied": True,
                  "exclusions": {f"{s}:{why}": count for (s, why), count in exclusions[window].items()},
@@ -104,9 +109,14 @@ def audit(root):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", required=True, type=Path)
+    parser.add_argument("--subject", default=source.SUBJECT)
+    parser.add_argument("--holdout", default="ses-04/task-train_run-05")
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args(argv)
-    write_json(args.out, audit(args.root))
+    holdout = tuple(args.holdout.split("/"))
+    if len(holdout) != 2:
+        parser.error("--holdout must have the form session/run")
+    write_json(args.out, audit(args.root, subject_id=args.subject, holdout=holdout))
     return 0
 
 

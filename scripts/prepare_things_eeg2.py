@@ -142,13 +142,26 @@ def acquire(root, plan, mode):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--root", type=Path, default=Path("data/things_eeg2/nm000232"))
-    parser.add_argument("--subject", default=SUBJECT, choices=[SUBJECT])
+    parser.add_argument("--subject", default=SUBJECT, help="THINGS-EEG2 subject ID (e.g. sub-01, sub-02)")
+    parser.add_argument("--holdout", default="ses-04/task-train_run-05",
+                        help="Default development holdout recording as session/run")
     parser.add_argument("--acquire", choices=["metadata", "full"], help="Omit for a no-network JSON plan.")
+    parser.add_argument("--verify-inventory", action="store_true",
+                        help="Query the NEMAR release directory listing to verify all planned files exist.")
     parser.add_argument("--include-official-test", action="store_true",
                         help="Explicitly include official test resources; excluded by default.")
     args = parser.parse_args(argv)
-    plan = acquisition_plan(args.subject, include_official_test=args.include_official_test)
+    holdout = tuple(args.holdout.split("/"))
+    if len(holdout) != 2:
+        parser.error("--holdout must have the form session/run")
+    plan = acquisition_plan(args.subject, include_official_test=args.include_official_test,
+                            holdout=holdout)
     plan["root"] = str(args.root.resolve())
+    if args.verify_inventory and not args.acquire:
+        sizes = _published_sizes(plan["source"], plan["metadata"] + plan["payload"])
+        plan["verified_inventory"] = {
+            "files": len(sizes), "published_file_bytes": sum(sizes.values()),
+        }
     if args.acquire:
         plan["acquisition"] = acquire(args.root, plan, args.acquire)
     print(json.dumps(plan, indent=2))

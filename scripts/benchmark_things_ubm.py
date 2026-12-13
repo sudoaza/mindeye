@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
+from dataclasses import replace
 import inspect
 from pathlib import Path
 import sys
@@ -33,28 +34,67 @@ CLIP_SHA256 = "b8156300f59d058600fc9a2c9e1586c5fbd4a113f236031acc64c6511d56b432"
 
 
 def is_validation(trial, *, disjoint, holdout):
-    """Recording-disjoint: the holdout recording is validation whatever its label; the manifest's
-    `val` labels in other recordings are excluded from training (not validation)."""
+    """Recording-disjoint: the holdout recording is validation; other recordings are training."""
     return trial.recording_id == holdout if disjoint else trial.split != "train"
 
 
-def select_windows(manifest, *, disjoint, holdout=REFERENCE):
-    if any(t.official_split != "train" or (t.dataset, t.subject_id) != REFERENCE[:2]
+def repartition_for_holdout(manifest, holdout):
+    """Construct the requested holdout partition before calculating eligible windows.
+
+    Every non-excluded presentation whose image identity appears in `holdout` is
+    marked `val` across all recordings so `manifest.windows(..., protect_validation=True)`
+    purges any training window containing or overlapping a held-out stimulus identity.
+    """
+    if any(t.official_split != "train" or (t.dataset, t.subject_id) != holdout[:2]
            for t in manifest.trials):
-        raise ValueError("only sub-01 official-training manifest rows are allowed")
+        raise ValueError(f"only {holdout[1]} official-training manifest rows are allowed")
+    held_images = frozenset(
+        t.image_id for t in manifest.trials
+        if t.recording_id == holdout and t.split != "excluded" and t.image_id is not None
+    )
+    if not held_images:
+        raise ValueError(f"holdout recording has no non-excluded image trials: {holdout}")
+    repartitioned = RecordingManifest(tuple(
+        t if t.split == "excluded" else replace(t, split=("val" if t.image_id in held_images else "train"))
+        for t in manifest.trials
+    ))
+    return repartitioned, held_images
+
+
+def audit_adjacent_holdout_leakage(selected, train_keys, held_images):
+    """Count training windows whose contextual span contains any held-out stimulus identity."""
+    held = set(held_images)
+    violations = {}
+    for key in train_keys:
+        leaked = sorted({
+            s.image_id for w in selected[key] for s in w.adjacent
+            if s.image_id is not None and s.image_id in held
+        })
+        if leaked:
+            violations[key] = leaked
+    return violations
+
+
+def select_windows(manifest, *, disjoint, holdout=REFERENCE, specs=SPECS):
+    """Construct the requested holdout partition, compute eligible windows, and enforce context integrity."""
+    repartitioned, held_images = repartition_for_holdout(manifest, holdout)
     eligible = []
-    for spec in SPECS:
-        eligible.append({w.trial.sample_id: w for w in manifest.windows(spec, protect_validation=True)
+    for spec in specs:
+        eligible.append({w.trial.sample_id: w for w in repartitioned.windows(spec, protect_validation=True)
                          if w.rejection is None and w.trial.split in {"train", "val"}})
-    # Disjoint training excludes holdout identities even when another recording labels them train.
-    held_images = {w.trial.image_id for w in eligible[0].values() if w.trial.recording_id == holdout}
+    common = set.intersection(*(set(rows) for rows in eligible))
     selected = {}
-    for key in sorted(eligible[0].keys() & eligible[1].keys()):
+    for key in sorted(common):
         w = eligible[0][key]
-        if disjoint and w.trial.recording_id != holdout and (
-                w.trial.split != "train" or w.trial.image_id in held_images):
+        if disjoint and w.trial.recording_id != holdout and w.trial.split != "train":
             continue
-        selected[key] = (w, eligible[1][key])
+        selected[key] = tuple(rows[key] for rows in eligible)
+    train_keys = [k for k, windows in selected.items()
+                  if not is_validation(windows[0].trial, disjoint=disjoint, holdout=holdout)]
+    if disjoint:
+        leaked = audit_adjacent_holdout_leakage(selected, train_keys, held_images)
+        if leaked:
+            raise ValueError(f"training windows contain adjacent held-out stimuli: {len(leaked)}")
     roles = {s: {v[0].trial.recording_id for v in selected.values()
                  if is_validation(v[0].trial, disjoint=disjoint, holdout=holdout) == (s == "val")}
              for s in ("train", "val")}
@@ -81,31 +121,41 @@ def evaluation_rows(selected, rejected, *, disjoint, holdout=REFERENCE):
     return train, val, repeats
 
 
-def visual_targets(paths, *, features_cache, batch_size, clip_features=None):
+def visual_targets(paths, *, features_cache, batch_size, clip_features=None,
+                   contract_override=None):
     from huggingface_hub import hf_hub_download
 
     ids = sorted(paths)
     digests = [sha256_file(paths[k]) for k in ids]
-    rae = RecoveryRAE("large", device="cuda")
-    checkpoint = hf_hub_download(rae.model_id, "diffusion_pytorch_model.safetensors",
-                                revision=rae.revision)
-    if sha256_file(checkpoint) != rae.weights_sha256:
-        raise ValueError("pinned Large RAE checkpoint hash mismatch")
-    contract = {"model": rae.model_id, "revision": rae.revision, "weights": rae.weights_sha256,
-                "code": [sha256_file(inspect.getfile(obj)) for obj in (visual_targets, RecoveryRAE, read_stimulus)],
-                "runtime": runtime_contract(), "batch_size": batch_size}
+    if contract_override is not None:
+        contract = dict(contract_override)
+        def _must_hit():
+            raise RuntimeError("visual_targets contract_override expected a verified cache hit")
+        data, _ = feature_bank(features_cache, {**contract, "stimulus_sha256": digests},
+                               ids, {"large": 1024}, _must_hit)
+    else:
+        rae = RecoveryRAE("large", device="cuda")
+        checkpoint = hf_hub_download(rae.model_id, "diffusion_pytorch_model.safetensors",
+                                     revision=rae.revision)
+        if sha256_file(checkpoint) != rae.weights_sha256:
+            raise ValueError("pinned Large RAE checkpoint hash mismatch")
+        # Hash only the visual extraction library modules, not the benchmark driver script,
+        # so shared Large RAE banks stay reusable across subjects and readout protocols.
+        contract = {"model": rae.model_id, "revision": rae.revision, "weights": rae.weights_sha256,
+                    "code": [sha256_file(inspect.getfile(obj)) for obj in (RecoveryRAE, read_stimulus)],
+                    "runtime": runtime_contract(), "batch_size": batch_size}
 
-    def extract():
-        result = []
-        for start in range(0, len(ids), batch_size):
-            batch = [read_stimulus(Path(paths[k])) for k in ids[start:start + batch_size]]
-            if [h for _, h in batch] != digests[start:start + len(batch)]:
-                raise ValueError("stimulus changed during latent extraction")
-            result.append(rae.extract_rae_latent([image for image, _ in batch])["global"].float().cpu())
-        return {"large": torch.cat(result).numpy()}, {}
+        def extract():
+            result = []
+            for start in range(0, len(ids), batch_size):
+                batch = [read_stimulus(Path(paths[k])) for k in ids[start:start + batch_size]]
+                if [h for _, h in batch] != digests[start:start + len(batch)]:
+                    raise ValueError("stimulus changed during latent extraction")
+                result.append(rae.extract_rae_latent([image for image, _ in batch])["global"].float().cpu())
+            return {"large": torch.cat(result).numpy()}, {}
 
-    data, _ = feature_bank(features_cache, {**contract, "stimulus_sha256": digests},
-                           ids, {"large": 1024}, extract)
+        data, _ = feature_bank(features_cache, {**contract, "stimulus_sha256": digests},
+                               ids, {"large": 1024}, extract)
     targets = {"large": torch.from_numpy(data["large"])}
     if clip_features:
         if sha256_file(clip_features) != CLIP_SHA256:

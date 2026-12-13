@@ -4,10 +4,21 @@ import json
 from pathlib import Path
 
 import numpy as np
+import torch
 from safetensors.numpy import load_file, save_file
 from safetensors import safe_open
 
 from mindseye.cache import atomic_path, canonical, digest
+
+
+def sattolo_derangement(n: int, seed: int = 20261212) -> torch.Tensor:
+    """Single n-cycle: no validation item keeps its own EEG readout."""
+    perm = np.arange(n)
+    rng = np.random.default_rng(seed)
+    for i in range(n - 1, 0, -1):
+        j = rng.integers(0, i)
+        perm[i], perm[j] = perm[j], perm[i]
+    return torch.from_numpy(perm)
 
 
 def feature_bank(root, provenance, ids, widths, extract):
@@ -79,9 +90,14 @@ def retrieval_summary(scores, baseline_scores, permutations=1000, seed=20261211)
             shuffled = rng.permutation(n)
         deranged.append(credit[rows, shuffled].mean())
         boot.append(delta[rng.integers(n, size=n)].mean())
+    ranks = better + (tied + 1) / 2
+    matched_minus_mismatched = scores[rows, rows] - (
+        (scores.sum(1) - scores[rows, rows]) / (n - 1))
     return {
         "images": n, "top1": float(observed), "top5": float(top(5).mean()),
-        "top10": float(top(10).mean()), "median_rank": float(np.median(better + (tied + 1) / 2)),
+        "top10": float(top(10).mean()), "median_rank": float(np.median(ranks)),
+        "mrr": float(np.mean(1.0 / ranks)),
+        "matched_minus_mismatched": float(matched_minus_mismatched.mean()),
         "pairwise_identification": float((1 - (better + (tied - 1) / 2) / (n - 1)).mean()),
         "deranged_top1_mean": float(np.mean(deranged)),
         "deranged_top1_95_interval": np.quantile(deranged, [.025, .975]).tolist(),

@@ -185,3 +185,27 @@ Run on the L4 at commit `3caf001` (the pre-registration), with the artifact boun
 Interpretation: the joint channel-preserving readout replicates on a second held-out recording of sub-01. The PCA-768 control clears its gate and beats the concatenation on both holdouts (+0.67 and +0.93 pp), so the gain comes from the joint multi-electrode pattern rather than from the 6,144-dimensional width. This is still one subject. The training pool here is smaller than in the first holdout (14,066 versus 20,953 presentations), so absolute levels are not comparable across holdouts. Within-protocol contrasts share a pool and are the valid comparisons. Generation and the official test stay closed.
 
 The [control summary](evidence/stage4/ubm-electrode-control-summary.json) now records that its local copy was pulled and hash-verified.
+
+## Stage 4 continuation addendum (audit fixes, `sub-02` replication, ATM positive control)
+
+Preserving commit `6c39a840fa0fd297dbf3213cdea81043a8702f48` as the Stage 4 retrieval reference, four follow-up items were completed before transitioning the primary decoding architecture to Stage 5:
+
+1. **Temporal contract & leakage audit fixes (`scripts/benchmark_things_ubm.py`, `scripts/benchmark_occipital_resolution.py`):**
+   - **Temporal clarification:** Stage 4 `layer_12_occipital_tokens` has shape `(N, 8, 3, 768)` extracted from a contextual `[-0.5, 1.0)` forward pass; selecting `patch 1` corresponds to the middle contextualized `[0, 0.5)` patch (NOT an isolated `[0, 0.5)` encoder window). Using all 3 contextual patches `(0, 1, 2)` on `sub-01` `ses-04/run-05` underperformed middle patch `(1,)` (`channel_concat_pca768` 64.36% vs 67.11%, −2.75 pp; `channel_concat` 64.80% vs 66.44%, −1.64 pp).
+   - **PCA-768 whitening & ridge note:** `PCA(768)` acts as both dimensionality reduction and spectral truncation / variance redistribution before isotropic Ridge (`α = 100`), rather than a pure width-only control.
+   - **Adjacent-holdout window audit:** `audit_adjacent_holdout_leakage` verified **0** violations in the primary `ses-04/run-05` protocol, while flagging **9,635** training windows in the secondary `ses-03/run-05` confirmation whose `[-0.5, 1.0)` context overlapped an adjacent held-out stimulus presentation; `repartition_for_holdout` now enforces strict window-level exclusion before windowing.
+2. **Reusable standalone Stage 4 inference artifact (`src/mindseye/stage4_readout.py`):**
+   - Exported `sub-01` `ses-04/run-05` (`channel_concat_pca768` **67.11%**, top-10 **1.75%**, MRR **0.01069**, cos diff **+0.0561**) with **`0.0`** standalone reload max abs error.
+3. **Second-subject replication on `sub-02` (`ses-04/run-05`, 20,951 train / 2,982 val; [`ubm-sub02-ses04-readout.json`](evidence/stage4/ubm-sub02-ses04-readout.json)):**
+   - `occipital_mean`: pairwise **61.58%**, top-10 **0.97%**, cos diff **+0.0386**.
+   - `channel_concat`: pairwise **65.38%** (+3.80 pp), top-10 **2.05%**, MRR **0.01103**, median rank **852.5**.
+   - `channel_concat_pca768`: pairwise **66.12%** (**+4.54 pp**, 95% CI `[+3.85, +5.21]`), top-10 **1.81%** (+0.84 pp, CI `[+0.34, +1.34]`), MRR **0.01009**, median rank **832.0**, cos diff **+0.0532**; derangement controls 50.46–50.51%, standalone reload error `0.0`.
+4. **ATM positive-control generation (`SDXL-Turbo + h94/IP-Adapter ViT-H-14`, `n=32` scored / `n=8` grid; [`stage4-gen-atm.json`](evidence/stage4/stage4-gen-atm.json), [`atm-generation-grid.png`](evidence/stage4/atm-generation-grid.png)):**
+   - Verified `cos(IP-Adapter ViT-H, atm-train.pt) = 0.9773`.
+   - Oracle (true ViT-H & ATM CLIP): CLIP cos **0.837** (100% pairwise), Large RAE cos **0.703** (99.4% pairwise).
+   - ATM EEG averaged (4 repeats): CLIP cos **0.306**, pairwise **74.3%** (+0.064 diff), RAE pairwise **68.2%**.
+   - ATM EEG single-presentation: CLIP cos **0.254**, pairwise **62.6%** (+0.028 diff), RAE pairwise **61.3%**.
+   - Null controls (shuffled EEG 49%, random 51%, unconditional 48%) all sat at chance.
+
+Stage 4 frozen 8-electrode occipital ridge baselines are preserved here as historical references; active development moves to **Stage 5 ([`docs/STAGE5.md`](STAGE5.md))**.
+

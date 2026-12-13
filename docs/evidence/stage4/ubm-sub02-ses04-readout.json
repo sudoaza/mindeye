@@ -1,0 +1,938 @@
+{
+  "channels": [
+    "O1",
+    "OZ",
+    "O2",
+    "PO3",
+    "PO4",
+    "PO7",
+    "PO8",
+    "POZ"
+  ],
+  "decision_metric": "pairwise_identification",
+  "electrode_bank": {
+    "alpha": 100.0,
+    "dimension_control": "channel_concat_pca768_vs_occipital_mean",
+    "dimension_control_paired": {
+      "matched_minus_mismatched": {
+        "a": 0.05319444090127945,
+        "b": 0.03863084316253662,
+        "cluster_bootstrap_95_ci": [
+          0.012757410295307636,
+          0.016440863953903317
+        ],
+        "delta": 0.014563600532710552
+      },
+      "pairwise": {
+        "a": 0.6611569787730069,
+        "b": 0.6157664988027235,
+        "cluster_bootstrap_95_ci": [
+          0.03846581782125793,
+          0.05207723062327146
+        ],
+        "delta": 0.04539047997028352
+      },
+      "top1": {
+        "a": 0.002347417840375587,
+        "b": 0.0006706908115358819,
+        "cluster_bootstrap_95_ci": [
+          0.0,
+          0.0033889692710486427
+        ],
+        "delta": 0.001676727028839705
+      },
+      "top10": {
+        "a": 0.018108651911468814,
+        "b": 0.009725016767270288,
+        "cluster_bootstrap_95_ci": [
+          0.0033788137651664597,
+          0.01341662858735776
+        ],
+        "delta": 0.008383635144198525
+      }
+    },
+    "metrics": {
+      "channel_concat": {
+        "derangement": {
+          "delta_top1_vs_no_eeg": 0.0,
+          "deranged_top1_95_interval": [
+            0.0,
+            0.001006036217303823
+          ],
+          "deranged_top1_mean": 0.0003411582777917505,
+          "images": 2982,
+          "matched_minus_mismatched": 0.0011633132817223668,
+          "median_rank": 1487.0,
+          "mrr": 0.0026373200203910585,
+          "paired_image_bootstrap_delta_95_ci": [
+            -0.001006036217303823,
+            0.001006036217303823
+          ],
+          "pairwise_identification": 0.5045875161513642,
+          "permutation_p_top1": 0.6343666097144252,
+          "top1": 0.00033534540576794097,
+          "top10": 0.0030181086519114686,
+          "top5": 0.0013413816230717639
+        },
+        "matched": {
+          "delta_top1_vs_no_eeg": 0.00335345405767941,
+          "deranged_top1_95_interval": [
+            0.0,
+            0.001006036217303823
+          ],
+          "deranged_top1_mean": 0.00033116996248323274,
+          "holm_p_top1": 0.00244081034903588,
+          "images": 2982,
+          "matched_minus_mismatched": 0.04543923959136009,
+          "median_rank": 852.5,
+          "mrr": 0.011030320911355227,
+          "paired_image_bootstrap_delta_95_ci": [
+            0.001006036217303823,
+            0.005700871898054996
+          ],
+          "pairwise_identification": 0.653763855637459,
+          "permutation_p_top1": 0.000244081034903588,
+          "top1": 0.003688799463447351,
+          "top10": 0.0204560697518444,
+          "top5": 0.01039570757880617
+        }
+      },
+      "channel_concat_pca768": {
+        "derangement": {
+          "delta_top1_vs_no_eeg": 0.0,
+          "deranged_top1_95_interval": [
+            0.0,
+            0.001006036217303823
+          ],
+          "deranged_top1_mean": 0.00033264364834842386,
+          "images": 2982,
+          "matched_minus_mismatched": 0.0014412421733140945,
+          "median_rank": 1456.5,
+          "mrr": 0.003184701359670199,
+          "paired_image_bootstrap_delta_95_ci": [
+            -0.001006036217303823,
+            0.001006036217303823
+          ],
+          "pairwise_identification": 0.5051152267513164,
+          "permutation_p_top1": 0.6331462045399072,
+          "top1": 0.00033534540576794097,
+          "top10": 0.004024144869215292,
+          "top5": 0.00335345405767941
+        },
+        "matched": {
+          "delta_top1_vs_no_eeg": 0.002012072434607646,
+          "deranged_top1_95_interval": [
+            0.0,
+            0.001006036217303823
+          ],
+          "deranged_top1_mean": 0.0003380471631874581,
+          "holm_p_top1": 0.00244081034903588,
+          "images": 2982,
+          "matched_minus_mismatched": 0.05319444090127945,
+          "median_rank": 832.0,
+          "mrr": 0.010090220098334584,
+          "paired_image_bootstrap_delta_95_ci": [
+            0.00033534540576794097,
+            0.004024144869215292
+          ],
+          "pairwise_identification": 0.6611569787730069,
+          "permutation_p_top1": 0.000244081034903588,
+          "top1": 0.002347417840375587,
+          "top10": 0.018108651911468814,
+          "top5": 0.009725016767270288
+        }
+      },
+      "electrode_O1": {
+        "derangement": {
+          "delta_top1_vs_no_eeg": -0.00033534540576794097,
+          "deranged_top1_95_interval": [
+            0.0,
+            0.001006036217303823
+          ],
+          "deranged_top1_mean": 0.00034516997820254863,
+          "images": 2982,
+          "matched_minus_mismatched": 0.0010538337519392371,
+          "median_rank": 1483.5,
+          "mrr": 0.002596806003468396,
+          "paired_image_bootstrap_delta_95_ci": [
+            -0.001006036217303823,
+            0.0
+          ],
+          "pairwise_identification": 0.5031465771032322,
+          "permutation_p_top1": 1.0,
+          "top1": 0.0,
+          "top10": 0.003688799463447351,
+          "top5": 0.001676727028839705
+        },
+        "matched": {
+          "delta_top1_vs_no_eeg": 0.0006706908115358819,
+          "deranged_top1_95_interval": [
+            0.0,
+            0.001006036217303823
+          ],
+          "deranged_top1_mean": 0.0003406670491700201,
+          "holm_p_top1": 0.4730290456431535,
+          "images": 2982,
+          "matched_minus_mismatched": 0.026741761714220047,
+          "median_rank": 1121.5,
+          "mrr": 0.005742900564466683,
+          "paired_image_bootstrap_delta_95_ci": [
+            -0.0006706908115358819,
+            0.002012072434607646
+          ],
+          "pairwise_identification": 0.5830244803271153,
+          "permutation_p_top1": 0.07883817427385892,
+          "top1": 0.001006036217303823,
+          "top10": 0.008718980549966466,
+          "top5": 0.0053655264922870555
+        }
+      },
+      "electrode_O2": {
+        "derangement": {
+          "delta_top1_vs_no_eeg": 0.0,
+          "deranged_top1_95_interval": [
+            0.0,
+            0.001006036217303823
+          ],
+          "deranged_top1_mean": 0.0003387021346830985,
+          "images": 2982,
+          "matched_minus_mismatched": -0.0006766212172806263,
+          "median_rank": 1490.5,
+          "mrr": 0.0025936450352212173,
+          "paired_image_bootstrap_delta_95_ci": [
+            -0.001006036217303823,
+            0.001006036217303823
+          ],
+          "pairwise_identification": 0.4975783359443252,
+          "permutation_p_top1": 0.6265560165975104,
+          "top1": 0.00033534540576794097,
+          "top10": 0.002012072434607646,
+          "top5": 0.0013413816230717639
+        },
+        "matched": {
+          "delta_top1_vs_no_eeg": 0.001676727028839705,
+          "deranged_top1_95_interval": [
+            0.0,
+            0.001006036217303823
+          ],
+          "deranged_top1_mean": 0.0003355910200788061,
+          "holm_p_top1": 0.005857944837686112,
+          "images": 2982,
+          "matched_minus_mismatched": 0.02886166237294674,
+          "median_rank": 1125.5,
+          "mrr": 0.006550891669561634,
+          "paired_image_bootstrap_delta_95_ci": [
+            0.00033534540576794097,
+            0.00335345405767941
+          ],
+          "pairwise_identification": 0.5895830085061414,
+          "permutation_p_top1": 0.000732243104710764,
+          "top1": 0.002012072434607646,
+          "top10": 0.008718980549966466,
+          "top5": 0.0053655264922870555
+        }
+      },
+      "electrode_OZ": {
+        "derangement": {
+          "delta_top1_vs_no_eeg": 0.0,
+          "deranged_top1_95_interval": [
+            0.0,
+            0.001006036217303823
+          ],
+          "deranged_top1_mean": 0.0003426319636569416,
+          "images": 2982,
+          "matched_minus_mismatched": 0.0017039175145328045,
+          "median_rank": 1477.0,
+          "mrr": 0.002994876321331439,
+          "paired_image_bootstrap_delta_95_ci": [
+            -0.001006036217303823,
+            0.001006036217303823
+          ],
+          "pairwise_identification": 0.5039213251104525,
+          "permutation_p_top1": 0.6490114718086405,
+          "top1": 0.00033534540576794097,
+          "top10": 0.003688799463447351,
+          "top5": 0.002012072434607646
+        },
+        "matched": {
+          "delta_top1_vs_no_eeg": 0.0006706908115358819,
+          "deranged_top1_95_interval": [
+            0.0,
+            0.001006036217303823
+          ],
+          "deranged_top1_mean": 0.0003425500922199866,
+          "holm_p_top1": 0.4730290456431535,
+          "images": 2982,
+          "matched_minus_mismatched": 0.04247376695275307,
+          "median_rank": 975.0,
+          "mrr": 0.007129104709272523,
+          "paired_image_bootstrap_delta_95_ci": [
+            0.0,
+            0.001676727028839705
+          ],
+          "pairwise_identification": 0.6257223538030149,
+          "permutation_p_top1": 0.08152306565779839,
+          "top1": 0.001006036217303823,
+          "top10": 0.011737089201877934,
+          "top5": 0.005700871898054996
+        }
+      },
+      "electrode_PO3": {
+        "derangement": {
+          "delta_top1_vs_no_eeg": 0.0,
+          "deranged_top1_95_interval": [
+            0.0,
+            0.001006036217303823
+          ],
+          "deranged_top1_mean": 0.00034156763497652576,
+          "images": 2982,
+          "matched_minus_mismatched": 0.0004849771212320775,
+          "median_rank": 1490.0,
+          "mrr": 0.002491717882084753,
+          "paired_image_bootstrap_delta_95_ci": [
+            -0.001006036217303823,
+            0.001006036217303823
+          ],
+          "pairwise_identification": 0.5025852307178641,
+          "permutation_p_top1": 0.643397608005858,
+          "top1": 0.00033534540576794097,
+          "top10": 0.002012072434607646,
+          "top5": 0.001006036217303823
+        },
+        "matched": {
+          "delta_top1_vs_no_eeg": 0.0006706908115358819,
+          "deranged_top1_95_interval": [
+            0.0,
+            0.001006036217303823
+          ],
+          "deranged_top1_mean": 0.0003380471631874581,
+          "holm_p_top1": 0.4730290456431535,
+          "images": 2982,
+          "matched_minus_mismatched": 0.027532121166586876,
+          "median_rank": 1162.0,
+          "mrr": 0.005654605904411472,
+          "paired_image_bootstrap_delta_95_ci": [
+            -0.0006706908115358819,
+            0.002012072434607646
+          ],
+          "pairwise_identification": 0.5816995228668218,
+          "permutation_p_top1": 0.0790822553087625,
+          "top1": 0.001006036217303823,
+          "top10": 0.009725016767270288,
+          "top5": 0.003688799463447351
+        }
+      },
+      "electrode_PO4": {
+        "derangement": {
+          "delta_top1_vs_no_eeg": 0.0006706908115358819,
+          "deranged_top1_95_interval": [
+            0.0,
+            0.001006036217303823
+          ],
+          "deranged_top1_mean": 0.0003361641201374916,
+          "images": 2982,
+          "matched_minus_mismatched": 0.0016807226929813623,
+          "median_rank": 1470.5,
+          "mrr": 0.0035225984960091817,
+          "paired_image_bootstrap_delta_95_ci": [
+            -0.0006706908115358819,
+            0.002012072434607646
+          ],
+          "pairwise_identification": 0.5060319425217299,
+          "permutation_p_top1": 0.08420795704173786,
+          "top1": 0.001006036217303823,
+          "top10": 0.0030181086519114686,
+          "top5": 0.002012072434607646
+        },
+        "matched": {
+          "delta_top1_vs_no_eeg": 0.0006706908115358819,
+          "deranged_top1_95_interval": [
+            0.0,
+            0.001006036217303823
+          ],
+          "deranged_top1_mean": 0.0003305968624245473,
+          "holm_p_top1": 0.4730290456431535,
+          "images": 2982,
+          "matched_minus_mismatched": 0.018062638118863106,
+          "median_rank": 1233.0,
+          "mrr": 0.004878306546381429,
+          "paired_image_bootstrap_delta_95_ci": [
+            -0.0006706908115358819,
+            0.002012072434607646
+          ],
+          "pairwise_identification": 0.5580489534545977,
+          "permutation_p_top1": 0.08762509153038808,
+          "top1": 0.001006036217303823,
+          "top10": 0.0077129443326626424,
+          "top5": 0.003688799463447351
+        }
+      },
+      "electrode_PO7": {
+        "derangement": {
+          "delta_top1_vs_no_eeg": 0.0,
+          "deranged_top1_95_interval": [
+            0.0,
+            0.001006036217303823
+          ],
+          "deranged_top1_mean": 0.0003297781480549967,
+          "images": 2982,
+          "matched_minus_mismatched": 0.00034896773286163807,
+          "median_rank": 1489.5,
+          "mrr": 0.002935198436349151,
+          "paired_image_bootstrap_delta_95_ci": [
+            -0.001006036217303823,
+            0.001006036217303823
+          ],
+          "pairwise_identification": 0.49930759779520245,
+          "permutation_p_top1": 0.6248474493531853,
+          "top1": 0.00033534540576794097,
+          "top10": 0.0030181086519114686,
+          "top5": 0.0026827632461435278
+        },
+        "matched": {
+          "delta_top1_vs_no_eeg": 0.0,
+          "deranged_top1_95_interval": [
+            0.0,
+            0.001006036217303823
+          ],
+          "deranged_top1_mean": 0.0003445150067069081,
+          "holm_p_top1": 0.6443739321454723,
+          "images": 2982,
+          "matched_minus_mismatched": 0.019614852964878082,
+          "median_rank": 1205.5,
+          "mrr": 0.004310047932770403,
+          "paired_image_bootstrap_delta_95_ci": [
+            -0.001006036217303823,
+            0.001006036217303823
+          ],
+          "pairwise_identification": 0.5626062086485141,
+          "permutation_p_top1": 0.6443739321454723,
+          "top1": 0.00033534540576794097,
+          "top10": 0.007377598926894702,
+          "top5": 0.003688799463447351
+        }
+      },
+      "electrode_PO8": {
+        "derangement": {
+          "delta_top1_vs_no_eeg": 0.0,
+          "deranged_top1_95_interval": [
+            0.0,
+            0.001006036217303823
+          ],
+          "deranged_top1_mean": 0.00033419920565057006,
+          "images": 2982,
+          "matched_minus_mismatched": 0.0003056717978324741,
+          "median_rank": 1449.5,
+          "mrr": 0.0024119797832504253,
+          "paired_image_bootstrap_delta_95_ci": [
+            -0.001006036217303823,
+            0.001006036217303823
+          ],
+          "pairwise_identification": 0.5032744830832249,
+          "permutation_p_top1": 0.638027825237979,
+          "top1": 0.00033534540576794097,
+          "top10": 0.0013413816230717639,
+          "top5": 0.0006706908115358819
+        },
+        "matched": {
+          "delta_top1_vs_no_eeg": 0.0013413816230717639,
+          "deranged_top1_95_interval": [
+            0.0,
+            0.001006036217303823
+          ],
+          "deranged_top1_mean": 0.0003347723057092555,
+          "holm_p_top1": 0.02391994142055162,
+          "images": 2982,
+          "matched_minus_mismatched": 0.0241865161806345,
+          "median_rank": 1162.5,
+          "mrr": 0.006401413286582999,
+          "paired_image_bootstrap_delta_95_ci": [
+            -0.00033534540576794097,
+            0.0030181086519114686
+          ],
+          "pairwise_identification": 0.5757016661075702,
+          "permutation_p_top1": 0.003417134488650232,
+          "top1": 0.001676727028839705,
+          "top10": 0.009389671361502348,
+          "top5": 0.00670690811535882
+        }
+      },
+      "electrode_POZ": {
+        "derangement": {
+          "delta_top1_vs_no_eeg": 0.00033534540576794097,
+          "deranged_top1_95_interval": [
+            0.0,
+            0.001006036217303823
+          ],
+          "deranged_top1_mean": 0.0003417313778504359,
+          "images": 2982,
+          "matched_minus_mismatched": -0.00047465958050452173,
+          "median_rank": 1509.5,
+          "mrr": 0.003048977549269917,
+          "paired_image_bootstrap_delta_95_ci": [
+            -0.0006706908115358819,
+            0.001676727028839705
+          ],
+          "pairwise_identification": 0.49748974671016144,
+          "permutation_p_top1": 0.25628508664876737,
+          "top1": 0.0006706908115358819,
+          "top10": 0.0030181086519114686,
+          "top5": 0.0013413816230717639
+        },
+        "matched": {
+          "delta_top1_vs_no_eeg": 0.0006706908115358819,
+          "deranged_top1_95_interval": [
+            0.0,
+            0.001006036217303823
+          ],
+          "deranged_top1_mean": 0.00033575476295271626,
+          "holm_p_top1": 0.4730290456431535,
+          "images": 2982,
+          "matched_minus_mismatched": 0.027050012722611427,
+          "median_rank": 1125.5,
+          "mrr": 0.0055248319770331315,
+          "paired_image_bootstrap_delta_95_ci": [
+            -0.0006706908115358819,
+            0.002012072434607646
+          ],
+          "pairwise_identification": 0.5827065715325163,
+          "permutation_p_top1": 0.0790822553087625,
+          "top1": 0.001006036217303823,
+          "top10": 0.009389671361502348,
+          "top5": 0.003688799463447351
+        }
+      }
+    },
+    "primary_contrast": "channel_concat_vs_occipital_mean",
+    "primary_paired": {
+      "matched_minus_mismatched": {
+        "a": 0.04543923959136009,
+        "b": 0.03863084316253662,
+        "cluster_bootstrap_95_ci": [
+          0.004854031663853675,
+          0.00877154734916985
+        ],
+        "delta": 0.006808402016758919
+      },
+      "pairwise": {
+        "a": 0.653763855637459,
+        "b": 0.6157664988027235,
+        "cluster_bootstrap_95_ci": [
+          0.03096670268063639,
+          0.04497126347622325
+        ],
+        "delta": 0.03799735683473535
+      },
+      "top1": {
+        "a": 0.003688799463447351,
+        "b": 0.0006706908115358819,
+        "cluster_bootstrap_95_ci": [
+          0.0010115911755374856,
+          0.005367777132594223
+        ],
+        "delta": 0.0030181086519114686
+      },
+      "top10": {
+        "a": 0.0204560697518444,
+        "b": 0.009725016767270288,
+        "cluster_bootstrap_95_ci": [
+          0.0056780227120908485,
+          0.015981964024190786
+        ],
+        "delta": 0.010731052984574111
+      }
+    },
+    "readouts": [
+      "electrode_O1",
+      "electrode_OZ",
+      "electrode_O2",
+      "electrode_PO3",
+      "electrode_PO4",
+      "electrode_PO7",
+      "electrode_PO8",
+      "electrode_POZ",
+      "channel_concat",
+      "channel_concat_pca768"
+    ],
+    "seed": 20261212,
+    "selected_patch_indices": [
+      1
+    ]
+  },
+  "features": {
+    "batch_size": 16,
+    "channels": [
+      "O1",
+      "OZ",
+      "O2",
+      "PO3",
+      "PO4",
+      "PO7",
+      "PO8",
+      "POZ"
+    ],
+    "code": [
+      "fabf85ae5dce9d54854c1ca5a40e38e67eb2e6a9c86ceaef8575595f292d74d0",
+      "148e7865a4f3583458fdb35dc7845de706b674721bdfd2774bd59ade5c120200",
+      "8b7a477f978a8532852fd81e241c78182516bc4975d672d580a5848a76e11eb6"
+    ],
+    "contextualized_forward_pass": true,
+    "depth": 12,
+    "encoder_input_window_s": [
+      -0.5,
+      1.0
+    ],
+    "experiment": "fixed layer-12 pooled versus channel-preserving occipital readout",
+    "patches": 3,
+    "runtime": {
+      "cuda": "12.8",
+      "diffusers": "0.43.0",
+      "gpu": "NVIDIA L4",
+      "matmul_precision": "highest",
+      "mne": "1.13.2",
+      "neuralset": "0.5.0",
+      "neuraltrain": "0.5.0",
+      "numpy": "2.5.5",
+      "pillow": "13.0.0",
+      "scikit-learn": "1.9.1",
+      "torch": "2.10.0+cu128",
+      "torchtitan": "0.2.2",
+      "transformers": "5.27.0"
+    },
+    "target_patch": 1,
+    "ubm": {
+      "channel_order": "per_recording",
+      "clamp": 20.0,
+      "config_sha256": "e60b67f7346927e7e781cdba48a7d1071793f8095f23703b0cd9bbc25a21b8fb",
+      "filter_hz": [
+        0.1,
+        75.0
+      ],
+      "frequency_hz": 200.0,
+      "load_encoder": "(model: Union[Literal['xtiny', 'tiny', 'small', 'base'], str, pathlib.Path], *, device: Literal['eeg', 'meg', 'ieeg', 'fmri', 'fnirs'], revision: str | None = None, progress: bool = True) -> neuraltrain.pretrain.encoder.PretrainedEncoder",
+      "load_processor": "(model: Union[Literal['xtiny', 'tiny', 'small', 'base'], str, pathlib.Path], *, device: Literal['eeg', 'meg', 'ieeg', 'fmri', 'fnirs'], revision: str | None = None) -> universal_brain.processor.Processor",
+      "modality": "eeg",
+      "notch_hz": [
+        50.0,
+        60.0
+      ],
+      "picks": [
+        "eeg"
+      ],
+      "pooling": "unweighted mean over native neural tokens in float32",
+      "position_frame": "mni",
+      "position_units": "meters (MNI305)",
+      "repo": "facebook/universal-brain-base",
+      "revision": "c1037dab736c085c169bac5eccf19ce5b40ca60e",
+      "scaler": "RobustScaler",
+      "source_hashes": {
+        "checkpoints.py": "93350d84fd915364e9dd9df6d2a37d76c9ff530cc6122f046431466ae6b3634b",
+        "processor.py": "f1b15ee33126304f945246fdade829115033aec9c71ec00b0fbe1de865a36ffc"
+      },
+      "source_revision": "8bb91c7dfe6336eb3839436aee4568d4b9bad0ed",
+      "time_patch_samples": 100,
+      "token_order": "channel then time; final partial patch right-zero-padded",
+      "width": 768
+    },
+    "weights_sha256": "43ff00ec3aa96ea2756def8be94512de01d24df99c53ed02903253e7ef3aad83"
+  },
+  "holdout": "things-eeg2/sub-02/ses-04/task-train_run-05",
+  "hypothesis": "channel-preserving layer-12 contextual occipital readout improves over occipital averaging",
+  "manifest_sha256": "b99be0d1240f7bcb339a887df398bba68c5bfc73eaea5cf2d159539e00f1cadd",
+  "metrics": {
+    "electrode_specific": {
+      "delta_top1_vs_no_eeg": 0.002012072434607646,
+      "deranged_top1_95_interval": [
+        0.0,
+        0.001006036217303823
+      ],
+      "deranged_top1_mean": 0.0003369009630700872,
+      "images": 2982,
+      "matched_minus_mismatched": 0.03287087380886078,
+      "median_rank": 1111.5,
+      "mrr": 0.007467512716096496,
+      "paired_image_bootstrap_delta_95_ci": [
+        0.0006706908115358819,
+        0.003688799463447351
+      ],
+      "pairwise_identification": 0.5911220425538808,
+      "permutation_p_top1": 0.000244081034903588,
+      "top1": 0.002347417840375587,
+      "top10": 0.011737089201877934,
+      "top5": 0.007042253521126761
+    },
+    "global_mean": {
+      "delta_top1_vs_no_eeg": 0.0006706908115358819,
+      "deranged_top1_95_interval": [
+        0.0,
+        0.001006036217303823
+      ],
+      "deranged_top1_mean": 0.00033878400612005364,
+      "images": 2982,
+      "matched_minus_mismatched": 0.019976207986474037,
+      "median_rank": 1217.0,
+      "mrr": 0.004576576345573892,
+      "paired_image_bootstrap_delta_95_ci": [
+        0.0,
+        0.001676727028839705
+      ],
+      "pairwise_identification": 0.5643775433547275,
+      "permutation_p_top1": 0.07493287771540151,
+      "top1": 0.001006036217303823,
+      "top10": 0.005700871898054996,
+      "top5": 0.003688799463447351
+    },
+    "occipital_mean": {
+      "delta_top1_vs_no_eeg": 0.00033534540576794097,
+      "deranged_top1_95_interval": [
+        0.0,
+        0.001006036217303823
+      ],
+      "deranged_top1_mean": 0.00033428107708752513,
+      "images": 2982,
+      "matched_minus_mismatched": 0.03863084316253662,
+      "median_rank": 994.5,
+      "mrr": 0.00663000344636476,
+      "paired_image_bootstrap_delta_95_ci": [
+        -0.0006706908115358819,
+        0.001676727028839705
+      ],
+      "pairwise_identification": 0.6157664988027235,
+      "permutation_p_top1": 0.26531608494020015,
+      "top1": 0.0006706908115358819,
+      "top10": 0.009725016767270288,
+      "top5": 0.0053655264922870555
+    }
+  },
+  "official_test_opened": false,
+  "paired": {
+    "electrode_specific_vs_occipital_mean": {
+      "matched_minus_mismatched": {
+        "a": 0.03287087380886078,
+        "b": 0.03863084316253662,
+        "cluster_bootstrap_95_ci": [
+          -0.006959563586860895,
+          -0.004551419988274574
+        ],
+        "delta": -0.005759967025369406
+      },
+      "pairwise": {
+        "a": 0.5911220425538808,
+        "b": 0.6157664988027235,
+        "cluster_bootstrap_95_ci": [
+          -0.028591796057303477,
+          -0.02082557651896747
+        ],
+        "delta": -0.024644456248842716
+      },
+      "top1": {
+        "a": 0.002347417840375587,
+        "b": 0.0006706908115358819,
+        "cluster_bootstrap_95_ci": [
+          0.0,
+          0.003366578383407734
+        ],
+        "delta": 0.001676727028839705
+      },
+      "top10": {
+        "a": 0.011737089201877934,
+        "b": 0.009725016767270288,
+        "cluster_bootstrap_95_ci": [
+          -0.0016975054015987258,
+          0.0060145357560039865
+        ],
+        "delta": 0.002012072434607646
+      }
+    },
+    "occipital_mean_vs_global_mean": {
+      "matched_minus_mismatched": {
+        "a": 0.03863084316253662,
+        "b": 0.019976207986474037,
+        "cluster_bootstrap_95_ci": [
+          0.016709583112969995,
+          0.020643290830776095
+        ],
+        "delta": 0.018654637038707733
+      },
+      "pairwise": {
+        "a": 0.6157664988027235,
+        "b": 0.5643775433547275,
+        "cluster_bootstrap_95_ci": [
+          0.045117723191606236,
+          0.058009954574365315
+        ],
+        "delta": 0.051388955447996036
+      },
+      "top1": {
+        "a": 0.0006706908115358819,
+        "b": 0.001006036217303823,
+        "cluster_bootstrap_95_ci": [
+          -0.0016943409013893595,
+          0.0010124873439082012
+        ],
+        "delta": -0.00033534540576794097
+      },
+      "top10": {
+        "a": 0.009725016767270288,
+        "b": 0.005700871898054996,
+        "cluster_bootstrap_95_ci": [
+          0.00033341672225928396,
+          0.008017374324411158
+        ],
+        "delta": 0.004024144869215292
+      }
+    }
+  },
+  "pca_interpretation": {
+    "dimension_dependent_ridge_penalty": "alpha * feature_width / 768",
+    "note": "PCA-768 is followed by per-component training standardization inside ridge (effectively whitening coordinates) and uses penalty=100 vs penalty=800 for 6,144-dim concatenation; it does not isolate electrode structure from every regularization and normalization effect.",
+    "pca_post_standardization_whitening": true
+  },
+  "permutations_and_bootstraps": 4096,
+  "positions_head_m": {
+    "O1": [
+      -0.0315735653251896,
+      -0.08056835005318111,
+      0.054789645624052044
+    ],
+    "O2": [
+      0.027683093109090593,
+      -0.08048884161275736,
+      0.05473408147779854
+    ],
+    "OZ": [
+      -0.002060253553524364,
+      -0.08278299035919615,
+      0.06073663060774018
+    ],
+    "PO3": [
+      -0.038624608976388995,
+      -0.06736158053162712,
+      0.08241555265208678
+    ],
+    "PO4": [
+      0.03466778587174901,
+      -0.06766213823777688,
+      0.08164652939132971
+    ],
+    "PO7": [
+      -0.056948628595126505,
+      -0.06592324268349231,
+      0.04790743802199564
+    ],
+    "PO8": [
+      0.05355731544232249,
+      -0.0664169403782647,
+      0.04785097585047131
+    ],
+    "POZ": [
+      -0.0018998318804281135,
+      -0.06805409903094144,
+      0.0959099993612478
+    ]
+  },
+  "practical_delta_pairwise": 0.01,
+  "prediction_artifact": "/workspace/things-eeg2/ubm-sub02-ses04-readout.safetensors",
+  "prediction_artifact_sha256": "9f5a842a376f2e371be49d7c7556e5cae98b7d9b0555ee276886fbc991fde621",
+  "protocol": "recording-disjoint",
+  "quality_rejections": {
+    "0723b2f31aa9370a82a3cc1c134f4083b926b329e40107c18f7813a7092187a2": "Saturated EEG channel (at least half the samples at clip limit)",
+    "07dc939aea8955ecce3487f931e38fb322c22a8cc7f98183c49d9fd38afadb3a": "Saturated EEG channel (at least half the samples at clip limit)",
+    "0d40c698de4092fb0050091bcf6b8b15be97b66ee6fe4205f9fdb8da62c16429": "Saturated EEG channel (at least half the samples at clip limit)",
+    "11c2e3588bb67ae4b57740669badea372448312fc70649e7b47ae314df3f8346": "Saturated EEG channel (at least half the samples at clip limit)",
+    "1d00564c8592f9606ebf3ce5f7ba924df27850566a1d7f791dd1cdb65f9f177f": "Saturated EEG channel (at least half the samples at clip limit)",
+    "1f77d9fa193a0ebce591cc694c8908d9fcd9b743e673d3e57c13a78dc9a53b7d": "Saturated EEG channel (at least half the samples at clip limit)",
+    "2d7a71026c324408e391b190834a712a1263032666063033e6ad1d6fc47176db": "Saturated EEG channel (at least half the samples at clip limit)",
+    "31854798db74f9ac6e26cdc5ac2ea41248c51c0bb0e6ae0397106a28902c9a6b": "Non-finite or flat EEG channel in processed window",
+    "34b2fd5b4613a3b60e79963d8b93fd7e8a51ca49214f8d23c95a6c8ecfa6e832": "Saturated EEG channel (at least half the samples at clip limit)",
+    "420194f94e19e97cce2ce285505aed01033d2237fe78dd785a167edd2f6b2d1c": "Saturated EEG channel (at least half the samples at clip limit)",
+    "42577f965f36730741fdf3329c8e02c7f4d7864ad869a49ae4e418e7a6748bb4": "Saturated EEG channel (at least half the samples at clip limit)",
+    "45a83a39475fec72aecd9778ced99d48416b5ad933eabca3bc13096e57523e30": "Saturated EEG channel (at least half the samples at clip limit)",
+    "46abc64275afa9be7a94d0aac3ba501c6cfcca6cf7a97f932abec2b3217702ad": "Non-finite or flat EEG channel in processed window",
+    "5854d6e5f3016db70cb74709551dff114a081346990a29c1cac2666d6c1fd9a7": "Saturated EEG channel (at least half the samples at clip limit)",
+    "65d1e8b361d16e81f4e5b5096d0c2bfffd4ef4d14825f40bd95da4dc871c0ace": "Non-finite or flat EEG channel in processed window",
+    "65e2aff8d1ef1482f043da0aebacdbcfca3595937b89c688197fcf9ca28f7eba": "Saturated EEG channel (at least half the samples at clip limit)",
+    "677cbd38ddca7ecc4cbcd0aeebd00c1e29e6da97890c8ef8d7d4c3dee980001e": "Saturated EEG channel (at least half the samples at clip limit)",
+    "6ab17f2b9c6194dbb9f94509759ea162c7fd92d10d0fb71e87b609619b2154e2": "Saturated EEG channel (at least half the samples at clip limit)",
+    "6f3dbb9e95efb1117e0c0d60bcb8b9bfcc8eea9a9b1f83dcd0fc01f3ee896755": "Saturated EEG channel (at least half the samples at clip limit)",
+    "771337e018943ee4c92773898e15cb4154d0bb00c9b05227ffda9ca58861d016": "Saturated EEG channel (at least half the samples at clip limit)",
+    "7879a52ca0d8fb2eb660915c6840130048fa06c95fb1bddac77106ad9ced380c": "Saturated EEG channel (at least half the samples at clip limit)",
+    "8793466d4cd77169b9f1e3c574b17f3912b5071c850aa1c4cdbc8957038578f7": "Saturated EEG channel (at least half the samples at clip limit)",
+    "8da7f7c872e3440eb96b3136726a7560b23f2227c4ce4e5dca4f282ca50e6899": "Saturated EEG channel (at least half the samples at clip limit)",
+    "9131972cfd0893a2081ccd5cb9570b7874ade96ddcc5233a757887ec2ffdfe32": "Saturated EEG channel (at least half the samples at clip limit)",
+    "95f36607d1240df98f95145800e0983611c959d95d1ffa3859096d90f463c03e": "Saturated EEG channel (at least half the samples at clip limit)",
+    "98cda91ad2c2fedfdbcc2cbdaf8f199ce5c35d54c2cb0f1b3fb62ae8bf0b14d9": "Saturated EEG channel (at least half the samples at clip limit)",
+    "9ff6d080c8c6c04038026c8c90b8bf77886bb23d9e2e0dbe51f8e8dcc954f249": "Saturated EEG channel (at least half the samples at clip limit)",
+    "aea4d50d866ce0ab6fa013fd231feb8ecb02d5105b3fcec3727fb6ca859519da": "Saturated EEG channel (at least half the samples at clip limit)",
+    "afcb948fb7c0f306eaa0325a658879435f65ee468cbe09a165077a2f95b69ba4": "Non-finite or flat EEG channel in processed window",
+    "ba74c3a927948f033a286814a50342123aff7c965600578f460633441ecaef90": "Saturated EEG channel (at least half the samples at clip limit)",
+    "c113b2fee4d54d9a0bcc721c54521566eb73f4136af8baa3bb7ae6ccdb11ffe5": "Saturated EEG channel (at least half the samples at clip limit)",
+    "c382657a846cdce74fcd7b6dffdcf829469b2726f4f20cd7b43b95cdb5aaf187": "Saturated EEG channel (at least half the samples at clip limit)",
+    "c651302bc7259bc94d47adade58025f6f0cd34d3c393d1e0ee24c7383035b833": "Saturated EEG channel (at least half the samples at clip limit)",
+    "c919dda727a1470c4a9eecde5e82115fbba8c180cba64cac20e6d689a4e45541": "Saturated EEG channel (at least half the samples at clip limit)",
+    "caed4ad2d2ca45059d693b898d73b7400616a49d45773331e75370d614e347cf": "Saturated EEG channel (at least half the samples at clip limit)",
+    "cb6ff8da539cb4b59c4df57c6097531840aa1cea68b7b4d8e34c97b61c1945dd": "Saturated EEG channel (at least half the samples at clip limit)",
+    "da233617d034898bb8c35f7cbdf1f8c7c44ef8279164cc9f52a10b53e8d1e08f": "Saturated EEG channel (at least half the samples at clip limit)",
+    "dd44ada117741615230f8df74556a59120b6e9f0721579675823d3816539e115": "Saturated EEG channel (at least half the samples at clip limit)",
+    "ea227b7a28ed10284c2d4762e9308f6007fa0e6b44a1978a40cd21166e64d3f9": "Saturated EEG channel (at least half the samples at clip limit)",
+    "f07bf7322c4351d67282221971f1a23921c7c8c209a502de188192349aeab8cc": "Saturated EEG channel (at least half the samples at clip limit)"
+  },
+  "rae": {
+    "batch_size": 16,
+    "code": [
+      "136b06c41ebfdc8beeae50452e8880b926f4bcb941a746bea1253cb41017d272",
+      "420dc59b75f9b294367da52ebe03d9d860e75a73e4721f034b952d16fac23feb"
+    ],
+    "model": "nyu-visionx/RAE-dinov2-wReg-large-ViTXL-n08",
+    "revision": "de59cdf32cc515014081afcfc3ec24d82605b7fb",
+    "runtime": {
+      "cuda": "12.8",
+      "diffusers": "0.43.0",
+      "gpu": "NVIDIA L4",
+      "matmul_precision": "highest",
+      "mne": "1.13.2",
+      "neuralset": "0.5.0",
+      "neuraltrain": "0.5.0",
+      "numpy": "2.5.5",
+      "pillow": "13.0.0",
+      "scikit-learn": "1.9.1",
+      "torch": "2.10.0+cu128",
+      "torchtitan": "0.2.2",
+      "transformers": "5.27.0"
+    },
+    "weights": "0f4e8338d995026119dcaaf6d341ec59e67a4419171da25654c66ccf002fc158"
+  },
+  "reference_artifact_sha256": null,
+  "schema": 2,
+  "standalone_inference_max_abs_err": {
+    "channel_concat": 0.0,
+    "channel_concat_pca768": 0.0,
+    "occipital_mean": 0.0
+  },
+  "stimulus_sha256_digest": "1ed59e5735a1e27892ed8eefe97398e61092c4ff063bd9e5b99e59f3215332ae",
+  "subject_id": "sub-02",
+  "target_patch": 1,
+  "temporal_contract": {
+    "contextualized_forward_pass": true,
+    "encoder_input_window_s": [
+      -0.5,
+      1.0
+    ],
+    "selected_patch_indices": [
+      1
+    ],
+    "target_patch_index": 1,
+    "target_patch_span_s": [
+      0.0,
+      0.5
+    ],
+    "temporal_patches": 3,
+    "tensor_layout": "(N, 8, 3, 768) flattened C-contiguous (N, 18432)"
+  },
+  "temporal_patches": 3,
+  "train_ids_sha256": "90502358e99dc8e7773ac7955b05b36b7b9ffc52675c82ca3460794754a485c7",
+  "train_images": 10133,
+  "train_presentations": 20951,
+  "validation_ids_sha256": "44244c900e61ef9aa910007681a93402e635946a74a87a9ec8637fa83a11ddf1",
+  "validation_images": 2982
+}

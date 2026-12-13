@@ -13,6 +13,7 @@ import re
 
 DATASET = "things-eeg2"
 SUBJECT = "sub-01"
+DEFAULT_HOLDOUT = ("ses-04", "task-train_run-05")
 VERSION = "v1.1.1"
 COMMIT = "690b82d13667f87e1dd3858de7b6c6c362ac1405"
 SOURCE = f"https://data.nemar.org/nm000232/{VERSION}"
@@ -20,37 +21,58 @@ STIMULI = "stimuli/stimuli.tsv"
 SPLIT_POLICY = "Validation identities from ses-04 task-train run-05; all their repetitions held out."
 
 
+def _validate_subject(subject_id: str) -> str:
+    if not re.fullmatch(r"sub-[0-9]{2}", str(subject_id)):
+        raise ValueError(f"Invalid THINGS-EEG2 subject ID: {subject_id!r}")
+    return str(subject_id)
+
+
+def split_policy(holdout=DEFAULT_HOLDOUT):
+    session_id, run_id = holdout
+    if (session_id, run_id) == DEFAULT_HOLDOUT:
+        return SPLIT_POLICY
+    return f"Validation identities from {session_id} {run_id}; all their repetitions held out."
+
+
 @dataclass(frozen=True)
 class Run:
     session_id: str
     run_id: str
     official_split: str
+    subject_id: str = SUBJECT
 
     @property
     def stem(self):
-        return f"{SUBJECT}/{self.session_id}/eeg/{SUBJECT}_{self.session_id}_{self.run_id}"
+        return f"{self.subject_id}/{self.session_id}/eeg/{self.subject_id}_{self.session_id}_{self.run_id}"
 
     @property
     def geometry_stem(self):
-        return f"{SUBJECT}/{self.session_id}/eeg/{SUBJECT}_{self.session_id}_space-CapTrak"
+        return f"{self.subject_id}/{self.session_id}/eeg/{self.subject_id}_{self.session_id}_space-CapTrak"
 
 
-def runs_for_subject(subject_id=SUBJECT, *, include_official_test=False):
-    if subject_id != SUBJECT:
-        raise ValueError(f"Only {SUBJECT} is supported by the verified one-subject acquisition plan")
+def runs_for_subject(subject_id=SUBJECT, *, include_official_test=False,
+                     sessions=range(1, 5), train_runs=range(1, 6)):
+    subject_id = _validate_subject(subject_id)
     runs = [
-        Run(f"ses-{session:02d}", f"task-train_run-{run:02d}", "train")
-        for session in range(1, 5)
-        for run in range(1, 6)
+        Run(f"ses-{session:02d}", f"task-train_run-{run:02d}", "train", subject_id=subject_id)
+        for session in sessions
+        for run in train_runs
     ]
     if include_official_test:
-        runs.extend(Run(f"ses-{session:02d}", "task-test", "test") for session in range(1, 5))
+        runs.extend(
+            Run(f"ses-{session:02d}", "task-test", "test", subject_id=subject_id)
+            for session in sessions
+        )
     return tuple(runs)
 
 
-def acquisition_plan(subject_id=SUBJECT, *, include_official_test=False):
+def acquisition_plan(subject_id=SUBJECT, *, include_official_test=False,
+                     sessions=range(1, 5), train_runs=range(1, 6),
+                     holdout=DEFAULT_HOLDOUT):
     """Relative paths from the versioned NEMAR endpoint; no network or filesystem I/O."""
-    runs = runs_for_subject(subject_id, include_official_test=include_official_test)
+    subject_id = _validate_subject(subject_id)
+    runs = runs_for_subject(subject_id, include_official_test=include_official_test,
+                            sessions=sessions, train_runs=train_runs)
     metadata = ["dataset_description.json", STIMULI, "stimuli/stimuli.json", "stimuli/LICENSE.txt"]
     for run in runs:
         metadata.extend(f"{run.stem}_{suffix}" for suffix in (
@@ -64,7 +86,8 @@ def acquisition_plan(subject_id=SUBJECT, *, include_official_test=False):
         payload.append("stimuli/test_images.zip")
     return {
         "dataset": DATASET, "subject_id": subject_id, "release": VERSION, "commit": COMMIT,
-        "source": SOURCE, "split_policy": SPLIT_POLICY,
+        "source": SOURCE, "holdout": f"{holdout[0]}/{holdout[1]}",
+        "split_policy": split_policy(holdout),
         "metadata": list(dict.fromkeys(metadata)), "payload": payload,
     }
 
@@ -238,7 +261,9 @@ def _read_bdf_header(path, channels, sfreq, events):
         return usable
 
 
-def iter_recording_rows(root, subject_id=SUBJECT, *, include_official_test=False, include_catch=False):
+def iter_recording_rows(root, subject_id=SUBJECT, *, include_official_test=False,
+                        include_catch=False, holdout=DEFAULT_HOLDOUT,
+                        sessions=None, train_runs=None):
     """Yield pandas-ready canonical presentation dicts; requires local continuous BDF and images.
 
     Image identity is never inferred from repeated raw trigger values or trial order.
@@ -246,17 +271,27 @@ def iter_recording_rows(root, subject_id=SUBJECT, *, include_official_test=False
     rows without an image ID when caller needs full RSVP context.
     """
     root = Path(root).resolve()
-    runs = runs_for_subject(subject_id, include_official_test=include_official_test)
+    subject_id = _validate_subject(subject_id)
+    run_kwargs = {}
+    if sessions is not None:
+        run_kwargs["sessions"] = sessions
+    if train_runs is not None:
+        run_kwargs["train_runs"] = train_runs
+    runs = runs_for_subject(subject_id, include_official_test=include_official_test, **run_kwargs)
     check_release(root)
     stimuli = stimulus_index(root, include_official_test=include_official_test)
     stimuli_sha = _sha256(root / STIMULI)
-    val_run = next(run for run in runs if run.session_id == "ses-04" and run.run_id == "task-train_run-05")
+    holdout_session, holdout_run = holdout
+    val_run = next((run for run in runs if run.session_id == holdout_session and run.run_id == holdout_run), None)
+    if val_run is None:
+        raise ValueError(f"Holdout run {holdout!r} not in subject {subject_id} inventory")
     validation_images = {
         event.image_id for event in _events(root / f"{val_run.stem}_events.tsv", "train", 1000.)
         if event.image_id is not None
     }
     if not validation_images:
         raise ValueError("No validation identities in the held-out reference run")
+    policy = split_policy(holdout)
     verified_images = set()
     repetitions = Counter()
     for run in runs:
@@ -279,7 +314,7 @@ def iter_recording_rows(root, subject_id=SUBJECT, *, include_official_test=False
             "recording_file": f"{run.stem}_eeg.bdf", "events_file": f"{run.stem}_events.tsv",
             "events_sha256": _sha256(event_path), "stimuli_file": STIMULI,
             "stimuli_sha256": stimuli_sha, "image_join": "(task, tot_img_number) → stimulus_id",
-            "coordinate_system": "CapTrak", "split_policy": SPLIT_POLICY,
+            "coordinate_system": "CapTrak", "split_policy": policy,
         }
         for ordinal, event in enumerate(events):
             if event.sample + event.duration * sfreq > n_samples + 1e-6:
