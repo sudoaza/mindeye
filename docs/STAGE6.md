@@ -284,8 +284,9 @@ With **half the electrodes (32 vs 63)**, UBM's 3D MNI spatial encoding provides 
   - **`frozen_ubm_v0.1` tokens (targeted alternative):** 1-trial unexplained spatial residual `R² = -0.00139` vs shuffled `-0.00146` (`Δ = +0.00008`); DINO 4×4 `res_loc = 69.57%` vs `T_frozen 69.57%` vs shuffled `69.57%`; averaged `R² = +0.00116` vs shuffled `+0.00113`.
 - **Verdict:** Neither semantic-LoRA UBM tokens nor frozen UBM Base v0.1 tokens demonstrate incremental spatial EEG decoding beyond the auxiliary-supervised semantic spatial template `T_frozen`. No incremental spatial EEG recovery is claimed.
 
-### 3. Focused Visual Recovery (`DirectEEGToCLIPHead` + Zero-Leakage Z-Score Manifold Decompression + `SpatialLatentDiffusionDenoiser`)
-- **Full-holdout CLIP ViT-H-14 retrieval (strictly train-only calibration, zero val leakage):**
+### 3. Diagnostic Ablation (Non-Canonical): `DirectEEGToCLIPHead` + Z-Score Manifold Decompression + `SpatialLatentDiffusionDenoiser`
+*(Architectural status: `scripts/recover_eeg_visual_pipeline.py` is preserved strictly as a **non-canonical diagnostic ablation** and is **excluded** from the canonical `EEG -> UBM -> DINOv2 -> frozen decoder -> image` inference path. See **Stage 6.1** below for canonical DINO recovery.)*
+- **Full-holdout CLIP ViT-H-14 retrieval (diagnostic ablation only; note averaged calibration in that script used `full_clip_head` training predictions rather than true OOF — corrected in Stage 6.1):**
   - Single-trial (`val_holdout`, `n = 3,283`, `2,925`-way): Pairwise **`69.86% -> 73.43%` (`+3.57 pp`)**, Top-1 **`0.27% -> 0.55%` (`2.04×`)**, Top-5 **`1.40% -> 2.19%` (`1.56×`)**, median rank **`673 -> 498` (`-175`)**, cosine margin **`+0.0518 -> +0.0681` (`+31.5%`)**.
   - Averaged (`val_multirep`, `n = 2,977`, `2,977`-way): Pairwise **`77.42% -> 78.48%` (`+1.06 pp`)**, Top-1 **`0.67% -> 1.01%` (`1.51×`)**, Top-5 **`1.98% -> 4.13%` (`2.09×`)**, median rank **`418 -> 338` (`-80`)**, cosine margin **`+0.0699 -> +0.0894` (`+27.9%`)**.
   - Negative result documented honestly: a stochastic 1D `CLIPDiffusionPrior` trained on OOF pairs drifted away from the EEG-decoded semantic direction (`pair 73.4% -> 58.3%` 1tr; `77.9% -> 60.4%` avg), whereas deterministic train-calibrated Z-Score Manifold Decompression fixed mean-cone collapse without losing retrieval specificity.
@@ -293,4 +294,140 @@ With **half the electrodes (32 vs 63)**, UBM's 3D MNI spatial encoding provides 
   - Single-trial `Direct CLIP Z-Decomp`: generated ConvNeXt-Base **`47.7% -> 68.9%` (`+21.2 pp`)**, CLIP cosine **`0.271 -> 0.311`** (`0.360` with train-bank projection).
   - Averaged `Direct CLIP Z-Decomp`: generated DINOv2-L16 **`72.7% -> 81.8%` (`+9.1 pp`)**; adding `SpatialLatentDiffusionDenoiser` preserves latent variance (`std = 0.577` vs `0.27` deterministic collapse) with `DINO 77.3% (cos 0.599)` and `AppResR = 0.099`.
   - **P5 / P4 / P6 status:** Chronological replay and multi-subject / 32-ch scaling remain paused per directive; multi-subject (`SubjectAwareUBMDecoder`) and 32-ch OpenBCI scripts now persist complete best-epoch inference artifacts with SHA-256 verification.
+
+---
+
+## Stage 6.1 — Canonical DINO Representation Recovery
+
+**Mandatory canonical architecture enforced:** `EEG -> UBM Base v0.1 (LP-LoRA) -> DINOv2-Large layer-16 (1,024-d) -> frozen ImageOnlyAdapter -> frozen SDXL-Turbo -> image` (`CanonicalDINODecoder`, `src/mindseye/stage6_1_dino.py`).  
+All EEG-derived inputs enter the image decoder **exclusively** through the predicted DINOv2-L16 representation; direct EEG→CLIP bypasses (`scripts/recover_eeg_visual_pipeline.py`) remain strictly excluded as diagnostic ablations.
+
+**Evidence & Deliverables (`docs/assets/stage6_1/`):**
+- Matched Oracle Comparison: `stage6_1_oracle_comparison.json`, `stage6_1-matched-oracle-grid.png`, compact preview `stage6_1-matched-oracle-grid-preview.jpg`
+- Canonical DINO Recovery: `stage6_1_dino_recovery_report.json`, `stage6_1-dino-recovery-1tr-grid.png` (`-preview.jpg`), `stage6_1-dino-recovery-avg-grid.png` (`-preview.jpg`)
+- Code & Regression Suite: `src/mindseye/stage6_1_dino.py`, `src/mindseye/stage6_revised_spatial.py`, `scripts/run_stage6_1_oracle_comparison.py`, `scripts/run_stage6_1_dino_recovery.py`, `tests/test_stage6.py` (**219 passed, 0 failed**)
+
+### 1. Verified Hashes, Leak-Free Splits & Bound Feature Bank
+- **Frozen canonical decoder parameter SHA-256 (verified identical before and after all training/inference):** `e68e593f85ebccdd4fc3b99391e07cfa13c3ffd95350e6bee1855bda6364cd13` (`frozen_decoder_unchanged = true`).
+- **Explicitly image-ID-bound CLIP ViT-H-14 evaluation bank (`BoundFeatureBank`):** `2,977` unique validation images bound to sorted `image_ids`, per-image source SHA-256 hashes, extraction fingerprint, and tensor SHA-256 `8d198126dfaedc5206252e1f100bbed46907fbde2a25cf8c963cb36779d9d222` (rejects permuted IDs or hash tampering).
+- **Checkpoints & input caches:**
+  - Neuro cache SHA-256: `d85d82b80aea3fa0c305e8d29db9ead601562f973b28a0c54d7c8b23caeb94c2`
+  - Spatial annotations SHA-256: `e56469b90c8b1b81209b0d1fac8b11bdbcbd349af793b16e5183e7032bc261c0`
+  - Run A (historical incumbent `sub01_d0.5_meta_lplora_lr1e4_bs256`): `123ad72013e36297ef5a384560cd56e43c0bdef2ba876b915526e59954b67cd9`
+  - Run A0 (split-matched `ClipLoss(norm_kind="y")`, `best_ep=20`): `8ec827fa2a5f97d3371ffbfc3248e84d0f757b5c6ff6cecd98b142246f0bf640`
+  - Run C (`CanonicalDINOLoss`, `best_ep=7`): `c458ec2dc93ce5cced2ca0d0c20bb44fc7c80a37e83a617c7dea81ba7a130a54`
+- **Strictly image-disjoint development partition (`split_seed = 20260501`):**
+  - `train_fit`: `20,010` trials (`9,150` unique images, digest `dac681a412d06cb3...`)
+  - `dev_select` (epoch selection only): `2,524` trials (`1,144` unique images, digest `f1810e5650ddb933...`)
+  - `dev_calib` (calibration fitting only, strictly disjoint from `train_fit`, `dev_select`, and eval): `2,535` trials (`1,144` unique images, digest `1948c8069303e8b0...`)
+  - Untouched development evaluation galleries: `val_holdout` (`3,283` trials / `2,925` imgs) & `val_multirep` (`11,989` trials / `2,977` imgs). Official THINGS test partition remains completely untouched.
+
+### 2. Matched Historical RAE Oracle vs Current Stage 6 Pipeline (`N = 12` Audit Cohort, 3 Seeds `20260501, 20260502, 20260503`)
+
+**Architecture & preprocessing differences (identical 500×500 source PNGs verified via per-image SHA-256):**
+
+| Property | Historical Native RAE Oracle | Current True DINOv2-L16 Oracle | Current True Sem + True Spatial Oracle |
+|---|---|---|---|
+| Model / Revision | `nyu-visionx/RAE-dinov2-wReg-large-ViTXL-n08` @ `de59cdf3...` | `facebook/dinov2-large` @ `47b73eef...` | Same `facebook/dinov2-large` @ `47b73eef...` |
+| Encoder & Layer | DINOv2-Large **with 4 registers**, final layer (24) | DINOv2-Large **without registers**, layer 16 | Same layer 16 |
+| Token Aggregation | Ordered `16×16` patches (`1024×16×16 = 262,144` values) | Global mean over 257 tokens (`1,024` values; **256× smaller**) | `1,024`-d global + `4×4` pooled patches (`16,384` values; **16× smaller**) |
+| Crop / Resize | RGB8/255 -> native bicubic warp `224×224` (no crop) | `Resize(short=256, bicubic) -> CenterCrop(224×224)` | Same `256 -> CenterCrop(224)` |
+| Normalization | Checkpoint `encoder_mean/std` + `_latents_mean/std` | ImageNet mean/std + adapter train z-score | Same + `SpatialLatentAdapter` fp32 VAE latents |
+| Decoder & Resolution | Deterministic native frozen RAE ViT-XL decoder (`256×256`) | Frozen `ImageOnlyAdapter` -> stochastic SDXL-Turbo (`512×512`, 4 steps) | Direct latent img2img (`strength=0.72`, 4 steps, single fp32 VAE decode, NO round-trip) |
+
+**Semantic vs Spatial/Appearance Fidelity (`N = 12`, averaged across 3 seeds `20260501–20260503` for stochastic conditions):**
+
+| Condition | **DINOv2-L16 2-way (Cos)** | **ConvNeXt-Base 2-way (Cos)** | CLIP-H 2-way (Secondary) | **Pix `r`** | **SSIM** | **MAE** | **App4×4 Macro Res `r`** | **4×4 RGB `r`** |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **1. Historical Native RAE Oracle (`1024×16×16`)** | **`100.0%` (`0.950`)** | **`100.0%` (`0.925`)** | `100.0%` (`0.881`) | **`0.863`** | **`0.448`** | **`0.086`** | **`0.967`** | **`0.985`** |
+| **2. Current True DINOv2-L16 -> Adapter -> SDXL** | **`100.0%` (`0.809`)** | **`98.0%` (`0.721`)** | `100.0%` (`0.695`) | `0.232` | `0.166` | `0.229` | `0.177` | `0.450` |
+| **3. Current True Sem + True Spatial (Direct Latent)** | **`100.0%` (`0.838`)** | `95.5%` (`0.701`) | `100.0%` (`0.713`) | `0.652` | `0.261` | `0.147` | `0.692` | `0.935` |
+| **4a. Canonical EEG Avg -> Incumbent DINO -> SDXL** | `76.8%` (`0.588`) | `61.6%` (`0.310`) | `81.8%` (`0.299`) | `0.124` | `0.121` | `0.271` | `0.105` | `0.348` |
+| **4b. Canonical EEG 1-Trial -> Incumbent DINO -> SDXL** | `71.2%` (`0.561`) | `49.7%` (`0.269`) | `72.5%` (`0.269`) | `0.114` | `0.118` | `0.259` | `0.052` | `0.296` |
+| *Diagnostic (optional): True Native CLIP -> SDXL* | `100.0%` (`0.809`) | `97.0%` (`0.756`) | `100.0%` (`0.779`) | `0.193` | `0.170` | `0.235` | `0.209` | `0.434` |
+
+- **Key quantitative conclusions:**
+  1. The historical native RAE oracle achieves near-faithful pixel reconstruction (`Pix r = 0.863`, `SSIM = 0.448`, `AppResR = 0.967`, `4×4 RGB = 0.985`), confirming the visual fidelity gap vs current Stage 6 (`Pix r = 0.232`, `AppResR = 0.177`) stems from compressing `262,144` ordered patch values into a `1,024`-d global semantic vector.
+  2. On **true** DINOv2-L16 embeddings, the frozen `ImageOnlyAdapter -> SDXL-Turbo` oracle (`DINO 100% / cos 0.809`, `CNX 98.0%`, `CLIP 100%`) matches the optional `True Native CLIP` oracle (`DINO 100% / cos 0.809`, `CNX 97.0%`, `CLIP 100%`) — proving the frozen DINO→CLIP adapter does **not** bottleneck true DINO semantics; the degradation under EEG is caused by EEG→DINO prediction error and distribution mismatch.
+
+### 3. Canonical DINO Representation Recovery (`Runs A, A0, B_clean, B_hist, C, D`)
+
+Fixed across all runs: `UBM Base v0.1` (`lplora-r8_no-agg_attentive`, `adapt_lr=1e-4`, `bs=256`, `train_seed=33`), `Meta DINOv2-Large layer 16`, 500 ms EEG windows, frozen `stage5-adapter-v2` + `SDXL-Turbo`.  
+Run C objective (`CanonicalDINOLoss`): `λ_c=1.0` normalized `xy` contrastive (learnable temperature `T_init=0.07`, clamped `[0.02, 0.50]`) + `λ_a=1.0` angular (`1 - cos`) + `λ_r=1.0` standardized MSE in `train_fit`-standardized DINO space.
+
+**Mechanistic confirmation of Finding 1 (Run A0 epoch trajectory under `ClipLoss(norm_kind="y", temp=False)`):**
+- `ep 00` (`norm_ratio=0.564`, `std_R2=-0.144`) -> `ep 04` (`1.062`, `-0.539`) -> `ep 10` (`1.578`, `-1.279`) -> `ep 20 best` (`2.048`, `-2.247`, `cen_cos=0.1483`). Unconstrained logits drive monotonic norm inflation and subspace collapse (`erank = 9.4` 1tr / `5.1` avg).
+
+**Full Development Gallery Results — Single-Trial (`val_holdout`, `3,283` trials, `2,925` images, `819` THINGS categories):**
+
+| Run | DINO Pairwise | Exact Top-1 / Top-5 / Med | **CatCent Pair / Cat Top-5** | **Cen Cos** | **Nat Cos** | **Cen Norm Ratio** | **Std `R²`** | **Eff Rank** | **CLIP(frozen) Pair / Cos** |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `Run A` Incumbent (`mn=T`, 100% tr) | `86.07%` | `1.37% / 4.84% / 203` | `81.26% / 8.13%` | `0.1510` | `0.3557` | `2.207` | `-2.5223` | `10.1` | `69.79% / 0.4057` |
+| `Run A` Incumbent (`raw`) | `86.07%` | `1.37% / 4.84% / 203` | `81.26% / 8.13%` | `0.1510` | `0.3557` | `2.207` | `-2.5223` | `10.1` | `71.64% / 0.3322` |
+| `Run A0` Split-Matched (`mn=T`, 80% tr) | **`84.13%`** | **`1.19% / 4.08% / 248`** | **`79.48% / 6.58%`** | `0.1446` | `0.3726` | `2.047` | `-2.2235` | `9.4` | **`68.78%`** / `0.4062` |
+| `Run B_clean` (`A0 + dev_calib` affine) | `81.85%` | `0.88% / 3.47% / 287` | `77.60% / 5.91%` | `0.1181` | `0.5310` | **`1.001`** | `-0.8635` | `21.4` | `68.34% / 0.3814` |
+| `Run B_hist` (`A + in_sample` affine)* | `83.91%` | `1.13% / 4.33% / 237` | `79.51% / 7.40%` | `0.1238` | `0.5359` | `0.989` | `-0.8353` | `22.5` | `69.42% / 0.3783` |
+| **`Run C` `CanonicalDINOLoss` (`raw`)** | `81.87%` | `0.70% / 3.26% / 304` | `77.75% / 5.57%` | **`0.1594`** | **`0.6943`** | `0.137` | **`+0.0068`** | **`29.0`** | `66.39%` / **`0.4660`** |
+| **`Run C` `CanonicalDINOLoss` (`mn=T`)** | `81.87%` | `0.70% / 3.26% / 304` | `77.75% / 5.57%` | **`0.1594`** | **`0.6943`** | `0.137` | **`+0.0068`** | **`29.0`** | `67.98%` / **`0.4303`** |
+| `Run D` (`Run C + dev_calib` affine) | `80.62%` | `0.76% / 2.77% / 335` | `76.68% / 5.06%` | `0.1330` | `0.5396` | `0.989` | `-0.8060` | `55.4` | `67.57% / 0.4057` |
+| *Control: Shuffled EEG (`std_xy`)* | `50.02–50.49%` | `0.03% / 0.21–0.34% / 1440` | `49.51–50.09% / 0.8–0.9%` | `0.001` | — | — | — | — | — |
+| *Control: Train-Mean (`std_xy`)* | `50.00%` | `0.00% / 0.00% / 1463` | `50.00% / 0.18%` | `0.000` | — | — | — | — | — |
+
+*\*`Run B_hist` is explicitly tagged `in_sample_on_historical_incumbent` because Run A was trained on 100% of `train`; `Run B_clean` and `Run D` use strictly held-out `dev_calib` predictions (`provenance = "held_out_dev_calib"`).*
+
+**Full Development Gallery Results — Averaged Trials (`val_multirep`, `2,977` unique images, `11,989` trials):**
+
+| Run | DINO Pairwise | Exact Top-1 / Top-5 / Med | **CatCent Pair / Cat Top-5** | **Cen Cos** | **Nat Cos** | **Cen Norm Ratio** | **Std `R²`** | **Eff Rank** | **CLIP(frozen) Pair / Cos** |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `Run A` Incumbent (`mn=T`, 100% tr) | `95.07%` | `4.74% / 15.28% / 52` | `89.98% / 19.95%` | `0.1895` | `0.4279` | `1.804` | `-1.4009` | `5.6` | `77.19% / 0.4158` |
+| `Run A0` Split-Matched (`mn=T`, 80% tr) | **`93.79%`** | **`3.53% / 11.69% / 71`** | **`88.54% / 16.59%`** | `0.1824` | `0.4457` | `1.667` | `-1.2179` | `5.1` | `75.79% / 0.4169` |
+| `Run B_clean` (`A0 + dev_calib` affine) | `91.92%` | `2.05% / 8.10% / 98` | `87.28% / 12.26%` | `0.1715` | `0.5977` | **`0.827`** | `-0.5052` | `12.9` | **`76.00%`** / `0.4140` |
+| `Run B_hist` (`A + in_sample` affine)* | `93.40%` | `3.06% / 10.95% / 70` | `88.80% / 15.38%` | `0.1772` | `0.6022` | `0.815` | `-0.4858` | `13.5` | `77.27% / 0.4083` |
+| **`Run C` `CanonicalDINOLoss` (`raw`)** | `91.51%` | `2.49% / 7.29% / 110` | `86.65% / 11.08%` | **`0.2274`** | **`0.6978`** | `0.095` | **`+0.0146`** | **`12.0`** | `72.99%` / **`0.4961`** |
+| **`Run C` `CanonicalDINOLoss` (`mn=T`)** | `91.51%` | `2.49% / 7.29% / 110` | `86.65% / 11.08%` | **`0.2274`** | **`0.6978`** | `0.095` | **`+0.0146`** | **`12.0`** | `75.09%` / **`0.4674`** |
+| `Run D` (`Run C + dev_calib` affine) | `90.34%` | `1.95% / 5.98% / 126` | `85.87% / 9.64%` | `0.2005` | `0.6181` | `0.789` | `-0.3881` | `29.6` | `74.87% / 0.4496` |
+
+- **Paired image-level bootstrap 95% CIs vs split-matched `Run A0 (mn=T)` (`n = 2,925` 1tr / `n = 2,977` avg):**
+  - `Run C (mn=T) − Run A0 (mn=T)` **Single-Trial:** `centered_cos` **`+0.0150 [+0.0127, +0.0173]`**, `native_cos` **`+0.3214 [+0.3184, +0.3243]`**, `std_cos_margin` **`+0.0204 [+0.0190, +0.0218]`**, `frozen_CLIP_cos` **`+0.0238 [+0.0220, +0.0256]`** (`+0.0594` raw), **vs** `DINO_pairwise` **`-2.34 pp [-2.81, -1.88]`**, `frozen_CLIP_pair` `-0.83 pp [-1.35, -0.31]`.
+  - `Run C (mn=T) − Run A0 (mn=T)` **Averaged:** `centered_cos` **`+0.0450 [+0.0431, +0.0470]`**, `native_cos` **`+0.2521 [+0.2497, +0.2546]`**, `std_cos_margin` **`+0.0441 [+0.0428, +0.0455]`**, `frozen_CLIP_cos` **`+0.0505 [+0.0488, +0.0522]`** (`+0.0793` raw), **vs** `DINO_pairwise` **`-2.28 pp [-2.58, -1.99]`**, `frozen_CLIP_pair` `-0.70 pp [-1.22, -0.18]`.
+  - `Run B_clean − Run A0 (mn=T)`: Single-trial `DINO_pairwise` **`-2.26 pp [-2.52, -1.99]`**, `centered_cos` **`-0.0261 [-0.0279, -0.0244]`**; Averaged `DINO_pairwise` **`-1.87 pp`**, `centered_cos` **`-0.0109 [-0.0130, -0.0088]`**, `frozen_CLIP_pair` `+0.21 pp [-0.25, +0.72]` (not significant).
+  - `Run D − Run A0 (mn=T)`: degrades retrieval further (`-3.61 pp [-4.12, -3.11]` 1tr; `-3.44 pp [-3.81, -3.09]` avg).
+- **Category-level vs exact-image retrieval (confirming coarse-semantic recovery):** On `val_holdout` (`819` THINGS categories, `3,219` queries with same-category siblings), Run A recovers `2.31%` Cat Top-1 / `8.13%` Cat Top-5 (`4.13%` sibling-only Cat Top-5, `81.26%` category-centroid pairwise, same-cat minus diff-cat cosine `+0.0395`) vs `1.37%` Exact Top-1 / `4.84%` Exact Top-5 (`19.95%` Cat Top-5 / `89.98%` CatCent pairwise averaged).
+
+### 4. 3-Seed Canonical Generated-Image Evaluation (`N = 12` Cohort, Seeds `20260501, 20260502, 20260503`)
+
+| Regime & Condition | ConvNeXt-Base 2-way (Cos) | DINOv2-L16 2-way (Cos) | CLIP-H 2-way (Cos) | App4×4 Macro Res `r` |
+|---|---:|---:|---:|---:|
+| *True DINOv2-L16 Oracle* | `98.0 ± 2.3%` (`0.721`) | `100.0 ± 0.0%` (`0.809`) | `100.0%` (`0.695`) | `0.177` |
+| **1tr — Run A Incumbent (`mn=T`)** | `49.2 ± 2.2%` (`0.269`) | `71.7 ± 0.9%` (`0.563`) | `73.2%` (`0.269`) | `0.051` |
+| **1tr — Run A0 Split-Matched (`mn=T`)** | `55.3 ± 6.5%` (`0.258`) | `73.0 ± 2.6%` (`0.570`) | `64.1%` (`0.250`) | `0.059` |
+| **1tr — Run B (`A0 + affine`)** | `47.7 ± 0.6%` (`0.249`) | `74.0 ± 1.8%` (`0.540`) | `63.1%` (`0.247`) | `0.063` |
+| **1tr — Run C `CanonicalDINOLoss` (`raw`)** | `50.5 ± 8.8%` (`0.290`) | **`76.0 ± 3.2%` (`0.571`)** | `63.1%` (`0.267`) | `0.047` |
+| **1tr — Run C `CanonicalDINOLoss` (`mn=T`)** | `43.7 ± 6.2%` (`0.270`) | `71.7 ± 3.5%` (`0.555`) | `66.4%` (`0.250`) | `0.037` |
+| **1tr — Run D (`Run C + affine`)** | `44.7 ± 7.1%` (`0.269`) | `71.2 ± 3.1%` (`0.526`) | `59.8%` (`0.250`) | `0.033` |
+| **Avg — Run A Incumbent (`mn=T`)** | **`62.4 ± 4.7%`** (`0.302`) | `76.8 ± 2.6%` (`0.589`) | **`81.6%` (`0.297`)** | `0.102` |
+| **Avg — Run A0 Split-Matched (`mn=T`)** | `56.1 ± 5.5%` (`0.301`) | **`80.8 ± 2.0%` (`0.593`)** | `76.5%` (`0.263`) | `0.044` |
+| **Avg — Run B (`A0 + affine`)** | `48.5 ± 9.1%` (`0.276`) | `75.0 ± 2.8%` (`0.538`) | `64.9%` (`0.260`) | `0.032` |
+| **Avg — Run C `CanonicalDINOLoss` (`raw`)** | `45.7 ± 2.8%` (`0.287`) | `76.0 ± 1.3%` (`0.580`) | `61.6%` (`0.263`) | `0.134` |
+| **Avg — Run C `CanonicalDINOLoss` (`mn=T`)** | `46.5 ± 4.7%` (`0.319`) | `74.7 ± 3.2%` (`0.569`) | `61.1%` (`0.259`) | `0.063` |
+| **Avg — Run D (`Run C + affine`)** | `50.8 ± 2.7%` (**`0.355`**) | `74.7 ± 1.3%` (`0.531`) | `59.8%` (`0.259`) | `0.054` |
+
+### 5. Auxiliary Visual Signal Category Support Audit (Section 6)
+Enforced via `select_supported_categories()` in `src/mindseye/stage6_revised_spatial.py` (`min_train_positive=200`, `min_eval_positive=30`, `max_presence_prevalence=0.90`, `DISABLED_CATEGORIES=("face",)`):
+
+| Category | `train_fit` Positive (Prev) | `val_eval` Positive (Prev) | Supervision | Spatial Eval | Presence Eval | Status / Reason |
+|---|---:|---:|---|---|---|----|
+| `face` | `220` (`3.2%`) | `80` (`3.6%`) | **Disabled** | **Disabled** | **Disabled** | Explicitly disabled until sufficient positive support |
+| `human` | `1,501` (`18.1%`) | `486` (`18.3%`) | Active | Active | Active | Retained for supervision, spatial occupancy, and presence |
+| `animal` | `720` (`8.3%`) | `211` (`7.5%`) | Active | Active | Active | Retained for supervision, spatial occupancy, and presence |
+| `foreground` | `7,388` (`99.6%`) | `2,389` (`99.6%`) | Active (spatial) | Active (spatial) | **Disabled** | Nearly constant prevalence (`>90%`); spatial occupancy only |
+
+### 6. Stage 6.1 Acceptance Verdict
+- **Do NOT promote Run B, Run C (`1:1:1`), or Run D as the canonical production checkpoint yet.**
+- **What Stage 6.1 established cleanly:**
+  1. **Norm blowup root cause confirmed:** `ClipLoss(norm_kind="y", temp=False)` inflates prediction norms monotonically to `2.05–2.21×` and collapses covariance effective rank (`5–10`).
+  2. **Post-hoc diagonal DINO affine calibration (`Runs B & D`) is ruled out:** equalizing per-dimension variance amplifies noisy low-SNR DINO dimensions and reliably degrades retrieval (`-1.9` to `-3.6 pp`) and centered cosine without improving generated images.
+  3. **In-training DINO representation alignment (`Run C`) strongly fixes geometry:** `CanonicalDINOLoss` improves centered cosine (`+0.015` 1tr / `+0.045` avg), native cosine (`+0.32` / `+0.25`), standardized `R²` (`-2.22 -> +0.007` 1tr; `-1.22 -> +0.015` avg), covariance effective rank (`3.1×`), and frozen-adapter CLIP cosine (`+0.059` / `+0.079`) — **while keeping the frozen decoder 100% untouched**.
+  4. **Remaining bottleneck for promotion:** Equal-weight standardized MSE (`λ_r = 1.0`) introduces Bayes-optimal norm shrinkage (`cen_norm_r = 0.137 / 0.095`) that costs `-2.3 pp` DINO pairwise retrieval (`-0.7` to `-0.8 pp` frozen-adapter CLIP pairwise), failing the *"without sacrificing meaningful retrieval performance"* acceptance criterion. The next focused ablation (if approved) should test lower regression weights (`λ_r ∈ {0.0, 0.1, 0.25}` with `λ_c = 2.0` and bounded learnable temperature) so representation alignment is gained without the MSE retrieval tax.
+
 

@@ -237,8 +237,9 @@ def _train_canonical_ubm_run(
         adapt_lr_override=args.adapt_lr,
     )
     extra_loss_params = [p for p in loss_fn.parameters() if p.requires_grad]
-    if extra_loss_params:
-        optimizer.add_param_group({"params": extra_loss_params, "lr": args.adapt_lr, "weight_decay": 0.0})
+    loss_optimizer = (
+        torch.optim.Adam(extra_loss_params, lr=1e-3, weight_decay=0.0) if extra_loss_params else None
+    )
 
     preset_cfg = PRESETS[args.preset]
     unfreeze_epoch = preset_cfg["unfreeze_at_epoch"]
@@ -279,6 +280,8 @@ def _train_canonical_ubm_run(
             yb = train_y_scaled[idx_t].to(device, dtype=torch.float32)
 
             optimizer.zero_grad(set_to_none=True)
+            if loss_optimizer is not None:
+                loss_optimizer.zero_grad(set_to_none=True)
             with torch.amp.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
                 pred = model(xb, pb)
             if isinstance(loss_fn, CanonicalDINOLoss):
@@ -293,6 +296,8 @@ def _train_canonical_ubm_run(
                 all_train_params = [p for p in model.parameters() if p.requires_grad] + extra_loss_params
                 torch.nn.utils.clip_grad_norm_(all_train_params, args.grad_clip)
             optimizer.step()
+            if loss_optimizer is not None:
+                loss_optimizer.step()
             scheduler.step()
             loss_sum += float(loss.item())
             n_steps += 1
@@ -610,8 +615,8 @@ def main() -> None:
     annot_sha = verify_tensor_cache_sha256(annot_st_path, annot_meta.get("tensor_sha256"), label="annotations cache")
     annot_st = load_safetensors_pt(str(annot_st_path), device="cpu")
     annot_idx = {iid: i for i, iid in enumerate(annot_meta["image_ids"])}
-    cat_all = annot_st["category_4x4"].numpy().astype(np.float32)
-    mask_all = annot_st["category_valid_mask"].numpy().astype(np.float32)
+    cat_all = annot_st["category_occupancy_4x4"].numpy().astype(np.float32)
+    mask_all = annot_st["category_valid_mask_4x4"].numpy().astype(np.float32)
 
     def _cat_slice(uniq_ids: list[str]) -> tuple[np.ndarray, np.ndarray]:
         ix = [annot_idx[i] for i in uniq_ids if i in annot_idx]
