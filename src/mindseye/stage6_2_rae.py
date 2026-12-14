@@ -1,0 +1,979 @@
+"""Stage 6.2 — Canonical Native-RAE Reconstruction Primitives & Integrity Contracts.
+
+Enforces the canonical pixel-reconstruction architecture:
+    EEG -> frozen UBM (Base v0.1 or Stage 6.1 Run A0 LP-LoRA)
+        -> native DINOv2-Large spatial patches [B, 1024, 16, 16]
+        -> frozen RecoveryRAE("large") decode_raw() -> RGB image [B, 3, 256, 256]
+
+No CLIP conditioning, SDXL, global-to-spatial expansion, or auxiliary inference inputs.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+from pathlib import Path
+from typing import Any, Callable, Mapping, Sequence
+
+import numpy as np
+from safetensors import safe_open
+from safetensors.torch import load_file as load_safetensors_pt
+from safetensors.torch import save_file as save_safetensors_pt
+import torch
+import torch.nn as nn
+
+from mindseye.cache import atomic_path, digest, sha256_file
+from mindseye.generation.rae_backend import NATIVE_TRANSFORM
+from mindseye.generation.recovery_rae import RELEASES
+from mindseye.models.reconstruction_first import ReconstructionFirstReadout, decompose
+
+
+STAGE6_2_EXPECTED_A0_CKPT_SHA256 = (
+    "8ec827fa2a5f97d3371ffbfc3248e84d0f757b5c6ff6cecd98b142246f0bf640"
+)
+STAGE6_2_ORACLE_MIN_PIXEL_R = 0.85
+STAGE6_2_ORACLE_MIN_SSIM = 0.43
+
+
+# ---------------------------------------------------------------------------
+# 1. Deterministic State-Dict Hashing (Frozen Weight Invariance)
+# ---------------------------------------------------------------------------
+
+
+def tensor_sha256(t: torch.Tensor) -> str:
+    """Deterministic SHA-256 over raw bytes of a contiguous CPU tensor."""
+    arr = t.detach().cpu().contiguous()
+    if arr.numel() == 0:
+        return hashlib.sha256(b"").hexdigest()
+    return hashlib.sha256(memoryview(arr.view(torch.uint8).numpy())).hexdigest()
+
+
+def model_state_dict_sha256(module: nn.Module) -> str:
+    """Deterministic SHA-256 over all parameter and buffer tensors of `module`."""
+    h = hashlib.sha256()
+    sd = module.state_dict()
+    for name in sorted(sd.keys()):
+        t = sd[name].detach().cpu().contiguous()
+        h.update(name.encode("utf-8"))
+        h.update(str(tuple(t.shape)).encode("utf-8"))
+        h.update(str(t.dtype).encode("utf-8"))
+        if t.numel() > 0:
+            h.update(memoryview(t.view(torch.uint8).numpy()))
+    return h.hexdigest()
+
+
+def assert_all_frozen(module: nn.Module, label: str = "module") -> None:
+    """Verify every parameter in `module` has `requires_grad == False`."""
+    trainable = [n for n, p in module.named_parameters() if p.requires_grad]
+    if trainable:
+        raise RuntimeError(
+            f"Frozen contract violated for {label}: {len(trainable)} trainable params "
+            f"(first 5: {trainable[:5]})"
+        )
+
+
+# ---------------------------------------------------------------------------
+# 2. Native UBM Channel/Time Token Ordering Verification & Reshaping
+# ---------------------------------------------------------------------------
+
+
+@torch.no_grad()
+def verify_and_reshape_ubm_tokens(
+    forward_tokens_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor],
+    probe_x: torch.Tensor,
+    probe_pos: torch.Tensor,
+    *,
+    patch_size: int = 100,
+    expected_dim: int = 768,
+) -> dict[str, Any]:
+    """Verify UBM `[B, N_tok, D]` channel/time ordering before reshaping to `[B, C, T, D]`.
+
+    Derives `(C, T, D)` strictly from actual inputs (never assumes PO19). Uses targeted
+    input perturbations to empirically confirm whether flat token index maps to
+    `c * T + t` (`channel_then_time`) or `t * C + c` (`time_then_channel`).
+    """
+    if probe_x.ndim != 3:
+        raise ValueError(f"Expected probe_x [B, C, S], got {tuple(probe_x.shape)}")
+    if probe_pos.ndim != 3 or probe_pos.shape[:2] != probe_x.shape[:2] or probe_pos.shape[2] != 3:
+        raise ValueError(
+            f"Expected probe_pos [B, C, 3] matching probe_x, got {tuple(probe_pos.shape)}"
+        )
+    if not torch.isfinite(probe_x).all() or not torch.isfinite(probe_pos).all():
+        raise ValueError("Nonfinite probe EEG input or channel positions")
+
+    x0 = probe_x[:1].clone()
+    pos0 = probe_pos[:1].clone()
+    n_channels = int(x0.shape[1])
+    n_samples = int(x0.shape[2])
+    expected_t = int(math.ceil(n_samples / int(patch_size)))
+
+    base = forward_tokens_fn(x0, pos0).float()
+    if base.ndim != 3:
+        raise ValueError(f"Expected 3D UBM tokens [B, N_tok, D], got {tuple(base.shape)}")
+    if not torch.isfinite(base).all():
+        raise ValueError("Nonfinite UBM tokens during ordering verification")
+    n_tok = int(base.shape[1])
+    tok_dim = int(base.shape[2])
+    if tok_dim != int(expected_dim):
+        raise ValueError(f"Expected token dim {expected_dim}, got {tok_dim}")
+    if n_tok != n_channels * expected_t:
+        raise ValueError(
+            f"UBM token count mismatch: got {n_tok}, expected C*T = {n_channels}*{expected_t} "
+            f"(n_samples={n_samples}, patch_size={patch_size})"
+        )
+
+    # Probe scale: strong localized perturbation so direct token clearly stands out
+    scale = float(x0.float().std().clamp_min(1.0).item()) * 8.0
+
+    def _peak_idx(x_mod: torch.Tensor) -> tuple[int, list[float]]:
+        out = forward_tokens_fn(x_mod, pos0).float()
+        if not torch.isfinite(out).all():
+            raise ValueError("Nonfinite UBM tokens during perturbation check")
+        deltas = (out[0] - base[0]).norm(dim=-1)
+        return int(deltas.argmax().item()), [float(v) for v in deltas.tolist()]
+
+    # Perturb channel 0 (first time patch) and channel C-1 (first time patch)
+    t0_end = min(int(patch_size), n_samples)
+    x_c0_t0 = x0.clone()
+    x_c0_t0[:, 0, :t0_end] += scale
+    peak_c0_t0, d_c0_t0 = _peak_idx(x_c0_t0)
+
+    c_last = n_channels - 1
+    x_clast_t0 = x0.clone()
+    x_clast_t0[:, c_last, :t0_end] += scale
+    peak_clast_t0, d_clast_t0 = _peak_idx(x_clast_t0)
+
+    if expected_t == 1:
+        if peak_c0_t0 != 0 or peak_clast_t0 != c_last:
+            raise ValueError(
+                f"UBM channel token ordering check failed for T=1 (C={n_channels}): "
+                f"perturbing ch 0 peaked at token {peak_c0_t0} (expected 0), "
+                f"perturbing ch {c_last} peaked at token {peak_clast_t0} (expected {c_last})"
+            )
+        token_order = "channel_then_time"
+        diag = {
+            "peak_c0_t0": peak_c0_t0,
+            "peak_clast_t0": peak_clast_t0,
+            "c0_peak_over_median": float(d_c0_t0[peak_c0_t0] / max(float(np.median(d_c0_t0)), 1e-12)),
+            "clast_peak_over_median": float(
+                d_clast_t0[peak_clast_t0] / max(float(np.median(d_clast_t0)), 1e-12)
+            ),
+        }
+    else:
+        t1_start = int(patch_size)
+        t1_end = min(2 * int(patch_size), n_samples)
+        x_c0_t1 = x0.clone()
+        x_c0_t1[:, 0, t1_start:t1_end] += scale
+        peak_c0_t1, d_c0_t1 = _peak_idx(x_c0_t1)
+
+        is_ct = (
+            peak_c0_t0 == 0
+            and peak_c0_t1 == 1
+            and peak_clast_t0 == c_last * expected_t
+        )
+        is_tc = (
+            peak_c0_t0 == 0
+            and peak_c0_t1 == n_channels
+            and peak_clast_t0 == c_last
+        )
+        if is_ct and not is_tc:
+            token_order = "channel_then_time"
+        elif is_tc and not is_ct:
+            token_order = "time_then_channel"
+        else:
+            raise ValueError(
+                f"Ambiguous or invalid UBM token ordering (C={n_channels}, T={expected_t}): "
+                f"peak(c=0,t=0)={peak_c0_t0}, peak(c=0,t=1)={peak_c0_t1}, "
+                f"peak(c={c_last},t=0)={peak_clast_t0}"
+            )
+        diag = {
+            "peak_c0_t0": peak_c0_t0,
+            "peak_c0_t1": peak_c0_t1,
+            "peak_clast_t0": peak_clast_t0,
+            "c0_t1_peak_over_median": float(
+                d_c0_t1[peak_c0_t1] / max(float(np.median(d_c0_t1)), 1e-12)
+            ),
+        }
+
+    return {
+        "n_channels": n_channels,
+        "n_times": expected_t,
+        "token_dim": tok_dim,
+        "n_tokens": n_tok,
+        "n_samples": n_samples,
+        "patch_size": int(patch_size),
+        "token_order": token_order,
+        "perturbation_diagnostics": diag,
+    }
+
+
+def reshape_ubm_tokens(
+    tokens: torch.Tensor,
+    n_channels: int,
+    n_times: int,
+    token_order: str,
+) -> torch.Tensor:
+    """Reshape verified 3D UBM tokens `[B, C*T, D]` into `[B, C, T, D]`."""
+    if tokens.ndim != 3:
+        raise ValueError(f"Expected 3D UBM tokens [B, N_tok, D], got {tuple(tokens.shape)}")
+    b, n_tok, d = tokens.shape
+    if n_tok != n_channels * n_times:
+        raise ValueError(f"Token count {n_tok} != C*T ({n_channels}*{n_times})")
+    if not torch.isfinite(tokens).all():
+        raise ValueError("Nonfinite UBM tokens encountered during reshape")
+    if token_order == "channel_then_time":
+        return tokens.reshape(b, n_channels, n_times, d)
+    if token_order == "time_then_channel":
+        return tokens.reshape(b, n_times, n_channels, d).transpose(1, 2).contiguous()
+    raise ValueError(f"Unsupported token_order={token_order!r}")
+
+
+# ---------------------------------------------------------------------------
+# 3. Content & Split Overlap Verification
+# ---------------------------------------------------------------------------
+
+
+def verify_disjoint_content_hashes(
+    split_to_image_ids: Mapping[str, Sequence[str]],
+    image_to_source_sha256: Mapping[str, str],
+) -> dict[str, Any]:
+    """Enforce zero image-ID and zero JPEG content-SHA256 overlap across partitions."""
+    names = sorted(split_to_image_ids.keys())
+    id_sets: dict[str, set[str]] = {}
+    sha_sets: dict[str, set[str]] = {}
+    for name in names:
+        ids = set(split_to_image_ids[name])
+        missing = [i for i in ids if i not in image_to_source_sha256]
+        if missing:
+            raise ValueError(f"Partition {name!r} missing source_sha256 for {len(missing)} images")
+        id_sets[name] = ids
+        sha_sets[name] = {image_to_source_sha256[i] for i in ids}
+
+    for i in range(len(names)):
+        for j in range(i + 1, len(names)):
+            a, b = names[i], names[j]
+            id_ov = id_sets[a] & id_sets[b]
+            if id_ov:
+                raise ValueError(
+                    f"Image-ID overlap between {a!r} and {b!r}: {len(id_ov)} shared IDs "
+                    f"(sample: {sorted(id_ov)[:5]})"
+                )
+            sha_ov = sha_sets[a] & sha_sets[b]
+            if sha_ov:
+                raise ValueError(
+                    f"JPEG content-SHA256 overlap between {a!r} and {b!r}: "
+                    f"{len(sha_ov)} identical files shared across partitions"
+                )
+
+    return {
+        "partitions": names,
+        "unique_image_counts": {k: len(id_sets[k]) for k in names},
+        "unique_content_sha256_counts": {k: len(sha_sets[k]) for k in names},
+        "zero_image_id_overlap": True,
+        "zero_content_sha256_overlap": True,
+    }
+
+
+# ---------------------------------------------------------------------------
+# 4. Strictly Bound Unique-Image RAE Target Bank (FP16, Sharded)
+# ---------------------------------------------------------------------------
+
+
+class BoundNativeRAETargetBank:
+    """Unique-image FP16 `[U, 1024, 16, 16]` native RAE target bank with strict binding.
+
+    Targets are stored once per unique `image_id` in FP16 and gathered by index on CPU,
+    avoiding trial-level duplication.
+    """
+
+    def __init__(
+        self,
+        *,
+        image_ids: Sequence[str],
+        grids: torch.Tensor,
+        source_hashes: Mapping[str, str],
+        model_id: str,
+        revision: str,
+        weights_sha256: str,
+        native_transform: str = NATIVE_TRANSFORM,
+        manifest_sha256: str = "",
+        shards_sha256: Mapping[str, str] | None = None,
+    ) -> None:
+        ids = [str(i) for i in image_ids]
+        if len(ids) != len(set(ids)):
+            raise ValueError("BoundNativeRAETargetBank requires strictly unique image_ids")
+        if grids.ndim != 4 or len(grids) != len(ids):
+            raise ValueError(
+                f"Expected grids [U, C, H, W] with U={len(ids)}, got {tuple(grids.shape)}"
+            )
+        if not torch.isfinite(grids).all():
+            raise ValueError("Nonfinite values in BoundNativeRAETargetBank grids")
+        missing = [i for i in ids if i not in source_hashes]
+        if missing:
+            raise ValueError(f"Missing source_sha256 for {len(missing)} images")
+
+        self.image_ids = ids
+        self.id_to_index = {iid: idx for idx, iid in enumerate(ids)}
+        self.grids = grids.detach().cpu().contiguous()
+        self.source_hashes = {iid: str(source_hashes[iid]) for iid in ids}
+        self.model_id = str(model_id)
+        self.revision = str(revision)
+        self.weights_sha256 = str(weights_sha256)
+        self.native_transform = str(native_transform)
+        self.manifest_sha256 = str(manifest_sha256)
+        self.shards_sha256 = dict(shards_sha256 or {})
+
+    @property
+    def latent_shape(self) -> tuple[int, int, int]:
+        return tuple(int(v) for v in self.grids.shape[1:])  # type: ignore[return-value]
+
+    def indices_for(self, trial_image_ids: Sequence[str]) -> torch.Tensor:
+        out = np.empty(len(trial_image_ids), dtype=np.int64)
+        for idx, iid in enumerate(trial_image_ids):
+            pos = self.id_to_index.get(str(iid))
+            if pos is None:
+                raise KeyError(f"image_id {iid!r} missing from BoundNativeRAETargetBank")
+            out[idx] = pos
+        return torch.from_numpy(out)
+
+    def gather_fp32(self, indices: torch.Tensor, device: torch.device | str) -> torch.Tensor:
+        return self.grids.index_select(0, indices).to(device=device, dtype=torch.float32)
+
+    def binding_digest(self) -> str:
+        return digest(
+            {
+                "model_id": self.model_id,
+                "revision": self.revision,
+                "weights_sha256": self.weights_sha256,
+                "native_transform": self.native_transform,
+                "latent_shape": list(self.latent_shape),
+                "dtype": str(self.grids.dtype),
+                "image_ids_sha256": digest(self.image_ids),
+                "source_hashes_sha256": digest([self.source_hashes[i] for i in self.image_ids]),
+                "shards_sha256": self.shards_sha256,
+            }
+        )
+
+    def save(self, out_dir: Path, *, shard_size: int = 4096) -> Path:
+        out = Path(out_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        shards: list[dict[str, Any]] = []
+        shards_sha: dict[str, str] = {}
+        n = len(self.image_ids)
+        for s_idx, start in enumerate(range(0, n, int(shard_size))):
+            stop = min(start + int(shard_size), n)
+            shard_name = f"rae_large_part-{s_idx:03d}.safetensors"
+            shard_path = out / shard_name
+            sub_ids = self.image_ids[start:stop]
+            sub_hashes = [self.source_hashes[i] for i in sub_ids]
+            sub_grids = self.grids[start:stop].to(torch.float16).contiguous()
+            meta = {
+                "model_id": self.model_id,
+                "revision": self.revision,
+                "weights_sha256": self.weights_sha256,
+                "native_transform": self.native_transform,
+                "latent_shape": json.dumps(list(self.latent_shape)),
+                "image_ids": json.dumps(sub_ids),
+                "source_sha256": json.dumps(sub_hashes),
+            }
+            with atomic_path(shard_path) as tmp:
+                save_safetensors_pt({"grids": sub_grids}, str(tmp), metadata=meta)
+            sha = sha256_file(shard_path)
+            shards_sha[shard_name] = sha
+            shards.append(
+                {
+                    "file": shard_name,
+                    "start": start,
+                    "stop": stop,
+                    "rows": stop - start,
+                    "sha256": sha,
+                }
+            )
+        self.shards_sha256 = shards_sha
+        manifest = {
+            "schema": 1,
+            "artifact_kind": "stage6_2_native_rae_large_target_bank",
+            "model_id": self.model_id,
+            "revision": self.revision,
+            "weights_sha256": self.weights_sha256,
+            "native_transform": self.native_transform,
+            "latent_shape": list(self.latent_shape),
+            "dtype": "float16",
+            "n_images": n,
+            "image_ids": self.image_ids,
+            "source_sha256": [self.source_hashes[i] for i in self.image_ids],
+            "image_ids_sha256": digest(self.image_ids),
+            "source_hashes_sha256": digest([self.source_hashes[i] for i in self.image_ids]),
+            "shards": shards,
+            "binding_digest": self.binding_digest(),
+        }
+        manifest_path = out / "manifest.json"
+        with atomic_path(manifest_path) as tmp:
+            tmp.write_text(json.dumps(manifest, indent=2) + "\n")
+        self.manifest_sha256 = sha256_file(manifest_path)
+        return manifest_path
+
+    @classmethod
+    def load(
+        cls,
+        manifest_path: Path,
+        *,
+        expected_image_ids: Sequence[str],
+        expected_source_hashes: Mapping[str, str],
+        expected_model_id: str | None = None,
+        expected_revision: str | None = None,
+        expected_weights_sha256: str | None = None,
+        expected_latent_shape: Sequence[int] | None = None,
+    ) -> "BoundNativeRAETargetBank":
+        mp = Path(manifest_path)
+        if not mp.is_file():
+            raise FileNotFoundError(f"Missing RAE target bank manifest: {mp}")
+        m = json.loads(mp.read_text())
+        exp_model, exp_rev, exp_shape, exp_wsha = RELEASES["large"]
+        exp_model = expected_model_id or exp_model
+        exp_rev = expected_revision or exp_rev
+        exp_wsha = expected_weights_sha256 or exp_wsha
+        exp_shape_list = list(expected_latent_shape or exp_shape)
+
+        if (
+            m.get("model_id") != exp_model
+            or m.get("revision") != exp_rev
+            or m.get("weights_sha256") != exp_wsha
+            or m.get("native_transform") != NATIVE_TRANSFORM
+            or m.get("latent_shape") != exp_shape_list
+        ):
+            raise ValueError(
+                f"Incompatible RAE target bank metadata in {mp}: "
+                f"model={m.get('model_id')} rev={m.get('revision')} "
+                f"transform={m.get('native_transform')} shape={m.get('latent_shape')}"
+            )
+
+        exp_ids = [str(i) for i in expected_image_ids]
+        saved_ids = [str(i) for i in m.get("image_ids", [])]
+        if saved_ids != exp_ids:
+            raise ValueError(
+                f"RAE target bank image_ids mismatch or permuted ordering in {mp}"
+            )
+        saved_hashes = [str(h) for h in m.get("source_sha256", [])]
+        exp_hashes = [str(expected_source_hashes[i]) for i in exp_ids]
+        if saved_hashes != exp_hashes:
+            raise ValueError(f"RAE target bank source_sha256 mismatch in {mp}")
+
+        parts: list[torch.Tensor] = []
+        shards_sha: dict[str, str] = {}
+        seen_ids: list[str] = []
+        seen_hashes: list[str] = []
+        for s_info in m.get("shards", []):
+            sp = mp.parent / s_info["file"]
+            if not sp.is_file():
+                raise FileNotFoundError(f"Missing RAE shard {sp}")
+            actual_sha = sha256_file(sp)
+            if actual_sha != s_info["sha256"]:
+                raise ValueError(f"RAE shard SHA-256 mismatch for {sp}")
+            shards_sha[s_info["file"]] = actual_sha
+            with safe_open(str(sp), framework="pt", device="cpu") as f:
+                smeta = f.metadata()
+                if (
+                    smeta.get("model_id") != exp_model
+                    or smeta.get("revision") != exp_rev
+                    or smeta.get("weights_sha256") != exp_wsha
+                    or smeta.get("native_transform") != NATIVE_TRANSFORM
+                ):
+                    raise ValueError(f"RAE shard header mismatch in {sp}")
+                s_ids = json.loads(smeta["image_ids"])
+                s_hs = json.loads(smeta["source_sha256"])
+                seen_ids.extend(s_ids)
+                seen_hashes.extend(s_hs)
+                g = f.get_tensor("grids")
+                if g.ndim != 4 or list(g.shape[1:]) != exp_shape_list or len(g) != len(s_ids):
+                    raise ValueError(f"Invalid shard tensor shape in {sp}: {tuple(g.shape)}")
+                if not torch.isfinite(g).all():
+                    raise ValueError(f"Nonfinite RAE targets in shard {sp}")
+                parts.append(g)
+
+        if seen_ids != exp_ids or seen_hashes != exp_hashes:
+            raise ValueError(f"Sharded RAE IDs/hashes disagree with manifest {mp}")
+        grids = torch.cat(parts, dim=0).contiguous()
+        bank = cls(
+            image_ids=exp_ids,
+            grids=grids,
+            source_hashes=dict(zip(exp_ids, exp_hashes, strict=True)),
+            model_id=exp_model,
+            revision=exp_rev,
+            weights_sha256=exp_wsha,
+            native_transform=NATIVE_TRANSFORM,
+            manifest_sha256=sha256_file(mp),
+            shards_sha256=shards_sha,
+        )
+        if m.get("binding_digest") != bank.binding_digest():
+            raise ValueError(f"RAE target bank binding_digest mismatch in {mp}")
+        return bank
+
+
+# ---------------------------------------------------------------------------
+# 5. Strictly Bound FP16 Frozen UBM Token Cache
+# ---------------------------------------------------------------------------
+
+
+def build_ubm_token_binding(
+    *,
+    backbone_name: str,
+    backbone_checkpoint_sha256: str,
+    backbone_state_sha256: str,
+    neuro_cache_sha256: str,
+    preprocessing_digest: str,
+    channel_names: Sequence[str],
+    channel_positions_mni_m: torch.Tensor | np.ndarray,
+    split_trial_identities: Mapping[str, Sequence[tuple[str, str]]],
+    token_geometry: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Build strict binding descriptor for FP16 cached UBM `[N, C, T, 768]` tokens."""
+    pos_np = np.asarray(
+        channel_positions_mni_m.detach().cpu().numpy()
+        if isinstance(channel_positions_mni_m, torch.Tensor)
+        else channel_positions_mni_m,
+        dtype=np.float32,
+    )
+    return {
+        "schema": 1,
+        "artifact_kind": "stage6_2_frozen_ubm_tokens_fp16",
+        "backbone_name": str(backbone_name),
+        "backbone_checkpoint_sha256": str(backbone_checkpoint_sha256),
+        "backbone_state_sha256": str(backbone_state_sha256),
+        "neuro_cache_sha256": str(neuro_cache_sha256),
+        "preprocessing_digest": str(preprocessing_digest),
+        "channel_names": [str(c) for c in channel_names],
+        "channel_positions_sha256": digest(np.round(pos_np, 6).tolist()),
+        "split_identities_sha256": {
+            str(k): digest([[str(s), str(i)] for s, i in v])
+            for k, v in sorted(split_trial_identities.items())
+        },
+        "n_channels": int(token_geometry["n_channels"]),
+        "n_times": int(token_geometry["n_times"]),
+        "token_dim": int(token_geometry["token_dim"]),
+        "token_order": str(token_geometry["token_order"]),
+        "dtype": "float16",
+    }
+
+
+def save_bound_ubm_tokens(
+    out_dir: Path,
+    stem: str,
+    tokens_by_split: Mapping[str, torch.Tensor],
+    binding: Mapping[str, Any],
+) -> tuple[Path, Path, str]:
+    """Save FP16 `[N, C, T, 768]` tokens with strict manifest & SHA-256."""
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    st_path = out / f"{stem}.safetensors"
+    manifest_path = out / f"{stem}.manifest.json"
+    tensors: dict[str, torch.Tensor] = {}
+    shapes: dict[str, list[int]] = {}
+    exp_tail = (int(binding["n_channels"]), int(binding["n_times"]), int(binding["token_dim"]))
+    for k, v in sorted(tokens_by_split.items()):
+        t = v.detach().cpu().to(torch.float16).contiguous()
+        if t.ndim != 4 or tuple(t.shape[1:]) != exp_tail:
+            raise ValueError(f"Token split {k!r} shape {tuple(t.shape)} != (*, {exp_tail})")
+        if not torch.isfinite(t).all():
+            raise ValueError(f"Nonfinite tokens in split {k!r}")
+        tensors[k] = t
+        shapes[k] = list(t.shape)
+    with atomic_path(st_path) as tmp:
+        save_safetensors_pt(tensors, str(tmp), metadata={"binding_digest": digest(dict(binding))})
+    st_sha = sha256_file(st_path)
+    payload = {
+        "binding": dict(binding),
+        "binding_digest": digest(dict(binding)),
+        "shapes": shapes,
+        "tokens_file": st_path.name,
+        "tokens_sha256": st_sha,
+    }
+    with atomic_path(manifest_path) as tmp:
+        tmp.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+    return manifest_path, st_path, st_sha
+
+
+def load_bound_ubm_tokens(
+    manifest_path: Path,
+    expected_binding: Mapping[str, Any],
+    *,
+    expected_counts: Mapping[str, int] | None = None,
+) -> tuple[dict[str, torch.Tensor], str]:
+    """Load & strictly verify FP16 UBM token cache against every binding field."""
+    mp = Path(manifest_path)
+    if not mp.is_file():
+        raise FileNotFoundError(f"Missing UBM token manifest: {mp}")
+    saved = json.loads(mp.read_text())
+    if saved.get("binding") != dict(expected_binding) or saved.get("binding_digest") != digest(
+        dict(expected_binding)
+    ):
+        raise ValueError(f"UBM token cache binding mismatch in {mp}")
+    st_path = mp.parent / saved["tokens_file"]
+    if not st_path.is_file():
+        raise FileNotFoundError(f"Missing UBM token tensor file: {st_path}")
+    actual_sha = sha256_file(st_path)
+    if actual_sha != saved.get("tokens_sha256"):
+        raise ValueError(f"UBM token tensor SHA-256 mismatch for {st_path}")
+    tensors = load_safetensors_pt(str(st_path), device="cpu")
+    exp_tail = (
+        int(expected_binding["n_channels"]),
+        int(expected_binding["n_times"]),
+        int(expected_binding["token_dim"]),
+    )
+    for k, t in tensors.items():
+        if t.ndim != 4 or tuple(t.shape[1:]) != exp_tail:
+            raise ValueError(f"Token split {k!r} shape {tuple(t.shape)} != (*, {exp_tail})")
+        if not torch.isfinite(t).all():
+            raise ValueError(f"Nonfinite UBM tokens in cached split {k!r}")
+        if expected_counts is not None and k in expected_counts and len(t) != int(expected_counts[k]):
+            raise ValueError(
+                f"Token split {k!r} count {len(t)} != expected {expected_counts[k]}"
+            )
+    if expected_counts is not None and set(expected_counts.keys()) != set(tensors.keys()):
+        raise ValueError(
+            f"Token split keys {sorted(tensors.keys())} != expected {sorted(expected_counts.keys())}"
+        )
+    return tensors, actual_sha
+
+
+# ---------------------------------------------------------------------------
+# 6. Streaming Indexed Reference Fitting (No Trial-Level Target Duplication)
+# ---------------------------------------------------------------------------
+
+
+@torch.no_grad()
+def fit_reference_indexed(
+    model: ReconstructionFirstReadout,
+    x_train: torch.Tensor,
+    y_unique: torch.Tensor,
+    y_indices: torch.Tensor,
+    *,
+    batch_size: int = 32,
+) -> None:
+    """Two-pass streaming FP64/FP32 `fit_reference` gathering unique FP16 RAE targets by index.
+
+    Produces identical statistics to `ReconstructionFirstReadout.fit_reference` without
+    duplicating `[U, 1024, 16, 16]` RAE targets across repeated trials.
+    """
+    n = len(x_train)
+    if n < 2 or len(y_indices) != n or batch_size < 1:
+        raise ValueError("need matching nontrivial training arrays and positive batch size")
+    if x_train.shape[1:] != model.x_mean.shape[1:] or y_unique.shape[1:] != model.y_mean.shape[1:]:
+        raise ValueError("training references do not match model geometry")
+    dev = model.y_mean.device
+    xsum = torch.zeros_like(model.x_mean, dtype=torch.float64)
+    ysum = torch.zeros_like(model.y_mean, dtype=torch.float64)
+    for i in range(0, n, batch_size):
+        xb = x_train[i : i + batch_size].to(dev)
+        yb = y_unique.index_select(0, y_indices[i : i + batch_size]).to(dev)
+        if not torch.isfinite(xb).all() or not torch.isfinite(yb).all():
+            raise ValueError("nonfinite training input or RAE target during reference fit")
+        xsum += xb.sum(0, dtype=torch.float64)
+        ysum += yb.sum(0, dtype=torch.float64)
+    model.x_mean.copy_(xsum / n)
+    model.y_mean.copy_(ysum / n)
+
+    xsum.zero_()
+    vg = torch.zeros_like(model.var_global, dtype=torch.float64)
+    vs = torch.zeros_like(vg)
+    for i in range(0, n, batch_size):
+        x = x_train[i : i + batch_size].to(dev, torch.float32) - model.x_mean
+        xsum += x.square().sum(0, dtype=torch.float64)
+        yb = y_unique.index_select(0, y_indices[i : i + batch_size]).to(dev, torch.float32)
+        g, s = decompose(yb - model.y_mean)
+        vg += g.square().sum(0, dtype=torch.float64)
+        vs += s.square().mean((-2, -1), keepdim=True).sum(0, dtype=torch.float64)
+    scale = (xsum / n).sqrt()
+    model.x_scale.copy_(torch.where(scale > 1e-8, scale, torch.ones_like(scale)))
+    for buf, sums in ((model.var_global, vg), (model.var_spatial, vs)):
+        var = sums / n
+        buf.copy_(var.clamp_min((var.median() * 1e-4).clamp_min(1e-8)))
+    if not all(
+        torch.isfinite(t).all()
+        for t in (model.x_mean, model.x_scale, model.y_mean, model.var_global, model.var_spatial)
+    ):
+        raise ValueError("nonfinite training statistics")
+
+
+# ---------------------------------------------------------------------------
+# 7. Exact Two-Scalar Nonnegative Amplitude Gain Calibration (Section 4)
+# ---------------------------------------------------------------------------
+
+
+@torch.no_grad()
+def fit_scalar_amplitude_gains_streaming(
+    model: ReconstructionFirstReadout,
+    x_calib: torch.Tensor,
+    y_unique: torch.Tensor,
+    y_indices: torch.Tensor,
+    *,
+    batch_size: int = 32,
+) -> dict[str, float]:
+    """Fit exactly two nonnegative scalar gains on `dev_calib`: global and spatial residual.
+
+    For each component independently, using centered native DINO components from `decompose()`
+    and the existing train-only variance buffers (`var_global`, `var_spatial`):
+        gain = max(0, sum(pred * target / variance) / sum(pred^2 / variance))
+    Returns 0.0 for a zero denominator.
+    """
+    n = len(x_calib)
+    if n < 1 or len(y_indices) != n:
+        raise ValueError("calib tokens and y_indices must be nonempty and aligned")
+    dev = model.y_mean.device
+    model.eval()
+    inv_vg = (1.0 / model.var_global.double()).to(dev)
+    inv_vs = (1.0 / model.var_spatial.double()).to(dev)
+    y_mu = model.y_mean.float().to(dev)
+
+    num_g = torch.zeros((), dtype=torch.float64, device=dev)
+    den_g = torch.zeros((), dtype=torch.float64, device=dev)
+    num_s = torch.zeros((), dtype=torch.float64, device=dev)
+    den_s = torch.zeros((), dtype=torch.float64, device=dev)
+
+    for i in range(0, n, batch_size):
+        xb = x_calib[i : i + batch_size].to(dev)
+        yb = y_unique.index_select(0, y_indices[i : i + batch_size]).to(dev, torch.float32)
+        pred_delta = model.predict_delta(xb).float()
+        if not torch.isfinite(pred_delta).all() or not torch.isfinite(yb).all():
+            raise ValueError("nonfinite tensors during dev_calib gain fitting")
+        pg, ps = decompose(pred_delta)
+        tg, ts = decompose(yb - y_mu)
+        pg64, tg64 = pg.double(), tg.double()
+        ps64, ts64 = ps.double(), ts.double()
+        num_g += (pg64 * tg64 * inv_vg).sum()
+        den_g += (pg64.square() * inv_vg).sum()
+        num_s += (ps64 * ts64 * inv_vs).sum()
+        den_s += (ps64.square() * inv_vs).sum()
+
+    dg = float(den_g.item())
+    ds = float(den_s.item())
+    ng = float(num_g.item())
+    ns = float(num_s.item())
+    gain_global = 0.0 if dg <= 0.0 else max(0.0, ng / dg)
+    gain_spatial = 0.0 if ds <= 0.0 else max(0.0, ns / ds)
+    return {
+        "gain_global": float(gain_global),
+        "gain_spatial": float(gain_spatial),
+        "num_global": ng,
+        "den_global": dg,
+        "num_spatial": ns,
+        "den_spatial": ds,
+        "n_calib": int(n),
+    }
+
+
+def apply_scalar_amplitude_gains(
+    pred_delta: torch.Tensor,
+    gain_global: float,
+    gain_spatial: float,
+) -> torch.Tensor:
+    """Return calibrated centered delta `gain_global * global + gain_spatial * spatial`."""
+    if gain_global < 0.0 or gain_spatial < 0.0:
+        raise ValueError(f"Gains must be nonnegative, got ({gain_global}, {gain_spatial})")
+    g, s = decompose(pred_delta.float())
+    return float(gain_global) * g + float(gain_spatial) * s
+
+
+def reconstruct_calibrated_grid(
+    y_mean: torch.Tensor,
+    pred_delta: torch.Tensor,
+    gain_global: float,
+    gain_spatial: float,
+) -> torch.Tensor:
+    """Reconstruct `z = y_mean + gain_global * global + gain_spatial * spatial`."""
+    return y_mean.float() + apply_scalar_amplitude_gains(pred_delta, gain_global, gain_spatial)
+
+
+# ---------------------------------------------------------------------------
+# 8. Deterministic Controls, Effective Rank, Bootstrap & Promotion Gate
+# ---------------------------------------------------------------------------
+
+
+def derange_by_image_id(image_ids: Sequence[str], seed: int) -> np.ndarray:
+    """Return a permutation `perm` of `0..N-1` with `image_ids[perm[i]] != image_ids[i]` for all `i`."""
+    ids = [str(i) for i in image_ids]
+    n = len(ids)
+    if n < 2 or len(set(ids)) < 2:
+        raise ValueError("Need at least 2 distinct image_ids to construct an image-ID derangement")
+    counts: dict[str, int] = {}
+    for iid in ids:
+        counts[iid] = counts.get(iid, 0) + 1
+    if max(counts.values()) * 2 > n:
+        raise ValueError(
+            f"Impossible to derange image_ids: majority class count {max(counts.values())} > N/2 ({n/2})"
+        )
+    rng = np.random.default_rng(int(seed))
+    # Sort indices by descending class frequency (randomized within ties), then cyclic-shift by max_count
+    grouped: dict[str, list[int]] = {}
+    for idx, iid in enumerate(ids):
+        grouped.setdefault(iid, []).append(idx)
+    for g in grouped.values():
+        rng.shuffle(g)
+    groups_sorted = sorted(grouped.values(), key=lambda g: (-len(g), int(rng.integers(0, 1 << 30))))
+    ordered = np.array([idx for g in groups_sorted for idx in g], dtype=np.int64)
+    shift = len(groups_sorted[0])
+    shifted = np.roll(ordered, -shift)
+    perm = np.empty(n, dtype=np.int64)
+    perm[ordered] = shifted
+    if any(ids[int(perm[i])] == ids[i] for i in range(n)):
+        raise RuntimeError("Internal error: derangement left an unchanged image_id")
+    if len(set(perm.tolist())) != n:
+        raise RuntimeError("Internal error: derangement is not a bijection")
+    return perm
+
+
+def sample_train_matched_random_tokens(
+    train_tokens: torch.Tensor,
+    target_n: int,
+    *,
+    seed: int,
+    batch_size: int = 256,
+) -> tuple[torch.Tensor, dict[str, float]]:
+    """Draw independent Gaussian tokens matching `train_tokens` exact unfloored coordinate moments."""
+    n_tr = len(train_tokens)
+    if n_tr < 2 or target_n < 1:
+        raise ValueError("Need >=2 training tokens and target_n >= 1")
+    ref = train_tokens[0].double()
+    s = torch.zeros_like(ref)
+    ss = torch.zeros_like(ref)
+    for i in range(0, n_tr, batch_size):
+        chunk = train_tokens[i : i + batch_size].double()
+        d = chunk - ref
+        s += d.sum(0)
+        ss += d.square().sum(0)
+    shift = s / n_tr
+    mu = (ref + shift).float()
+    sd = (ss / n_tr - shift.square()).clamp_min(0.0).sqrt().float()
+
+    rng = np.random.default_rng(np.random.SeedSequence([int(seed), 1]))
+    out = torch.empty((int(target_n), *train_tokens.shape[1:]), dtype=torch.float32, device="cpu")
+    for i in range(0, int(target_n), batch_size):
+        chunk = out[i : i + batch_size]
+        z = torch.from_numpy(rng.standard_normal(tuple(chunk.shape), dtype=np.float32))
+        chunk.copy_(z).mul_(sd).add_(mu)
+    stats = {
+        "raw_rms": float((mu.square() + sd.square()).mean().sqrt().item()),
+        "mean_coordinate_variance": float(sd.square().mean().item()),
+    }
+    return out, stats
+
+
+def effective_rank_from_vectors(vectors: np.ndarray) -> dict[str, float]:
+    """Entropy effective rank and participation ratio of `[N, D]` vectors (mean-centered)."""
+    x = np.asarray(vectors, dtype=np.float64)
+    if x.ndim != 2 or x.shape[0] < 2:
+        raise ValueError(f"Expected 2D [N>=2, D], got {x.shape}")
+    xc = x - x.mean(axis=0, keepdims=True)
+    _, s, _ = np.linalg.svd(xc, full_matrices=False)
+    eig = (s ** 2) / max(x.shape[0] - 1, 1)
+    total = float(eig.sum())
+    if total <= 1e-18:
+        return {"entropy_effective_rank": 0.0, "participation_ratio": 0.0, "total_variance": 0.0}
+    p = eig / total
+    p_nz = p[p > 1e-15]
+    ent = float(-(p_nz * np.log(p_nz)).sum())
+    return {
+        "entropy_effective_rank": float(np.exp(ent)),
+        "participation_ratio": float((total ** 2) / max(float((eig ** 2).sum()), 1e-18)),
+        "total_variance": total,
+    }
+
+
+def paired_image_bootstrap_ci(
+    vals_a: Sequence[float] | np.ndarray,
+    vals_b: Sequence[float] | np.ndarray,
+    *,
+    n_draws: int = 2000,
+    seed: int = 20260501,
+) -> dict[str, float | int]:
+    """Paired image-level bootstrap 95% CI for `mean(vals_a - vals_b)` over `n_draws` draws."""
+    a = np.asarray(vals_a, dtype=np.float64).reshape(-1)
+    b = np.asarray(vals_b, dtype=np.float64).reshape(-1)
+    if len(a) != len(b) or len(a) == 0:
+        raise ValueError(f"Expected equal nonempty 1D arrays, got {a.shape} vs {b.shape}")
+    if not np.isfinite(a).all() or not np.isfinite(b).all():
+        raise ValueError("Nonfinite values in paired_image_bootstrap_ci")
+    diff = a - b
+    n = len(diff)
+    rng = np.random.default_rng(int(seed))
+    idx = rng.integers(0, n, size=(int(n_draws), n))
+    boot = diff[idx].mean(axis=1)
+    lo, hi = np.quantile(boot, [0.025, 0.975])
+    return {
+        "mean_a": float(a.mean()),
+        "mean_b": float(b.mean()),
+        "delta": float(diff.mean()),
+        "ci_low": float(lo),
+        "ci_high": float(hi),
+        "n_units": int(n),
+        "n_draws": int(n_draws),
+    }
+
+
+def aggregate_per_unique_image(
+    values: np.ndarray,
+    image_ids: Sequence[str],
+    ordered_unique_ids: Sequence[str],
+) -> np.ndarray:
+    """Average per-trial metric values within each unique image in `ordered_unique_ids` order."""
+    vals = np.asarray(values, dtype=np.float64).reshape(-1)
+    if len(vals) != len(image_ids):
+        raise ValueError("values and image_ids length mismatch")
+    buckets: dict[str, list[float]] = {}
+    for iid, v in zip(image_ids, vals, strict=True):
+        buckets.setdefault(str(iid), []).append(float(v))
+    out = np.empty(len(ordered_unique_ids), dtype=np.float64)
+    for idx, iid in enumerate(ordered_unique_ids):
+        arr = buckets.get(str(iid))
+        if not arr:
+            raise KeyError(f"Missing image_id {iid!r} in aggregate_per_unique_image")
+        out[idx] = float(np.mean(arr))
+    return out
+
+
+def evaluate_stage6_2_promotion_gate(
+    *,
+    ci_vs_r0: Mapping[str, Mapping[str, Any]],
+    ci_vs_mean: Mapping[str, Mapping[str, Any]],
+    ci_vs_shuffled: Mapping[str, Mapping[str, Any]],
+    candidate_name: str = "r1",
+    decoded_residual_metric: str = "pixel_residual_pearson_r",
+) -> dict[str, Any]:
+    """Strict Stage 6.2 promotion gate (Section 5).
+
+    Promote R1 ONLY IF it:
+      1. Improves over R0 (spatial_nmse CI upper < 0 AND decoded residual spatial corr CI lower > 0),
+      2. Beats train_mean in spatial_nmse (CI upper < 0),
+      3. Beats shuffled (image-ID-deranged EEG) in spatial_nmse (CI upper < 0),
+      4. Improves decoded residual spatial correlation over train_mean (CI lower > 0),
+      5. Improves decoded residual spatial correlation over shuffled (CI lower > 0).
+    All paired 95% CIs must strictly exclude zero.
+    """
+    checks = {
+        "beats_r0_spatial_nmse": bool(float(ci_vs_r0["spatial_nmse"]["ci_high"]) < 0.0),
+        "beats_r0_decoded_residual_spatial_corr": bool(
+            float(ci_vs_r0[decoded_residual_metric]["ci_low"]) > 0.0
+        ),
+        "beats_train_mean_spatial_nmse": bool(float(ci_vs_mean["spatial_nmse"]["ci_high"]) < 0.0),
+        "beats_shuffled_spatial_nmse": bool(float(ci_vs_shuffled["spatial_nmse"]["ci_high"]) < 0.0),
+        "beats_train_mean_decoded_residual_spatial_corr": bool(
+            float(ci_vs_mean[decoded_residual_metric]["ci_low"]) > 0.0
+        ),
+        "beats_shuffled_decoded_residual_spatial_corr": bool(
+            float(ci_vs_shuffled[decoded_residual_metric]["ci_low"]) > 0.0
+        ),
+    }
+    promoted = all(checks.values())
+    failed = [k for k, v in checks.items() if not v]
+    return {
+        "candidate": str(candidate_name),
+        "decoded_residual_metric": str(decoded_residual_metric),
+        "checks": checks,
+        "promote": bool(promoted),
+        "failed_checks": failed,
+        "verdict": (
+            f"PROMOTE {candidate_name}"
+            if promoted
+            else f"DO NOT PROMOTE {candidate_name} — retain Run A as semantic incumbent"
+        ),
+    }
