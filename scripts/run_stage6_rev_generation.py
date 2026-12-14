@@ -50,6 +50,7 @@ from mindseye.stage5_gen import (
     partition_adapter_images,
 )
 from mindseye.stage5_targets import extract_meta_dinov2_targets
+from mindseye.stage6_protocol import verify_tensor_cache_sha256
 from mindseye.stage6_revised_spatial import (
     LoadedEnhancedSpatialArtifact,
     compare_appearance_paired,
@@ -61,6 +62,14 @@ from mindseye.stage6_spatial import SpatialLatentAdapter
 
 SDXL_TURBO_MODEL_ID = "stabilityai/sdxl-turbo"
 VAE_PREPROCESS_SPEC = {
+    "resize": [512, 512],
+    "resample": "BICUBIC",
+    "norm": "[-1, 1]",
+    "encode_dtype": "float32",
+    "storage_dtype": "float16",
+    "latent_shape": [4, 64, 64],
+}
+_LEGACY_VAE_PREPROCESS_SPEC = {
     "resize": [512, 512],
     "resample": "BICUBIC",
     "norm": "[-1, 1]",
@@ -119,15 +128,21 @@ def _load_or_build_verified_vae_latent_cache(
     expected_binding = _hash_image_ids_and_rasters(image_ids, raster_hashes)
     if meta_path.exists() and st_path.exists():
         meta = json.loads(meta_path.read_text())
+        spec_ok = meta.get("preprocess_spec") in (VAE_PREPROCESS_SPEC, _LEGACY_VAE_PREPROCESS_SPEC)
         if (
             meta.get("schema") == 2
             and meta.get("vae_model_id") == SDXL_TURBO_MODEL_ID
-            and meta.get("preprocess_spec") == VAE_PREPROCESS_SPEC
+            and spec_ok
             and meta.get("image_binding_sha256") == expected_binding
             and meta.get("n_images") == len(image_ids)
         ):
+            verify_tensor_cache_sha256(st_path, meta.get("tensor_sha256"), label="SDXL VAE latent cache")
             latents = load_file(str(st_path), device="cpu")["latents"].numpy()
-            print(f"[S6-Rev:VAE] Verified & loaded cached fp32 VAE latents ({latents.shape}) from {st_path}", flush=True)
+            print(
+                f"[S6-Rev:VAE] SHA-256 verified & loaded cached VAE latents "
+                f"(encode=fp32, storage={latents.dtype}, shape={latents.shape}) from {st_path}",
+                flush=True,
+            )
             return latents, meta
         print("[S6-Rev:VAE] Existing latent cache metadata mismatch -> rebuilding verified cache...", flush=True)
 
@@ -351,17 +366,20 @@ def main() -> None:
             image_map.setdefault(tr.image_id, tr.image_path)
 
     annot_meta = json.loads(args.annotations_json.read_text())
-    annot_st = load_file(str(args.annotations_json.parent / annot_meta["tensor_file"]), device="cpu")
+    annot_st_path = args.annotations_json.parent / annot_meta["tensor_file"]
+    verify_tensor_cache_sha256(annot_st_path, annot_meta.get("tensor_sha256"), label="spatial annotations cache")
+    annot_st = load_file(str(annot_st_path), device="cpu")
     annot_idx = {iid: i for i, iid in enumerate(annot_meta["image_ids"])}
     app_all = annot_st["appearance_4x4"].numpy().astype(np.float32)
     raster_hashes = annot_meta["image_raster_sha256_prefix16"]
 
     neuro = json.loads(args.neuro_cache_json.read_text())
+    verify_tensor_cache_sha256(Path(neuro["safetensors_path"]), neuro.get("tensor_sha256"), label="neuro cache")
     val_h_ids = sp_res["val_holdout_image_ids"]
     val_avg_ids = sp_res["val_avg_image_ids"]
 
     all_ids = sorted(set(annot_idx) & set(image_map))
-    _raw_global, target_meta = extract_meta_dinov2_targets(
+    raw_global, target_meta = extract_meta_dinov2_targets(
         image_map, all_ids, args.visual_cache, device=args.device, include_spatial=True
     )
     sp4_by_id = target_meta["_spatial_4x4"]
@@ -442,13 +460,9 @@ def main() -> None:
     verified_sp = LoadedEnhancedSpatialArtifact(args.spatial_artifact_dir, device=args.device)
     sem_adapter = LoadedImageOnlyAdapter(args.semantic_adapter_dir, device=args.device)
 
-    # 4. Load SDXL-Turbo + IP-Adapter + img2img pipe
-    from diffusers import AutoPipelineForImage2Image
-
+    # 4. Load SDXL-Turbo + IP-Adapter (direct latent-space img2img, ZERO VAE decode/re-encode cycle!)
     gen = IPAdapterSDXLGenerator(device=args.device)
     gen.load_generator()
-    i2i_pipe = AutoPipelineForImage2Image.from_pipe(gen.pipe)
-    i2i_pipe.set_progress_bar_config(disable=True)
 
     def _generate_cohort(
         tag: str,
@@ -459,11 +473,14 @@ def main() -> None:
         seed_offset: int,
     ) -> dict[str, Any]:
         gt_imgs = [read_stimulus(Path(image_map[iid]))[0].convert("RGB") for iid in cohort_ids]
+        true_sem_native = np.stack([raw_global[iid] for iid in cohort_ids], axis=0).astype(np.float32)
         true_sp_native = _build_true_enhanced_native(cohort_ids)
+        true_ip_embeds = sem_adapter.predict_ip_adapter_embed(torch.from_numpy(true_sem_native), match_norm=False)
         ip_embeds = sem_adapter.predict_ip_adapter_embed(torch.from_numpy(sem_native), match_norm=True)
 
         cond_imgs: dict[str, list[Image.Image]] = {
-            "oracle_enhanced_spatial": [],
+            "true_semantic_and_spatial_oracle": [],
+            "hybrid_spatial_oracle": [],
             "eeg_semantic_only": [],
             "eeg_enhanced_spatial": [],
             "eeg_enhanced_shuffled_spatial": [],
@@ -472,8 +489,9 @@ def main() -> None:
         for i in range(len(cohort_ids)):
             s_i = int(args.seed + seed_offset + i)
             ip_i = ip_embeds[i]
+            true_ip_i = true_ip_embeds[i]
 
-            # 1. Existing semantic-only baseline
+            # 1. Existing semantic-only baseline (single fp32 VAE decode)
             im_sem = gen.generate(
                 ip_i,
                 seed=s_i,
@@ -484,29 +502,25 @@ def main() -> None:
             )
             cond_imgs["eeg_semantic_only"].append(im_sem)
 
-            # 0, 2, 3. Spatial-initialized conditions with matched seeds & schedule
-            pe = ip_i.to(device=device, dtype=gen.dtype).reshape(1, 1, 1024)
-            i2i_pipe.set_ip_adapter_scale(1.0)
-            for cname, sp_arr in (
-                ("oracle_enhanced_spatial", true_sp_native[i]),
-                ("eeg_enhanced_spatial", sp_eeg_native[i]),
-                ("eeg_enhanced_shuffled_spatial", sp_shuf_native[i]),
+            # True oracle + hybrid spatial oracle (EEG semantic + true spatial) + EEG spatial + shuffled spatial
+            for cname, cond_ip, sp_arr in (
+                ("true_semantic_and_spatial_oracle", true_ip_i, true_sp_native[i]),
+                ("hybrid_spatial_oracle", ip_i, true_sp_native[i]),
+                ("eeg_enhanced_spatial", ip_i, sp_eeg_native[i]),
+                ("eeg_enhanced_shuffled_spatial", ip_i, sp_shuf_native[i]),
             ):
                 lat = verified_sp.predict_sdxl_latent(torch.from_numpy(sp_arr[None, :, :]))
-                init_im = _decode_latent_fp32(gen.pipe.vae, lat, device)
-                g = torch.Generator(device=device).manual_seed(s_i)
-                im_sp = i2i_pipe(
-                    prompt="",
-                    image=init_im,
+                im_sp = gen.generate_from_latent(
+                    cond_ip,
+                    lat,
+                    seed=s_i,
                     strength=float(args.img2img_strength),
-                    ip_adapter_image_embeds=[pe],
                     num_inference_steps=args.num_inference_steps,
-                    guidance_scale=0.0,
-                    generator=g,
-                ).images[0]
+                    ip_adapter_scale=1.0,
+                )
                 cond_imgs[cname].append(im_sp)
 
-        print(f"[S6-Rev:Gen:{tag}] Generated {len(cohort_ids)} x 4 images in {time.perf_counter() - t_gen:.1f}s", flush=True)
+        print(f"[S6-Rev:Gen:{tag}] Generated {len(cohort_ids)} x {len(cond_imgs)} images in {time.perf_counter() - t_gen:.1f}s", flush=True)
         grid_path = args.output_dir / f"s6-rev-gen-{tag}-grid.png"
         _render_comparison_grid(gt_imgs, cond_imgs, cohort_ids, grid_path, max_rows=8, cell_size=192)
         print(f"[S6-Rev:Gen:{tag}] Saved visual comparison grid -> {grid_path}", flush=True)
@@ -544,7 +558,6 @@ def main() -> None:
     gen_avg = _generate_cohort("avg", cohort_ids, avg_sem, avg_sp_b, avg_sp_shuf, seed_offset=1000)
 
     # Free SDXL pipes BEFORE running independent perceptual evaluators
-    del i2i_pipe
     gen.pipe = None
     torch.cuda.empty_cache()
 
@@ -576,7 +589,7 @@ def main() -> None:
             app_raw_map[cname] = app_ev
             c_res["conditions"][cname] = {
                 "clip_vith": c_clip,
-                "convnext_large": c_conv,
+                "convnext_base": c_conv,
                 "dinov2_l16": c_dino,
                 "generated_appearance_4x4": _strip_private(app_ev),
             }

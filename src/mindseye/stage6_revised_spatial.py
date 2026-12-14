@@ -423,6 +423,53 @@ class ImagePropertyProbes(nn.Module):
         return self.appearance_head(h), self.category_head(h)
 
 
+class TokenOnlySpatialResidualHead(nn.Module):
+    """Pure UBM-token multi-query spatial attention head with NO direct `z_global` input.
+
+    Eliminates the semantic shortcut by forbidding direct global-semantic conditioning inside
+    the residual branch. Any improvement over `T_frozen(z_global)` and over shuffled UBM tokens
+    must come strictly from spatial information encoded in `ubm_tokens` `(B, S, token_dim)`.
+    Output projection is strictly zero-initialized so `Z_spatial = T_frozen + delta_Z` starts
+    identically at `T_frozen`.
+    """
+
+    def __init__(
+        self,
+        *,
+        token_dim: int = 768,
+        out_dim: int = 1024,
+        n_cells: int = 16,
+        n_heads: int = 8,
+        hidden_dim: int = 512,
+        dropout: float = 0.25,
+    ) -> None:
+        super().__init__()
+        self.token_dim = int(token_dim)
+        self.out_dim = int(out_dim)
+        self.n_cells = int(n_cells)
+
+        self.tok_norm = nn.LayerNorm(token_dim)
+        self.queries = nn.Parameter(torch.randn(1, n_cells, token_dim) * 0.02)
+        self.attn = nn.MultiheadAttention(token_dim, n_heads, dropout=dropout, batch_first=True)
+        self.post_norm = nn.LayerNorm(token_dim)
+        self.mlp = nn.Sequential(
+            nn.Linear(token_dim, hidden_dim),
+            nn.GELU(),
+            nn.Dropout(dropout),
+        )
+        self.out_proj = nn.Linear(hidden_dim, out_dim)
+        nn.init.zeros_(self.out_proj.weight)
+        nn.init.zeros_(self.out_proj.bias)
+
+    def forward(self, ubm_tokens: torch.Tensor, _z_global: torch.Tensor | None = None) -> torch.Tensor:
+        b = ubm_tokens.shape[0]
+        kv = self.tok_norm(ubm_tokens)
+        q = self.queries.expand(b, -1, -1)
+        pooled, _ = self.attn(q, kv, kv, need_weights=False)
+        h = self.mlp(self.post_norm(pooled))
+        return self.out_proj(h)
+
+
 class SpatialResidualHead(nn.Module):
     """Multi-query UBM spatial attention head conditioned on `z_global`, zero-initialized at output.
 
@@ -499,6 +546,7 @@ class EnhancedSpatialDecoder(nn.Module):
         residual_hidden: int = 512,
         n_heads: int = 8,
         dropout: float = 0.25,
+        use_global_cond_in_residual: bool = False,
     ) -> None:
         super().__init__()
         self.token_dim = int(token_dim)
@@ -510,6 +558,7 @@ class EnhancedSpatialDecoder(nn.Module):
         self.template_hidden = int(template_hidden)
         self.residual_hidden = int(residual_hidden)
         self.n_heads = int(n_heads)
+        self.use_global_cond_in_residual = bool(use_global_cond_in_residual)
 
         grid_size = int(round(self.n_cells ** 0.5))
         if grid_size * grid_size != self.n_cells:
@@ -520,18 +569,45 @@ class EnhancedSpatialDecoder(nn.Module):
             out_dim=self.out_dim,
             hidden=template_hidden,
         )
-        self.residual_head = SpatialResidualHead(
-            token_dim=token_dim,
-            global_dim=global_dim,
-            out_dim=self.out_dim,
-            n_cells=n_cells,
-            n_heads=n_heads,
-            hidden_dim=residual_hidden,
-            dropout=dropout,
-        )
+        if self.use_global_cond_in_residual:
+            self.residual_head: nn.Module = SpatialResidualHead(
+                token_dim=token_dim,
+                global_dim=global_dim,
+                out_dim=self.out_dim,
+                n_cells=n_cells,
+                n_heads=n_heads,
+                hidden_dim=residual_hidden,
+                dropout=dropout,
+            )
+        else:
+            self.residual_head = TokenOnlySpatialResidualHead(
+                token_dim=token_dim,
+                out_dim=self.out_dim,
+                n_cells=n_cells,
+                n_heads=n_heads,
+                hidden_dim=residual_hidden,
+                dropout=dropout,
+            )
+
+    def freeze_template(self) -> None:
+        """Freeze `sem_template` strictly so residual training cannot leak gradients into it."""
+        for p in self.sem_template.parameters():
+            p.requires_grad_(False)
+        self.sem_template.eval()
 
     def forward_template(self, z_global: torch.Tensor) -> torch.Tensor:
         return self.sem_template(z_global)
+
+    def forward_residual(
+        self,
+        ubm_tokens: torch.Tensor,
+        z_global: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        if self.use_global_cond_in_residual:
+            if z_global is None:
+                raise ValueError("z_global is required when use_global_cond_in_residual=True")
+            return self.residual_head(ubm_tokens, z_global)
+        return self.residual_head(ubm_tokens)
 
     def forward(
         self,
@@ -541,7 +617,7 @@ class EnhancedSpatialDecoder(nn.Module):
         return_components: bool = False,
     ) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         t = self.sem_template(z_global)
-        delta = self.residual_head(ubm_tokens, z_global)
+        delta = self.forward_residual(ubm_tokens, z_global)
         z = t + delta
         if return_components:
             return z, t, delta
@@ -580,6 +656,85 @@ def compute_family_normalized_auxiliary_loss(
     else:
         loss_cat = pred_cat_logits.sum() * 0.0
     return loss_app, loss_cat
+
+
+def compute_unexplained_residual_auxiliary_loss(
+    pred_app_comb_z: torch.Tensor,
+    pred_app_tmpl_z: torch.Tensor,
+    true_app_z: torch.Tensor,
+    pred_cat_logits: torch.Tensor,
+    true_cat: torch.Tensor,
+    cat_valid_mask: torch.Tensor,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Explicitly supervise appearance residuals UNEXPLAINED by the frozen semantic template.
+
+    Targets `unexplained_true = true_app_z - pred_app_tmpl_z.detach()` with
+    `unexplained_pred = pred_app_comb_z - pred_app_tmpl_z.detach()` (both per-cell and
+    within-image centered spatial residual), normalized equally across appearance families.
+    """
+    tmpl_det = pred_app_tmpl_z.detach()
+    delta_pred = pred_app_comb_z - tmpl_det
+    delta_true = true_app_z - tmpl_det
+
+    fam_losses = []
+    for _fname, (c0, c1) in APPEARANCE_FAMILIES.items():
+        dp = delta_pred[:, :, c0:c1]
+        dt = delta_true[:, :, c0:c1]
+        l_cell = F.smooth_l1_loss(dp, dt)
+        dp_sp = dp - dp.mean(dim=1, keepdim=True)
+        dt_sp = dt - dt.mean(dim=1, keepdim=True)
+        l_sp = F.smooth_l1_loss(dp_sp, dt_sp)
+        fam_losses.append(0.5 * l_cell + 0.5 * l_sp)
+    loss_app_res = torch.stack(fam_losses).mean()
+
+    bce = F.binary_cross_entropy_with_logits(pred_cat_logits, true_cat, reduction="none")
+    valid_per_cat = cat_valid_mask.sum(dim=(0, 1))
+    cat_losses = []
+    for c_idx in range(N_CATEGORY_CHANNELS):
+        if valid_per_cat[c_idx] > 0:
+            cat_losses.append((bce[:, :, c_idx] * cat_valid_mask[:, :, c_idx]).sum() / valid_per_cat[c_idx])
+    loss_cat = torch.stack(cat_losses).mean() if cat_losses else pred_cat_logits.sum() * 0.0
+    return loss_app_res, loss_cat
+
+
+def evaluate_unexplained_residual_r2(
+    pred_app_comb: np.ndarray,
+    pred_app_tmpl: np.ndarray,
+    true_app: np.ndarray,
+) -> dict[str, Any]:
+    """Measure single-trial R² on appearance residuals unexplained by the frozen semantic template."""
+    d_pred = np.asarray(pred_app_comb, dtype=np.float32) - np.asarray(pred_app_tmpl, dtype=np.float32)
+    d_true = np.asarray(true_app, dtype=np.float32) - np.asarray(pred_app_tmpl, dtype=np.float32)
+    # Within-image spatial residuals of the unexplained residual
+    d_pred_sp = d_pred - d_pred.mean(axis=1, keepdims=True)
+    d_true_sp = d_true - d_true.mean(axis=1, keepdims=True)
+
+    per_family: dict[str, dict[str, float]] = {}
+    cell_r2s, sp_r2s = [], []
+    for fname, (c0, c1) in APPEARANCE_FAMILIES.items():
+        yt = d_true[:, :, c0:c1]
+        yp = d_pred[:, :, c0:c1]
+        ss_res = float(np.sum((yt - yp) ** 2))
+        ss_tot = float(np.sum(yt ** 2))
+        r2_cell = 1.0 - ss_res / max(ss_tot, 1e-8)
+
+        yts = d_true_sp[:, :, c0:c1]
+        yps = d_pred_sp[:, :, c0:c1]
+        ss_res_s = float(np.sum((yts - yps) ** 2))
+        ss_tot_s = float(np.sum(yts ** 2))
+        r2_sp = 1.0 - ss_res_s / max(ss_tot_s, 1e-8)
+
+        per_family[fname] = {
+            "unexplained_cell_r2": float(r2_cell),
+            "unexplained_spatial_residual_r2": float(r2_sp),
+        }
+        cell_r2s.append(r2_cell)
+        sp_r2s.append(r2_sp)
+    return {
+        "macro_unexplained_cell_r2": float(np.mean(cell_r2s)),
+        "macro_unexplained_spatial_residual_r2": float(np.mean(sp_r2s)),
+        "per_family": per_family,
+    }
 
 
 def save_enhanced_spatial_artifact(
@@ -631,6 +786,7 @@ def save_enhanced_spatial_artifact(
             "template_hidden": decoder.template_hidden,
             "residual_hidden": decoder.residual_hidden,
             "n_heads": decoder.n_heads,
+            "use_global_cond_in_residual": bool(decoder.use_global_cond_in_residual),
         },
         "has_latent_adapter": bool(has_latent),
         "generator_spatial_config": dict(generator_spatial_config or {}),
@@ -669,6 +825,7 @@ class LoadedEnhancedSpatialArtifact:
             template_hidden=int(dcfg.get("template_hidden", 1024)),
             residual_hidden=int(dcfg.get("residual_hidden", 512)),
             n_heads=int(dcfg.get("n_heads", 8)),
+            use_global_cond_in_residual=bool(dcfg.get("use_global_cond_in_residual", True)),
         ).to(self.device)
         self.decoder.load_state_dict(
             {k.removeprefix("decoder."): v for k, v in raw.items() if k.startswith("decoder.")}

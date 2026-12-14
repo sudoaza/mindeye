@@ -35,7 +35,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from safetensors.torch import load_file, save_file
 
-from mindseye.cache import atomic_path
+from mindseye.cache import atomic_path, sha256_file
 from mindseye.stage4_eval import sattolo_derangement
 from mindseye.stage5_eval import average_predictions_by_stimulus
 from mindseye.stage5_gen import paired_bootstrap_ci, partition_adapter_images
@@ -43,7 +43,10 @@ from mindseye.stage5_targets import extract_meta_dinov2_targets
 from mindseye.stage5_ubm import load_stage5_artifact
 from mindseye.stage6_protocol import (
     build_compatibility_manifest,
+    build_incumbent_token_cache_binding,
     compute_backbone_checkpoint_identity,
+    verify_incumbent_token_cache_binding,
+    verify_tensor_cache_sha256,
 )
 from mindseye.stage6_revised_spatial import (
     APPEARANCE_FAMILIES,
@@ -54,8 +57,10 @@ from mindseye.stage6_revised_spatial import (
     audit_category_annotations,
     compare_appearance_paired,
     compute_family_normalized_auxiliary_loss,
+    compute_unexplained_residual_auxiliary_loss,
     evaluate_appearance_by_family,
     evaluate_category_locations,
+    evaluate_unexplained_residual_r2,
     save_enhanced_spatial_artifact,
 )
 from mindseye.stage6_spatial import (
@@ -75,9 +80,42 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--probe-epochs", type=int, default=30)
     p.add_argument("--spatial-epochs", type=int, default=20)
     p.add_argument("--batch-size", type=int, default=128)
+    p.add_argument(
+        "--token-source",
+        choices=("incumbent_lplora", "frozen_ubm_v0.1"),
+        default="incumbent_lplora",
+        help="UBM token source for residual branch (default incumbent semantic-LoRA; optional frozen UBM Base v0.1 alternative).",
+    )
+    p.add_argument(
+        "--token-cache-path",
+        type=Path,
+        default=None,
+        help="Optional explicit path for manifest-bound token cache .npz (avoids duplicating 3.8 GB caches).",
+    )
     p.add_argument("--seed", type=int, default=20260610)
     p.add_argument("--device", type=str, default="cuda")
     return p.parse_args()
+
+
+@torch.no_grad()
+def _extract_backbone_tokens_only(
+    backbone: nn.Module,
+    x: torch.Tensor,
+    pos_single: torch.Tensor,
+    device: torch.device,
+    batch_size: int = 128,
+) -> np.ndarray:
+    backbone.eval()
+    toks = []
+    for i in range(0, len(x), batch_size):
+        xb = x[i : i + batch_size].to(device, dtype=torch.float32)
+        pb = pos_single.unsqueeze(0).expand(len(xb), -1, -1).to(device, dtype=torch.float32)
+        with torch.amp.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
+            tok = backbone(x=xb, channel_positions=pb)
+            if tok.ndim > 3:
+                tok = tok.reshape(tok.shape[0], -1, tok.shape[-1])
+        toks.append(tok.float().cpu().numpy().astype(np.float16))
+    return np.concatenate(toks, axis=0)
 
 
 @torch.no_grad()
@@ -248,9 +286,11 @@ def main() -> None:
     device = torch.device(args.device)
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Load neuro cache, visual targets, annotations, and frozen incumbent semantic UBM checkpoint
+    # 1. Load & SHA-256 verify neuro cache, annotations, visual targets, and incumbent semantic UBM checkpoint
     neuro = json.loads(args.neuro_cache_json.read_text())
-    st = load_file(neuro["safetensors_path"], device="cpu")
+    neuro_st_path = Path(neuro["safetensors_path"])
+    verify_tensor_cache_sha256(neuro_st_path, neuro.get("tensor_sha256"), label="neuro cache")
+    st = load_file(str(neuro_st_path), device="cpu")
     train_x, val_h_x, val_m_x = st["train_x"], st["val_holdout_x"], st["val_multirep_x"]
     pos_single = st["channel_positions_mni_m"].float()
     train_ids = [r["image_id"] for r in neuro["train_rows"]]
@@ -264,7 +304,9 @@ def main() -> None:
                 image_map.setdefault(r["image_id"], r["stimulus_path"])
 
     annot_meta = json.loads(args.annotations_json.read_text())
-    annot_st = load_file(str(args.annotations_json.parent / annot_meta["tensor_file"]), device="cpu")
+    annot_st_path = args.annotations_json.parent / annot_meta["tensor_file"]
+    verify_tensor_cache_sha256(annot_st_path, annot_meta.get("tensor_sha256"), label="spatial annotations cache")
+    annot_st = load_file(str(annot_st_path), device="cpu")
     annot_idx = {iid: i for i, iid in enumerate(annot_meta["image_ids"])}
     app_all = annot_st["appearance_4x4"].numpy().astype(np.float32)
     cat_all = annot_st["category_occupancy_4x4"].numpy().astype(np.float32)
@@ -283,27 +325,62 @@ def main() -> None:
     # Load frozen incumbent semantic UBM LoRA checkpoint & compute exact checkpoint identity
     ubm_model, sem_scaler, sem_meta = load_stage5_artifact(args.semantic_artifact_dir, device=args.device)
     backbone_ckpt_sha = compute_backbone_checkpoint_identity(args.semantic_artifact_dir)
-    print(f"[S6-Rev] Frozen incumbent UBM checkpoint sha256={backbone_ckpt_sha[:16]}", flush=True)
+    print(f"[S6-Rev] Frozen incumbent UBM checkpoint sha256={backbone_ckpt_sha[:16]} token_source={args.token_source}", flush=True)
 
-    tok_cache = args.output_dir / "cached_incumbent_tokens.npz"
-    if tok_cache.exists():
+    # Strict manifest-bound token cache (bound to trials, preprocessing, geometry, readout, scaler, backbone!)
+    cache_tag = "cached_incumbent_tokens" if args.token_source == "incumbent_lplora" else f"cached_tokens_{args.token_source}"
+    tok_cache = args.token_cache_path if args.token_cache_path is not None else (args.output_dir / f"{cache_tag}.npz")
+    tok_manifest = tok_cache.with_name(f"{tok_cache.stem}_manifest.json")
+    tok_cache.parent.mkdir(parents=True, exist_ok=True)
+    expected_binding = build_incumbent_token_cache_binding(
+        neuro_meta=neuro,
+        channel_positions_mni_m=pos_single,
+        incumbent_artifact_dir=args.semantic_artifact_dir,
+        token_source=args.token_source,
+    )
+    cache_ok, cache_reasons = verify_incumbent_token_cache_binding(tok_manifest, tok_cache, expected_binding)
+    if cache_ok:
         zc = np.load(tok_cache)
         tr_tok, tr_sem = zc["tr_tok"], zc["tr_sem"]
         vh_tok, vh_sem = zc["vh_tok"], zc["vh_sem"]
         vm_tok, vm_sem = zc["vm_tok"], zc["vm_sem"]
-        print(f"[S6-Rev] Loaded cached incumbent UBM tokens from {tok_cache}", flush=True)
+        print(f"[S6-Rev] Verified & loaded manifest-bound token cache: {tok_cache}", flush=True)
     else:
+        print(f"[S6-Rev] Rebuilding token cache ({', '.join(cache_reasons)})...", flush=True)
         te0 = time.perf_counter()
         tr_tok, tr_sem = _extract_tokens_and_sem(ubm_model, sem_scaler, train_x, pos_single, device)
         vh_tok, vh_sem = _extract_tokens_and_sem(ubm_model, sem_scaler, val_h_x, pos_single, device)
         vm_tok, vm_sem = _extract_tokens_and_sem(ubm_model, sem_scaler, val_m_x, pos_single, device)
+        if args.token_source == "frozen_ubm_v0.1":
+            from universal_brain import load_encoder
+
+            frozen_bb = load_encoder("base", device="eeg", revision="v0.1", progress=False).to(device).eval()
+            tr_tok = _extract_backbone_tokens_only(frozen_bb, train_x, pos_single, device)
+            vh_tok = _extract_backbone_tokens_only(frozen_bb, val_h_x, pos_single, device)
+            vm_tok = _extract_backbone_tokens_only(frozen_bb, val_m_x, pos_single, device)
+            del frozen_bb
+            torch.cuda.empty_cache()
+        tmp_tok = tok_cache.with_suffix(".tmp.npz")
         np.savez(
-            tok_cache,
+            tmp_tok,
             tr_tok=tr_tok, tr_sem=tr_sem,
             vh_tok=vh_tok, vh_sem=vh_sem,
             vm_tok=vm_tok, vm_sem=vm_sem,
         )
-        print(f"[S6-Rev] Extracted & cached incumbent UBM tokens in {time.perf_counter() - te0:.1f}s", flush=True)
+        tmp_tok.replace(tok_cache)
+        manifest_payload = {
+            "token_file": tok_cache.name,
+            "tokens_sha256": sha256_file(tok_cache),
+            "binding": expected_binding,
+            "shapes": {
+                "tr_tok": list(tr_tok.shape),
+                "vh_tok": list(vh_tok.shape),
+                "vm_tok": list(vm_tok.shape),
+            },
+        }
+        with atomic_path(tok_manifest) as tmp:
+            tmp.write_text(json.dumps(manifest_payload, indent=2, sort_keys=True) + "\n")
+        print(f"[S6-Rev] Extracted & bound token cache ({args.token_source}) in {time.perf_counter() - te0:.1f}s", flush=True)
 
     del ubm_model
     torch.cuda.empty_cache()
@@ -423,18 +500,31 @@ def main() -> None:
     vh_sem_z = (vh_sem - g_mean) / g_std
     vm_sem_z = (vm_sem - g_mean) / g_std
 
-    # 3. Step 2A: Train Baseline A (SemanticToSpatialMLP on z_global only)
-    print(f"[S6-Rev:Step2A] Training Baseline A (SemanticToSpatialMLP, out_dim={out_dim})...", flush=True)
+    # 3. Step 2A: Train Semantic Spatial Template T(z_global) WITH visual-property auxiliary supervision, then FREEZE!
+    tr_sem_t = torch.from_numpy(tr_sem_z)
+    y_tr_t = torch.from_numpy(y_tr_z)
+    a_tr_t = torch.from_numpy(app_tr_z)
+    c_tr_t = torch.from_numpy(cat_tr)
+    m_tr_t = torch.from_numpy(mask_tr)
+
+    LAM_DINO = 1.0
+    LAM_RES = 0.75
+    LAM_APP = 0.50
+    LAM_CAT = 0.35
+
+    print(
+        f"[S6-Rev:Step2A] Training Auxiliary-Supervised Semantic Template T(z_global) (out_dim={out_dim}), then FREEZING...",
+        flush=True,
+    )
     torch.manual_seed(args.seed)
     model_a = SemanticToSpatialMLP(grid_size=4, in_dim=1024, out_dim=out_dim, hidden=1024).to(device)
     opt_a = torch.optim.AdamW(model_a.parameters(), lr=5e-4, weight_decay=2e-2)
     sched_a = torch.optim.lr_scheduler.CosineAnnealingLR(opt_a, T_max=args.spatial_epochs)
 
-    tr_sem_t = torch.from_numpy(tr_sem_z)
-    y_tr_t = torch.from_numpy(y_tr_z)
     best_a_score = -1e9
     best_a_state = None
-    for _ep in range(args.spatial_epochs):
+    best_a_ep = 0
+    for ep in range(args.spatial_epochs):
         model_a.train()
         perm = torch.randperm(len(tr_sem_t))
         for i in range(0, len(perm), args.batch_size):
@@ -442,7 +532,11 @@ def main() -> None:
             opt_a.zero_grad(set_to_none=True)
             pred = model_a(tr_sem_t[idx].to(device))
             l_al, l_res = _spatial_alignment_and_residual_loss(pred, y_tr_t[idx].to(device))
-            (l_al + 0.5 * l_res).backward()
+            pa_pred, pc_pred = active_probe(pred)
+            l_app, l_cat = compute_family_normalized_auxiliary_loss(
+                pa_pred, a_tr_t[idx].to(device), pc_pred, c_tr_t[idx].to(device), m_tr_t[idx].to(device)
+            )
+            (LAM_DINO * l_al + LAM_RES * l_res + LAM_APP * l_app + LAM_CAT * l_cat).backward()
             torch.nn.utils.clip_grad_norm_(model_a.parameters(), 1.0)
             opt_a.step()
         sched_a.step()
@@ -451,18 +545,31 @@ def main() -> None:
         with torch.no_grad():
             preds = [model_a(torch.from_numpy(vh_sem_z[i : i + 256]).to(device)).cpu().numpy() for i in range(0, len(vh_sem_z), 256)]
             p_vh = np.concatenate(preds, axis=0)
-        ev = evaluate_spatial_grid_full(p_vh[:, :, :dino_dim], y_vh_z[:, :, :dino_dim], seed=args.seed)
-        if ev["residual_loc_pairwise"] > best_a_score:
-            best_a_score = ev["residual_loc_pairwise"]
+        ev_a = _evaluate_predictions_suite(
+            p_vh, y_vh_z, dino_dim, active_probe, app_mean, app_std, app_vh_raw, cat_vh, mask_vh, device, args.seed
+        )
+        sel_a = ev_a["dino_4x4"]["residual_loc_pairwise"] + ev_a["appearance"]["macro_residual_per_image_r"]
+        if sel_a > best_a_score:
+            best_a_score = sel_a
+            best_a_ep = ep
             best_a_state = {k: v.detach().cpu().clone() for k, v in model_a.state_dict().items()}
 
     assert best_a_state is not None
     model_a.load_state_dict(best_a_state)
     model_a.eval()
+    for p_param in model_a.parameters():
+        p_param.requires_grad_(False)
+    print(f"[S6-Rev:Step2A] Frozen Semantic Template T_frozen selected at ep={best_a_ep} (score={best_a_score:.4f})", flush=True)
 
-    # 4. Step 2B: Train Proposed Model B (EnhancedSpatialDecoder = T(z_global) + zero-init delta_Z(ubm_tokens, z_global))
-    #    Initialized from Baseline A's trained SemanticToSpatialMLP + zero-init SpatialResidualHead!
-    print("[S6-Rev:Step2B] Training Model B (EnhancedSpatialDecoder with frozen image-side auxiliary probes)...", flush=True)
+    # 4. Step 2B: Train Shortcut-Free Model B = T_frozen(z_global) + delta_Z(ubm_tokens)
+    #    - `sem_template` is STRICTLY FROZEN (not in optimizer!)
+    #    - `residual_head` is `TokenOnlySpatialResidualHead` with ZERO direct `z_global` input!
+    #    - Explicitly supervises appearance residuals UNEXPLAINED by `T_frozen` via frozen `active_probe`!
+    print(
+        f"[S6-Rev:Step2B] Training Shortcut-Free TokenOnlySpatialResidualHead(ubm_tokens) "
+        f"[token_source={args.token_source}, T_frozen=True, z_global_in_residual=False]...",
+        flush=True,
+    )
     torch.manual_seed(args.seed)
     model_b = EnhancedSpatialDecoder(
         token_dim=tr_tok.shape[-1],
@@ -474,27 +581,28 @@ def main() -> None:
         residual_hidden=512,
         n_heads=8,
         dropout=0.25,
+        use_global_cond_in_residual=False,
     ).to(device)
     model_b.sem_template.load_state_dict(best_a_state)
+    model_b.freeze_template()
 
-    # Keep template lr 10x smaller than residual head so it preserves the semantic baseline cleanly!
-    opt_b = torch.optim.AdamW(
-        [
-            {"params": model_b.sem_template.parameters(), "lr": 5e-5, "weight_decay": 2e-2},
-            {"params": model_b.residual_head.parameters(), "lr": 3e-4, "weight_decay": 3e-2},
-        ]
-    )
+    # Optimizer updates ONLY the token-only residual head (template strictly frozen!)
+    opt_b = torch.optim.AdamW(model_b.residual_head.parameters(), lr=3e-4, weight_decay=3e-2)
     sched_b = torch.optim.lr_scheduler.CosineAnnealingLR(opt_b, T_max=args.spatial_epochs)
 
-    a_tr_t = torch.from_numpy(app_tr_z)
-    c_tr_t = torch.from_numpy(cat_tr)
-    m_tr_t = torch.from_numpy(mask_tr)
-
-    # Auxiliary loss weights (family-normalized appearance + masked category BCE + DINO alignment + residual)
-    LAM_DINO = 1.0
-    LAM_RES = 0.75
-    LAM_APP = 0.50
-    LAM_CAT = 0.35
+    # Precompute frozen template outputs & template probe predictions on val_holdout for residual R² selection
+    with torch.no_grad():
+        vh_tmpl_z = np.concatenate(
+            [model_a(torch.from_numpy(vh_sem_z[i : i + 256]).to(device)).cpu().numpy() for i in range(0, len(vh_sem_z), 256)],
+            axis=0,
+        )
+        vh_app_tmpl_raw = np.concatenate(
+            [
+                active_probe(torch.from_numpy(vh_tmpl_z[i : i + 256]).to(device))[0].cpu().numpy() * app_std + app_mean
+                for i in range(0, len(vh_tmpl_z), 256)
+            ],
+            axis=0,
+        )
 
     best_b_score = -1e9
     best_b_state = None
@@ -502,41 +610,54 @@ def main() -> None:
 
     for ep in range(args.spatial_epochs):
         model_b.train()
+        model_b.sem_template.eval()  # keep frozen template deterministic
         perm = torch.randperm(len(tr_sem_t))
         for i in range(0, len(perm), args.batch_size):
             idx = perm[i : i + args.batch_size]
             idx_np = idx.numpy()
-            tok_b = torch.from_numpy(tr_tok[idx_np].astype(np.float32)).to(device)
+            tok_b = torch.from_numpy(tr_tok[idx_np]).to(device, dtype=torch.float32)
             sem_b = tr_sem_t[idx].to(device)
             yt_b = y_tr_t[idx].to(device)
 
             opt_b.zero_grad(set_to_none=True)
-            z_pred = model_b(tok_b, sem_b)
-            l_align, l_res = _spatial_alignment_and_residual_loss(z_pred, yt_b)
-            # Gradients flow DIRECTLY through z_pred via the FROZEN image-side probes!
-            pa_pred, pc_pred = active_probe(z_pred)
-            l_app, l_cat = compute_family_normalized_auxiliary_loss(
-                pa_pred, a_tr_t[idx].to(device), pc_pred, c_tr_t[idx].to(device), m_tr_t[idx].to(device)
+            with torch.no_grad():
+                t_frozen = model_b.forward_template(sem_b)
+                pa_tmpl, _ = active_probe(t_frozen)
+            delta_z = model_b.forward_residual(tok_b)
+            z_pred = t_frozen + delta_z
+
+            # Explicit DINOv2 residual unexplained by T_frozen (cell + within-image spatial residual)
+            target_delta = yt_b - t_frozen
+            l_dino_cell = F.smooth_l1_loss(delta_z, target_delta)
+            d_sp = delta_z - delta_z.mean(dim=1, keepdim=True)
+            td_sp = target_delta - target_delta.mean(dim=1, keepdim=True)
+            l_dino_sp = F.smooth_l1_loss(d_sp, td_sp)
+
+            # Explicit appearance residual unexplained by T_frozen through FROZEN image-side probes!
+            pa_comb, pc_comb = active_probe(z_pred)
+            l_app_res, l_cat = compute_unexplained_residual_auxiliary_loss(
+                pa_comb, pa_tmpl, a_tr_t[idx].to(device), pc_comb, c_tr_t[idx].to(device), m_tr_t[idx].to(device)
             )
-            loss = LAM_DINO * l_align + LAM_RES * l_res + LAM_APP * l_app + LAM_CAT * l_cat
+            loss = LAM_DINO * l_dino_cell + LAM_RES * l_dino_sp + LAM_APP * l_app_res + LAM_CAT * l_cat
             loss.backward()
-            torch.nn.utils.clip_grad_norm_(model_b.parameters(), 1.0)
+            torch.nn.utils.clip_grad_norm_(model_b.residual_head.parameters(), 1.0)
             opt_b.step()
         sched_b.step()
 
         model_b.eval()
         with torch.no_grad():
             preds_vh = []
+            app_vh_comb = []
             for i in range(0, len(vh_sem_z), 256):
-                tb = torch.from_numpy(vh_tok[i : i + 256].astype(np.float32)).to(device)
+                tb = torch.from_numpy(vh_tok[i : i + 256]).to(device, dtype=torch.float32)
                 sb = torch.from_numpy(vh_sem_z[i : i + 256]).to(device)
-                preds_vh.append(model_b(tb, sb).cpu().numpy())
+                zb = model_b(tb, sb)
+                preds_vh.append(zb.cpu().numpy())
+                app_vh_comb.append(active_probe(zb)[0].cpu().numpy() * app_std + app_mean)
             p_vh = np.concatenate(preds_vh, axis=0)
-        ev_b = _evaluate_predictions_suite(
-            p_vh, y_vh_z, dino_dim, active_probe, app_mean, app_std, app_vh_raw, cat_vh, mask_vh, device, args.seed
-        )
-        # Joint selection criterion on SINGLE-TRIAL val_holdout: DINO residual loc + macro appearance residual r
-        sel_score = ev_b["dino_4x4"]["residual_loc_pairwise"] + ev_b["appearance"]["macro_residual_per_image_r"]
+            a_vh_c = np.concatenate(app_vh_comb, axis=0)
+        unexp_r2 = evaluate_unexplained_residual_r2(a_vh_c, vh_app_tmpl_raw, app_vh_raw)
+        sel_score = unexp_r2["macro_unexplained_spatial_residual_r2"]
         if sel_score > best_b_score:
             best_b_score = sel_score
             best_b_ep = ep
@@ -556,7 +677,7 @@ def main() -> None:
         else:
             toks_use = toks
         for i in range(0, len(sems_z), 256):
-            tb = torch.from_numpy(toks_use[i : i + 256].astype(np.float32)).to(device)
+            tb = torch.from_numpy(toks_use[i : i + 256]).to(device, dtype=torch.float32)
             sb = torch.from_numpy(sems_z[i : i + 256]).to(device)
             pa_l.append(model_a(sb).cpu().numpy())
             zb, tb_tmpl, delta = model_b(tb, sb, return_components=True)
@@ -598,6 +719,26 @@ def main() -> None:
     ev_1tr_b = _evaluate_predictions_suite(vh_pred_b, y_vh_z, dino_dim, active_probe, app_mean, app_std, app_vh_raw, cat_vh, mask_vh, device, args.seed)
     ev_1tr_s = _evaluate_predictions_suite(vh_pred_b_shuf, y_vh_z, dino_dim, active_probe, app_mean, app_std, app_vh_raw, cat_vh, mask_vh, device, args.seed)
 
+    # Single-trial unexplained-by-template residual R² (B vs T_frozen and B_shuf vs T_frozen)
+    @torch.no_grad()
+    def _probe_app_raw(z_arr: np.ndarray) -> np.ndarray:
+        outs = []
+        for i in range(0, len(z_arr), 256):
+            outs.append(active_probe(torch.from_numpy(z_arr[i : i + 256]).to(device))[0].cpu().numpy() * app_std + app_mean)
+        return np.concatenate(outs, axis=0)
+
+    vh_app_a = _probe_app_raw(vh_pred_a)
+    vh_app_b = _probe_app_raw(vh_pred_b)
+    vh_app_s = _probe_app_raw(vh_pred_b_shuf)
+    unexp_1tr_b = evaluate_unexplained_residual_r2(vh_app_b, vh_app_a, app_vh_raw)
+    unexp_1tr_s = evaluate_unexplained_residual_r2(vh_app_s, vh_app_a, app_vh_raw)
+
+    avg_app_a = _probe_app_raw(avg_pred_a)
+    avg_app_b = _probe_app_raw(avg_pred_b)
+    avg_app_s = _probe_app_raw(avg_pred_b_shuf)
+    unexp_avg_b = evaluate_unexplained_residual_r2(avg_app_b, avg_app_a, app_avg_raw)
+    unexp_avg_s = evaluate_unexplained_residual_r2(avg_app_s, avg_app_a, app_avg_raw)
+
     ev_avg_a = _evaluate_predictions_suite(avg_pred_a, y_avg_z, dino_dim, active_probe, app_mean, app_std, app_avg_raw, cat_avg, mask_avg, device, args.seed)
     ev_avg_b = _evaluate_predictions_suite(avg_pred_b, y_avg_z, dino_dim, active_probe, app_mean, app_std, app_avg_raw, cat_avg, mask_avg, device, args.seed)
     ev_avg_s = _evaluate_predictions_suite(avg_pred_b_shuf, y_avg_z, dino_dim, active_probe, app_mean, app_std, app_avg_raw, cat_avg, mask_avg, device, args.seed)
@@ -625,7 +766,26 @@ def main() -> None:
     ci_avg_cat_ba = _cat_paired_ci(ev_avg_b, ev_avg_a)
 
     # Print crisp summary
-    print(f"\n================ [S6-Rev RESULTS (best_ep={best_b_ep}, out_dim={out_dim})] ================", flush=True)
+    print(
+        f"\n================ [S6-Rev SHORTCUT-FREE RESULTS (token_source={args.token_source}, "
+        f"T_frozen_ep={best_a_ep}, res_ep={best_b_ep}, out_dim={out_dim})] ================",
+        flush=True,
+    )
+    print(
+        f"  [Unexplained Spatial Residual R² (1-trial PRIMARY)] "
+        f"Proposed={unexp_1tr_b['macro_unexplained_spatial_residual_r2']:+.5f} | "
+        f"Shuffled={unexp_1tr_s['macro_unexplained_spatial_residual_r2']:+.5f} | "
+        f"Delta(Prop-Shuf)={unexp_1tr_b['macro_unexplained_spatial_residual_r2'] - unexp_1tr_s['macro_unexplained_spatial_residual_r2']:+.5f} "
+        f"| cell_R2: Prop={unexp_1tr_b['macro_unexplained_cell_r2']:+.5f} vs Shuf={unexp_1tr_s['macro_unexplained_cell_r2']:+.5f}",
+        flush=True,
+    )
+    print(
+        f"  [Unexplained Spatial Residual R² (Averaged)]        "
+        f"Proposed={unexp_avg_b['macro_unexplained_spatial_residual_r2']:+.5f} | "
+        f"Shuffled={unexp_avg_s['macro_unexplained_spatial_residual_r2']:+.5f} | "
+        f"Delta(Prop-Shuf)={unexp_avg_b['macro_unexplained_spatial_residual_r2'] - unexp_avg_s['macro_unexplained_spatial_residual_r2']:+.5f}",
+        flush=True,
+    )
     for tag, ea, eb, es, cid, cia in (
         ("SINGLE-TRIAL (PRIMARY)", ev_1tr_a, ev_1tr_b, ev_1tr_s, ci_1tr_dino_ba, ci_1tr_app_ba),
         ("AVERAGED (SECONDARY, MATCHED ORDER)", ev_avg_a, ev_avg_b, ev_avg_s, ci_avg_dino_ba, ci_avg_app_ba),
@@ -712,8 +872,12 @@ def main() -> None:
         )
 
     summary = {
-        "stage": "6_revised_spatial_representation",
+        "stage": "6_revised_spatial_representation_shortcut_free",
         "subject": neuro["subject"],
+        "token_source": args.token_source,
+        "template_frozen_during_residual_training": True,
+        "z_global_cond_in_residual_head": False,
+        "best_epoch_frozen_template": best_a_ep,
         "backbone_checkpoint_sha256": backbone_ckpt_sha,
         "use_extra_appearance_subspace": use_extra_subspace,
         "dino_dim": dino_dim,
@@ -734,9 +898,11 @@ def main() -> None:
         "val_holdout_image_ids": val_h_ids,
         "val_avg_image_ids": avg_ids,
         "single_trial_primary": {
-            "model_a_semantic_template": _strip_private(ev_1tr_a),
-            "model_b_enhanced_spatial": _strip_private(ev_1tr_b),
+            "model_a_frozen_semantic_template": _strip_private(ev_1tr_a),
+            "model_b_token_only_residual": _strip_private(ev_1tr_b),
             "control_b_shuffled_ubm": _strip_private(ev_1tr_s),
+            "unexplained_residual_r2_proposed": unexp_1tr_b,
+            "unexplained_residual_r2_shuffled": unexp_1tr_s,
             "paired_95ci_dino_b_minus_a": ci_1tr_dino_ba,
             "paired_95ci_dino_b_minus_shuf": ci_1tr_dino_bs,
             "paired_95ci_appearance_b_minus_a": ci_1tr_app_ba,
@@ -744,9 +910,11 @@ def main() -> None:
             "paired_95ci_category_loc_b_minus_a": ci_1tr_cat_ba,
         },
         "averaged_secondary": {
-            "model_a_semantic_template": _strip_private(ev_avg_a),
-            "model_b_enhanced_spatial": _strip_private(ev_avg_b),
+            "model_a_frozen_semantic_template": _strip_private(ev_avg_a),
+            "model_b_token_only_residual": _strip_private(ev_avg_b),
             "control_b_shuffled_ubm": _strip_private(ev_avg_s),
+            "unexplained_residual_r2_proposed": unexp_avg_b,
+            "unexplained_residual_r2_shuffled": unexp_avg_s,
             "paired_95ci_dino_b_minus_a": ci_avg_dino_ba,
             "paired_95ci_appearance_b_minus_a": ci_avg_app_ba,
             "paired_95ci_appearance_b_minus_shuf": ci_avg_app_bs,

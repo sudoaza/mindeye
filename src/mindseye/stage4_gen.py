@@ -30,6 +30,7 @@ class IPAdapterSDXLGenerator:
         self.pipe = None
         self.clip_encoder = None
         self.clip_processor = None
+        self._empty_prompt_cache: tuple[torch.Tensor, torch.Tensor] | None = None
 
     def load_clip(self):
         if self.clip_encoder is not None:
@@ -77,6 +78,43 @@ class IPAdapterSDXLGenerator:
         return torch.cat(outs, dim=0)
 
     @torch.inference_mode()
+    def decode_latent_fp32(self, latent_4xhxw: torch.Tensor) -> Image.Image:
+        """Decode one scaled SDXL VAE latent `(1, 4, H, W)` or `(4, H, W)` to PIL RGB in fp32."""
+        self.load_generator()
+        vae = self.pipe.vae
+        orig_dtype = vae.dtype
+        try:
+            if orig_dtype != torch.float32:
+                vae.to(torch.float32)
+            lat = torch.as_tensor(latent_4xhxw, device=self.device, dtype=torch.float32)
+            if lat.ndim == 3:
+                lat = lat.unsqueeze(0)
+            img_t = vae.decode(lat / vae.config.scaling_factor, return_dict=False)[0]
+            img_np = (
+                ((img_t[0].float().clamp(-1.0, 1.0) + 1.0) * 127.5)
+                .permute(1, 2, 0)
+                .cpu()
+                .numpy()
+                .astype(np.uint8)
+            )
+        finally:
+            if orig_dtype != torch.float32:
+                vae.to(orig_dtype)
+        return Image.fromarray(img_np)
+
+    def _get_empty_prompt_embeds(self) -> tuple[torch.Tensor, torch.Tensor]:
+        if self._empty_prompt_cache is None:
+            self.load_generator()
+            prompt_embeds, _, pooled_prompt_embeds, _ = self.pipe.encode_prompt(
+                prompt="",
+                device=self.device,
+                num_images_per_prompt=1,
+                do_classifier_free_guidance=False,
+            )
+            self._empty_prompt_cache = (prompt_embeds, pooled_prompt_embeds)
+        return self._empty_prompt_cache
+
+    @torch.inference_mode()
     def generate(
         self,
         embed_1024: torch.Tensor | None,
@@ -87,7 +125,10 @@ class IPAdapterSDXLGenerator:
         height: int = 512,
         width: int = 512,
     ) -> Image.Image:
-        """Generate one image from a 1024-dim ViT-H-14 embedding (or unconditional if None)."""
+        """Generate one image from a 1024-dim ViT-H-14 embedding (or unconditional if None).
+
+        Denoises in fp16 UNet and decodes the final latent ONCE in fp32 to avoid SDXL fp16 VAE drift.
+        """
         self.load_generator()
         if embed_1024 is None or ip_adapter_scale <= 0.0:
             self.pipe.set_ip_adapter_scale(0.0)
@@ -104,8 +145,89 @@ class IPAdapterSDXLGenerator:
             height=int(height),
             width=int(width),
             generator=gen,
+            output_type="latent",
         )
-        return result.images[0]
+        return self.decode_latent_fp32(result.images)
+
+    @torch.inference_mode()
+    def generate_from_latent(
+        self,
+        embed_1024: torch.Tensor | None,
+        init_latent: torch.Tensor,
+        *,
+        seed: int,
+        strength: float = 0.75,
+        num_inference_steps: int = 4,
+        ip_adapter_scale: float = 1.0,
+    ) -> Image.Image:
+        """Direct latent-space img2img denoising with ZERO VAE decode/re-encode round-trip.
+
+        `init_latent` must already be scaled by `vae.config.scaling_factor` with shape `(4, H, W)`
+        or `(1, 4, H, W)`. Adds noise directly at the strength-selected timestep, denoises with the
+        SDXL-Turbo UNet (`guidance_scale=0.0`), and performs a SINGLE fp32 VAE decode at the end.
+        """
+        self.load_generator()
+        if not 0.0 < float(strength) <= 1.0:
+            raise ValueError(f"strength must be in (0, 1], got {strength}")
+        if embed_1024 is None or ip_adapter_scale <= 0.0:
+            self.pipe.set_ip_adapter_scale(0.0)
+            cond = torch.zeros((1, 1, 1024), device=self.device, dtype=self.dtype)
+        else:
+            self.pipe.set_ip_adapter_scale(float(ip_adapter_scale))
+            cond = torch.as_tensor(embed_1024, device=self.device, dtype=self.dtype).reshape(1, 1, 1024)
+
+        lat = torch.as_tensor(init_latent, device=self.device, dtype=self.dtype)
+        if lat.ndim == 3:
+            lat = lat.unsqueeze(0)
+        if lat.ndim != 4 or lat.shape[1] != 4:
+            raise ValueError(f"Expected SDXL latent (1, 4, H, W), got {tuple(lat.shape)}")
+
+        height = int(lat.shape[2] * self.pipe.vae_scale_factor)
+        width = int(lat.shape[3] * self.pipe.vae_scale_factor)
+
+        prompt_embeds, pooled_prompt_embeds = self._get_empty_prompt_embeds()
+        add_time_ids = self.pipe._get_add_time_ids(
+            (height, width),
+            (0, 0),
+            (height, width),
+            dtype=prompt_embeds.dtype,
+            text_encoder_projection_dim=self.pipe.text_encoder_2.config.projection_dim,
+        ).to(self.device)
+        ip_embeds_prepared = self.pipe.prepare_ip_adapter_image_embeds(
+            None, [cond], self.device, 1, False
+        )
+        added_cond_kwargs = {
+            "text_embeds": pooled_prompt_embeds,
+            "time_ids": add_time_ids,
+            "image_embeds": ip_embeds_prepared,
+        }
+
+        scheduler = self.pipe.scheduler
+        scheduler.set_timesteps(int(num_inference_steps), device=self.device)
+        n_active = min(int(int(num_inference_steps) * float(strength)), int(num_inference_steps))
+        n_active = max(n_active, 1)
+        t_start = max(len(scheduler.timesteps) - n_active, 0)
+        timesteps = scheduler.timesteps[t_start:]
+
+        gen = torch.Generator(device=self.device).manual_seed(int(seed))
+        noise = torch.randn(lat.shape, generator=gen, device=self.device, dtype=lat.dtype)
+        if float(strength) >= 1.0:
+            latents = noise * scheduler.init_noise_sigma
+        else:
+            latents = scheduler.add_noise(lat, noise, timesteps[:1])
+
+        for t in timesteps:
+            latent_model_input = scheduler.scale_model_input(latents, t)
+            noise_pred = self.pipe.unet(
+                latent_model_input,
+                t,
+                encoder_hidden_states=prompt_embeds,
+                added_cond_kwargs=added_cond_kwargs,
+                return_dict=False,
+            )[0]
+            latents = scheduler.step(noise_pred, t, latents, generator=gen, return_dict=False)[0]
+
+        return self.decode_latent_fp32(latents)
 
 
 def correspondence_metrics(gen_feats: torch.Tensor, orig_feats: torch.Tensor) -> dict:

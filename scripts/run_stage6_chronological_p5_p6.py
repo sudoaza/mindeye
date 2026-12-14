@@ -63,6 +63,12 @@ from mindseye.stage5_ubm import (
     UniqueStimulusBatchSampler,
     build_optimizer_and_scheduler,
     predict_stage5,
+    save_stage5_artifact,
+)
+from mindseye.stage6_protocol import (
+    build_compatibility_manifest,
+    compute_backbone_checkpoint_identity,
+    verify_tensor_cache_sha256,
 )
 from mindseye.stage6_streaming import (
     OPENBCI_32_CHANNELS,
@@ -84,6 +90,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--output-p5-json", type=Path, required=True)
     p.add_argument("--output-p5-grid", type=Path, required=True)
     p.add_argument("--output-p6-json", type=Path, required=True)
+    p.add_argument("--p6-artifact-dir", type=Path, default=None, help="Optional directory to persist selected 32-ch OpenBCI checkpoint")
     p.add_argument("--n-frames", type=int, default=24)
     p.add_argument("--cadence-s", type=float, default=0.5)
     p.add_argument("--seed", type=int, default=20260605)
@@ -402,8 +409,7 @@ def _run_p6_openbci32(args: argparse.Namespace) -> None:
     device = torch.device(args.device)
     neuro = json.loads(args.neuro_cache_json.read_text())
     st_path = Path(neuro["safetensors_path"])
-    if "tensor_sha256" in neuro and sha256_file(st_path) != neuro["tensor_sha256"]:
-        raise RuntimeError(f"Neuro cache SHA-256 mismatch: {st_path}")
+    verify_tensor_cache_sha256(st_path, neuro.get("tensor_sha256"), label="neuro cache (P6 32-ch)")
     t = load_file(str(st_path))
     ch_names = tuple(neuro["channels"])
     pos_63 = torch.from_numpy(t["channel_positions_mni_m"]).float()
@@ -480,6 +486,7 @@ def _run_p6_openbci32(args: argparse.Namespace) -> None:
     best_ep = -1
     best_single: dict[str, Any] = {}
     best_avg: dict[str, Any] = {}
+    best_state: dict[str, torch.Tensor] | None = None
     no_imp = 0
     for ep in range(22):
         if ep == 3:
@@ -507,6 +514,7 @@ def _run_p6_openbci32(args: argparse.Namespace) -> None:
             best_score = m_s["pairwise_identification"]
             best_ep = ep
             best_single = m_s
+            best_state = {k: v.detach().cpu().clone() for k, v in m32.state_dict().items()}
             pm_sc, _ = predict_stage5(m32, sc32, vm_x32, pos32.unsqueeze(0).expand(len(vm_x32), -1, -1), batch_size=128, device=device)
             ap, aids, _ = average_predictions_by_stimulus(pm_sc, vm_ids)
             best_avg = retrieval_metrics_against_gallery(ap, aids, gal_m32, vm_unique)
@@ -515,6 +523,49 @@ def _run_p6_openbci32(args: argparse.Namespace) -> None:
             no_imp += 1
             if no_imp >= 7:
                 break
+
+    assert best_state is not None
+    m32.load_state_dict(best_state, strict=True)
+    m32.eval()
+
+    p6_artifact_files: dict[str, str] | None = None
+    if args.p6_artifact_dir is not None:
+        from safetensors.numpy import save_file as save_st_np
+
+        args.p6_artifact_dir.mkdir(parents=True, exist_ok=True)
+        pos32_path = args.p6_artifact_dir / "montage_32ch_positions.safetensors"
+        with atomic_path(pos32_path) as tmp:
+            save_st_np({"channel_positions_mni_m": np.ascontiguousarray(pos32.numpy(), dtype=np.float32)}, str(tmp))
+        p6_artifact_files = save_stage5_artifact(
+            args.p6_artifact_dir,
+            m32,
+            sc32,
+            metadata={
+                "stage": "6_p6_openbci32",
+                "preset": "lplora-r8_no-agg_attentive",
+                "ubm_size": "base",
+                "ubm_revision": "v0.1",
+                "target_kind": "meta_dinov2",
+                "out_dim": 1024,
+                "best_epoch": best_ep,
+                "montage_channels": list(ch32),
+                "montage_indices_from_63ch": ch_idx32,
+                "montage_positions_file": str(pos32_path),
+                "montage_positions_sha256": sha256_file(pos32_path),
+                "single_trial": best_single,
+                "multirep_avg": best_avg,
+                "compatibility": build_compatibility_manifest(
+                    duration_s=float(neuro.get("duration_s", 0.5)),
+                    frequency_hz=float(neuro.get("frequency_hz", 200.0)),
+                ),
+            },
+        )
+        # Backfill exact backbone_checkpoint_sha256 into saved metadata.json
+        mpath = Path(p6_artifact_files["metadata"])
+        mdata = json.loads(mpath.read_text())
+        mdata["compatibility"]["backbone_checkpoint_sha256"] = compute_backbone_checkpoint_identity(args.p6_artifact_dir)
+        with atomic_path(mpath) as tmp:
+            tmp.write_text(json.dumps(mdata, indent=2, sort_keys=True) + "\n")
 
     # 3. Verify 32-channel StreamingEEGBuffer + batch-size-1 UBM encoding latency
     buf32 = StreamingEEGBuffer(
@@ -553,6 +604,7 @@ def _run_p6_openbci32(args: argparse.Namespace) -> None:
         "pre_encoding_reduction": True,
         "zeroshot_63ch_model_on_32ch": {"single_trial": zs_single, "multirep_avg": zs_avg},
         "finetuned_32ch_lplora": {"best_epoch": best_ep, "single_trial": best_single, "multirep_avg": best_avg},
+        "artifact_files": p6_artifact_files,
         "streaming_32ch_check": {
             "source_sfreq_hz": 250.0,
             "frames_emitted": len(emitted32),

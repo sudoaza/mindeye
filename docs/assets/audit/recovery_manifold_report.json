@@ -1,0 +1,1100 @@
+{
+  "stage": "focused_visual_recovery_manifold",
+  "fixed_seed": 20260501,
+  "cohort_image_ids": [
+    "stim-train03775",
+    "stim-train05531",
+    "stim-train00321",
+    "stim-train02873",
+    "stim-train03195",
+    "stim-train06213",
+    "stim-train11560",
+    "stim-train04373",
+    "stim-train03696",
+    "stim-train01817",
+    "stim-train10288",
+    "stim-train03748"
+  ],
+  "full_val_clip_metrics": {
+    "single_trial_val_holdout": {
+      "baseline_dino_adapter": {
+        "n_queries": 3283,
+        "n_candidates": 2925,
+        "inv_norm_rank_mean": 0.6986244167920553,
+        "inv_norm_rank_median": 0.7701778385772914,
+        "pairwise_identification": 0.6986244167920553,
+        "top1": 0.0027413950654888823,
+        "top5": 0.014011574779165398,
+        "top10": 0.0255863539445629,
+        "mrr": 0.01349528990119053,
+        "median_rank": 673.0,
+        "mean_matched_cosine": 0.4177699089050293,
+        "mean_mismatched_cosine": 0.36595505475997925,
+        "matched_minus_mismatched": 0.05181488022208214
+      },
+      "direct_clip_raw": {
+        "n_queries": 3283,
+        "n_candidates": 2925,
+        "inv_norm_rank_mean": 0.733792319426903,
+        "inv_norm_rank_median": 0.8300273597811217,
+        "pairwise_identification": 0.733792319426903,
+        "top1": 0.005178190679256778,
+        "top5": 0.02040816326530612,
+        "top10": 0.03563813585135547,
+        "mrr": 0.018589115312535053,
+        "median_rank": 498.0,
+        "mean_matched_cosine": 0.5226638317108154,
+        "mean_mismatched_cosine": 0.46253734827041626,
+        "matched_minus_mismatched": 0.06012649089097977
+      },
+      "direct_clip_zscore": {
+        "n_queries": 3283,
+        "n_candidates": 2925,
+        "inv_norm_rank_mean": 0.73431068019016,
+        "inv_norm_rank_median": 0.8300273597811217,
+        "pairwise_identification": 0.73431068019016,
+        "top1": 0.005482790130977765,
+        "top5": 0.02193116052391106,
+        "top10": 0.03685653365823942,
+        "mrr": 0.01983302596283367,
+        "median_rank": 498.0,
+        "mean_matched_cosine": 0.4143989384174347,
+        "mean_mismatched_cosine": 0.34634092450141907,
+        "matched_minus_mismatched": 0.06805798411369324
+      },
+      "direct_clip_trainbank": {
+        "n_queries": 3283,
+        "n_candidates": 2925,
+        "inv_norm_rank_mean": 0.6155878873590395,
+        "inv_norm_rank_median": 0.66484268125855,
+        "pairwise_identification": 0.6155878873590395,
+        "top1": 0.003655193420651843,
+        "top5": 0.015229972586049346,
+        "top10": 0.027109351203167834,
+        "mrr": 0.013339661463189828,
+        "median_rank": 981.0,
+        "mean_matched_cosine": 0.5686655044555664,
+        "mean_mismatched_cosine": 0.5276044011116028,
+        "matched_minus_mismatched": 0.041061099618673325
+      }
+    },
+    "averaged_val_multirep": {
+      "baseline_dino_adapter": {
+        "n_queries": 2977,
+        "n_candidates": 2977,
+        "inv_norm_rank_mean": 0.7741867760356281,
+        "inv_norm_rank_median": 0.8598790322580645,
+        "pairwise_identification": 0.7741867760356281,
+        "top1": 0.006718172657037286,
+        "top5": 0.019818609338259994,
+        "top10": 0.037621766879408804,
+        "mrr": 0.02032339016000701,
+        "median_rank": 418.0,
+        "mean_matched_cosine": 0.43033069372177124,
+        "mean_mismatched_cosine": 0.36042025685310364,
+        "matched_minus_mismatched": 0.069910429418087
+      },
+      "direct_clip_raw": {
+        "n_queries": 2977,
+        "n_candidates": 2977,
+        "inv_norm_rank_mean": 0.7788330606333141,
+        "inv_norm_rank_median": 0.8820564516129032,
+        "pairwise_identification": 0.7788330606333141,
+        "top1": 0.009741350352704065,
+        "top5": 0.03359086328518643,
+        "top10": 0.057440376217668794,
+        "mrr": 0.02920509819011993,
+        "median_rank": 352.0,
+        "mean_matched_cosine": 0.5697006583213806,
+        "mean_mismatched_cosine": 0.5037953853607178,
+        "matched_minus_mismatched": 0.06590526551008224
+      },
+      "direct_clip_zscore": {
+        "n_queries": 2977,
+        "n_candidates": 2977,
+        "inv_norm_rank_mean": 0.7848226411448344,
+        "inv_norm_rank_median": 0.886760752688172,
+        "pairwise_identification": 0.7848226411448344,
+        "top1": 0.010077258985555929,
+        "top5": 0.04131676184077931,
+        "top10": 0.06785354383607659,
+        "mrr": 0.03213070048418968,
+        "median_rank": 338.0,
+        "mean_matched_cosine": 0.5285720825195312,
+        "mean_mismatched_cosine": 0.4391533136367798,
+        "matched_minus_mismatched": 0.08941882103681564
+      },
+      "direct_clip_trainbank": {
+        "n_queries": 2977,
+        "n_candidates": 2977,
+        "inv_norm_rank_mean": 0.6490593429554903,
+        "inv_norm_rank_median": 0.7318548387096775,
+        "pairwise_identification": 0.6490593429554903,
+        "top1": 0.006046355391333557,
+        "top5": 0.0235136042996305,
+        "top10": 0.03728585824655694,
+        "mrr": 0.018907451930331384,
+        "median_rank": 799.0,
+        "mean_matched_cosine": 0.5881526470184326,
+        "mean_mismatched_cosine": 0.5321040153503418,
+        "matched_minus_mismatched": 0.056048598140478134
+      }
+    }
+  },
+  "generation_metrics": {
+    "true_native_clip": {
+      "label": "Oracle: True Native CLIP",
+      "clip_vith": {
+        "n": 12,
+        "mean_cosine": 0.7853615880012512,
+        "mean_mismatched_cosine": 0.28302308917045593,
+        "matched_minus_mismatched": 0.5023384690284729,
+        "pairwise_identification": 1.0,
+        "per_image_cosine": [
+          0.823301374912262,
+          0.8580839037895203,
+          0.8492872714996338,
+          0.7918917536735535,
+          0.771564245223999,
+          0.6318857669830322,
+          0.7754899263381958,
+          0.784580409526825,
+          0.7365635633468628,
+          0.7533192038536072,
+          0.7932532429695129,
+          0.8551185131072998
+        ]
+      },
+      "dinov2_l16": {
+        "n": 12,
+        "mean_cosine": 0.8092231154441833,
+        "mean_mismatched_cosine": 0.5235701203346252,
+        "matched_minus_mismatched": 0.28565293550491333,
+        "pairwise_identification": 1.0,
+        "per_image_cosine": [
+          0.7525069117546082,
+          0.8189108371734619,
+          0.8672406077384949,
+          0.8014357089996338,
+          0.7505937218666077,
+          0.8150364756584167,
+          0.7178062200546265,
+          0.8487385511398315,
+          0.8494787812232971,
+          0.772013247013092,
+          0.8568933606147766,
+          0.8600228428840637
+        ]
+      },
+      "convnext_base": {
+        "n": 12,
+        "mean_cosine": 0.7492952942848206,
+        "mean_mismatched_cosine": 0.39981797337532043,
+        "matched_minus_mismatched": 0.34947729110717773,
+        "pairwise_identification": 0.962121212121212,
+        "per_image_cosine": [
+          0.6090317964553833,
+          0.9834931492805481,
+          0.374583899974823,
+          0.5322946310043335,
+          0.7436858415603638,
+          0.9244563579559326,
+          0.9811233878135681,
+          0.6082864999771118,
+          0.9053261280059814,
+          0.568475067615509,
+          0.9210451245307922,
+          0.8397412896156311
+        ]
+      },
+      "appearance_4x4": {
+        "n_images": 12,
+        "per_family": {
+          "luminance": {
+            "n_channels": 1,
+            "global_r": 0.8217230052427348,
+            "raw_per_image_r": 0.17855389416217804,
+            "residual_per_image_r": 0.17855389416217804,
+            "residual_loc_pairwise": 0.543749988079071,
+            "cell_r2": -0.13031172993319018,
+            "residual_r2": -0.07457674597375297
+          },
+          "color_rgb": {
+            "n_channels": 3,
+            "global_r": 0.8304522842511298,
+            "raw_per_image_r": 0.3700641691684723,
+            "residual_per_image_r": 0.20282523334026337,
+            "residual_loc_pairwise": 0.5934028029441833,
+            "cell_r2": -0.024722022189403337,
+            "residual_r2": -0.07045875298044413
+          },
+          "contrast": {
+            "n_channels": 1,
+            "global_r": 0.28227401108408534,
+            "raw_per_image_r": 0.06628245860338211,
+            "residual_per_image_r": 0.06628245115280151,
+            "residual_loc_pairwise": 0.5100694298744202,
+            "cell_r2": -0.9516862163279776,
+            "residual_r2": -0.8440752935851015
+          },
+          "edge_density": {
+            "n_channels": 1,
+            "global_r": 0.9260086262664627,
+            "raw_per_image_r": 0.31942713260650635,
+            "residual_per_image_r": 0.31942710280418396,
+            "residual_loc_pairwise": 0.5920138955116272,
+            "cell_r2": -0.2762991454571142,
+            "residual_r2": -0.5535214758429801
+          },
+          "edge_orientation": {
+            "n_channels": 2,
+            "global_r": 0.39724409936265526,
+            "raw_per_image_r": 0.2096647024154663,
+            "residual_per_image_r": 0.17992635071277618,
+            "residual_loc_pairwise": 0.5427082777023315,
+            "cell_r2": -0.5881749454714542,
+            "residual_r2": -0.6252299774981482
+          }
+        },
+        "macro_raw_per_image_r": 0.22879847139120102,
+        "macro_residual_per_image_r": 0.1894030064344406,
+        "macro_cell_r2": -0.3942388118758279
+      }
+    },
+    "base_avg": {
+      "label": "Baseline: EEG Avg (DINO->Adap)",
+      "clip_vith": {
+        "n": 12,
+        "mean_cosine": 0.31970807909965515,
+        "mean_mismatched_cosine": 0.23059161007404327,
+        "matched_minus_mismatched": 0.0891164243221283,
+        "pairwise_identification": 0.8636363636363636,
+        "per_image_cosine": [
+          0.32851770520210266,
+          0.2209995836019516,
+          0.3601914644241333,
+          0.29180610179901123,
+          0.36068034172058105,
+          0.29594823718070984,
+          0.35462063550949097,
+          0.3200344145298004,
+          0.49104446172714233,
+          0.2619549036026001,
+          0.21500328183174133,
+          0.33569544553756714
+        ]
+      },
+      "dinov2_l16": {
+        "n": 12,
+        "mean_cosine": 0.590426504611969,
+        "mean_mismatched_cosine": 0.5298978090286255,
+        "matched_minus_mismatched": 0.060528695583343506,
+        "pairwise_identification": 0.7272727272727272,
+        "per_image_cosine": [
+          0.5460724234580994,
+          0.5891205072402954,
+          0.5405354499816895,
+          0.4886564612388611,
+          0.6275676488876343,
+          0.6420511603355408,
+          0.604843258857727,
+          0.6462686657905579,
+          0.5840389728546143,
+          0.42244279384613037,
+          0.7105482816696167,
+          0.6829723119735718
+        ]
+      },
+      "convnext_base": {
+        "n": 12,
+        "mean_cosine": 0.2713252007961273,
+        "mean_mismatched_cosine": 0.22590194642543793,
+        "matched_minus_mismatched": 0.0454232394695282,
+        "pairwise_identification": 0.6969696969696969,
+        "per_image_cosine": [
+          0.29275181889533997,
+          0.16806522011756897,
+          0.35747674107551575,
+          0.11581879109144211,
+          0.19322270154953003,
+          -0.0010445055086165667,
+          0.5675979256629944,
+          0.18422047793865204,
+          0.2954917550086975,
+          0.35408639907836914,
+          0.479259729385376,
+          0.24895519018173218
+        ]
+      },
+      "appearance_4x4": {
+        "n_images": 12,
+        "per_family": {
+          "luminance": {
+            "n_channels": 1,
+            "global_r": 0.19377627914616227,
+            "raw_per_image_r": 0.10680010169744492,
+            "residual_per_image_r": 0.10680010169744492,
+            "residual_loc_pairwise": 0.5364583134651184,
+            "cell_r2": -0.6271507237054326,
+            "residual_r2": -0.21630961648637714
+          },
+          "color_rgb": {
+            "n_channels": 3,
+            "global_r": 0.2931142173487815,
+            "raw_per_image_r": 0.20970873534679413,
+            "residual_per_image_r": 0.11789926141500473,
+            "residual_loc_pairwise": 0.524305522441864,
+            "cell_r2": -0.5623070748847316,
+            "residual_r2": -0.2786524020046188
+          },
+          "contrast": {
+            "n_channels": 1,
+            "global_r": 0.6073374228029556,
+            "raw_per_image_r": 0.012120959348976612,
+            "residual_per_image_r": 0.012120954692363739,
+            "residual_loc_pairwise": 0.48645833134651184,
+            "cell_r2": -1.5799661538579195,
+            "residual_r2": -0.7448990443471917
+          },
+          "edge_density": {
+            "n_channels": 1,
+            "global_r": 0.5735546317566554,
+            "raw_per_image_r": 0.15637703239917755,
+            "residual_per_image_r": 0.15637700259685516,
+            "residual_loc_pairwise": 0.5430555939674377,
+            "cell_r2": -4.22221686198971,
+            "residual_r2": -1.2337477312624214
+          },
+          "edge_orientation": {
+            "n_channels": 2,
+            "global_r": -0.43477528852206104,
+            "raw_per_image_r": 0.021553805097937584,
+            "residual_per_image_r": 0.054150715470314026,
+            "residual_loc_pairwise": 0.5055555105209351,
+            "cell_r2": -1.3225300150609165,
+            "residual_r2": -1.0285205411779232
+          }
+        },
+        "macro_raw_per_image_r": 0.10131212677806616,
+        "macro_residual_per_image_r": 0.08946960717439652,
+        "macro_cell_r2": -1.662834165899742
+      }
+    },
+    "zscore_avg": {
+      "label": "Recovered: EEG Avg (Direct CLIP Z-Decomp)",
+      "clip_vith": {
+        "n": 12,
+        "mean_cosine": 0.2976215183734894,
+        "mean_mismatched_cosine": 0.24298010766506195,
+        "matched_minus_mismatched": 0.05464143678545952,
+        "pairwise_identification": 0.7348484848484849,
+        "per_image_cosine": [
+          0.240711972117424,
+          0.22863149642944336,
+          0.3003188371658325,
+          0.311218798160553,
+          0.38396888971328735,
+          0.30927523970603943,
+          0.2260632961988449,
+          0.3705180287361145,
+          0.2897917330265045,
+          0.3215251863002777,
+          0.2043508142232895,
+          0.3850841820240021
+        ]
+      },
+      "dinov2_l16": {
+        "n": 12,
+        "mean_cosine": 0.5846977829933167,
+        "mean_mismatched_cosine": 0.5055022835731506,
+        "matched_minus_mismatched": 0.07919542491436005,
+        "pairwise_identification": 0.8181818181818182,
+        "per_image_cosine": [
+          0.5347539782524109,
+          0.6216222643852234,
+          0.4948979318141937,
+          0.5101138353347778,
+          0.5124269127845764,
+          0.5542716383934021,
+          0.6469071507453918,
+          0.7294001579284668,
+          0.6395453810691833,
+          0.4904189109802246,
+          0.6478845477104187,
+          0.6341305375099182
+        ]
+      },
+      "convnext_base": {
+        "n": 12,
+        "mean_cosine": 0.27685970067977905,
+        "mean_mismatched_cosine": 0.29086002707481384,
+        "matched_minus_mismatched": -0.014000323601067066,
+        "pairwise_identification": 0.44696969696969685,
+        "per_image_cosine": [
+          0.23730327188968658,
+          0.3288722038269043,
+          0.32301270961761475,
+          0.15984486043453217,
+          0.6382250189781189,
+          0.3685988783836365,
+          0.15936139225959778,
+          0.3701033592224121,
+          0.050385214388370514,
+          0.1245507150888443,
+          0.3799315392971039,
+          0.1821271777153015
+        ]
+      },
+      "appearance_4x4": {
+        "n_images": 12,
+        "per_family": {
+          "luminance": {
+            "n_channels": 1,
+            "global_r": 0.2250501638063918,
+            "raw_per_image_r": 0.032290518283843994,
+            "residual_per_image_r": 0.032290514558553696,
+            "residual_loc_pairwise": 0.49861109256744385,
+            "cell_r2": -0.5081824534865989,
+            "residual_r2": -0.22251549642298363
+          },
+          "color_rgb": {
+            "n_channels": 3,
+            "global_r": 0.3486111734572761,
+            "raw_per_image_r": 0.12148898839950562,
+            "residual_per_image_r": 0.0012348443269729614,
+            "residual_loc_pairwise": 0.5041666030883789,
+            "cell_r2": -0.44724596945978345,
+            "residual_r2": -0.25828174797430603
+          },
+          "contrast": {
+            "n_channels": 1,
+            "global_r": 0.5725217025102177,
+            "raw_per_image_r": -0.09187725931406021,
+            "residual_per_image_r": -0.09187725931406021,
+            "residual_loc_pairwise": 0.45590272545814514,
+            "cell_r2": -1.2135792076747056,
+            "residual_r2": -0.54210369524332
+          },
+          "edge_density": {
+            "n_channels": 1,
+            "global_r": 0.5676544347630269,
+            "raw_per_image_r": 0.056119274348020554,
+            "residual_per_image_r": 0.056119274348020554,
+            "residual_loc_pairwise": 0.5440971851348877,
+            "cell_r2": -3.5870570851187864,
+            "residual_r2": -0.503410405840399
+          },
+          "edge_orientation": {
+            "n_channels": 2,
+            "global_r": -0.1836342411804346,
+            "raw_per_image_r": 0.017027856782078743,
+            "residual_per_image_r": 0.01828703097999096,
+            "residual_loc_pairwise": 0.5041666626930237,
+            "cell_r2": -0.95148611797472,
+            "residual_r2": -0.8310725920124729
+          }
+        },
+        "macro_raw_per_image_r": 0.027009875699877738,
+        "macro_residual_per_image_r": 0.003210880979895592,
+        "macro_cell_r2": -1.341510166742919
+      }
+    },
+    "bank_avg": {
+      "label": "Recovered: EEG Avg (Direct CLIP TrainBank)",
+      "clip_vith": {
+        "n": 12,
+        "mean_cosine": 0.3450123965740204,
+        "mean_mismatched_cosine": 0.3088873326778412,
+        "matched_minus_mismatched": 0.03612504154443741,
+        "pairwise_identification": 0.6363636363636364,
+        "per_image_cosine": [
+          0.38103026151657104,
+          0.3123638927936554,
+          0.33609840273857117,
+          0.26755520701408386,
+          0.3756404519081116,
+          0.2790813446044922,
+          0.4493311047554016,
+          0.40870213508605957,
+          0.2760593593120575,
+          0.32712462544441223,
+          0.2820020914077759,
+          0.4451594352722168
+        ]
+      },
+      "dinov2_l16": {
+        "n": 12,
+        "mean_cosine": 0.5547739863395691,
+        "mean_mismatched_cosine": 0.4896681606769562,
+        "matched_minus_mismatched": 0.06510577350854874,
+        "pairwise_identification": 0.7424242424242425,
+        "per_image_cosine": [
+          0.5713000297546387,
+          0.6670284271240234,
+          0.5028904676437378,
+          0.3754469156265259,
+          0.4815870523452759,
+          0.4378535747528076,
+          0.629517674446106,
+          0.6842024922370911,
+          0.6133236289024353,
+          0.43859121203422546,
+          0.530031144618988,
+          0.7255146503448486
+        ]
+      },
+      "convnext_base": {
+        "n": 12,
+        "mean_cosine": 0.38375556468963623,
+        "mean_mismatched_cosine": 0.3650635778903961,
+        "matched_minus_mismatched": 0.01869201473891735,
+        "pairwise_identification": 0.49999999999999994,
+        "per_image_cosine": [
+          0.35367849469184875,
+          0.6197124123573303,
+          0.22457219660282135,
+          0.07397890836000443,
+          0.07849010080099106,
+          0.38604819774627686,
+          0.6350537538528442,
+          0.3500272035598755,
+          0.5868041515350342,
+          0.20581820607185364,
+          0.47224634885787964,
+          0.6186367273330688
+        ]
+      },
+      "appearance_4x4": {
+        "n_images": 12,
+        "per_family": {
+          "luminance": {
+            "n_channels": 1,
+            "global_r": 0.7749392288197867,
+            "raw_per_image_r": -0.0676717534661293,
+            "residual_per_image_r": -0.0676717534661293,
+            "residual_loc_pairwise": 0.48229166865348816,
+            "cell_r2": -0.3367424395383982,
+            "residual_r2": -0.23753842211724185
+          },
+          "color_rgb": {
+            "n_channels": 3,
+            "global_r": 0.5387669766021742,
+            "raw_per_image_r": 0.09787795692682266,
+            "residual_per_image_r": -0.015054230578243732,
+            "residual_loc_pairwise": 0.4944444000720978,
+            "cell_r2": -0.33334437630735736,
+            "residual_r2": -0.2620669007831009
+          },
+          "contrast": {
+            "n_channels": 1,
+            "global_r": 0.36622102278379143,
+            "raw_per_image_r": -0.05252357944846153,
+            "residual_per_image_r": -0.05252358689904213,
+            "residual_loc_pairwise": 0.49166664481163025,
+            "cell_r2": -0.8847199089715765,
+            "residual_r2": -0.698246789477964
+          },
+          "edge_density": {
+            "n_channels": 1,
+            "global_r": 0.711495319362568,
+            "raw_per_image_r": 0.045394156128168106,
+            "residual_per_image_r": 0.0453941635787487,
+            "residual_loc_pairwise": 0.5045138597488403,
+            "cell_r2": -0.8600489062045282,
+            "residual_r2": -0.7466440130728547
+          },
+          "edge_orientation": {
+            "n_channels": 2,
+            "global_r": -0.04825915288092639,
+            "raw_per_image_r": 0.053390491753816605,
+            "residual_per_image_r": 0.07493163645267487,
+            "residual_loc_pairwise": 0.5229166150093079,
+            "cell_r2": -1.2657775354747574,
+            "residual_r2": -1.028041460691358
+          }
+        },
+        "macro_raw_per_image_r": 0.015293454378843307,
+        "macro_residual_per_image_r": -0.002984754182398319,
+        "macro_cell_r2": -0.7361266332993235
+      }
+    },
+    "zscore_diffsp_avg": {
+      "label": "Recovered: EEG Avg (Z-Decomp + SpDiff)",
+      "clip_vith": {
+        "n": 12,
+        "mean_cosine": 0.29859623312950134,
+        "mean_mismatched_cosine": 0.25840872526168823,
+        "matched_minus_mismatched": 0.04018755257129669,
+        "pairwise_identification": 0.7196969696969697,
+        "per_image_cosine": [
+          0.16887326538562775,
+          0.2804294228553772,
+          0.25398701429367065,
+          0.29922109842300415,
+          0.3494252860546112,
+          0.30832386016845703,
+          0.33620989322662354,
+          0.3916478753089905,
+          0.3727695643901825,
+          0.28545957803726196,
+          0.2599390745162964,
+          0.27686914801597595
+        ]
+      },
+      "dinov2_l16": {
+        "n": 12,
+        "mean_cosine": 0.5990917682647705,
+        "mean_mismatched_cosine": 0.5204956531524658,
+        "matched_minus_mismatched": 0.07859615981578827,
+        "pairwise_identification": 0.7727272727272726,
+        "per_image_cosine": [
+          0.49628955125808716,
+          0.657381534576416,
+          0.4824382960796356,
+          0.5472281575202942,
+          0.44171974062919617,
+          0.5776746869087219,
+          0.7291663289070129,
+          0.7808724641799927,
+          0.7281293869018555,
+          0.49098530411720276,
+          0.612755537033081,
+          0.6444607973098755
+        ]
+      },
+      "convnext_base": {
+        "n": 12,
+        "mean_cosine": 0.3383124768733978,
+        "mean_mismatched_cosine": 0.33198946714401245,
+        "matched_minus_mismatched": 0.006323008332401514,
+        "pairwise_identification": 0.5681818181818182,
+        "per_image_cosine": [
+          0.18126946687698364,
+          0.144271120429039,
+          0.38429322838783264,
+          0.15954644978046417,
+          0.5892159342765808,
+          0.3111291229724884,
+          0.5877578258514404,
+          0.2891664505004883,
+          0.407278835773468,
+          0.28680044412612915,
+          0.1967526227235794,
+          0.5222681164741516
+        ]
+      },
+      "appearance_4x4": {
+        "n_images": 12,
+        "per_family": {
+          "luminance": {
+            "n_channels": 1,
+            "global_r": 0.27416569270815666,
+            "raw_per_image_r": 0.1675376445055008,
+            "residual_per_image_r": 0.1675376445055008,
+            "residual_loc_pairwise": 0.5395833849906921,
+            "cell_r2": -0.22405523031396268,
+            "residual_r2": 0.015566092194261638
+          },
+          "color_rgb": {
+            "n_channels": 3,
+            "global_r": 0.2725802491085289,
+            "raw_per_image_r": 0.20373286306858063,
+            "residual_per_image_r": 0.1249663233757019,
+            "residual_loc_pairwise": 0.5447916388511658,
+            "cell_r2": -0.1631284106079971,
+            "residual_r2": -0.002157418264343791
+          },
+          "contrast": {
+            "n_channels": 1,
+            "global_r": 0.4162324064600437,
+            "raw_per_image_r": 0.10646069794893265,
+            "residual_per_image_r": 0.10646071285009384,
+            "residual_loc_pairwise": 0.5451388955116272,
+            "cell_r2": -0.8739642266599004,
+            "residual_r2": -0.1806933625916054
+          },
+          "edge_density": {
+            "n_channels": 1,
+            "global_r": 0.36699657966432503,
+            "raw_per_image_r": 0.004383111838251352,
+            "residual_per_image_r": 0.004383111838251352,
+            "residual_loc_pairwise": 0.519444465637207,
+            "cell_r2": -1.6034440468474576,
+            "residual_r2": -0.40299121856801023
+          },
+          "edge_orientation": {
+            "n_channels": 2,
+            "global_r": -0.29020145060914954,
+            "raw_per_image_r": 0.041476890444755554,
+            "residual_per_image_r": 0.09384167194366455,
+            "residual_loc_pairwise": 0.5475694537162781,
+            "cell_r2": -0.6443505640027589,
+            "residual_r2": -0.4210135715121146
+          }
+        },
+        "macro_raw_per_image_r": 0.1047182415612042,
+        "macro_residual_per_image_r": 0.09943789290264249,
+        "macro_cell_r2": -0.7017884956864153
+      }
+    },
+    "base_1tr": {
+      "label": "Baseline: EEG 1-Trial (DINO->Adap)",
+      "clip_vith": {
+        "n": 12,
+        "mean_cosine": 0.27096471190452576,
+        "mean_mismatched_cosine": 0.23064537346363068,
+        "matched_minus_mismatched": 0.04031934216618538,
+        "pairwise_identification": 0.7348484848484849,
+        "per_image_cosine": [
+          0.23484623432159424,
+          0.2672627568244934,
+          0.3253149390220642,
+          0.2616470158100128,
+          0.31621620059013367,
+          0.24980397522449493,
+          0.2547365427017212,
+          0.27771833539009094,
+          0.2846065163612366,
+          0.28682252764701843,
+          0.21171163022518158,
+          0.2808898687362671
+        ]
+      },
+      "dinov2_l16": {
+        "n": 12,
+        "mean_cosine": 0.5637498497962952,
+        "mean_mismatched_cosine": 0.5143206715583801,
+        "matched_minus_mismatched": 0.04942914843559265,
+        "pairwise_identification": 0.7196969696969697,
+        "per_image_cosine": [
+          0.5217726230621338,
+          0.696394681930542,
+          0.5331921577453613,
+          0.41605570912361145,
+          0.5966700315475464,
+          0.6040207743644714,
+          0.5421183705329895,
+          0.5607443451881409,
+          0.5685368180274963,
+          0.48616817593574524,
+          0.6276133060455322,
+          0.6117109060287476
+        ]
+      },
+      "convnext_base": {
+        "n": 12,
+        "mean_cosine": 0.25294050574302673,
+        "mean_mismatched_cosine": 0.257872611284256,
+        "matched_minus_mismatched": -0.004932092968374491,
+        "pairwise_identification": 0.47727272727272724,
+        "per_image_cosine": [
+          0.15525661408901215,
+          0.09514747560024261,
+          0.3371354341506958,
+          0.15839043259620667,
+          0.35231801867485046,
+          0.035009127110242844,
+          0.30751821398735046,
+          0.2888414263725281,
+          0.16870957612991333,
+          0.313389390707016,
+          0.41354677081108093,
+          0.4100237190723419
+        ]
+      },
+      "appearance_4x4": {
+        "n_images": 12,
+        "per_family": {
+          "luminance": {
+            "n_channels": 1,
+            "global_r": 0.5230745411339763,
+            "raw_per_image_r": -0.018810993060469627,
+            "residual_per_image_r": -0.018810981884598732,
+            "residual_loc_pairwise": 0.4947916567325592,
+            "cell_r2": -0.454205672299947,
+            "residual_r2": -0.201134178556577
+          },
+          "color_rgb": {
+            "n_channels": 3,
+            "global_r": 0.3752433691771749,
+            "raw_per_image_r": 0.021048838272690773,
+            "residual_per_image_r": -0.0656459778547287,
+            "residual_loc_pairwise": 0.4895833432674408,
+            "cell_r2": -0.4989840463897903,
+            "residual_r2": -0.2823937081802492
+          },
+          "contrast": {
+            "n_channels": 1,
+            "global_r": 0.4616287241030502,
+            "raw_per_image_r": 0.02828582562506199,
+            "residual_per_image_r": 0.028285816311836243,
+            "residual_loc_pairwise": 0.5079861283302307,
+            "cell_r2": -1.2562797813001705,
+            "residual_r2": -0.33387937782704125
+          },
+          "edge_density": {
+            "n_channels": 1,
+            "global_r": 0.519603637644569,
+            "raw_per_image_r": 0.1066959798336029,
+            "residual_per_image_r": 0.1066959798336029,
+            "residual_loc_pairwise": 0.5302083492279053,
+            "cell_r2": -3.1653491458800156,
+            "residual_r2": -0.8602998505211745
+          },
+          "edge_orientation": {
+            "n_channels": 2,
+            "global_r": -0.03203729063580017,
+            "raw_per_image_r": 0.004495958331972361,
+            "residual_per_image_r": -0.008028791286051273,
+            "residual_loc_pairwise": 0.49340274930000305,
+            "cell_r2": -1.3122090452908077,
+            "residual_r2": -1.0457582873579025
+          }
+        },
+        "macro_raw_per_image_r": 0.02834312180057168,
+        "macro_residual_per_image_r": 0.008499209024012088,
+        "macro_cell_r2": -1.3374055382321461
+      }
+    },
+    "zscore_1tr": {
+      "label": "Recovered: EEG 1-Trial (Direct CLIP Z-Decomp)",
+      "clip_vith": {
+        "n": 12,
+        "mean_cosine": 0.3106192350387573,
+        "mean_mismatched_cosine": 0.2618336081504822,
+        "matched_minus_mismatched": 0.04878561571240425,
+        "pairwise_identification": 0.6818181818181818,
+        "per_image_cosine": [
+          0.4284477233886719,
+          0.23918510973453522,
+          0.2812635600566864,
+          0.23022960126399994,
+          0.3981711268424988,
+          0.2857843339443207,
+          0.36110442876815796,
+          0.305732786655426,
+          0.3707568645477295,
+          0.28524407744407654,
+          0.1866314560174942,
+          0.354879766702652
+        ]
+      },
+      "dinov2_l16": {
+        "n": 12,
+        "mean_cosine": 0.5459927916526794,
+        "mean_mismatched_cosine": 0.5054797530174255,
+        "matched_minus_mismatched": 0.040512990206480026,
+        "pairwise_identification": 0.6666666666666666,
+        "per_image_cosine": [
+          0.459351509809494,
+          0.6963620185852051,
+          0.5060880184173584,
+          0.4801456332206726,
+          0.30880749225616455,
+          0.6407458186149597,
+          0.6058897972106934,
+          0.5659733414649963,
+          0.6269147992134094,
+          0.4370715320110321,
+          0.6062444448471069,
+          0.618319034576416
+        ]
+      },
+      "convnext_base": {
+        "n": 12,
+        "mean_cosine": 0.2769252359867096,
+        "mean_mismatched_cosine": 0.2536543309688568,
+        "matched_minus_mismatched": 0.02327094040811062,
+        "pairwise_identification": 0.6893939393939393,
+        "per_image_cosine": [
+          0.23485368490219116,
+          0.2786318063735962,
+          0.21900402009487152,
+          0.1133001521229744,
+          0.15315960347652435,
+          0.3731716275215149,
+          0.5354017615318298,
+          0.26095548272132874,
+          0.17330989241600037,
+          0.25000715255737305,
+          0.3705185055732727,
+          0.36078932881355286
+        ]
+      },
+      "appearance_4x4": {
+        "n_images": 12,
+        "per_family": {
+          "luminance": {
+            "n_channels": 1,
+            "global_r": 0.39083289595035486,
+            "raw_per_image_r": -0.04943392798304558,
+            "residual_per_image_r": -0.04943392053246498,
+            "residual_loc_pairwise": 0.49618056416511536,
+            "cell_r2": -0.7852227935262486,
+            "residual_r2": -0.1954199280000377
+          },
+          "color_rgb": {
+            "n_channels": 3,
+            "global_r": 0.35328309724410745,
+            "raw_per_image_r": 0.07082638144493103,
+            "residual_per_image_r": -0.006149619817733765,
+            "residual_loc_pairwise": 0.5079861283302307,
+            "cell_r2": -0.837659273104953,
+            "residual_r2": -0.21189176421722977
+          },
+          "contrast": {
+            "n_channels": 1,
+            "global_r": 0.5242530292897681,
+            "raw_per_image_r": 0.009379390627145767,
+            "residual_per_image_r": 0.009379393421113491,
+            "residual_loc_pairwise": 0.5024305582046509,
+            "cell_r2": -0.8967860640858891,
+            "residual_r2": -0.38568870292698887
+          },
+          "edge_density": {
+            "n_channels": 1,
+            "global_r": 0.19490483226243216,
+            "raw_per_image_r": 0.10096409916877747,
+            "residual_per_image_r": 0.10096409171819687,
+            "residual_loc_pairwise": 0.5197916626930237,
+            "cell_r2": -3.3420026044464803,
+            "residual_r2": -0.6572557781288824
+          },
+          "edge_orientation": {
+            "n_channels": 2,
+            "global_r": -0.056735039832252726,
+            "raw_per_image_r": -0.11458983272314072,
+            "residual_per_image_r": -0.09263289719820023,
+            "residual_loc_pairwise": 0.46423614025115967,
+            "cell_r2": -0.9267000006551469,
+            "residual_r2": -0.6305833487260417
+          }
+        },
+        "macro_raw_per_image_r": 0.003429222106933594,
+        "macro_residual_per_image_r": -0.007574590481817722,
+        "macro_cell_r2": -1.3576741471637437
+      }
+    },
+    "bank_1tr": {
+      "label": "Recovered: EEG 1-Trial (Direct CLIP TrainBank)",
+      "clip_vith": {
+        "n": 12,
+        "mean_cosine": 0.3602714538574219,
+        "mean_mismatched_cosine": 0.3132621943950653,
+        "matched_minus_mismatched": 0.04700922966003418,
+        "pairwise_identification": 0.6969696969696969,
+        "per_image_cosine": [
+          0.29660969972610474,
+          0.30877384543418884,
+          0.32664626836776733,
+          0.30420032143592834,
+          0.4891774654388428,
+          0.23702159523963928,
+          0.3506004512310028,
+          0.3689950406551361,
+          0.5609984993934631,
+          0.39703142642974854,
+          0.26212993264198303,
+          0.42107248306274414
+        ]
+      },
+      "dinov2_l16": {
+        "n": 12,
+        "mean_cosine": 0.5484912395477295,
+        "mean_mismatched_cosine": 0.49978137016296387,
+        "matched_minus_mismatched": 0.04870989918708801,
+        "pairwise_identification": 0.6893939393939393,
+        "per_image_cosine": [
+          0.439006507396698,
+          0.6831644177436829,
+          0.4863266050815582,
+          0.4654814600944519,
+          0.5301036834716797,
+          0.643329918384552,
+          0.6007733941078186,
+          0.5675424933433533,
+          0.6738430857658386,
+          0.4326595664024353,
+          0.5299702286720276,
+          0.5296937823295593
+        ]
+      },
+      "convnext_base": {
+        "n": 12,
+        "mean_cosine": 0.44449928402900696,
+        "mean_mismatched_cosine": 0.4297134578227997,
+        "matched_minus_mismatched": 0.01478586345911026,
+        "pairwise_identification": 0.5,
+        "per_image_cosine": [
+          0.33547329902648926,
+          0.5881591439247131,
+          0.22400492429733276,
+          0.10139136016368866,
+          0.5345889329910278,
+          0.653012216091156,
+          0.5560092926025391,
+          0.4074249863624573,
+          0.5907770991325378,
+          0.35771507024765015,
+          0.4258590340614319,
+          0.5595765113830566
+        ]
+      },
+      "appearance_4x4": {
+        "n_images": 12,
+        "per_family": {
+          "luminance": {
+            "n_channels": 1,
+            "global_r": 0.3726762435895725,
+            "raw_per_image_r": 0.13209819793701172,
+            "residual_per_image_r": 0.13209819793701172,
+            "residual_loc_pairwise": 0.5513889193534851,
+            "cell_r2": -0.3165445328136647,
+            "residual_r2": -0.08235877870054797
+          },
+          "color_rgb": {
+            "n_channels": 3,
+            "global_r": 0.2503450219025554,
+            "raw_per_image_r": 0.13469906151294708,
+            "residual_per_image_r": 0.1192324236035347,
+            "residual_loc_pairwise": 0.5524305701255798,
+            "cell_r2": -0.42869522612232935,
+            "residual_r2": -0.1599312910964863
+          },
+          "contrast": {
+            "n_channels": 1,
+            "global_r": 0.5616712621059077,
+            "raw_per_image_r": -0.0068328105844557285,
+            "residual_per_image_r": -0.0068328105844557285,
+            "residual_loc_pairwise": 0.5041666626930237,
+            "cell_r2": -0.7672453632260245,
+            "residual_r2": -0.6974402384429264
+          },
+          "edge_density": {
+            "n_channels": 1,
+            "global_r": 0.2778856134211809,
+            "raw_per_image_r": -0.017763866111636162,
+            "residual_per_image_r": -0.017763866111636162,
+            "residual_loc_pairwise": 0.48819446563720703,
+            "cell_r2": -1.2309782838533403,
+            "residual_r2": -0.6539865381822698
+          },
+          "edge_orientation": {
+            "n_channels": 2,
+            "global_r": 0.2906693701839831,
+            "raw_per_image_r": 0.018352089449763298,
+            "residual_per_image_r": -0.06878489255905151,
+            "residual_loc_pairwise": 0.4937500059604645,
+            "cell_r2": -1.343896099329569,
+            "residual_r2": -1.4086344624717744
+          }
+        },
+        "macro_raw_per_image_r": 0.05211053444072604,
+        "macro_residual_per_image_r": 0.031589810457080605,
+        "macro_cell_r2": -0.8174719010689856
+      }
+    }
+  },
+  "grid_path": "/workspace/things-eeg2/stage6-recovery/recovery-manifold-grid.png",
+  "wall_time_s": 280.7566689309897
+}

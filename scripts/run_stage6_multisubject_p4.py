@@ -42,7 +42,12 @@ from mindseye.stage5_ubm import (
     UniqueStimulusBatchSampler,
     build_optimizer_and_scheduler,
 )
-from mindseye.stage6_protocol import SubjectGeometryRegistry, audit_cross_subject_caches
+from mindseye.stage6_protocol import (
+    SubjectGeometryRegistry,
+    audit_cross_subject_caches,
+    save_subject_aware_artifact,
+    verify_tensor_cache_sha256,
+)
 
 
 class SubjectAwareUBMDecoder(nn.Module):
@@ -119,6 +124,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--reserved-images-json", type=Path, required=True)
     p.add_argument("--visual-cache", type=Path, required=True)
     p.add_argument("--output-json", type=Path, required=True)
+    p.add_argument("--artifact-dir", type=Path, default=None, help="Optional root directory to persist selected multi-subject checkpoints")
     p.add_argument("--max-epochs", type=int, default=22)
     p.add_argument("--patience", type=int, default=7)
     p.add_argument("--batch-size", type=int, default=256)
@@ -131,8 +137,7 @@ def parse_args() -> argparse.Namespace:
 def _load_subject_cache(meta_json: Path) -> dict[str, Any]:
     meta = json.loads(meta_json.read_text())
     st_path = Path(meta["safetensors_path"])
-    if "tensor_sha256" in meta and sha256_file(st_path) != meta["tensor_sha256"]:
-        raise RuntimeError(f"Neuro cache SHA-256 mismatch: {st_path}")
+    verify_tensor_cache_sha256(st_path, meta.get("tensor_sha256"), label=f"neuro cache ({meta.get('subject')})")
     t = load_file(str(st_path))
     return {
         "subject": meta["subject"],
@@ -201,6 +206,7 @@ def _train_joint_model(
     device: torch.device,
     init_backbone_state: dict[str, torch.Tensor] | None = None,
     max_samples_per_subject: dict[int, int] | None = None,
+    save_artifact_dir: Path | None = None,
 ) -> tuple[dict[str, Any], dict[str, torch.Tensor]]:
     t0 = time.time()
     torch.manual_seed(seed)
@@ -259,6 +265,7 @@ def _train_joint_model(
     best_ep = -1
     best_eval: dict[str, Any] = {}
     best_bb_state = None
+    best_full_state = None
     no_imp = 0
 
     for ep in range(max_epochs):
@@ -293,13 +300,33 @@ def _train_joint_model(
             best_ep = ep
             best_eval = eval_map
             best_bb_state = {k: v.detach().cpu().clone() for k, v in model.wrapper.backbone.state_dict().items()}
+            best_full_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
             no_imp = 0
         else:
             no_imp += 1
             if no_imp >= patience:
                 break
 
-    assert best_bb_state is not None
+    assert best_bb_state is not None and best_full_state is not None
+    artifact_files: dict[str, str] | None = None
+    if save_artifact_dir is not None:
+        model.load_state_dict(best_full_state, strict=True)
+        artifact_files = save_subject_aware_artifact(
+            save_artifact_dir,
+            model,
+            scaler,
+            geo,
+            metadata={
+                "stage": "6_p4_multisubject",
+                "label": label,
+                "active_subjects": [subjects[i]["subject"] for i in active_train_indices],
+                "best_epoch": best_ep,
+                "n_train_trials": len(img_ids),
+                "batch_size": eff_bs,
+                "seed": seed,
+                "per_subject": best_eval,
+            },
+        )
     del model, bb
     torch.cuda.empty_cache()
 
@@ -315,6 +342,7 @@ def _train_joint_model(
         "batch_size": eff_bs,
         "best_epoch": best_ep,
         "per_subject": best_eval,
+        "artifact_files": artifact_files,
         "elapsed_s": float(time.time() - t0),
     }, best_bb_state
 
@@ -357,6 +385,7 @@ def main() -> None:
         label="single_sub01", mode="shared", subjects=subjects, active_train_indices=[0],
         geo=geo, raw_targets=raw_targets, batch_size=args.batch_size,
         max_epochs=args.max_epochs, patience=args.patience, seed=args.seed, device=device,
+        save_artifact_dir=(args.artifact_dir / "single_sub01") if args.artifact_dir else None,
     )
     runs.append(r_s1)
 
@@ -364,6 +393,7 @@ def main() -> None:
         label="single_sub02", mode="shared", subjects=subjects, active_train_indices=[1],
         geo=geo, raw_targets=raw_targets, batch_size=args.batch_size,
         max_epochs=args.max_epochs, patience=args.patience, seed=args.seed, device=device,
+        save_artifact_dir=(args.artifact_dir / "single_sub02") if args.artifact_dir else None,
     )
     runs.append(r_s2)
 
@@ -374,6 +404,7 @@ def main() -> None:
             label=f"joint_s1s2_{mode}", mode=mode, subjects=subjects, active_train_indices=[0, 1],
             geo=geo, raw_targets=raw_targets, batch_size=args.batch_size,
             max_epochs=args.max_epochs, patience=args.patience, seed=args.seed, device=device,
+            save_artifact_dir=(args.artifact_dir / f"joint_s1s2_{mode}") if args.artifact_dir else None,
         )
         runs.append(r_m)
 

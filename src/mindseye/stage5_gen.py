@@ -429,21 +429,7 @@ class EEGToImagePipeline:
     def decode_sdxl_latent_to_pil(self, latent_4x64x64: torch.Tensor) -> Image.Image:
         """Decode a single `(1, 4, 64, 64)` or `(4, 64, 64)` SDXL VAE latent into a PIL RGB image (fp32-safe)."""
         assert self.gen is not None
-        self.gen.load_generator()
-        vae = self.gen.pipe.vae
-        orig_dtype = vae.dtype
-        try:
-            if orig_dtype != torch.float32:
-                vae.to(torch.float32)
-            lat = latent_4x64x64.to(device=self.gen.device, dtype=torch.float32)
-            if lat.ndim == 3:
-                lat = lat.unsqueeze(0)
-            img_t = vae.decode(lat / vae.config.scaling_factor, return_dict=False)[0]
-            img_np = ((img_t[0].float().clamp(-1.0, 1.0) + 1.0) * 127.5).permute(1, 2, 0).cpu().numpy().astype(np.uint8)
-        finally:
-            if orig_dtype != torch.float32:
-                vae.to(orig_dtype)
-        return Image.fromarray(img_np)
+        return self.gen.decode_latent_fp32(latent_4x64x64)
 
     @torch.no_grad()
     def generate_from_eeg(
@@ -471,24 +457,18 @@ class EEGToImagePipeline:
         )
         images = []
         if spatial_lats is not None:
-            i2i = self._ensure_i2i()
             sp_cfg = self.spatial.config.get("generator_spatial_config", {})
             s_val = float(spatial_strength if spatial_strength is not None else sp_cfg.get("strength", 0.75))
             s_steps = int(steps if steps is not None else sp_cfg.get("steps", n_steps))
             for idx in range(len(ip_embeds)):
-                init_pil = self.decode_sdxl_latent_to_pil(spatial_lats[idx])
-                g = torch.Generator(device=self.gen.device).manual_seed(seed + idx)
-                pe = ip_embeds[idx].to(device=self.gen.device, dtype=self.gen.dtype).reshape(1, 1, 1024)
-                i2i.set_ip_adapter_scale(scale)
-                im = i2i(
-                    prompt="",
-                    image=init_pil,
-                    ip_adapter_image_embeds=[pe],
+                im = self.gen.generate_from_latent(
+                    ip_embeds[idx],
+                    spatial_lats[idx],
+                    seed=seed + idx,
                     strength=s_val,
                     num_inference_steps=s_steps,
-                    guidance_scale=0.0,
-                    generator=g,
-                ).images[0]
+                    ip_adapter_scale=scale,
+                )
                 images.append(im)
         else:
             for idx in range(len(ip_embeds)):

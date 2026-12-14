@@ -176,18 +176,19 @@ Evidence: `docs/evidence/stage6_rev/s6_rev_spatial_results.json`, `docs/evidence
 Evidence: `docs/evidence/stage6_rev/s6_rev_generation_results.json`, `docs/evidence/stage6_rev/vae_latents_fp32_summary.json`, `docs/evidence/stage6_rev/cli_preprocessed_summary.json`, `docs/evidence/stage6_rev/cli_streaming_summary.json`.  
 Visual comparison grids: `docs/evidence/stage6_rev/s6-rev-gen-single-grid.png` (single-trial primary) and `docs/evidence/stage6_rev/s6-rev-gen-avg-grid.png` (averaged secondary).
 
-- **VAE cache & adapter:** Cached `13,615` fp32 SDXL-Turbo VAE latents `(4, 64, 64)` (`bs = 4`, peak `4.2 GB` VRAM); trained image-only `SpatialLatentAdapter` with EEG-calibrated shrinkage (`min_scale = 0.178`) + additive noise (`std_max = 0.95`) achieving `best_val_smooth_l1 = 0.2763`, exported into the unified strict schema-2 bundle.
+- **VAE cache & adapter:** Cached `13,615` SDXL-Turbo VAE latents `(4, 64, 64)` (`encode_dtype = float32`, `storage_dtype = float16`, `bs = 4`, peak `4.2 GB` VRAM); trained image-only `SpatialLatentAdapter` with EEG-calibrated shrinkage (`min_scale = 0.178`) + additive noise (`std_max = 0.95`) achieving `best_val_smooth_l1 = 0.2763`, exported into the unified strict schema-2 bundle.
 - **Focused 4-condition evaluation (`n = 32` fixed holdout cohort, 1 matched seed, `SDXL-Turbo` 4 steps, `img2img_strength = 0.72`; `eeg_enhanced_shuffled_spatial` uses a true Sattolo cohort spatial derangement):**
+  *(Audit correction: the historical `oracle_enhanced_spatial` row fed **EEG-derived semantic conditioning** with true spatial features and is therefore a **`hybrid_spatial_oracle`**, NOT a true semantic+spatial oracle; the independent CNN evaluator is **`ConvNeXt-Base`** (`torchvision.models.convnext_base`), not `ConvNeXt-L`. See the Reconstruction Audit Addendum below for the true semantic+spatial oracle.)*
 
-| Cohort & Condition | CLIP-H 2-way | DINOv2-L16 2-way | ConvNeXt-L 2-way | **Gen App Macro Res `r`** | Gen `Lum` Res `r` | Gen `RGB` Res `r` | Gen `EdgeDens` Res `r` |
+| Cohort & Condition | CLIP-H 2-way | DINOv2-L16 2-way | ConvNeXt-Base 2-way | **Gen App Macro Res `r`** | Gen `Lum` Res `r` | Gen `RGB` Res `r` | Gen `EdgeDens` Res `r` |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | **Single-trial PRIMARY (`n = 32`)** | | | | | | | |
-| `oracle_enhanced_spatial` | `81.6%` | `83.0%` | `66.5%` | `0.5869` | `0.8505` | `0.8355` | `0.4934` |
+| `hybrid_spatial_oracle` *(EEG sem + true spatial)* | `81.6%` | `83.0%` | `66.5%` | `0.5869` | `0.8505` | `0.8355` | `0.4934` |
 | `eeg_semantic_only` | `69.7%` | `66.3%` | `61.8%` | `0.0318` | `0.0407` | `0.0174` | `0.0449` |
 | **`eeg_enhanced_spatial`** | `66.8%` | **`67.3%`** | `57.1%` | **`0.1061`** | **`0.0792`** | **`0.0686`** | **`0.2495`** |
 | `eeg_enhanced_shuffled_spatial` | `73.4%` | `66.9%` | `61.6%` | `0.0618` | `0.0551` | `0.0608` | `0.1302` |
 | **Averaged SECONDARY (`n = 32`)** | | | | | | | |
-| `oracle_enhanced_spatial` | `83.4%` | `88.1%` | `76.1%` | `0.6060` | `0.8922` | `0.8737` | `0.5023` |
+| `hybrid_spatial_oracle` *(EEG sem + true spatial)* | `83.4%` | `88.1%` | `76.1%` | `0.6060` | `0.8922` | `0.8737` | `0.5023` |
 | `eeg_semantic_only` | `74.7%` | `73.6%` | `60.9%` | `0.1335` | `0.1418` | `0.1277` | `0.2212` |
 | **`eeg_enhanced_spatial`** | `71.0%` | `72.6%` | `57.6%` | **`0.1908`** | **`0.2914`** | **`0.2430`** | **`0.2483`** |
 | `eeg_enhanced_shuffled_spatial` | `71.2%` | `70.9%` | `57.4%` | `0.0571` | `0.0798` | `0.0637` | `0.0650` |
@@ -255,3 +256,41 @@ Montage reduced **strictly before UBM encoding** (`63 -> 32` physical 10-20/10-1
 | Reference 63-ch incumbent (Stage 5) | 63 ch | `86.1%` | `95.3%` | — |
 
 With **half the electrodes (32 vs 63)**, UBM's 3D MNI spatial encoding provides `74.52% / 80.10%` zero-shot transfer without any retraining, and dedicated 32-ch LP-LoRA recovers **`84.81%` single-trial / `94.00%` averaged** (`~98.5%` of full 63-ch performance), directly validating real-time consumer 32-ch OpenBCI feasibility.
+
+---
+
+## Reconstruction Audit & Focused Recovery Addendum (Post-`42e51d7`)
+
+**Base commit preserved:** `42e51d7536bd097e8e1f87bbb0f071425beb072d`.  
+**Evidence:** `docs/assets/audit/audit-reconstruction-grid.png`, `docs/assets/audit/reconstruction_audit.json`, `docs/assets/audit/recovery-manifold-grid.png`, `docs/assets/audit/recovery_manifold_report.json`, `docs/assets/audit/s6_rev_spatial_noshortcut_incumbent.json`, `docs/assets/audit/s6_rev_spatial_noshortcut_frozenubm.json`.
+
+### 1. Visual Reconstruction Audit (`n = 12` Fixed Cohort, Fixed Seed `20260501`)
+- **Interface & bank alignment verified clean (zero indexing bugs):**
+  - Imported ATM CLIP bank (`atm-train.pt`, unit norm `1.000`) verified against freshly extracted `IPAdapterSDXLGenerator.encode_clip_vith()` (norm `22.657`): `128`-image random subset `diag_cos = 0.9801`, **`top1_self_match = 100.0%`**; `12`-image cohort `diag_cos = 0.9745`, **`top1_self_match = 100.0%`**.
+  - Fresh vs cached `val_holdout` alignment: `sem_max_diff = 0.00e+00`, `sp_max_diff = 7.87e-06`.
+  - Strict SHA-256 verification added across neuro, annotation, VAE (`encode_dtype=float32`, `storage_dtype=float16`), and manifest-bound token caches; direct latent img2img (`generate_from_latent`) eliminates the redundant VAE decode→PIL→re-encode round-trip.
+- **True-image visual pipeline verified:**
+  - `True Native CLIP -> SDXL-Turbo`: **`100%` CLIP (`cos 0.785`), `100%` DINO, `96.2%` ConvNeXt-Base** — 12/12 crisp recognizable objects.
+  - `True DINOv2 -> stage5-adapter-v2 -> SDXL-Turbo`: **`100%` CLIP (`cos 0.704`), `100%` DINO, `94.7%` ConvNeXt-Base** — 11–12/12 recognizable objects.
+  - `True Sem + True Spatial (Direct Latent, NO VAE round-trip)`: **`100%` CLIP (`cos 0.712`), `100%` DINO, `97.0%` ConvNeXt-Base, `AppResR 0.695`** (strictly beating the legacy VAE round-trip `cos 0.697 / CNX 92.4% / AppResR 0.667`).
+  - `Hybrid Spatial Oracle` *(EEG avg sem + true spatial — formerly mislabeled `oracle_enhanced_spatial`)*: `90.9%` CLIP (`cos 0.367`), `56.8%` ConvNeXt-Base, `AppResR 0.607` — proving the wrong objects in the old "oracle" came strictly from feeding EEG-predicted semantics.
+- **Root causes of EEG degradation:**
+  1. **Semantic bottleneck:** Incumbent UBM outputs centered DINOv2 vectors with `2.2×` norm blowup (`true = 1.89`, `eeg_avg = 3.41`, `eeg_1tr = 4.17`) and low centered cosine (`0.1885`); routing that noisy vector through the image-only DINO→CLIP adapter (`stage5-adapter-v2`, trained at `cos ~ 0.97`) degrades CLIP cosine to `0.418 / 0.430`.
+  2. **Deterministic spatial collapse:** Smooth-L1 `SpatialLatentAdapter` shrinks EEG-predicted SDXL latents to `R² = -0.096`, `std_ratio = 0.324`, washing out colors and hurting object recognition.
+
+### 2. Shortcut-Free Spatial Residual Verdict (Semantic-LoRA & Frozen UBM v0.1)
+- Trained `T_frozen(z_global)` with visual-property auxiliary supervision, froze `T_frozen`, and trained `TokenOnlySpatialResidualHead(ubm_tokens)` with **zero direct `z_global` input** explicitly on template-unexplained residuals (`evaluate_unexplained_residual_r2`):
+  - **`incumbent_lplora` tokens:** 1-trial unexplained spatial residual `R² = -0.00174` vs shuffled `-0.00197` (`Δ = +0.00023`); DINO 4×4 `res_loc = 69.57%` vs `T_frozen 69.57%` vs shuffled `69.57%`; averaged `R² = +0.00112` vs shuffled `+0.00085`.
+  - **`frozen_ubm_v0.1` tokens (targeted alternative):** 1-trial unexplained spatial residual `R² = -0.00139` vs shuffled `-0.00146` (`Δ = +0.00008`); DINO 4×4 `res_loc = 69.57%` vs `T_frozen 69.57%` vs shuffled `69.57%`; averaged `R² = +0.00116` vs shuffled `+0.00113`.
+- **Verdict:** Neither semantic-LoRA UBM tokens nor frozen UBM Base v0.1 tokens demonstrate incremental spatial EEG decoding beyond the auxiliary-supervised semantic spatial template `T_frozen`. No incremental spatial EEG recovery is claimed.
+
+### 3. Focused Visual Recovery (`DirectEEGToCLIPHead` + Zero-Leakage Z-Score Manifold Decompression + `SpatialLatentDiffusionDenoiser`)
+- **Full-holdout CLIP ViT-H-14 retrieval (strictly train-only calibration, zero val leakage):**
+  - Single-trial (`val_holdout`, `n = 3,283`, `2,925`-way): Pairwise **`69.86% -> 73.43%` (`+3.57 pp`)**, Top-1 **`0.27% -> 0.55%` (`2.04×`)**, Top-5 **`1.40% -> 2.19%` (`1.56×`)**, median rank **`673 -> 498` (`-175`)**, cosine margin **`+0.0518 -> +0.0681` (`+31.5%`)**.
+  - Averaged (`val_multirep`, `n = 2,977`, `2,977`-way): Pairwise **`77.42% -> 78.48%` (`+1.06 pp`)**, Top-1 **`0.67% -> 1.01%` (`1.51×`)**, Top-5 **`1.98% -> 4.13%` (`2.09×`)**, median rank **`418 -> 338` (`-80`)**, cosine margin **`+0.0699 -> +0.0894` (`+27.9%`)**.
+  - Negative result documented honestly: a stochastic 1D `CLIPDiffusionPrior` trained on OOF pairs drifted away from the EEG-decoded semantic direction (`pair 73.4% -> 58.3%` 1tr; `77.9% -> 60.4%` avg), whereas deterministic train-calibrated Z-Score Manifold Decompression fixed mean-cone collapse without losing retrieval specificity.
+- **12-image visual comparison (`seed = 20260501`):**
+  - Single-trial `Direct CLIP Z-Decomp`: generated ConvNeXt-Base **`47.7% -> 68.9%` (`+21.2 pp`)**, CLIP cosine **`0.271 -> 0.311`** (`0.360` with train-bank projection).
+  - Averaged `Direct CLIP Z-Decomp`: generated DINOv2-L16 **`72.7% -> 81.8%` (`+9.1 pp`)**; adding `SpatialLatentDiffusionDenoiser` preserves latent variance (`std = 0.577` vs `0.27` deterministic collapse) with `DINO 77.3% (cos 0.599)` and `AppResR = 0.099`.
+  - **P5 / P4 / P6 status:** Chronological replay and multi-subject / 32-ch scaling remain paused per directive; multi-subject (`SubjectAwareUBMDecoder`) and 32-ch OpenBCI scripts now persist complete best-epoch inference artifacts with SHA-256 verification.
+

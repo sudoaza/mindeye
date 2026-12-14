@@ -366,3 +366,284 @@ def test_stage6_rev_appearance_categories_decoder_and_artifact_roundtrip(tmp_pat
     enh, lat = loaded.predict_enhanced_and_latent(tok, zg)
     assert enh.shape == (3, 16, 32)
     assert lat.shape == (3, 4, 64, 64)
+
+
+def test_strict_hash_and_incumbent_token_cache_binding(tmp_path: Path) -> None:
+    """Verify strict tensor SHA-256 enforcement and full incumbent token cache binding."""
+    import json
+    from mindseye.cache import sha256_file
+    from mindseye.stage6_protocol import (
+        build_incumbent_token_cache_binding,
+        verify_incumbent_token_cache_binding,
+        verify_tensor_cache_sha256,
+    )
+
+    f = tmp_path / "tensor.bin"
+    f.write_bytes(b"hello-mindeye-cache")
+    good_sha = sha256_file(f)
+    assert verify_tensor_cache_sha256(f, good_sha, label="unit") == good_sha
+    with pytest.raises(RuntimeError, match="Missing expected tensor_sha256"):
+        verify_tensor_cache_sha256(f, None, label="unit")
+    f.write_bytes(b"tampered-bytes")
+    with pytest.raises(RuntimeError, match="SHA-256 mismatch"):
+        verify_tensor_cache_sha256(f, good_sha, label="unit")
+
+    # Build mock incumbent artifact + neuro metadata + bound token cache
+    art = tmp_path / "art"
+    (art / "lora_adapter").mkdir(parents=True)
+    (art / "readout.safetensors").write_bytes(b"readout-v1")
+    (art / "target_scaler.safetensors").write_bytes(b"scaler-v1")
+    (art / "lora_adapter" / "adapter_model.safetensors").write_bytes(b"lora-v1")
+    (art / "lora_adapter" / "adapter_config.json").write_text('{"r": 8}\n')
+
+    pos = np.zeros((4, 3), dtype=np.float32)
+    neuro_meta = {
+        "subject": "sub-01",
+        "tensor_sha256": "a" * 64,
+        "duration_s": 0.5,
+        "onset_offset_s": 0.0,
+        "frequency_hz": 200.0,
+        "holdout": "ses-04/run-05",
+        "channels": ["Oz", "O1", "O2", "Pz"],
+        "train_rows": [{"sample_id": "s1", "image_id": "img1"}],
+        "val_holdout_rows": [{"sample_id": "s2", "image_id": "img2"}],
+        "val_multirep_rows": [{"sample_id": "s3", "image_id": "img2"}],
+    }
+    binding = build_incumbent_token_cache_binding(
+        neuro_meta=neuro_meta,
+        channel_positions_mni_m=pos,
+        incumbent_artifact_dir=art,
+    )
+    tok_file = tmp_path / "tokens.npz"
+    tok_file.write_bytes(b"fake-npz-payload")
+    man_file = tmp_path / "tokens_manifest.json"
+    man_file.write_text(json.dumps({"tokens_sha256": sha256_file(tok_file), "binding": binding}))
+
+    ok, reasons = verify_incumbent_token_cache_binding(man_file, tok_file, binding)
+    assert ok and reasons == []
+
+    # Mutate trial identity -> MUST fail
+    bad_meta = dict(neuro_meta, train_rows=[{"sample_id": "s1", "image_id": "img999"}])
+    bad_b = build_incumbent_token_cache_binding(
+        neuro_meta=bad_meta, channel_positions_mni_m=pos, incumbent_artifact_dir=art
+    )
+    ok, reasons = verify_incumbent_token_cache_binding(man_file, tok_file, bad_b)
+    assert not ok and "binding_mismatch:train_trial_ids_sha256" in reasons
+
+    # Mutate electrode geometry -> MUST fail
+    pos2 = pos.copy()
+    pos2[0, 0] = 0.05
+    bad_geo = build_incumbent_token_cache_binding(
+        neuro_meta=neuro_meta, channel_positions_mni_m=pos2, incumbent_artifact_dir=art
+    )
+    ok, reasons = verify_incumbent_token_cache_binding(man_file, tok_file, bad_geo)
+    assert not ok and "binding_mismatch:channel_positions_sha256" in reasons
+
+    # Mutate readout weight -> MUST fail
+    (art / "readout.safetensors").write_bytes(b"readout-v2")
+    bad_ro = build_incumbent_token_cache_binding(
+        neuro_meta=neuro_meta, channel_positions_mni_m=pos, incumbent_artifact_dir=art
+    )
+    ok, reasons = verify_incumbent_token_cache_binding(man_file, tok_file, bad_ro)
+    assert not ok and "binding_mismatch:readout_sha256" in reasons
+
+
+def test_shortcut_free_token_only_spatial_residual() -> None:
+    """Residual branch must have ZERO direct z_global path and keep frozen template strictly frozen."""
+    from mindseye.stage6_revised_spatial import (
+        EnhancedSpatialDecoder,
+        ImagePropertyProbes,
+        TokenOnlySpatialResidualHead,
+        compute_unexplained_residual_auxiliary_loss,
+        evaluate_unexplained_residual_r2,
+    )
+
+    dec = EnhancedSpatialDecoder(
+        token_dim=32,
+        global_dim=16,
+        dino_dim=24,
+        extra_dim=8,
+        n_cells=16,
+        template_hidden=32,
+        residual_hidden=32,
+        n_heads=4,
+        use_global_cond_in_residual=False,
+    )
+    assert isinstance(dec.residual_head, TokenOnlySpatialResidualHead)
+    dec.freeze_template()
+
+    # Non-zero out_proj weights so we verify invariance of delta_Z to z_global (in eval mode, no dropout randomness)
+    with torch.no_grad():
+        dec.residual_head.out_proj.weight.normal_(0.0, 0.1)
+    dec.eval()
+    tok = torch.randn(4, 12, 32)
+    zg1 = torch.randn(4, 16)
+    zg2 = torch.randn(4, 16) * 10.0 + 5.0
+    _, _, d1 = dec(tok, zg1, return_components=True)
+    _, _, d2 = dec(tok, zg2, return_components=True)
+    assert torch.equal(d1, d2), "TokenOnlySpatialResidualHead must NOT depend on z_global!"
+
+    # Verify gradients flow ONLY to residual_head and NOT to frozen sem_template!
+    dec.train()
+    dec.freeze_template()
+    probe = ImagePropertyProbes(in_dim=32, hidden_dim=32)
+    for p in probe.parameters():
+        p.requires_grad_(False)
+    with torch.no_grad():
+        t_frozen = dec.forward_template(zg1)
+        pa_tmpl, _ = probe(t_frozen)
+    delta = dec.forward_residual(tok)
+    z_comb = t_frozen + delta
+    pa_comb, pc_comb = probe(z_comb)
+    la, lc = compute_unexplained_residual_auxiliary_loss(
+        pa_comb, pa_tmpl, torch.randn(4, 16, 8), pc_comb, torch.zeros(4, 16, 4), torch.ones(4, 16, 4)
+    )
+    (la + lc).backward()
+    assert all(p.grad is None for p in dec.sem_template.parameters())
+    assert dec.residual_head.out_proj.weight.grad is not None
+    assert dec.residual_head.out_proj.weight.grad.abs().max().item() > 0.0
+
+    # Unexplained residual R² = 1.0 when pred == true, 0.0 when pred == tmpl
+    rng = np.random.default_rng(7)
+    tmpl_np = rng.standard_normal((16, 16, 8)).astype(np.float32)
+    true_np = tmpl_np + rng.standard_normal((16, 16, 8)).astype(np.float32)
+    r2_exact = evaluate_unexplained_residual_r2(true_np, tmpl_np, true_np)
+    r2_zero = evaluate_unexplained_residual_r2(tmpl_np, tmpl_np, true_np)
+    assert r2_exact["macro_unexplained_spatial_residual_r2"] > 0.999
+    assert abs(r2_zero["macro_unexplained_spatial_residual_r2"]) < 1e-6
+
+
+def test_subject_aware_artifact_persistence_roundtrip(tmp_path: Path) -> None:
+    """Persist and reload multi-subject SubjectAwareUBMDecoder heads, scaler, and 3D geometry."""
+    from mindseye.stage5_ubm import AttentiveReadout, TargetStandardScaler
+    from mindseye.stage6_protocol import (
+        SubjectGeometryRegistry,
+        load_subject_aware_artifact,
+        save_subject_aware_artifact,
+    )
+
+    class _FakeBackbone(torch.nn.Module):
+        def save_pretrained(self, out_dir: str) -> None:
+            p = Path(out_dir)
+            (p / "adapter_model.safetensors").write_bytes(b"mock-lora-weights")
+            (p / "adapter_config.json").write_text('{"r": 8}\n')
+
+    class _FakeWrapper:
+        def __init__(self) -> None:
+            self.backbone = _FakeBackbone()
+
+    class _FakeMultiSubjModel:
+        def __init__(self) -> None:
+            self.mode = "subject_norm_lora"
+            self.n_subjects = 2
+            self.wrapper = _FakeWrapper()
+            self.readouts = torch.nn.ModuleList([AttentiveReadout(emb_dim=16, out_dim=8, num_heads=4)])
+            self.subj_gamma = torch.nn.Parameter(torch.ones(2, 1, 16) * 1.25)
+            self.subj_beta = torch.nn.Parameter(torch.full((2, 1, 16), -0.1))
+
+    model = _FakeMultiSubjModel()
+    scaler = TargetStandardScaler.fit(torch.randn(10, 8))
+    geo = SubjectGeometryRegistry()
+    pos1 = np.array([[0.0, 0.0, 0.1], [0.02, -0.01, 0.09]], dtype=np.float32)
+    pos2 = np.array([[0.005, 0.0, 0.1], [0.025, -0.01, 0.09]], dtype=np.float32)
+    geo.register("sub-01", ("Oz", "Pz"), pos1)
+    geo.register("sub-02", ("Oz", "Pz"), pos2)
+
+    save_subject_aware_artifact(tmp_path / "ms_art", model, scaler, geo, metadata={"best_epoch": 9})
+    heads_sd, sc_loaded, geo_loaded, meta = load_subject_aware_artifact(tmp_path / "ms_art")
+    assert meta["mode"] == "subject_norm_lora"
+    assert meta["best_epoch"] == 9
+    assert torch.allclose(heads_sd["subj_gamma"], model.subj_gamma.detach())
+    assert torch.allclose(sc_loaded.mean, scaler.mean)
+    assert geo_loaded.subject_names == ["sub-01", "sub-02"]
+    assert torch.allclose(geo_loaded.positions_for_indices(torch.tensor([1]))[0], torch.from_numpy(pos2))
+
+    # Tamper with subject_heads -> MUST fail SHA-256 verification!
+    (tmp_path / "ms_art" / "subject_heads.safetensors").write_bytes(b"corrupted")
+    with pytest.raises(RuntimeError, match="SHA-256 mismatch"):
+        load_subject_aware_artifact(tmp_path / "ms_art")
+
+
+def test_direct_latent_img2img_no_vae_encode_and_fp32_decode() -> None:
+    """Verify IPAdapterSDXLGenerator.generate_from_latent never calls vae.encode and decodes in fp32."""
+    from types import SimpleNamespace
+    from mindseye.stage4_gen import IPAdapterSDXLGenerator
+
+    encode_called = {"count": 0}
+    decode_dtypes: list[torch.dtype] = []
+
+    class _FakeVAE:
+        def __init__(self) -> None:
+            self.dtype = torch.float16
+            self.config = SimpleNamespace(scaling_factor=0.13025)
+
+        def to(self, dtype: torch.dtype):
+            self.dtype = dtype
+            return self
+
+        def encode(self, *_a, **_kw):
+            encode_called["count"] += 1
+            raise AssertionError("vae.encode MUST NOT be called in direct latent img2img!")
+
+        def decode(self, lat: torch.Tensor, return_dict: bool = False):
+            decode_dtypes.append(lat.dtype)
+            assert self.dtype == torch.float32
+            img = torch.zeros((1, 3, 16, 16), dtype=torch.float32)
+            return (img,)
+
+    class _FakeScheduler:
+        def __init__(self) -> None:
+            self.init_noise_sigma = 1.0
+            self.timesteps = torch.tensor([999, 749, 499, 249])
+
+        def set_timesteps(self, steps: int, device=None) -> None:
+            self.timesteps = torch.tensor([999, 749, 499, 249][:steps])
+
+        def add_noise(self, lat: torch.Tensor, noise: torch.Tensor, _t: torch.Tensor) -> torch.Tensor:
+            return lat + 0.1 * noise
+
+        def scale_model_input(self, lat: torch.Tensor, _t: torch.Tensor) -> torch.Tensor:
+            return lat
+
+        def step(self, noise_pred: torch.Tensor, _t: torch.Tensor, lat: torch.Tensor, **_kw):
+            return (lat - 0.05 * noise_pred,)
+
+    class _FakePipe:
+        def __init__(self) -> None:
+            self.vae = _FakeVAE()
+            self.scheduler = _FakeScheduler()
+            self.vae_scale_factor = 8
+            self.text_encoder_2 = SimpleNamespace(config=SimpleNamespace(projection_dim=1280))
+            self.unet_calls = 0
+
+        def set_ip_adapter_scale(self, _s: float) -> None:
+            pass
+
+        def encode_prompt(self, **_kw):
+            return (torch.zeros(1, 77, 2048), None, torch.zeros(1, 1280), None)
+
+        def _get_add_time_ids(self, *_a, **_kw):
+            return torch.zeros(1, 6)
+
+        def prepare_ip_adapter_image_embeds(self, _im, embeds, *_a):
+            return embeds
+
+        def unet(self, lat, _t, **_kw):
+            self.unet_calls += 1
+            return (torch.zeros_like(lat),)
+
+    gen = IPAdapterSDXLGenerator(device="cpu", dtype=torch.float32)
+    gen.pipe = _FakePipe()
+    im = gen.generate_from_latent(
+        torch.zeros(1024),
+        torch.randn(4, 8, 8),
+        seed=42,
+        strength=0.75,
+        num_inference_steps=4,
+    )
+    assert im.size == (16, 16)
+    assert encode_called["count"] == 0
+    assert decode_dtypes == [torch.float32]
+    assert gen.pipe.unet_calls == 3  # int(4 * 0.75) == 3 steps
+    assert gen.pipe.vae.dtype == torch.float16  # restored cleanly
+

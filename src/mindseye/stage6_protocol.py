@@ -20,7 +20,7 @@ from typing import Any, Mapping, Sequence
 import numpy as np
 import torch
 
-from mindseye.cache import digest
+from mindseye.cache import atomic_path, digest, sha256_file
 from mindseye.datasets.recordings import RecordingManifest, WindowSpec
 from scripts.benchmark_things_ubm import (
     audit_adjacent_holdout_leakage,
@@ -461,3 +461,258 @@ def validate_artifact_compatibility(
     if mismatches and strict:
         raise ValueError("Artifact compatibility violation: " + "; ".join(mismatches))
     return {"compatible": not mismatches, "mismatches": mismatches, "n_checks": len(checks)}
+
+
+# ---------------------------------------------------------------------------
+# Strict Cache Hash Verification & Manifest-Bound Incumbent Token Cache
+# ---------------------------------------------------------------------------
+
+def verify_tensor_cache_sha256(
+    path: Path,
+    expected_sha256: str | None,
+    *,
+    label: str = "tensor cache",
+) -> str:
+    """Verify exact on-disk SHA-256 of a cached tensor file (neural, annotation, VAE, tokens).
+
+    Raises `FileNotFoundError` if missing and `RuntimeError` if `expected_sha256` is absent or
+    does not match the file on disk.
+    """
+    p = Path(path)
+    if not p.is_file():
+        raise FileNotFoundError(f"Missing {label} file: {p}")
+    if not expected_sha256:
+        raise RuntimeError(f"Missing expected tensor_sha256 for {label}: {p}")
+    actual = sha256_file(p)
+    if actual != str(expected_sha256):
+        raise RuntimeError(
+            f"{label} SHA-256 mismatch for {p}: expected {expected_sha256}, got {actual}"
+        )
+    return actual
+
+
+def compute_trial_identity_digest(rows: Sequence[Mapping[str, Any]]) -> str:
+    """Deterministic digest over exact ordered `(sample_id, image_id)` trial identities."""
+    items = [
+        [str(r.get("sample_id", "")), str(r.get("image_id", ""))]
+        for r in rows
+    ]
+    return digest(items)
+
+
+def build_incumbent_token_cache_binding(
+    *,
+    neuro_meta: Mapping[str, Any],
+    channel_positions_mni_m: np.ndarray | torch.Tensor,
+    incumbent_artifact_dir: Path,
+    token_source: str = "incumbent_lplora",
+) -> dict[str, Any]:
+    """Build strict binding descriptor for cached UBM tokens & semantic predictions.
+
+    Binds cached tokens to exact EEG trial identities, preprocessing, electrode geometry,
+    semantic readout, target scaler, and backbone checkpoint identity.
+    """
+    art = Path(incumbent_artifact_dir)
+    pos_np = np.asarray(
+        channel_positions_mni_m.detach().cpu().numpy()
+        if isinstance(channel_positions_mni_m, torch.Tensor)
+        else channel_positions_mni_m,
+        dtype=np.float32,
+    )
+    readout_path = art / "readout.safetensors"
+    scaler_path = art / "target_scaler.safetensors"
+    if not readout_path.is_file() or not scaler_path.is_file():
+        raise FileNotFoundError(
+            f"Incumbent artifact missing readout/scaler safetensors under {art}"
+        )
+    prep = neuro_meta.get("preprocessing") or {
+        "duration_s": neuro_meta.get("duration_s"),
+        "onset_offset_s": neuro_meta.get("onset_offset_s"),
+        "frequency_hz": neuro_meta.get("frequency_hz"),
+        "holdout": neuro_meta.get("holdout"),
+        "subject": neuro_meta.get("subject"),
+    }
+    return {
+        "schema": 1,
+        "token_source": str(token_source),
+        "neuro_cache_tensor_sha256": str(neuro_meta.get("tensor_sha256", "")),
+        "preprocessing_digest": digest(prep),
+        "channel_names": list(neuro_meta.get("channels", [])),
+        "channel_positions_sha256": digest(np.round(pos_np, 6).tolist()),
+        "train_trial_ids_sha256": compute_trial_identity_digest(neuro_meta.get("train_rows", [])),
+        "val_holdout_trial_ids_sha256": compute_trial_identity_digest(
+            neuro_meta.get("val_holdout_rows", [])
+        ),
+        "val_multirep_trial_ids_sha256": compute_trial_identity_digest(
+            neuro_meta.get("val_multirep_rows", [])
+        ),
+        "backbone_checkpoint_sha256": compute_backbone_checkpoint_identity(art),
+        "readout_sha256": sha256_file(readout_path),
+        "scaler_sha256": sha256_file(scaler_path),
+    }
+
+
+def verify_incumbent_token_cache_binding(
+    manifest_path: Path,
+    token_file_path: Path,
+    expected_binding: Mapping[str, Any],
+) -> tuple[bool, list[str]]:
+    """Verify that a cached incumbent token file matches EVERY binding field and its own SHA-256."""
+    reasons: list[str] = []
+    if not manifest_path.is_file():
+        return False, ["missing_manifest"]
+    if not token_file_path.is_file():
+        return False, ["missing_token_file"]
+    try:
+        saved = json.loads(manifest_path.read_text())
+    except Exception as exc:
+        return False, [f"unreadable_manifest:{exc}"]
+    saved_binding = saved.get("binding")
+    if not isinstance(saved_binding, Mapping):
+        return False, ["missing_binding_block"]
+    for key, exp_val in expected_binding.items():
+        got_val = saved_binding.get(key)
+        if got_val != exp_val:
+            reasons.append(f"binding_mismatch:{key}")
+    saved_sha = saved.get("tokens_sha256")
+    if not saved_sha:
+        reasons.append("missing_tokens_sha256")
+    elif sha256_file(token_file_path) != saved_sha:
+        reasons.append("tokens_sha256_mismatch")
+    return (len(reasons) == 0), reasons
+
+
+def save_subject_aware_artifact(
+    artifact_dir: Path,
+    model: Any,
+    scaler: Any,
+    geometry_registry: SubjectGeometryRegistry,
+    metadata: Mapping[str, Any],
+) -> dict[str, str]:
+    """Persist a complete multi-subject `SubjectAwareUBMDecoder` inference artifact.
+
+    Saves: LoRA adapter weights, all subject `AttentiveReadout` weights, optional per-subject
+    FiLM `subj_gamma` / `subj_beta`, `TargetStandardScaler`, exact subject 3D electrode
+    positions (`geometry.safetensors`), and schema-2 compatibility `metadata.json`.
+    """
+    from safetensors.numpy import save_file as save_safetensors_np
+    from safetensors.torch import save_file as save_safetensors_pt
+
+    out = Path(artifact_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    files: dict[str, str] = {}
+
+    lora_dir = out / "lora_adapter"
+    lora_dir.mkdir(parents=True, exist_ok=True)
+    model.wrapper.backbone.save_pretrained(str(lora_dir))
+    files["lora_adapter"] = str(lora_dir)
+
+    readouts_sd: dict[str, torch.Tensor] = {}
+    for idx, ro in enumerate(model.readouts):
+        for k, v in ro.state_dict().items():
+            readouts_sd[f"readout_{idx}.{k}"] = v.detach().cpu().contiguous()
+    if getattr(model, "subj_gamma", None) is not None:
+        readouts_sd["subj_gamma"] = model.subj_gamma.detach().cpu().contiguous()
+    if getattr(model, "subj_beta", None) is not None:
+        readouts_sd["subj_beta"] = model.subj_beta.detach().cpu().contiguous()
+    readouts_path = out / "subject_heads.safetensors"
+    with atomic_path(readouts_path) as tmp:
+        save_safetensors_pt(readouts_sd, str(tmp))
+    files["subject_heads"] = str(readouts_path)
+
+    # Also write readout.safetensors for index 0 so compute_backbone_checkpoint_identity works uniformly
+    readout0_path = out / "readout.safetensors"
+    ro0_sd = {k: v.detach().cpu().contiguous() for k, v in model.readouts[0].state_dict().items()}
+    with atomic_path(readout0_path) as tmp:
+        save_safetensors_pt(ro0_sd, str(tmp))
+    files["readout"] = str(readout0_path)
+
+    scaler_path = out / "target_scaler.safetensors"
+    with atomic_path(scaler_path) as tmp:
+        save_safetensors_np(
+            {
+                "mean": np.ascontiguousarray(scaler.mean.numpy(), dtype=np.float32),
+                "scale": np.ascontiguousarray(scaler.scale.numpy(), dtype=np.float32),
+            },
+            str(tmp),
+        )
+    files["target_scaler"] = str(scaler_path)
+
+    geo_tensors = {
+        f"pos_{s.subject}": np.ascontiguousarray(s.positions_mni_m.cpu().numpy(), dtype=np.float32)
+        for s in geometry_registry._subjects
+    }
+    geo_path = out / "geometry.safetensors"
+    with atomic_path(geo_path) as tmp:
+        save_safetensors_np(geo_tensors, str(tmp))
+    files["geometry"] = str(geo_path)
+
+    ckpt_sha = compute_backbone_checkpoint_identity(out)
+    full_meta = {
+        **dict(metadata),
+        "artifact_kind": "stage6_subject_aware_ubm",
+        "mode": str(model.mode),
+        "n_subjects": int(model.n_subjects),
+        "geometry_registry": geometry_registry.to_metadata(),
+        "tensor_sha256": {
+            "subject_heads": sha256_file(readouts_path),
+            "readout": sha256_file(readout0_path),
+            "target_scaler": sha256_file(scaler_path),
+            "geometry": sha256_file(geo_path),
+        },
+        "compatibility": build_compatibility_manifest(
+            backbone_checkpoint_sha256=ckpt_sha,
+        ),
+        "artifact_files": files,
+    }
+    meta_path = out / "metadata.json"
+    with atomic_path(meta_path) as tmp:
+        tmp.write_text(json.dumps(full_meta, indent=2, sort_keys=True) + "\n")
+    files["metadata"] = str(meta_path)
+    return files
+
+
+def load_subject_aware_artifact(
+    artifact_dir: Path,
+    *,
+    backbone_loader: Any | None = None,
+    device: str | torch.device = "cpu",
+) -> tuple[dict[str, torch.Tensor], Any, SubjectGeometryRegistry, dict[str, Any]]:
+    """Load & verify hashes of a saved subject-aware multi-subject artifact.
+
+    Returns `(subject_heads_state_dict, TargetStandardScaler, SubjectGeometryRegistry, metadata)`.
+    If `backbone_loader` is provided (callable returning a fresh UBM backbone), attaches the saved
+    PEFT LoRA adapter and returns it inside `metadata["_peft_backbone"]`.
+    """
+    from safetensors.numpy import load_file as load_safetensors_np
+    from safetensors.torch import load_file as load_safetensors_pt
+    from mindseye.stage5_ubm import TargetStandardScaler
+
+    root = Path(artifact_dir)
+    meta = json.loads((root / "metadata.json").read_text())
+    hashes = meta.get("tensor_sha256", {})
+    verify_tensor_cache_sha256(root / "subject_heads.safetensors", hashes.get("subject_heads"), label="subject_heads")
+    verify_tensor_cache_sha256(root / "target_scaler.safetensors", hashes.get("target_scaler"), label="target_scaler")
+    verify_tensor_cache_sha256(root / "geometry.safetensors", hashes.get("geometry"), label="geometry")
+
+    heads_sd = load_safetensors_pt(str(root / "subject_heads.safetensors"))
+    sc_raw = load_safetensors_np(str(root / "target_scaler.safetensors"))
+    scaler = TargetStandardScaler(
+        mean=torch.from_numpy(sc_raw["mean"]),
+        scale=torch.from_numpy(sc_raw["scale"]),
+    )
+    geo_raw = load_safetensors_np(str(root / "geometry.safetensors"))
+    geo_meta = meta["geometry_registry"]
+    geo = SubjectGeometryRegistry()
+    for subj in geo_meta["subject_names"]:
+        geo.register(subj, geo_meta["channel_names"], geo_raw[f"pos_{subj}"])
+
+    if backbone_loader is not None:
+        from peft import PeftModel
+
+        bb = backbone_loader()
+        peft_bb = PeftModel.from_pretrained(bb, str(root / "lora_adapter"), is_trainable=False).to(device).eval()
+        meta = dict(meta)
+        meta["_peft_backbone"] = peft_bb
+
+    return heads_sd, scaler, geo, meta
