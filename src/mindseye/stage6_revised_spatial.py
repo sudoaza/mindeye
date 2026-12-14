@@ -53,6 +53,8 @@ N_APPEARANCE_CHANNELS = 8
 
 CATEGORY_NAMES: tuple[str, ...] = ("face", "human", "animal", "foreground")
 N_CATEGORY_CHANNELS = len(CATEGORY_NAMES)
+DISABLED_CATEGORIES: tuple[str, ...] = ("face",)
+NON_DISCRIMINATIVE_PRESENCE_CATEGORIES: tuple[str, ...] = ("foreground",)
 
 DINOV2_SPATIAL_TRANSFORM_META: dict[str, Any] = {
     "resize_shortest_edge": 256,
@@ -321,6 +323,116 @@ def audit_category_annotations(
     return report
 
 
+def select_supported_categories(
+    train_cat_targets: np.ndarray,
+    train_cat_valid_mask: np.ndarray,
+    eval_cat_targets: np.ndarray | None = None,
+    eval_cat_valid_mask: np.ndarray | None = None,
+    *,
+    min_train_positive: int = 200,
+    min_eval_positive: int = 30,
+    min_entropy_norm: float = 0.40,
+    max_presence_prevalence: float = 0.90,
+    disabled_categories: Sequence[str] = DISABLED_CATEGORIES,
+    non_discriminative_presence_categories: Sequence[str] = NON_DISCRIMINATIVE_PRESENCE_CATEGORIES,
+) -> dict[str, Any]:
+    """Enforce separate minimum positive support for train & eval and disable unsupported categories.
+
+    - Categories in `disabled_categories` (default: `("face",)`) are unconditionally excluded from
+      both supervision and evaluation.
+    - Categories failing `min_train_positive` (train) or `min_eval_positive` (eval) or
+      `min_entropy_norm` are excluded from supervision and/or evaluation.
+    - Nearly constant categories (e.g. `foreground`, prevalence > `max_presence_prevalence`) are
+      retained for *spatial occupancy* when supported, but explicitly disabled as presence-AUROC
+      discrimination tasks.
+    """
+    disabled_set = set(disabled_categories)
+    non_disc_set = set(non_discriminative_presence_categories)
+    tr_audit = audit_category_annotations(
+        train_cat_targets,
+        train_cat_valid_mask,
+        min_positive_images=min_train_positive,
+        min_entropy_norm=min_entropy_norm,
+    )
+    ev_audit = (
+        audit_category_annotations(
+            eval_cat_targets,
+            eval_cat_valid_mask,
+            min_positive_images=min_eval_positive,
+            min_entropy_norm=min_entropy_norm,
+        )
+        if eval_cat_targets is not None and eval_cat_valid_mask is not None
+        else None
+    )
+
+    supervision_mask = np.zeros(N_CATEGORY_CHANNELS, dtype=bool)
+    eval_spatial_mask = np.zeros(N_CATEGORY_CHANNELS, dtype=bool)
+    eval_presence_mask = np.zeros(N_CATEGORY_CHANNELS, dtype=bool)
+    decisions: dict[str, Any] = {}
+
+    for c_idx, cname in enumerate(CATEGORY_NAMES):
+        tr_c = tr_audit["categories"][cname]
+        ev_c = ev_audit["categories"][cname] if ev_audit is not None else None
+        reasons: list[str] = []
+        if cname in disabled_set:
+            reasons.append("explicitly_disabled")
+        if tr_c["n_positive_images"] < min_train_positive:
+            reasons.append(f"train_pos<{min_train_positive} ({tr_c['n_positive_images']})")
+        if tr_c["spatial_entropy_norm"] < min_entropy_norm:
+            reasons.append(f"train_entropy<{min_entropy_norm:.2f} ({tr_c['spatial_entropy_norm']:.3f})")
+        sup_ok = len(reasons) == 0
+
+        eval_reasons = list(reasons)
+        if ev_c is not None:
+            if ev_c["n_positive_images"] < min_eval_positive:
+                eval_reasons.append(f"eval_pos<{min_eval_positive} ({ev_c['n_positive_images']})")
+            if ev_c["spatial_entropy_norm"] < min_entropy_norm:
+                eval_reasons.append(f"eval_entropy<{min_entropy_norm:.2f} ({ev_c['spatial_entropy_norm']:.3f})")
+        ev_sp_ok = len(eval_reasons) == 0
+
+        pres_reasons = list(eval_reasons)
+        if cname in non_disc_set:
+            pres_reasons.append("non_discriminative_presence_category")
+        if tr_c["prevalence_among_valid"] > max_presence_prevalence or (
+            ev_c is not None and ev_c["prevalence_among_valid"] > max_presence_prevalence
+        ):
+            pres_reasons.append(f"nearly_constant_prevalence>{max_presence_prevalence:.2f}")
+        ev_pres_ok = len(pres_reasons) == 0
+
+        supervision_mask[c_idx] = sup_ok
+        eval_spatial_mask[c_idx] = ev_sp_ok
+        eval_presence_mask[c_idx] = ev_pres_ok
+        decisions[cname] = {
+            "train_positive_images": int(tr_c["n_positive_images"]),
+            "train_prevalence": float(tr_c["prevalence_among_valid"]),
+            "eval_positive_images": int(ev_c["n_positive_images"]) if ev_c is not None else None,
+            "eval_prevalence": float(ev_c["prevalence_among_valid"]) if ev_c is not None else None,
+            "active_for_supervision": bool(sup_ok),
+            "active_for_spatial_eval": bool(ev_sp_ok),
+            "active_for_presence_eval": bool(ev_pres_ok),
+            "supervision_exclusion_reasons": reasons,
+            "eval_exclusion_reasons": eval_reasons,
+            "presence_exclusion_reasons": pres_reasons,
+        }
+
+    return {
+        "min_train_positive": int(min_train_positive),
+        "min_eval_positive": int(min_eval_positive),
+        "min_entropy_norm": float(min_entropy_norm),
+        "max_presence_prevalence": float(max_presence_prevalence),
+        "disabled_categories": list(disabled_categories),
+        "supervision_categories": [CATEGORY_NAMES[i] for i in range(N_CATEGORY_CHANNELS) if supervision_mask[i]],
+        "eval_spatial_categories": [CATEGORY_NAMES[i] for i in range(N_CATEGORY_CHANNELS) if eval_spatial_mask[i]],
+        "eval_presence_categories": [CATEGORY_NAMES[i] for i in range(N_CATEGORY_CHANNELS) if eval_presence_mask[i]],
+        "supervision_mask": [bool(x) for x in supervision_mask],
+        "eval_spatial_mask": [bool(x) for x in eval_spatial_mask],
+        "eval_presence_mask": [bool(x) for x in eval_presence_mask],
+        "per_category": decisions,
+        "train_audit": tr_audit,
+        "eval_audit": ev_audit,
+    }
+
+
 def _binary_auroc(scores: np.ndarray, labels: np.ndarray) -> float:
     pos = scores[labels > 0.5]
     neg = scores[labels <= 0.5]
@@ -342,11 +454,21 @@ def evaluate_category_locations(
     cat_valid_mask: np.ndarray,
     *,
     return_per_image: bool = False,
+    excluded_categories: Sequence[str] = (),
+    min_positive_images: int = 1,
+    max_presence_prevalence: float = 0.90,
 ) -> dict[str, Any]:
-    """Evaluate per-category image presence AUROC and within-positive-image spatial localization."""
+    """Evaluate per-category image presence AUROC and within-positive-image spatial localization.
+
+    Categories in `excluded_categories` or with fewer than `min_positive_images` valid positive
+    images are explicitly marked excluded (`excluded: True`) and omitted from metric aggregation.
+    Categories with prevalence > `max_presence_prevalence` (e.g. nearly constant `foreground`)
+    report spatial occupancy localization only (`presence_auroc = None`, `presence_skipped = True`).
+    """
     probs = 1.0 / (1.0 + np.exp(-np.clip(pred_logits.astype(np.float64), -30.0, 30.0)))
     out: dict[str, Any] = {}
     per_img_loc: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+    excluded_set = set(excluded_categories)
 
     for c_idx, cname in enumerate(CATEGORY_NAMES):
         p = probs[:, :, c_idx]  # (N, 16)
@@ -354,11 +476,38 @@ def evaluate_category_locations(
         v = cat_valid_mask[:, :, c_idx].all(axis=1) > 0.5
 
         img_has = (t.max(axis=1) > 0.05).astype(np.float32)
+        pos_indices = np.where(v & (img_has > 0.5))[0]
+        n_valid = int(v.sum())
+        prevalence = float(len(pos_indices) / max(n_valid, 1))
+
+        if cname in excluded_set or len(pos_indices) < int(min_positive_images):
+            reason = (
+                "explicitly_excluded"
+                if cname in excluded_set
+                else f"insufficient_positive_support ({len(pos_indices)} < {min_positive_images})"
+            )
+            out[cname] = {
+                "excluded": True,
+                "exclusion_reason": reason,
+                "n_valid_images": n_valid,
+                "n_positive_images": int(len(pos_indices)),
+                "n_localizable_images": 0,
+                "presence_auroc": None,
+                "within_pos_loc_pairwise": None,
+                "within_pos_top1_in_mask": None,
+            }
+            if return_per_image:
+                per_img_loc[cname] = (np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.float32))
+            continue
+
         img_score = p.max(axis=1)
-        auroc = _binary_auroc(img_score[v], img_has[v])
+        skip_presence = (
+            cname in NON_DISCRIMINATIVE_PRESENCE_CATEGORIES
+            or prevalence > float(max_presence_prevalence)
+        )
+        auroc = float("nan") if skip_presence else _binary_auroc(img_score[v], img_has[v])
 
         # Within-positive-image spatial localization: rank occupied cells (>0.15) above background cells (<0.05)
-        pos_indices = np.where(v & (img_has > 0.5))[0]
         loc_pairs = []
         top1_hits = []
         kept_idx = []
@@ -375,7 +524,10 @@ def evaluate_category_locations(
             kept_idx.append(int(idx))
 
         out[cname] = {
-            "n_valid_images": int(v.sum()),
+            "excluded": False,
+            "presence_skipped": bool(skip_presence),
+            "prevalence_among_valid": prevalence,
+            "n_valid_images": n_valid,
             "n_positive_images": int(len(pos_indices)),
             "n_localizable_images": int(len(loc_pairs)),
             "presence_auroc": float(auroc) if np.isfinite(auroc) else None,
@@ -630,6 +782,8 @@ def compute_family_normalized_auxiliary_loss(
     pred_cat_logits: torch.Tensor,
     true_cat: torch.Tensor,
     cat_valid_mask: torch.Tensor,
+    *,
+    active_category_mask: Sequence[bool] | torch.Tensor | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Compute family-normalized appearance loss (raw + spatial residual) and masked category BCE."""
     # 1. Appearance loss: equal weight per feature family so repeated RGB/luminance don't dominate!
@@ -644,13 +798,19 @@ def compute_family_normalized_auxiliary_loss(
         fam_losses.append(0.5 * l_raw + 0.5 * l_res)
     loss_app = torch.stack(fam_losses).mean()
 
-    # 2. Category spatial occupancy loss: masked BCE normalized per valid category
+    # 2. Category spatial occupancy loss: masked BCE normalized per valid & active category
+    eff_mask = cat_valid_mask
+    if active_category_mask is not None:
+        am = torch.as_tensor(active_category_mask, dtype=cat_valid_mask.dtype, device=cat_valid_mask.device)
+        if am.shape != (N_CATEGORY_CHANNELS,):
+            raise ValueError(f"Expected active_category_mask shape ({N_CATEGORY_CHANNELS},), got {tuple(am.shape)}")
+        eff_mask = cat_valid_mask * am.view(1, 1, N_CATEGORY_CHANNELS)
     bce = F.binary_cross_entropy_with_logits(pred_cat_logits, true_cat, reduction="none")  # (B, 16, 4)
-    valid_per_cat = cat_valid_mask.sum(dim=(0, 1))  # (4,)
+    valid_per_cat = eff_mask.sum(dim=(0, 1))  # (4,)
     cat_losses = []
     for c_idx in range(N_CATEGORY_CHANNELS):
         if valid_per_cat[c_idx] > 0:
-            cat_losses.append((bce[:, :, c_idx] * cat_valid_mask[:, :, c_idx]).sum() / valid_per_cat[c_idx])
+            cat_losses.append((bce[:, :, c_idx] * eff_mask[:, :, c_idx]).sum() / valid_per_cat[c_idx])
     if cat_losses:
         loss_cat = torch.stack(cat_losses).mean()
     else:
@@ -665,6 +825,8 @@ def compute_unexplained_residual_auxiliary_loss(
     pred_cat_logits: torch.Tensor,
     true_cat: torch.Tensor,
     cat_valid_mask: torch.Tensor,
+    *,
+    active_category_mask: Sequence[bool] | torch.Tensor | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Explicitly supervise appearance residuals UNEXPLAINED by the frozen semantic template.
 
@@ -687,12 +849,18 @@ def compute_unexplained_residual_auxiliary_loss(
         fam_losses.append(0.5 * l_cell + 0.5 * l_sp)
     loss_app_res = torch.stack(fam_losses).mean()
 
+    eff_mask = cat_valid_mask
+    if active_category_mask is not None:
+        am = torch.as_tensor(active_category_mask, dtype=cat_valid_mask.dtype, device=cat_valid_mask.device)
+        if am.shape != (N_CATEGORY_CHANNELS,):
+            raise ValueError(f"Expected active_category_mask shape ({N_CATEGORY_CHANNELS},), got {tuple(am.shape)}")
+        eff_mask = cat_valid_mask * am.view(1, 1, N_CATEGORY_CHANNELS)
     bce = F.binary_cross_entropy_with_logits(pred_cat_logits, true_cat, reduction="none")
-    valid_per_cat = cat_valid_mask.sum(dim=(0, 1))
+    valid_per_cat = eff_mask.sum(dim=(0, 1))
     cat_losses = []
     for c_idx in range(N_CATEGORY_CHANNELS):
         if valid_per_cat[c_idx] > 0:
-            cat_losses.append((bce[:, :, c_idx] * cat_valid_mask[:, :, c_idx]).sum() / valid_per_cat[c_idx])
+            cat_losses.append((bce[:, :, c_idx] * eff_mask[:, :, c_idx]).sum() / valid_per_cat[c_idx])
     loss_cat = torch.stack(cat_losses).mean() if cat_losses else pred_cat_logits.sum() * 0.0
     return loss_app_res, loss_cat
 

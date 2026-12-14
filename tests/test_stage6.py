@@ -647,3 +647,330 @@ def test_direct_latent_img2img_no_vae_encode_and_fp32_decode() -> None:
     assert gen.pipe.unet_calls == 3  # int(4 * 0.75) == 3 steps
     assert gen.pipe.vae.dtype == torch.float16  # restored cleanly
 
+
+# ---------------------------------------------------------------------------
+# Stage 6.1 — Canonical DINO Representation Recovery Regression Tests
+# ---------------------------------------------------------------------------
+
+
+def _make_mock_canonical_decoder():
+    from mindseye.stage5_gen import ImageOnlyAdapter
+    from mindseye.stage6_1_dino import CanonicalDINODecoder
+
+    class _MockAdapter:
+        def __init__(self) -> None:
+            torch.manual_seed(7)
+            self.model = ImageOnlyAdapter(in_dim=1024, out_dim=1024, hidden=64).eval()
+            self.mu = torch.zeros(1024)
+            self.sd = torch.ones(1024)
+            self.tr_mean = torch.zeros(1024)
+            self.tr_centered_norm = 1.9
+            self.target_clip_norm = 22.0
+
+        @torch.no_grad()
+        def predict_ip_adapter_embed(self, x_native: torch.Tensor, *, match_norm: bool = True) -> torch.Tensor:
+            x = x_native.float().cpu()
+            if match_norm:
+                x = self.tr_mean + torch.nn.functional.normalize(x - self.tr_mean, dim=-1) * self.tr_centered_norm
+            z = (x - self.mu) / self.sd
+            return torch.nn.functional.normalize(self.model(z), dim=-1) * self.target_clip_norm
+
+    class _DeterministicMockGen:
+        def generate(self, embed_1024: torch.Tensor, *, seed: int, **_kw) -> Image.Image:
+            # Deterministic pixel rendering strictly from (embed_1024, seed)
+            g = torch.Generator().manual_seed(int(seed))
+            noise = torch.randn(3, 16, 16, generator=g)
+            proj = embed_1024.float().cpu().reshape(-1)[: 3 * 16 * 16].reshape(3, 16, 16)
+            arr = ((torch.sigmoid(proj + 0.1 * noise) * 255.0).clamp(0, 255).permute(1, 2, 0).numpy()).astype(np.uint8)
+            return Image.fromarray(arr)
+
+    return CanonicalDINODecoder(_MockAdapter(), _DeterministicMockGen())
+
+
+def test_stage6_1_canonical_decoder_rejects_ubm_tokens_and_eeg() -> None:
+    """Section 8.1: Canonical image decoder cannot consume UBM tokens or raw EEG directly."""
+    dec = _make_mock_canonical_decoder()
+
+    # 3D UBM token tensor (B, S, 768) must be rejected
+    ubm_tokens = torch.randn(2, 63, 768)
+    with pytest.raises(ValueError, match="UBM token grids"):
+        dec.dino_to_ip_embed(ubm_tokens)
+    with pytest.raises(ValueError, match="UBM token grids"):
+        dec.decode_from_dino(ubm_tokens, seed=20260501)
+
+    # Passing forbidden keyword arguments (ubm_tokens, eeg_x, clip_embed) must be rejected
+    valid_dino = torch.randn(2, 1024)
+    for kw in ("ubm_tokens", "eeg_x", "clip_embed"):
+        with pytest.raises(TypeError, match="forbids direct non-DINO inputs"):
+            dec.decode_from_dino(valid_dino, seed=20260501, **{kw: torch.randn(2, 10)})
+
+
+def test_stage6_1_holding_dino_fixed_invariant_to_eeg_and_ubm_tokens() -> None:
+    """Section 8.2: Holding DINO fixed while changing EEG or UBM tokens leaves decoder output unchanged."""
+    dec = _make_mock_canonical_decoder()
+    torch.manual_seed(11)
+    fixed_dino = torch.randn(2, 1024)
+
+    # Simulate two completely different EEG / UBM token states feeding a canonical wrapper that
+    # extracts predicted DINO and hands ONLY DINO to the canonical decoder:
+    def _canonical_pipeline(dino_pred: torch.Tensor, _unused_eeg: torch.Tensor, _unused_tokens: torch.Tensor):
+        return dec.decode_from_dino(dino_pred, seed=20260501)
+
+    imgs_a = _canonical_pipeline(fixed_dino, torch.randn(2, 63, 100), torch.randn(2, 63, 768))
+    imgs_b = _canonical_pipeline(fixed_dino, torch.randn(2, 63, 100) * 50.0, torch.randn(2, 63, 768) * -10.0)
+    for im_a, im_b in zip(imgs_a, imgs_b, strict=True):
+        assert np.array_equal(np.asarray(im_a), np.asarray(im_b))
+
+    # Changing DINO MUST change the decoded output
+    imgs_c = dec.decode_from_dino(fixed_dino + 2.0, seed=20260501)
+    assert not np.array_equal(np.asarray(imgs_a[0]), np.asarray(imgs_c[0]))
+
+
+def test_stage6_1_frozen_decoder_parameter_hash_invariant_during_eeg_training() -> None:
+    """Section 8.3: Frozen decoder parameter hashes do not change during EEG training."""
+    from mindseye.stage5_ubm import AttentiveReadout
+    from mindseye.stage6_1_dino import CanonicalDINOLoss
+
+    dec = _make_mock_canonical_decoder()
+    sha_before = dec.parameter_sha256()
+
+    # Run real EEG readout training steps with CanonicalDINOLoss
+    readout = AttentiveReadout(emb_dim=32, out_dim=1024, num_heads=4)
+    loss_fn = CanonicalDINOLoss(
+        lambda_contrastive=1.0, lambda_angular=1.0, lambda_regression=1.0, init_temperature=0.07
+    )
+    opt = torch.optim.AdamW(list(readout.parameters()) + list(loss_fn.parameters()), lr=1e-3)
+    for _ in range(3):
+        tok = torch.randn(8, 5, 32)
+        tgt = torch.randn(8, 1024)
+        pred = readout(tok)
+        loss, comps = loss_fn(pred, tgt, return_components=True)
+        assert np.isfinite(comps["total"]) and comps["temperature"] > 0.0
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+
+    sha_after = dec.parameter_sha256()
+    assert sha_after == sha_before
+
+    # Attempting to unfreeze adapter must be caught immediately by assert_frozen()
+    next(dec.adapter.model.parameters()).requires_grad_(True)
+    with pytest.raises(RuntimeError, match="trainable parameters"):
+        dec.parameter_sha256()
+
+
+def test_stage6_1_calibration_cannot_access_evaluation_examples(tmp_path: Path) -> None:
+    """Section 8.4: Calibration strictly rejects evaluation/selection overlap and persists cleanly."""
+    from mindseye.stage6_1_dino import DINOSpaceAffineCalibrator, partition_development_images_disjoint
+
+    train_ids = [f"img_{i:03d}" for i in range(60)] * 2
+    eval_ids = [f"eval_{i:03d}" for i in range(15)]
+
+    splits = partition_development_images_disjoint(
+        train_ids, select_fraction=0.15, calib_fraction=0.15, seed=20260501, forbidden_eval_ids=eval_ids
+    )
+    fit_s = set(splits["train_fit_image_ids"])
+    sel_s = set(splits["dev_select_image_ids"])
+    cal_s = set(splits["dev_calib_image_ids"])
+    assert not (fit_s & sel_s) and not (fit_s & cal_s) and not (sel_s & cal_s)
+    assert not ((fit_s | sel_s | cal_s) & set(eval_ids))
+
+    rng = np.random.default_rng(123)
+    cal_ids = splits["dev_calib_image_ids"]
+    cal_preds = rng.normal(0.5, 2.5, size=(len(cal_ids), 16)).astype(np.float32)
+    tr_true = rng.normal(0.0, 1.0, size=(len(fit_s), 16)).astype(np.float32)
+
+    # Leakage into forbidden_eval_ids MUST raise ValueError
+    leaky_cal_ids = list(cal_ids[:-1]) + [eval_ids[0]]
+    with pytest.raises(ValueError, match="Calibration leakage violation"):
+        DINOSpaceAffineCalibrator.fit(
+            cal_preds, leaky_cal_ids, tr_true, forbidden_eval_ids=eval_ids
+        )
+
+    # Leakage into train/selection IDs MUST raise ValueError
+    leaky_sel_ids = list(cal_ids[:-1]) + [splits["dev_select_image_ids"][0]]
+    with pytest.raises(ValueError, match="Calibration split violation"):
+        DINOSpaceAffineCalibrator.fit(
+            cal_preds,
+            leaky_sel_ids,
+            tr_true,
+            forbidden_eval_ids=eval_ids,
+            forbidden_calib_ids=splits["train_fit_image_ids"] + splits["dev_select_image_ids"],
+        )
+
+    # Clean fit, save, reload, and verify exact transform & disjointness assertion
+    cal = DINOSpaceAffineCalibrator.fit(
+        cal_preds,
+        cal_ids,
+        tr_true,
+        forbidden_eval_ids=eval_ids,
+        forbidden_calib_ids=splits["train_fit_image_ids"] + splits["dev_select_image_ids"],
+        true_train_image_ids=splits["train_fit_image_ids"],
+    )
+    cal.assert_disjoint_from(eval_ids)
+    with pytest.raises(ValueError, match="own calibration IDs"):
+        cal.assert_disjoint_from(cal_ids)
+
+    cfg_p = cal.save(tmp_path / "cal", "test_cal")
+    cal_loaded = DINOSpaceAffineCalibrator.load(cfg_p)
+    eval_preds = rng.normal(0.5, 2.5, size=(5, 16)).astype(np.float32)
+    assert np.allclose(cal.transform_numpy(eval_preds), cal_loaded.transform_numpy(eval_preds))
+
+
+def test_stage6_1_permuted_feature_bank_ordering_rejected(tmp_path: Path) -> None:
+    """Section 8.5: Explicitly ID-bound feature bank rejects permuted ordering and hash tampering."""
+    from mindseye.stage6_1_dino import BoundFeatureBank
+
+    ids = ["img_a", "img_b", "img_c", "img_d"]
+    feats = np.arange(len(ids) * 8, dtype=np.float32).reshape(len(ids), 8)
+    hashes = {iid: f"sha_{iid}" for iid in ids}
+    fp = {"model_id": "test-clip", "layer": -1}
+
+    bank = BoundFeatureBank(image_ids=ids, features=feats, source_hashes=hashes, extraction_fingerprint=fp)
+    mf = bank.save(tmp_path, "clip_bank")
+
+    # Exact order passes
+    loaded = BoundFeatureBank.load(mf, expected_image_ids=ids, expected_source_hashes=hashes, expected_fingerprint=fp)
+    assert np.allclose(loaded.select_ordered(["img_c", "img_a"]), feats[[2, 0]])
+
+    # Permuted expected_image_ids MUST fail
+    with pytest.raises(ValueError, match="ordering mismatch"):
+        BoundFeatureBank.load(mf, expected_image_ids=["img_b", "img_a", "img_c", "img_d"])
+
+    # Mismatched source hash MUST fail
+    with pytest.raises(ValueError, match="source hash mismatch"):
+        BoundFeatureBank.load(mf, expected_source_hashes={**hashes, "img_b": "tampered"})
+
+    # Permuting image_ids inside manifest JSON on disk MUST fail digest verification
+    import json
+    data = json.loads(mf.read_text())
+    data["image_ids"] = ["img_b", "img_a", "img_c", "img_d"]
+    mf.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="order digest mismatch"):
+        BoundFeatureBank.load(mf)
+
+
+def test_stage6_1_unsupported_categories_excluded_from_loss_and_eval() -> None:
+    """Section 8.6: Disabled/low-support categories (`face`) receive zero gradient and are excluded."""
+    from mindseye.stage6_revised_spatial import (
+        CATEGORY_NAMES,
+        compute_family_normalized_auxiliary_loss,
+        evaluate_category_locations,
+        select_supported_categories,
+    )
+
+    # Synthetic dataset: face=5 pos (disabled + low support), human=60 pos, animal=55 pos, foreground=100% pos (constant)
+    rng = np.random.default_rng(7)
+    n = 100
+    cat = np.zeros((n, 16, 4), dtype=np.float32)
+    mask = np.ones((n, 16, 4), dtype=np.float32)
+    # Place positives across diverse cells so spatial entropy >= 0.4
+    for i in range(5):
+        cat[i, i % 16, 0] = 1.0  # face
+    for i in range(60):
+        cat[i, i % 16, 1] = 1.0  # human
+    for i in range(55):
+        cat[i, (i * 3) % 16, 2] = 1.0  # animal
+    for i in range(n):
+        cat[i, (i * 5) % 16, 3] = 1.0  # foreground: 100% prevalence!
+
+    sel = select_supported_categories(
+        cat, mask, cat, mask, min_train_positive=30, min_eval_positive=30, max_presence_prevalence=0.90
+    )
+    assert "face" not in sel["supervision_categories"]
+    assert "face" not in sel["eval_spatial_categories"]
+    assert "human" in sel["supervision_categories"] and "animal" in sel["supervision_categories"]
+    assert "foreground" in sel["eval_spatial_categories"]
+    assert "foreground" not in sel["eval_presence_categories"]  # nearly constant presence excluded!
+
+    # Zero gradient into disabled category (`face`, index 0) when active_category_mask is applied
+    logits = torch.randn(8, 16, 4, requires_grad=True)
+    app_p = torch.randn(8, 16, 8, requires_grad=True)
+    app_t = torch.randn(8, 16, 8)
+    _la, lc = compute_family_normalized_auxiliary_loss(
+        app_p,
+        app_t,
+        logits,
+        torch.from_numpy(cat[:8]),
+        torch.from_numpy(mask[:8]),
+        active_category_mask=sel["supervision_mask"],
+    )
+    lc.backward()
+    assert logits.grad is not None
+    assert float(logits.grad[:, :, CATEGORY_NAMES.index("face")].abs().max().item()) == 0.0
+    assert float(logits.grad[:, :, CATEGORY_NAMES.index("human")].abs().max().item()) > 0.0
+
+    # Excluded & non-discriminative categories handled properly in evaluation
+    ev = evaluate_category_locations(
+        rng.normal(size=(n, 16, 4)).astype(np.float32),
+        cat,
+        mask,
+        excluded_categories=("face",),
+        min_positive_images=30,
+        max_presence_prevalence=0.90,
+    )
+    assert ev["face"]["excluded"] is True
+    assert ev["face"]["presence_auroc"] is None
+    assert ev["foreground"]["excluded"] is False
+    assert ev["foreground"]["presence_skipped"] is True
+    assert ev["foreground"]["presence_auroc"] is None
+    assert ev["human"]["excluded"] is False and ev["human"]["presence_auroc"] is not None
+
+
+def test_stage6_1_oracle_mode_rejects_eeg_conditioning() -> None:
+    """Section 8.7: Ground-truth oracle mode cannot accidentally receive EEG-derived conditioning."""
+    dec = _make_mock_canonical_decoder()
+    dino = torch.randn(2, 1024)
+
+    # Valid ground-truth oracle tag succeeds
+    imgs = dec.decode_ground_truth_oracle(dino, source_tag="ground_truth_dino", seed=20260501)
+    assert len(imgs) == 2
+
+    # EEG-derived / hybrid / predicted tags MUST be rejected
+    for bad_tag in ("eeg", "eeg_avg", "predicted_dino", "hybrid_spatial_oracle", ""):
+        with pytest.raises(ValueError, match="Ground-truth oracle mode cannot receive"):
+            dec.decode_ground_truth_oracle(dino, source_tag=bad_tag, seed=20260501)
+
+
+def test_stage6_1_dino_diagnostics_and_category_retrieval() -> None:
+    """Verify full DINO distribution diagnostics + exact & category-level retrieval metrics."""
+    from mindseye.stage5_ubm import TargetStandardScaler
+    from mindseye.stage6_1_dino import (
+        compute_dino_distribution_diagnostics,
+        evaluate_dino_retrieval_full,
+        parse_things_category,
+    )
+
+    assert parse_things_category("/data/training_images/00001_aardvark/stim-train00001_image.jpg") == "00001_aardvark"
+
+    rng = np.random.default_rng(42)
+    n_cats, per_cat, dim = 6, 4, 32
+    ids = []
+    img_to_cat = {}
+    true_by_id = {}
+    cat_centers = rng.normal(0.0, 2.0, size=(n_cats, dim)).astype(np.float32)
+    for c in range(n_cats):
+        for j in range(per_cat):
+            iid = f"stim_{c}_{j}"
+            ids.append(iid)
+            img_to_cat[iid] = f"cat_{c}"
+            true_by_id[iid] = (cat_centers[c] + rng.normal(0.0, 0.5, size=(dim,))).astype(np.float32)
+
+    true_mat = np.stack([true_by_id[i] for i in ids], axis=0)
+    scaler = TargetStandardScaler.fit(torch.from_numpy(true_mat))
+    # Strongly aligned predictions
+    pred_mat = (true_mat + rng.normal(0.0, 0.3, size=true_mat.shape)).astype(np.float32)
+
+    diag = compute_dino_distribution_diagnostics(pred_mat, true_mat, scaler)
+    assert diag["cosines"]["centered_mean"] > 0.90
+    assert diag["covariance_spectrum"]["centered_native_pred"]["entropy_effective_rank"] > 1.0
+
+    ev = evaluate_dino_retrieval_full(
+        pred_mat, ids, true_by_id, img_to_cat, scaler, regime="single_trial", seed=20260501, return_per_image=True
+    )
+    assert ev["standardized_cosine_xy"]["exact_image"]["pairwise_identification"] > 0.95
+    assert ev["standardized_cosine_xy"]["category_level"]["centroid_pairwise_identification"] > 0.95
+    assert ev["standardized_cosine_xy"]["category_level"]["same_cat_minus_diff_cat_cosine"] > 0.3
+    assert ev["controls"]["shuffled_eeg_std_xy"]["exact_image"]["pairwise_identification"] < 0.70
+
+
