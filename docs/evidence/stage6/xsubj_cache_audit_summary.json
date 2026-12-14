@@ -1,0 +1,554 @@
+{
+  "sub-01": {
+    "schema": 2,
+    "dataset": "things-eeg2",
+    "subject": "sub-01",
+    "manifest": "/workspace/things-eeg2/dev.jsonl",
+    "manifest_sha256": "a13ca3cb1617c34e9fe5b761a9a2d7959ce19cb286725aa42c1fb5a74c394f34",
+    "holdout": "ses-04/task-train_run-05",
+    "onset_offset_s": 0.0,
+    "duration_s": 0.5,
+    "frequency_hz": 200.0,
+    "n_channels": 63,
+    "n_samples": 100,
+    "channels": [
+      "Fp1",
+      "F3",
+      "F7",
+      "FT9",
+      "FC5",
+      "FC1",
+      "C3",
+      "T7",
+      "TP9",
+      "CP5",
+      "CP1",
+      "Pz",
+      "P3",
+      "P7",
+      "O1",
+      "Oz",
+      "O2",
+      "P4",
+      "P8",
+      "TP10",
+      "CP6",
+      "CP2",
+      "Cz",
+      "C4",
+      "T8",
+      "FT10",
+      "FC6",
+      "FC2",
+      "F4",
+      "F8",
+      "Fp2",
+      "AF7",
+      "AF3",
+      "AFz",
+      "F1",
+      "F5",
+      "FT7",
+      "FC3",
+      "FCz",
+      "C1",
+      "C5",
+      "TP7",
+      "CP3",
+      "P1",
+      "P5",
+      "PO7",
+      "PO3",
+      "POz",
+      "PO4",
+      "PO8",
+      "P6",
+      "P2",
+      "CPz",
+      "CP4",
+      "TP8",
+      "C6",
+      "C2",
+      "FC4",
+      "FT8",
+      "F6",
+      "F2",
+      "AF4",
+      "AF8"
+    ],
+    "channel_positions_sha256": "cc089890b37b6959f8c4989bc0688e2c0131394fb14fface4297daec1e2a3ac9",
+    "ubm_revision": "v0.1",
+    "ubm_contract": {
+      "repo": "facebook/universal-brain-base",
+      "revision": "c1037dab736c085c169bac5eccf19ce5b40ca60e",
+      "source_revision": "8bb91c7dfe6336eb3839436aee4568d4b9bad0ed",
+      "source_hashes": {
+        "checkpoints.py": "93350d84fd915364e9dd9df6d2a37d76c9ff530cc6122f046431466ae6b3634b",
+        "processor.py": "f1b15ee33126304f945246fdade829115033aec9c71ec00b0fbe1de865a36ffc"
+      },
+      "config_sha256": "e60b67f7346927e7e781cdba48a7d1071793f8095f23703b0cd9bbc25a21b8fb",
+      "modality": "eeg",
+      "frequency_hz": 200.0,
+      "time_patch_samples": 100,
+      "width": 768,
+      "channel_order": "per_recording",
+      "picks": [
+        "eeg"
+      ],
+      "filter_hz": [
+        0.1,
+        75.0
+      ],
+      "notch_hz": [
+        50.0,
+        60.0
+      ],
+      "scaler": "RobustScaler",
+      "clamp": 20.0,
+      "position_frame": "mni",
+      "position_units": "meters (MNI305)",
+      "token_order": "channel then time; final partial patch right-zero-padded",
+      "pooling": "unweighted mean over native neural tokens in float32",
+      "load_encoder": "(model: Union[Literal['xtiny', 'tiny', 'small', 'base'], str, pathlib.Path], *, device: Literal['eeg', 'meg', 'ieeg', 'fmri', 'fnirs'], revision: str | None = None, progress: bool = True) -> neuraltrain.pretrain.encoder.PretrainedEncoder",
+      "load_processor": "(model: Union[Literal['xtiny', 'tiny', 'small', 'base'], str, pathlib.Path], *, device: Literal['eeg', 'meg', 'ieeg', 'fmri', 'fnirs'], revision: str | None = None) -> universal_brain.processor.Processor"
+    },
+    "recording_fif_sha256": {
+      "things-eeg2/sub-01/ses-01/task-train_run-01": "6d1dadf7b3bba8942c6ba1389d51a5528dd1f4de9f7b8c0226b8731f2c8f1405",
+      "things-eeg2/sub-01/ses-01/task-train_run-02": "65e73bbce40a5255edea95a2b3fb7c10e5fba8ac789897a78157cf755036d9e7",
+      "things-eeg2/sub-01/ses-01/task-train_run-03": "0bc733a7b5c2c81abf6f7912dffabc4b47fe95afe709eb8dd97c96d4f5cc03d2",
+      "things-eeg2/sub-01/ses-01/task-train_run-04": "62a46da1a77d903b09440946c5ca61eb3e7752ac20751f8d781548a0df7bcd43",
+      "things-eeg2/sub-01/ses-01/task-train_run-05": "a2b4a1a34151df5a04150da59c95e15b8018cec7adcfad066a94626fcb17f1f7",
+      "things-eeg2/sub-01/ses-02/task-train_run-01": "cbe1079e57f86db7d7235f0da98aa0bff15a027991c243c535fee2d9f3ee99f1",
+      "things-eeg2/sub-01/ses-02/task-train_run-02": "09f9e7d22eb01c6d8ff2c38ff4043e4aa0257befea019bda6a34203b05f5695b",
+      "things-eeg2/sub-01/ses-02/task-train_run-03": "f5f901ace462210b23eadaa2a34f6a18ef5046464f1ff2c716cf0170da8b2685",
+      "things-eeg2/sub-01/ses-02/task-train_run-04": "aa241363016ab0398d45645bcca1950e6618d91703f3e55c964d95d33ef9de6f",
+      "things-eeg2/sub-01/ses-02/task-train_run-05": "20ccc8b5c105aa7e08b02d09c72c1963eb5a4f52df04afb10374bd7077cf0fd7",
+      "things-eeg2/sub-01/ses-03/task-train_run-01": "7872584c29b4e939eb50a71b830f9d96f8e3991ca54bc5601fe3c8c278075a29",
+      "things-eeg2/sub-01/ses-03/task-train_run-02": "0e47d9aea5752d4d33c7242f2ba8f7b4b719121d1a772a8bfb1b2218b2f0f5ac",
+      "things-eeg2/sub-01/ses-03/task-train_run-03": "18f7621e7738dcb660b61a5921ea91bcf5f66af5ca16a1ebc5879d713c427550",
+      "things-eeg2/sub-01/ses-03/task-train_run-04": "4582ce010ee2a520f04f155296fb60f86059f77ffdc494813a070bcd781c06eb",
+      "things-eeg2/sub-01/ses-03/task-train_run-05": "77eb976110fa5298c1e91dd55e4e232572a0a8c4074a73f610f8b2d3ee3cc301",
+      "things-eeg2/sub-01/ses-04/task-train_run-01": "1f080dcfd2839e9fd4b00dcabd0e1484819a22259423d3a288c2571f78e1a0b8",
+      "things-eeg2/sub-01/ses-04/task-train_run-02": "79c486e3b0433861162ab50f09a83ec89bae1e69ff8c837cec36f8a879869f54",
+      "things-eeg2/sub-01/ses-04/task-train_run-03": "a90e7bab473fd0c62f6ed1ce586a94d3e26ccfe5aa3cff60274a6de0f6423938",
+      "things-eeg2/sub-01/ses-04/task-train_run-04": "39bb659d5ff78b3cc4c33480fbfec6f6e560710f888ef13ef0564c69550bb057",
+      "things-eeg2/sub-01/ses-04/task-train_run-05": "a831f745e2c35e2b2af9e54d8840fe277840fd18a6888832ada292070db77d5b"
+    },
+    "split_meta": {
+      "train_recordings": [
+        [
+          "things-eeg2",
+          "sub-01",
+          "ses-01",
+          "task-train_run-01"
+        ],
+        [
+          "things-eeg2",
+          "sub-01",
+          "ses-01",
+          "task-train_run-02"
+        ],
+        [
+          "things-eeg2",
+          "sub-01",
+          "ses-01",
+          "task-train_run-03"
+        ],
+        [
+          "things-eeg2",
+          "sub-01",
+          "ses-01",
+          "task-train_run-04"
+        ],
+        [
+          "things-eeg2",
+          "sub-01",
+          "ses-01",
+          "task-train_run-05"
+        ],
+        [
+          "things-eeg2",
+          "sub-01",
+          "ses-02",
+          "task-train_run-01"
+        ],
+        [
+          "things-eeg2",
+          "sub-01",
+          "ses-02",
+          "task-train_run-02"
+        ],
+        [
+          "things-eeg2",
+          "sub-01",
+          "ses-02",
+          "task-train_run-03"
+        ],
+        [
+          "things-eeg2",
+          "sub-01",
+          "ses-02",
+          "task-train_run-04"
+        ],
+        [
+          "things-eeg2",
+          "sub-01",
+          "ses-02",
+          "task-train_run-05"
+        ],
+        [
+          "things-eeg2",
+          "sub-01",
+          "ses-03",
+          "task-train_run-01"
+        ],
+        [
+          "things-eeg2",
+          "sub-01",
+          "ses-03",
+          "task-train_run-02"
+        ],
+        [
+          "things-eeg2",
+          "sub-01",
+          "ses-03",
+          "task-train_run-03"
+        ],
+        [
+          "things-eeg2",
+          "sub-01",
+          "ses-03",
+          "task-train_run-04"
+        ],
+        [
+          "things-eeg2",
+          "sub-01",
+          "ses-03",
+          "task-train_run-05"
+        ],
+        [
+          "things-eeg2",
+          "sub-01",
+          "ses-04",
+          "task-train_run-01"
+        ],
+        [
+          "things-eeg2",
+          "sub-01",
+          "ses-04",
+          "task-train_run-02"
+        ],
+        [
+          "things-eeg2",
+          "sub-01",
+          "ses-04",
+          "task-train_run-03"
+        ],
+        [
+          "things-eeg2",
+          "sub-01",
+          "ses-04",
+          "task-train_run-04"
+        ]
+      ],
+      "val_recordings": [
+        [
+          "things-eeg2",
+          "sub-01",
+          "ses-04",
+          "task-train_run-05"
+        ]
+      ],
+      "cross_subject_reserved_digest": "e798ef0b16a8eb09ff1f76bd1cfe05b4c191d054c47dc2f3606301962e994028"
+    },
+    "leakage_audit": {
+      "n_train_windows_checked": 13767,
+      "n_held_images": 5442,
+      "adjacent_in_window_count": 0,
+      "direct_reserved_in_train_count": 0
+    },
+    "n_train": 13694,
+    "n_val_holdout": 3283,
+    "n_val_multirep": 11989,
+    "safetensors_path": "/workspace/things-eeg2/stage6-neuro-cache/sub-01_ses-04_task-train_run-05_s0_d0.5_xsubj.safetensors",
+    "tensor_sha256": "6b8fdd442903d83ec98089dc80a4d0ed0e530e91aa8fddd018450b92f5a99374",
+    "cache_digest": "e87a7cadad57c917724ee3ca67ab91f4148ce33ecee3dfcb4205fe1404cc7ccf",
+    "n_complete_reserved_image_ids": 5442
+  },
+  "sub-02": {
+    "schema": 2,
+    "dataset": "things-eeg2",
+    "subject": "sub-02",
+    "manifest": "/workspace/things-eeg2/sub-02-dev.jsonl",
+    "manifest_sha256": "b99be0d1240f7bcb339a887df398bba68c5bfc73eaea5cf2d159539e00f1cadd",
+    "holdout": "ses-04/task-train_run-05",
+    "onset_offset_s": 0.0,
+    "duration_s": 0.5,
+    "frequency_hz": 200.0,
+    "n_channels": 63,
+    "n_samples": 100,
+    "channels": [
+      "Fp1",
+      "F3",
+      "F7",
+      "FT9",
+      "FC5",
+      "FC1",
+      "C3",
+      "T7",
+      "TP9",
+      "CP5",
+      "CP1",
+      "Pz",
+      "P3",
+      "P7",
+      "O1",
+      "Oz",
+      "O2",
+      "P4",
+      "P8",
+      "TP10",
+      "CP6",
+      "CP2",
+      "Cz",
+      "C4",
+      "T8",
+      "FT10",
+      "FC6",
+      "FC2",
+      "F4",
+      "F8",
+      "Fp2",
+      "AF7",
+      "AF3",
+      "AFz",
+      "F1",
+      "F5",
+      "FT7",
+      "FC3",
+      "FCz",
+      "C1",
+      "C5",
+      "TP7",
+      "CP3",
+      "P1",
+      "P5",
+      "PO7",
+      "PO3",
+      "POz",
+      "PO4",
+      "PO8",
+      "P6",
+      "P2",
+      "CPz",
+      "CP4",
+      "TP8",
+      "C6",
+      "C2",
+      "FC4",
+      "FT8",
+      "F6",
+      "F2",
+      "AF4",
+      "AF8"
+    ],
+    "channel_positions_sha256": "cc089890b37b6959f8c4989bc0688e2c0131394fb14fface4297daec1e2a3ac9",
+    "ubm_revision": "v0.1",
+    "ubm_contract": {
+      "repo": "facebook/universal-brain-base",
+      "revision": "c1037dab736c085c169bac5eccf19ce5b40ca60e",
+      "source_revision": "8bb91c7dfe6336eb3839436aee4568d4b9bad0ed",
+      "source_hashes": {
+        "checkpoints.py": "93350d84fd915364e9dd9df6d2a37d76c9ff530cc6122f046431466ae6b3634b",
+        "processor.py": "f1b15ee33126304f945246fdade829115033aec9c71ec00b0fbe1de865a36ffc"
+      },
+      "config_sha256": "e60b67f7346927e7e781cdba48a7d1071793f8095f23703b0cd9bbc25a21b8fb",
+      "modality": "eeg",
+      "frequency_hz": 200.0,
+      "time_patch_samples": 100,
+      "width": 768,
+      "channel_order": "per_recording",
+      "picks": [
+        "eeg"
+      ],
+      "filter_hz": [
+        0.1,
+        75.0
+      ],
+      "notch_hz": [
+        50.0,
+        60.0
+      ],
+      "scaler": "RobustScaler",
+      "clamp": 20.0,
+      "position_frame": "mni",
+      "position_units": "meters (MNI305)",
+      "token_order": "channel then time; final partial patch right-zero-padded",
+      "pooling": "unweighted mean over native neural tokens in float32",
+      "load_encoder": "(model: Union[Literal['xtiny', 'tiny', 'small', 'base'], str, pathlib.Path], *, device: Literal['eeg', 'meg', 'ieeg', 'fmri', 'fnirs'], revision: str | None = None, progress: bool = True) -> neuraltrain.pretrain.encoder.PretrainedEncoder",
+      "load_processor": "(model: Union[Literal['xtiny', 'tiny', 'small', 'base'], str, pathlib.Path], *, device: Literal['eeg', 'meg', 'ieeg', 'fmri', 'fnirs'], revision: str | None = None) -> universal_brain.processor.Processor"
+    },
+    "recording_fif_sha256": {
+      "things-eeg2/sub-02/ses-01/task-train_run-01": "b0f409779074a380c03804a4979500da0c6477d723eecc72d50ca7fc4ca6029f",
+      "things-eeg2/sub-02/ses-01/task-train_run-02": "6a870c5414cf712b21fe6d9ca5448a0c2a3a622cea0f1b5dc94ac16442d4647b",
+      "things-eeg2/sub-02/ses-01/task-train_run-03": "30971bf8a706b6767e7c03e3169642862665cb3e0c759706e52c4e3f8971cc08",
+      "things-eeg2/sub-02/ses-01/task-train_run-04": "cef6c358742552315eecb8d467299ff64645448ad9f00d394e4487b5cc582ecf",
+      "things-eeg2/sub-02/ses-01/task-train_run-05": "d45cbadfe5e364f5cc12c834bbe982b3f5258a1a0af5b07d09ced544a1f4a2d2",
+      "things-eeg2/sub-02/ses-02/task-train_run-01": "9fbe38ba291cb2466837ee7f897720deb61b588987321ad31a4417c539c36e54",
+      "things-eeg2/sub-02/ses-02/task-train_run-02": "a0f10ca989772eb142e9f4f0b846c821c84b6dec519c56e26817da270a20cf9e",
+      "things-eeg2/sub-02/ses-02/task-train_run-03": "9825f46a227a3d38d10544896bda7aca621d3b46c91fb77d6c2a94063005b59e",
+      "things-eeg2/sub-02/ses-02/task-train_run-04": "048386d089a663cbadc4ccc1b3b1e13b595a83652b3615ccc864559b6ecbbd39",
+      "things-eeg2/sub-02/ses-02/task-train_run-05": "549a1ea6eb929f71fdac38af75c8e98ea62518caf764d9eb3f0b023718cd7d30",
+      "things-eeg2/sub-02/ses-03/task-train_run-01": "6bb0a56126aac46e869d7131e85829835f51cb8d9d3069f9f073ac01e95eba20",
+      "things-eeg2/sub-02/ses-03/task-train_run-02": "aebbafef33e04d949f1bdd3f6779e82183ee2cda793f589de706468a82b87a8c",
+      "things-eeg2/sub-02/ses-03/task-train_run-03": "f841d9676333290c8186eff9d3ed6064430b5fdddccd23b802362ccebce787f5",
+      "things-eeg2/sub-02/ses-03/task-train_run-04": "e48f16445c58bcd6c638fa7a3aa3a790f8bf69fa591aa3d4eccb186b2ecd052f",
+      "things-eeg2/sub-02/ses-03/task-train_run-05": "75994752fcde59bcc1040a1d891f15567f5f3f06737a36cdb6ccf44662a1c28b",
+      "things-eeg2/sub-02/ses-04/task-train_run-01": "7ef2df935f62b3cdae77b3c0351ec60cddd3ad1749328741ae7b88b50befd3bf",
+      "things-eeg2/sub-02/ses-04/task-train_run-02": "07d10cfab3588636e478d103e4422f8dbf92817b0d43391a0f4d21a1f0575b46",
+      "things-eeg2/sub-02/ses-04/task-train_run-03": "36d821325492a63b3403f7b750b7d4515b5bf9a424d9d7dd13d4283f92fadcd1",
+      "things-eeg2/sub-02/ses-04/task-train_run-04": "079ee911622dc7efe7f915472cbfbd8bdef9ab98c5e6d7778fdc35709f46ff33",
+      "things-eeg2/sub-02/ses-04/task-train_run-05": "2fa0cb24a687adc667d320581abc3332741e11f8ad8a327c7665817291443863"
+    },
+    "split_meta": {
+      "train_recordings": [
+        [
+          "things-eeg2",
+          "sub-02",
+          "ses-01",
+          "task-train_run-01"
+        ],
+        [
+          "things-eeg2",
+          "sub-02",
+          "ses-01",
+          "task-train_run-02"
+        ],
+        [
+          "things-eeg2",
+          "sub-02",
+          "ses-01",
+          "task-train_run-03"
+        ],
+        [
+          "things-eeg2",
+          "sub-02",
+          "ses-01",
+          "task-train_run-04"
+        ],
+        [
+          "things-eeg2",
+          "sub-02",
+          "ses-01",
+          "task-train_run-05"
+        ],
+        [
+          "things-eeg2",
+          "sub-02",
+          "ses-02",
+          "task-train_run-01"
+        ],
+        [
+          "things-eeg2",
+          "sub-02",
+          "ses-02",
+          "task-train_run-02"
+        ],
+        [
+          "things-eeg2",
+          "sub-02",
+          "ses-02",
+          "task-train_run-03"
+        ],
+        [
+          "things-eeg2",
+          "sub-02",
+          "ses-02",
+          "task-train_run-04"
+        ],
+        [
+          "things-eeg2",
+          "sub-02",
+          "ses-02",
+          "task-train_run-05"
+        ],
+        [
+          "things-eeg2",
+          "sub-02",
+          "ses-03",
+          "task-train_run-01"
+        ],
+        [
+          "things-eeg2",
+          "sub-02",
+          "ses-03",
+          "task-train_run-02"
+        ],
+        [
+          "things-eeg2",
+          "sub-02",
+          "ses-03",
+          "task-train_run-03"
+        ],
+        [
+          "things-eeg2",
+          "sub-02",
+          "ses-03",
+          "task-train_run-04"
+        ],
+        [
+          "things-eeg2",
+          "sub-02",
+          "ses-03",
+          "task-train_run-05"
+        ],
+        [
+          "things-eeg2",
+          "sub-02",
+          "ses-04",
+          "task-train_run-01"
+        ],
+        [
+          "things-eeg2",
+          "sub-02",
+          "ses-04",
+          "task-train_run-02"
+        ],
+        [
+          "things-eeg2",
+          "sub-02",
+          "ses-04",
+          "task-train_run-03"
+        ],
+        [
+          "things-eeg2",
+          "sub-02",
+          "ses-04",
+          "task-train_run-04"
+        ]
+      ],
+      "val_recordings": [
+        [
+          "things-eeg2",
+          "sub-02",
+          "ses-04",
+          "task-train_run-05"
+        ]
+      ],
+      "cross_subject_reserved_digest": "e798ef0b16a8eb09ff1f76bd1cfe05b4c191d054c47dc2f3606301962e994028"
+    },
+    "leakage_audit": {
+      "n_train_windows_checked": 13722,
+      "n_held_images": 5442,
+      "adjacent_in_window_count": 0,
+      "direct_reserved_in_train_count": 0
+    },
+    "n_train": 13679,
+    "n_val_holdout": 3342,
+    "n_val_multirep": 12103,
+    "safetensors_path": "/workspace/things-eeg2/stage6-neuro-cache/sub-02_ses-04_task-train_run-05_s0_d0.5_xsubj.safetensors",
+    "tensor_sha256": "4d6202fc744aa423ccc2ae7153c4bd5320e7b2797c94e5e23531e82f67e9b374",
+    "cache_digest": "cc5201213bcba636c53fde2a8415cca08c7df984d2bbc015149c9aa6bec1d8ca",
+    "n_complete_reserved_image_ids": 5442
+  }
+}

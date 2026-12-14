@@ -1,0 +1,10 @@
+[S6-P2] Extracted shared LP-LoRA UBM tokens + semantic preds in 30.5s
+[S6-P2:2x2 AVG] UBM res_loc=82.43% (top1=63.42%) vs SemOnly res_loc=84.41% (delta=-1.98 pp, 95%CI=[-2.60, -1.36])
+[S6-P2:4x4 AVG] UBM res_loc=76.63% (top1=23.07%) vs SemOnly res_loc=79.62% (delta=-3.00 pp, 95%CI=[-3.37, -2.63])
+[S6-P2:low-level AVG] UBM r=0.3188 vs SemOnly r=0.2985 (CI={'mean_a': 0.3187570442784198, 'mean_b': 0.2984894837988379, 'delta': 0.02026756047958192, 'ci_low': 0.011075825798024847, 'ci_high': 0.029514940537051004, 'n_units': 2977})
+[P2:joint_backbone] ep=6 sem_pair=84.22% | 4x4_loc_pair=62.31% res_loc_pair=66.81%
+[S6-P2] Extracted shared LP-LoRA UBM tokens + semantic preds in 30.3s
+[S6-P2:2x2 AVG] UBM res_loc=82.43% (top1=63.42%) vs SemOnly res_loc=84.41% (delta=-1.98 pp, 95%CI=[-2.60, -1.36])
+[S6-P2:4x4 AVG] UBM res_loc=76.63% (top1=23.07%) vs SemOnly res_loc=79.62% (delta=-3.00 pp, 95%CI=[-3.37, -2.63])
+[S6-P2:low-level AVG] UBM r=0.3188 vs SemOnly r=0.2985 (CI={'mean_a': 0.3187570442784198, 'mean_b': 0.2984894837988379, 'delta': 0.02026756047958192, 'ci_low': 0.011075825798024847, 'ci_high': 0.029514940537051004, 'n_units': 2977})
+[P2:joint_backbone] ep=6 sem_pair=84.22% | 4x4_loc_pair=62.31% res_loc_pair=66.81%

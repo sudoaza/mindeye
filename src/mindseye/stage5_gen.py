@@ -288,10 +288,11 @@ class LoadedImageOnlyAdapter:
 
 
 class EEGToImagePipeline:
-    """Standalone EEG-to-image inference pipeline (P0.7 + P5 continuous inference).
+    """Standalone EEG-to-image inference pipeline (P0.3, P0.5, P0.6, P3, P5, P6).
 
-    Requires ONLY a saved Stage 5 UBM artifact + a saved image-only adapter directory.
-    Never loads stimulus images, evaluation galleries, or retraining code.
+    Requires ONLY a saved Stage 5/6 UBM artifact + a saved image-only semantic adapter
+    (+ optional exported Stage 6 spatial artifact). Enforces strict artifact compatibility
+    at load time and never loads stimulus images, evaluation galleries, or retraining code.
     """
 
     def __init__(
@@ -299,21 +300,89 @@ class EEGToImagePipeline:
         stage5_artifact_dir: Path,
         adapter_dir: Path,
         *,
+        spatial_artifact_dir: Path | None = None,
         device: str = "cuda",
         load_generator: bool = True,
+        strict_compatibility: bool = True,
     ) -> None:
         from mindseye.stage5_ubm import load_stage5_artifact
+        from mindseye.stage6_protocol import validate_artifact_compatibility
 
         self.device = device
         self.ubm_model, self.scaler, self.ubm_meta = load_stage5_artifact(
             Path(stage5_artifact_dir), device=device
         )
         self.adapter = LoadedImageOnlyAdapter(Path(adapter_dir), device=device)
+        self.spatial = None
+        if spatial_artifact_dir is not None:
+            from mindseye.stage6_spatial import LoadedSpatialArtifact
+
+            self.spatial = LoadedSpatialArtifact(Path(spatial_artifact_dir), device=device)
+
+        self.compatibility_report = validate_artifact_compatibility(
+            self.ubm_meta,
+            self.adapter.config,
+            self.spatial.config if self.spatial is not None else None,
+            strict=strict_compatibility,
+        )
+
         self.gen = None
+        self._i2i = None
         if load_generator:
             from mindseye.stage4_gen import IPAdapterSDXLGenerator
 
             self.gen = IPAdapterSDXLGenerator(device=device)
+
+    def _ensure_i2i(self):
+        if self.gen is None:
+            raise RuntimeError("Generator was not loaded (pass load_generator=True)")
+        if self._i2i is None:
+            from diffusers import AutoPipelineForImage2Image
+
+            self.gen.load_generator()
+            self._i2i = AutoPipelineForImage2Image.from_pipe(self.gen.pipe)
+            self._i2i.set_progress_bar_config(disable=True)
+        return self._i2i
+
+    @torch.no_grad()
+    def encode_eeg_tokens_and_clip(
+        self,
+        eeg_x: torch.Tensor,
+        channel_positions: torch.Tensor,
+        *,
+        average_trials: bool = False,
+        match_norm: bool = True,
+        batch_size: int = 64,
+        use_bf16: bool = True,
+    ) -> tuple[np.ndarray, torch.Tensor, torch.Tensor | None]:
+        """Single-pass UBM encode returning `(native_sem, ip_embed, spatial_latent_or_None)`."""
+        dev = torch.device(self.device)
+        self.ubm_model.eval()
+        sem_parts = []
+        lat_parts = []
+        for i in range(0, len(eeg_x), batch_size):
+            xb = eeg_x[i : i + batch_size].to(dev, dtype=torch.float32)
+            pb = channel_positions[i : i + batch_size].to(dev, dtype=torch.float32)
+            with torch.amp.autocast(dev.type, dtype=torch.bfloat16, enabled=use_bf16 and dev.type == "cuda"):
+                tok = self.ubm_model.backbone(x=xb, channel_positions=pb)
+                sem_std = self.ubm_model.readout(tok)
+            sem_parts.append(sem_std.float().cpu())
+            if self.spatial is not None:
+                grid4 = self.spatial.predict_4x4_native(tok.float())
+                lat = self.spatial.predict_sdxl_latent(grid4)
+                lat_parts.append(lat.float().cpu())
+
+        sem_scaled = torch.cat(sem_parts, dim=0)
+        native = self.scaler.inverse_transform(sem_scaled).numpy().astype(np.float32)
+        spatial_lat = torch.cat(lat_parts, dim=0) if lat_parts else None
+        if average_trials:
+            native = native.mean(axis=0, keepdims=True)
+            if spatial_lat is not None:
+                spatial_lat = spatial_lat.mean(dim=0, keepdim=True)
+        ip_embed = self.adapter.predict_ip_adapter_embed(
+            torch.from_numpy(native), match_norm=match_norm
+        )
+        return native, ip_embed, spatial_lat
 
     @torch.no_grad()
     def encode_eeg_to_clip(
@@ -327,23 +396,35 @@ class EEGToImagePipeline:
         use_bf16: bool = True,
     ) -> tuple[np.ndarray, torch.Tensor]:
         """Map preprocessed EEG `(N, C, T)` + positions `(N, C, 3)` -> `(native_feat, ip_embed)`."""
-        from mindseye.stage5_ubm import predict_stage5
-
-        _scaled, native = predict_stage5(
-            self.ubm_model,
-            self.scaler,
+        native, ip_embed, _ = self.encode_eeg_tokens_and_clip(
             eeg_x,
             channel_positions,
+            average_trials=average_trials,
+            match_norm=match_norm,
             batch_size=batch_size,
             use_bf16=use_bf16,
-            device=self.device,
-        )
-        if average_trials:
-            native = native.mean(axis=0, keepdims=True)
-        ip_embed = self.adapter.predict_ip_adapter_embed(
-            torch.from_numpy(native), match_norm=match_norm
         )
         return native, ip_embed
+
+    @torch.no_grad()
+    def decode_sdxl_latent_to_pil(self, latent_4x64x64: torch.Tensor) -> Image.Image:
+        """Decode a single `(1, 4, 64, 64)` or `(4, 64, 64)` SDXL VAE latent into a PIL RGB image (fp32-safe)."""
+        assert self.gen is not None
+        self.gen.load_generator()
+        vae = self.gen.pipe.vae
+        orig_dtype = vae.dtype
+        try:
+            if orig_dtype != torch.float32:
+                vae.to(torch.float32)
+            lat = latent_4x64x64.to(device=self.gen.device, dtype=torch.float32)
+            if lat.ndim == 3:
+                lat = lat.unsqueeze(0)
+            img_t = vae.decode(lat / vae.config.scaling_factor, return_dict=False)[0]
+            img_np = ((img_t[0].float().clamp(-1.0, 1.0) + 1.0) * 127.5).permute(1, 2, 0).cpu().numpy().astype(np.uint8)
+        finally:
+            if orig_dtype != torch.float32:
+                vae.to(orig_dtype)
+        return Image.fromarray(img_np)
 
     @torch.no_grad()
     def generate_from_eeg(
@@ -357,6 +438,7 @@ class EEGToImagePipeline:
         ip_scale: float | None = None,
         image_size: int | None = None,
         match_norm: bool = True,
+        spatial_strength: float | None = None,
     ) -> list[Image.Image]:
         if self.gen is None:
             raise RuntimeError("Generator was not loaded (pass load_generator=True)")
@@ -365,20 +447,41 @@ class EEGToImagePipeline:
         scale = float(ip_scale if ip_scale is not None else gcfg.get("ip_scale", 1.0))
         size = int(image_size if image_size is not None else gcfg.get("size", 512))
 
-        _native, ip_embeds = self.encode_eeg_to_clip(
+        _native, ip_embeds, spatial_lats = self.encode_eeg_tokens_and_clip(
             eeg_x, channel_positions, average_trials=average_trials, match_norm=match_norm
         )
         images = []
-        for idx in range(len(ip_embeds)):
-            im = self.gen.generate(
-                ip_embeds[idx],
-                seed=seed + idx,
-                num_inference_steps=n_steps,
-                ip_adapter_scale=scale,
-                height=size,
-                width=size,
-            )
-            images.append(im)
+        if spatial_lats is not None:
+            i2i = self._ensure_i2i()
+            sp_cfg = self.spatial.config.get("generator_spatial_config", {})
+            s_val = float(spatial_strength if spatial_strength is not None else sp_cfg.get("strength", 0.75))
+            s_steps = int(steps if steps is not None else sp_cfg.get("steps", n_steps))
+            for idx in range(len(ip_embeds)):
+                init_pil = self.decode_sdxl_latent_to_pil(spatial_lats[idx])
+                g = torch.Generator(device=self.gen.device).manual_seed(seed + idx)
+                pe = ip_embeds[idx].to(device=self.gen.device, dtype=self.gen.dtype).reshape(1, 1, 1024)
+                i2i.set_ip_adapter_scale(scale)
+                im = i2i(
+                    prompt="",
+                    image=init_pil,
+                    ip_adapter_image_embeds=[pe],
+                    strength=s_val,
+                    num_inference_steps=s_steps,
+                    guidance_scale=0.0,
+                    generator=g,
+                ).images[0]
+                images.append(im)
+        else:
+            for idx in range(len(ip_embeds)):
+                im = self.gen.generate(
+                    ip_embeds[idx],
+                    seed=seed + idx,
+                    num_inference_steps=n_steps,
+                    ip_adapter_scale=scale,
+                    height=size,
+                    width=size,
+                )
+                images.append(im)
         return images
 
 

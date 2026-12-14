@@ -1,0 +1,359 @@
+"""Stage 6 P0: Cross-subject data protocol, subject-specific geometry, and artifact compatibility.
+
+Enforces three strict P0 contracts:
+1. Cross-subject reserved-image partitions constructed BEFORE EEG window extraction,
+   with adjacent held-out stimulus leakage audited across ALL participating subjects.
+2. Actual subject-specific 3D electrode geometry + verified channel-name order preserved
+   for every trial (never overwriting one subject's coordinates with another's).
+3. Strict artifact compatibility validation binding UBM revision, visual target model/layer,
+   preprocessing contract, and generator checkpoint identity across semantic, adapter, and
+   spatial artifacts.
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, replace
+from pathlib import Path
+from typing import Any, Mapping, Sequence
+
+import numpy as np
+import torch
+
+from mindseye.cache import digest
+from mindseye.datasets.recordings import RecordingManifest, WindowSpec
+from scripts.benchmark_things_ubm import (
+    audit_adjacent_holdout_leakage,
+    is_validation,
+)
+
+CANONICAL_COMPAT_KEYS = (
+    "ubm_revision",
+    "ubm_size",
+    "target_kind",
+    "visual_model_id",
+    "visual_model_revision",
+    "visual_layer",
+    "duration_s",
+    "frequency_hz",
+)
+
+
+def build_cross_subject_reserved_ids(
+    manifests_and_holdouts: Sequence[tuple[RecordingManifest, tuple[str, ...]]],
+) -> list[str]:
+    """Construct the unified reserved-image ID set BEFORE any EEG window extraction (P0.1).
+
+    Any non-excluded stimulus image appearing in the holdout recording of ANY participating
+    subject is reserved across ALL subjects so no subject's training windows or adjacent RSVP
+    context can contain a held-out evaluation image.
+    """
+    reserved: set[str] = set()
+    for manifest, holdout_rec in manifests_and_holdouts:
+        for tr in manifest.trials:
+            if (
+                tr.recording_id == holdout_rec
+                and tr.split != "excluded"
+                and tr.image_id is not None
+            ):
+                reserved.add(tr.image_id)
+    return sorted(reserved)
+
+
+def partition_subject_with_reserved_ids(
+    manifest: RecordingManifest,
+    holdout_rec: tuple[str, ...],
+    reserved_image_ids: Sequence[str],
+    *,
+    duration_s: float,
+    onset_offset_s: float = 0.0,
+) -> dict[str, Any]:
+    """Partition one subject's recordings against a pre-built cross-subject reserved set (P0.1).
+
+    Marks EVERY trial whose `image_id` is in `reserved_image_ids` as `split="val"` BEFORE
+    calling `RecordingManifest.windows(spec, protect_validation=True)`, guaranteeing zero
+    reserved-image trials AND zero adjacent-window overlaps across all recordings.
+    """
+    reserved_set = frozenset(reserved_image_ids)
+    spec = WindowSpec(start_s=onset_offset_s, stop_s=onset_offset_s + duration_s)
+
+    repartitioned = RecordingManifest(
+        tuple(
+            t
+            if t.split == "excluded"
+            else replace(t, split=("val" if t.image_id in reserved_set else "train"))
+            for t in manifest.trials
+        )
+    )
+    all_windows = list(repartitioned.windows(spec, protect_validation=True))
+    eligible = {
+        w.trial.sample_id: w
+        for w in all_windows
+        if w.rejection is None and w.trial.split in {"train", "val"}
+    }
+    selected = {}
+    for key in sorted(eligible):
+        w = eligible[key]
+        if w.trial.recording_id != holdout_rec and w.trial.split != "train":
+            continue
+        selected[key] = (w,)
+
+    train_keys = [
+        k for k, ws in selected.items() if not is_validation(ws[0].trial, disjoint=True, holdout=holdout_rec)
+    ]
+    val_h_keys = [
+        k for k, ws in selected.items() if is_validation(ws[0].trial, disjoint=True, holdout=holdout_rec)
+    ]
+    train_windows = [selected[k][0] for k in train_keys]
+    val_holdout_windows = [selected[k][0] for k in val_h_keys]
+    val_image_ids = {w.trial.image_id for w in val_holdout_windows}
+    val_multirep_windows = [
+        w
+        for w in all_windows
+        if w.rejection is None and w.trial.split == "val" and w.trial.image_id in val_image_ids
+    ]
+
+    leaked_adj = audit_adjacent_holdout_leakage(selected, train_keys, reserved_set)
+    leaked_direct = sorted({w.trial.image_id for w in train_windows if w.trial.image_id in reserved_set})
+    if leaked_adj or leaked_direct:
+        raise RuntimeError(
+            f"Cross-subject contextual leakage detected: direct={len(leaked_direct)}, "
+            f"adjacent={len(leaked_adj)}"
+        )
+
+    roles = {
+        s: {
+            v[0].trial.recording_id
+            for v in selected.values()
+            if is_validation(v[0].trial, disjoint=True, holdout=holdout_rec) == (s == "val")
+        }
+        for s in ("train", "val")
+    }
+    return {
+        "train_windows": train_windows,
+        "val_holdout_windows": val_holdout_windows,
+        "val_multirep_windows": val_multirep_windows,
+        "n_reserved_image_ids": len(reserved_set),
+        "reserved_digest": digest(sorted(reserved_set)),
+        "roles": roles,
+        "leakage_audit": {
+            "n_train_windows_checked": len(train_keys),
+            "n_held_images": len(reserved_set),
+            "adjacent_in_window_count": len(leaked_adj),
+            "direct_reserved_in_train_count": len(leaked_direct),
+        },
+    }
+
+
+def audit_cross_subject_caches(
+    cache_metas: Sequence[Mapping[str, Any]],
+    reserved_image_ids: Sequence[str],
+) -> dict[str, Any]:
+    """Audit multiple subject neuro caches against a unified cross-subject reserved set."""
+    reserved_set = set(reserved_image_ids)
+    per_subject: dict[str, dict[str, Any]] = {}
+    total_train_leaks = 0
+    for meta in cache_metas:
+        subj = str(meta.get("subject", "unknown"))
+        train_ids = {r["image_id"] for r in meta.get("train_rows", [])}
+        val_ids = {r["image_id"] for r in meta.get("val_holdout_rows", [])}
+        leaked = sorted(train_ids & reserved_set)
+        total_train_leaks += len(leaked)
+        per_subject[subj] = {
+            "n_train_rows": len(meta.get("train_rows", [])),
+            "n_train_unique_images": len(train_ids),
+            "n_val_unique_images": len(val_ids),
+            "n_reserved_leaked_in_train": len(leaked),
+            "adjacent_context_audit": meta.get("adjacent_context_audit"),
+            "cross_subject_reserved_digest": meta.get("cross_subject_reserved_digest"),
+        }
+    return {
+        "n_subjects": len(cache_metas),
+        "n_reserved_image_ids": len(reserved_set),
+        "reserved_digest": digest(sorted(reserved_set)),
+        "total_train_leaks": total_train_leaks,
+        "clean": total_train_leaks == 0,
+        "per_subject": per_subject,
+    }
+
+
+@dataclass
+class SubjectGeometry:
+    """Verified subject-specific electrode montage and 3D MNI coordinates."""
+
+    subject: str
+    channel_names: tuple[str, ...]
+    positions_mni_m: torch.Tensor  # (C, 3) float32
+
+
+class SubjectGeometryRegistry:
+    """Preserves actual subject-specific electrode geometry and verifies channel order.
+
+    Never overwrites subject B's electrode coordinates with subject A's coordinates.
+    """
+
+    def __init__(self) -> None:
+        self._subjects: list[SubjectGeometry] = []
+        self._name_to_idx: dict[str, int] = {}
+        self._canonical_channels: tuple[str, ...] | None = None
+
+    def register(
+        self,
+        subject: str,
+        channel_names: Sequence[str],
+        positions_mni_m: np.ndarray | torch.Tensor,
+        *,
+        require_same_channel_order: bool = True,
+    ) -> int:
+        ch = tuple(str(c) for c in channel_names)
+        pos = torch.as_tensor(positions_mni_m, dtype=torch.float32).clone()
+        if pos.ndim != 2 or pos.shape != (len(ch), 3):
+            raise ValueError(
+                f"Invalid positions shape {tuple(pos.shape)} for {subject} with {len(ch)} channels"
+            )
+        if not torch.isfinite(pos).all():
+            raise ValueError(f"Non-finite electrode coordinates for subject {subject}")
+        if self._canonical_channels is None:
+            self._canonical_channels = ch
+        elif require_same_channel_order and ch != self._canonical_channels:
+            raise ValueError(
+                f"Channel order mismatch for subject {subject}: got {ch[:5]}..., "
+                f"expected {self._canonical_channels[:5]}..."
+            )
+        if subject in self._name_to_idx:
+            idx = self._name_to_idx[subject]
+            existing = self._subjects[idx]
+            if not torch.allclose(existing.positions_mni_m, pos, atol=1e-5):
+                raise ValueError(
+                    f"Subject {subject} re-registered with inconsistent electrode geometry"
+                )
+            return idx
+        idx = len(self._subjects)
+        self._subjects.append(SubjectGeometry(subject=subject, channel_names=ch, positions_mni_m=pos))
+        self._name_to_idx[subject] = idx
+        return idx
+
+    @property
+    def n_subjects(self) -> int:
+        return len(self._subjects)
+
+    @property
+    def subject_names(self) -> list[str]:
+        return [s.subject for s in self._subjects]
+
+    def positions_for_indices(
+        self,
+        subject_indices: torch.Tensor,
+        device: torch.device | str | None = None,
+    ) -> torch.Tensor:
+        """Gather `(B, C, 3)` actual subject-specific 3D electrode coordinates for a batch."""
+        stacked = torch.stack([s.positions_mni_m for s in self._subjects], dim=0)  # (S, C, 3)
+        if device is not None:
+            stacked = stacked.to(device)
+            subject_indices = subject_indices.to(device)
+        return stacked[subject_indices]
+
+    def to_metadata(self) -> dict[str, Any]:
+        return {
+            "subject_names": self.subject_names,
+            "channel_names": list(self._canonical_channels or ()),
+            "per_subject_positions_sha256": {
+                s.subject: digest(np.round(s.positions_mni_m.numpy(), 6).tolist())
+                for s in self._subjects
+            },
+        }
+
+
+def build_compatibility_manifest(
+    *,
+    ubm_revision: str = "v0.1",
+    ubm_size: str = "base",
+    target_kind: str = "meta_dinov2",
+    visual_model_id: str = "facebook/dinov2-large",
+    visual_model_revision: str = "47b73eefe95e8d44ec3623f8890bd894b6ea2d6c",
+    visual_layer: int = 16,
+    duration_s: float = 0.5,
+    frequency_hz: float = 200.0,
+    generator_model: str = "stabilityai/sdxl-turbo",
+    ip_adapter_id: str = "h94/IP-Adapter (sdxl_models/ip-adapter_sdxl_vit-h.safetensors)",
+) -> dict[str, Any]:
+    """Canonical artifact compatibility contract enforced across UBM, adapter, and spatial exports."""
+    return {
+        "schema": 1,
+        "ubm_revision": str(ubm_revision),
+        "ubm_size": str(ubm_size),
+        "target_kind": str(target_kind),
+        "visual_model_id": str(visual_model_id),
+        "visual_model_revision": str(visual_model_revision),
+        "visual_layer": int(visual_layer),
+        "duration_s": float(duration_s),
+        "frequency_hz": float(frequency_hz),
+        "generator_model": str(generator_model),
+        "ip_adapter_id": str(ip_adapter_id),
+    }
+
+
+def _extract_compat_field(meta: Mapping[str, Any], key: str) -> Any:
+    if "compatibility" in meta and isinstance(meta["compatibility"], Mapping) and key in meta["compatibility"]:
+        return meta["compatibility"][key]
+    if key in meta:
+        return meta[key]
+    if key == "target_kind" and "target" in meta:
+        return meta["target"]
+    if key == "generator_model" and isinstance(meta.get("generator_config"), Mapping):
+        return meta["generator_config"].get("model")
+    if key == "ip_adapter_id" and isinstance(meta.get("generator_config"), Mapping):
+        return meta["generator_config"].get("ip_adapter")
+    return None
+
+
+def validate_artifact_compatibility(
+    ubm_meta: Mapping[str, Any],
+    adapter_cfg: Mapping[str, Any],
+    spatial_cfg: Mapping[str, Any] | None = None,
+    *,
+    strict: bool = True,
+) -> dict[str, Any]:
+    """Validate compatibility across UBM decoder, semantic adapter, and optional spatial artifact.
+
+    Raises `ValueError` on any incompatible UBM revision, visual target kind/model/revision/layer,
+    preprocessing duration/frequency, or generator checkpoint identity.
+    """
+    checks: list[tuple[str, Any, Any]] = []
+    mismatches: list[str] = []
+
+    # 1. Semantic target compatibility between UBM decoder and image-only adapter
+    for key in ("target_kind", "visual_model_id", "visual_model_revision", "visual_layer"):
+        a = _extract_compat_field(ubm_meta, key)
+        b = _extract_compat_field(adapter_cfg, key)
+        checks.append((f"ubm_vs_adapter.{key}", a, b))
+        if a is not None and b is not None and a != b:
+            mismatches.append(f"{key}: UBM={a!r} != Adapter={b!r}")
+
+    # 2. Spatial artifact compatibility against BOTH UBM decoder and semantic adapter
+    if spatial_cfg is not None:
+        for key in (
+            "ubm_revision",
+            "ubm_size",
+            "target_kind",
+            "visual_model_id",
+            "visual_model_revision",
+            "visual_layer",
+            "duration_s",
+            "frequency_hz",
+        ):
+            a = _extract_compat_field(ubm_meta, key)
+            c = _extract_compat_field(spatial_cfg, key)
+            checks.append((f"ubm_vs_spatial.{key}", a, c))
+            if a is not None and c is not None and a != c:
+                mismatches.append(f"spatial.{key}: UBM={a!r} != Spatial={c!r}")
+
+        for key in ("generator_model", "ip_adapter_id"):
+            b = _extract_compat_field(adapter_cfg, key)
+            c = _extract_compat_field(spatial_cfg, key)
+            checks.append((f"adapter_vs_spatial.{key}", b, c))
+            if b is not None and c is not None and b != c:
+                mismatches.append(f"generator.{key}: Adapter={b!r} != Spatial={c!r}")
+
+    if mismatches and strict:
+        raise ValueError("Artifact compatibility violation: " + "; ".join(mismatches))
+    return {"compatible": not mismatches, "mismatches": mismatches, "n_checks": len(checks)}

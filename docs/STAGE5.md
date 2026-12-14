@@ -194,7 +194,7 @@ Trained multi-query spatial `AttentivePool` heads independently on shared LP-LoR
 | **`4×4`** (16 cells) | Multi-rep avg (`n=2,977`) | 0.1364 | 0.0730 | 0.0039 | 0.0000 | **78.49%** | **30.51%** (6.25%) | 91.28% |
 
 - **Image-only combined Semantic + 4×4 Spatial generator oracle (`n = 32`):** Adding 4×4 spatial layout initialization to SDXL-Turbo + IP-Adapter jumped **Luminance `69.7% -> 97.4%` (+27.7 pp)**, **RGB `77.9% -> 98.2%` (+20.3 pp)**, **4×4 layout `77.3% -> 98.0%` (+20.7 pp)**, and **Edge `71.9% -> 78.2%` (+6.3 pp)** with zero semantic loss (`CLIP 100.0%`, `ConvNeXt 95.0%`).
-- **EEG-predicted Semantic + 4×4 Spatial:** Improved **Edge pairwise `59.7% -> 67.5%` (+7.8 pp)**, while direct RGB img2img at `strength = 0.75` slightly reduced CLIP (`70.7% -> 67.9%`) and RGB (`55.9% -> 54.4%`) due to blurred color carryover, pointing to latent/ControlNet spatial injection as the next refinement.
+- **EEG-predicted Semantic + 4×4 Spatial (blurred RGB img2img, `strength = 0.75`):** Only the **Sobel edge pairwise metric improved (`59.7% -> 67.5%`, +7.8 pp)**; every other metric declined relative to `eeg_semantic_only` — **Luminance (`54.4% -> 52.4%`)**, **RGB (`55.9% -> 54.4%`)**, **4×4 layout (`55.0% -> 54.1%`)**, **CLIP (`70.7% -> 67.9%`)**, and **Independent ConvNeXt-Base (`64.0% -> 59.5%`)**. This demonstrates that direct RGB img2img initialization carries over blurred EEG-predicted colors too strongly and does **not** improve overall spatial or semantic fidelity, directly motivating Stage 6 P2 (proving incremental spatial information over semantic templates) and P3 (replacing blurred RGB img2img with latent/ControlNet spatial conditioning).
 
 ### P5 — Continuous EEG-to-image inference (`I_t = G(I_{t-1}, z_t, eps_t)`)
 

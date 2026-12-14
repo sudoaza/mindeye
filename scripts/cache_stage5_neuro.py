@@ -66,6 +66,18 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--native-cache", type=Path, required=True)
     p.add_argument("--output-dir", type=Path, required=True)
     p.add_argument("--ubm-revision", type=str, default="v0.1")
+    p.add_argument(
+        "--reserved-images-json",
+        type=Path,
+        default=None,
+        help="Optional pre-built cross-subject reserved-image IDs JSON (P0.1) applied BEFORE window extraction",
+    )
+    p.add_argument(
+        "--tag-suffix",
+        type=str,
+        default="",
+        help="Optional filename suffix (e.g. _xsubj) so cross-subject caches do not overwrite single-subject caches",
+    )
     return p.parse_args()
 
 
@@ -211,60 +223,83 @@ def main() -> None:
         )
     else:
         holdout_rec = ("things-eeg2", args.subject, *args.holdout.split("/"))
-        repart, held_images = repartition_for_holdout(manifest, holdout_rec)
-        # Complete reserved stimulus set BEFORE EEG quality exclusions (P0.2)
-        complete_reserved_ids = sorted(
-            held_images
-            | {t.image_id for t in manifest.trials if t.split == "val" and t.image_id is not None}
-        )
-        specs = [spec]
-        if args.match_duration_s is not None and args.match_duration_s != args.duration_s:
-            specs.append(
-                WindowSpec(
-                    start_s=args.onset_offset_s,
-                    stop_s=args.onset_offset_s + args.match_duration_s,
-                )
+        if args.reserved_images_json is not None:
+            from mindseye.stage6_protocol import partition_subject_with_reserved_ids
+
+            raw_res = json.loads(args.reserved_images_json.read_text())
+            reserved_list = raw_res["reserved_image_ids"] if isinstance(raw_res, dict) else list(raw_res)
+            part = partition_subject_with_reserved_ids(
+                manifest,
+                holdout_rec,
+                reserved_list,
+                duration_s=args.duration_s,
+                onset_offset_s=args.onset_offset_s,
             )
-        selected, roles = select_windows(
-            manifest,
-            disjoint=True,
-            holdout=holdout_rec,
-            specs=tuple(specs),
-        )
-        train_keys = [
-            k
-            for k, ws in sorted(selected.items())
-            if not is_validation(ws[0].trial, disjoint=True, holdout=holdout_rec)
-        ]
-        val_h_keys = [
-            k
-            for k, ws in sorted(selected.items())
-            if is_validation(ws[0].trial, disjoint=True, holdout=holdout_rec)
-        ]
-        train_windows = [selected[k][0] for k in train_keys]
-        val_holdout_windows = [selected[k][0] for k in val_h_keys]
+            train_windows = part["train_windows"]
+            val_holdout_windows = part["val_holdout_windows"]
+            val_multirep_windows = part["val_multirep_windows"]
+            complete_reserved_ids = sorted(set(reserved_list))
+            audit = part["leakage_audit"]
+            split_meta = {
+                "train_recordings": [list(r) for r in sorted(part["roles"]["train"])],
+                "val_recordings": [list(r) for r in sorted(part["roles"]["val"])],
+                "cross_subject_reserved_digest": part["reserved_digest"],
+            }
+        else:
+            repart, held_images = repartition_for_holdout(manifest, holdout_rec)
+            # Complete reserved stimulus set BEFORE EEG quality exclusions (P0.2)
+            complete_reserved_ids = sorted(
+                held_images
+                | {t.image_id for t in manifest.trials if t.split == "val" and t.image_id is not None}
+            )
+            specs = [spec]
+            if args.match_duration_s is not None and args.match_duration_s != args.duration_s:
+                specs.append(
+                    WindowSpec(
+                        start_s=args.onset_offset_s,
+                        stop_s=args.onset_offset_s + args.match_duration_s,
+                    )
+                )
+            selected, roles = select_windows(
+                manifest,
+                disjoint=True,
+                holdout=holdout_rec,
+                specs=tuple(specs),
+            )
+            train_keys = [
+                k
+                for k, ws in sorted(selected.items())
+                if not is_validation(ws[0].trial, disjoint=True, holdout=holdout_rec)
+            ]
+            val_h_keys = [
+                k
+                for k, ws in sorted(selected.items())
+                if is_validation(ws[0].trial, disjoint=True, holdout=holdout_rec)
+            ]
+            train_windows = [selected[k][0] for k in train_keys]
+            val_holdout_windows = [selected[k][0] for k in val_h_keys]
 
-        val_image_ids = {w.trial.image_id for w in val_holdout_windows}
-        leaked = audit_adjacent_holdout_leakage(selected, train_keys, held_images)
-        audit = {
-            "n_train_windows_checked": len(train_keys),
-            "n_held_images": len(held_images),
-            "adjacent_in_window_count": len(leaked),
-        }
-        if leaked:
-            raise RuntimeError(f"Holdout leakage detected in Stage 5 training windows: {audit}")
+            val_image_ids = {w.trial.image_id for w in val_holdout_windows}
+            leaked = audit_adjacent_holdout_leakage(selected, train_keys, held_images)
+            audit = {
+                "n_train_windows_checked": len(train_keys),
+                "n_held_images": len(held_images),
+                "adjacent_in_window_count": len(leaked),
+            }
+            if leaked:
+                raise RuntimeError(f"Holdout leakage detected in Stage 5 training windows: {audit}")
 
-        all_val_candidates = repart.windows(spec, protect_validation=True)
-        val_multirep_windows = [
-            w
-            for w in all_val_candidates
-            if w.rejection is None and w.trial.split == "val" and w.trial.image_id in val_image_ids
-        ]
-        assert not ({w.trial.image_id for w in val_multirep_windows} & {w.trial.image_id for w in train_windows})
-        split_meta = {
-            "train_recordings": [list(r) for r in sorted(roles["train"])],
-            "val_recordings": [list(r) for r in sorted(roles["val"])],
-        }
+            all_val_candidates = repart.windows(spec, protect_validation=True)
+            val_multirep_windows = [
+                w
+                for w in all_val_candidates
+                if w.rejection is None and w.trial.split == "val" and w.trial.image_id in val_image_ids
+            ]
+            assert not ({w.trial.image_id for w in val_multirep_windows} & {w.trial.image_id for w in train_windows})
+            split_meta = {
+                "train_recordings": [list(r) for r in sorted(roles["train"])],
+                "val_recordings": [list(r) for r in sorted(roles["val"])],
+            }
 
     ubm = UBMEncoder(size="base", revision=args.ubm_revision, compute_device="cpu")
     args.native_cache.mkdir(parents=True, exist_ok=True)
@@ -288,9 +323,9 @@ def main() -> None:
     all_fif_hashes = {**fif_tr, **fif_vh, **fif_vm}
     pos_sha = hashlib.sha256(pos_mni.tobytes()).hexdigest()
 
-    tag = f"{args.dataset}_{args.subject}_{args.holdout.replace('/', '_')}_s{args.onset_offset_s:g}_d{args.duration_s:g}"
+    tag = f"{args.dataset}_{args.subject}_{args.holdout.replace('/', '_')}_s{args.onset_offset_s:g}_d{args.duration_s:g}{args.tag_suffix}"
     if args.dataset == "things-eeg2":
-        tag = f"{args.subject}_{args.holdout.replace('/', '_')}_s{args.onset_offset_s:g}_d{args.duration_s:g}"
+        tag = f"{args.subject}_{args.holdout.replace('/', '_')}_s{args.onset_offset_s:g}_d{args.duration_s:g}{args.tag_suffix}"
     st_path = args.output_dir / f"{tag}.safetensors"
     meta_path = args.output_dir / f"{tag}.json"
 
