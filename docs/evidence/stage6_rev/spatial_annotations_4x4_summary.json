@@ -1,0 +1,83 @@
+{
+  "schema": 2,
+  "artifact_kind": "stage6_spatial_annotations_4x4",
+  "n_images": 16540,
+  "n_image_ids": 16540,
+  "n_image_raster_sha256_prefix16": 16540,
+  "spatial_transform": {
+    "resize_shortest_edge": 256,
+    "center_crop": 224,
+    "grid_size": 4,
+    "cell_px": 56,
+    "interpolation": "BICUBIC"
+  },
+  "appearance_families": {
+    "luminance": [0, 1],
+    "color_rgb": [1, 4],
+    "contrast": [4, 5],
+    "edge_density": [5, 6],
+    "edge_orientation": [6, 8]
+  },
+  "category_names": ["face", "human", "animal", "foreground"],
+  "annotation_models": {
+    "maskrcnn": {
+      "torchvision_version": "0.25.0+cu128",
+      "weights": "MaskRCNN_ResNet50_FPN_V2_Weights.DEFAULT",
+      "high_thresh_class": 0.65,
+      "low_thresh_class": 0.2,
+      "high_thresh_fg": 0.5,
+      "low_thresh_fg": 0.15
+    },
+    "face_detector": {
+      "model_id": "google/owlvit-base-patch32",
+      "revision": "default",
+      "queries": ["a human face", "a person's face"],
+      "high_thresh": 0.18,
+      "low_thresh": 0.07
+    }
+  },
+  "category_audit": {
+    "n_images": 16540,
+    "categories": {
+      "face": {
+        "n_positive_images": 413,
+        "n_reliable_negative_images": 12072,
+        "n_uncertain_images": 4055,
+        "prevalence_among_valid": 0.033079695634761715,
+        "mean_cell_occupancy_when_positive": 0.22283142805099487,
+        "spatial_entropy_norm": 0.9869768529437343,
+        "sufficiently_represented": true
+      },
+      "human": {
+        "n_positive_images": 2741,
+        "n_reliable_negative_images": 12220,
+        "n_uncertain_images": 1579,
+        "prevalence_among_valid": 0.18320967849742664,
+        "mean_cell_occupancy_when_positive": 0.39586320519447327,
+        "spatial_entropy_norm": 0.9949116935880652,
+        "sufficiently_represented": true
+      },
+      "animal": {
+        "n_positive_images": 1250,
+        "n_reliable_negative_images": 14420,
+        "n_uncertain_images": 870,
+        "prevalence_among_valid": 0.0797702616464582,
+        "mean_cell_occupancy_when_positive": 0.3858458399772644,
+        "spatial_entropy_norm": 0.9607020791591383,
+        "sufficiently_represented": true
+      },
+      "foreground": {
+        "n_positive_images": 13328,
+        "n_reliable_negative_images": 60,
+        "n_uncertain_images": 3152,
+        "prevalence_among_valid": 0.995518374663878,
+        "mean_cell_occupancy_when_positive": 0.5231819748878479,
+        "spatial_entropy_norm": 0.9909256902278036,
+        "sufficiently_represented": true
+      }
+    }
+  },
+  "tensor_file": "spatial_annotations_4x4.safetensors",
+  "tensor_sha256": "e56469b90c8b1b81209b0d1fac8b11bdbcbd349af793b16e5183e7032bc261c0",
+  "wall_time_s": 1606.9435956369853
+}

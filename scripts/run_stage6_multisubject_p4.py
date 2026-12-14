@@ -122,6 +122,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--max-epochs", type=int, default=22)
     p.add_argument("--patience", type=int, default=7)
     p.add_argument("--batch-size", type=int, default=256)
+    p.add_argument("--modes", type=str, default="subject_norm_lora", help="Comma-separated joint modes")
     p.add_argument("--seed", type=int, default=33)
     p.add_argument("--device", type=str, default="cuda")
     return p.parse_args()
@@ -366,8 +367,9 @@ def main() -> None:
     )
     runs.append(r_s2)
 
-    # 2. Joint multi-subject architecture comparison (shared vs subject_readout vs subject_norm_lora)
-    for mode in ("shared", "subject_readout", "subject_norm_lora"):
+    # 2. Focused joint multi-subject scaling (default: shared model + lightweight subject_norm_lora)
+    modes = [m.strip() for m in args.modes.split(",") if m.strip()]
+    for mode in modes:
         r_m, _ = _train_joint_model(
             label=f"joint_s1s2_{mode}", mode=mode, subjects=subjects, active_train_indices=[0, 1],
             geo=geo, raw_targets=raw_targets, batch_size=args.batch_size,

@@ -87,6 +87,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--n-frames", type=int, default=24)
     p.add_argument("--cadence-s", type=float, default=0.5)
     p.add_argument("--seed", type=int, default=20260605)
+    p.add_argument("--skip-p5", action="store_true", help="Skip P5 if already completed and run only P6.")
     p.add_argument("--device", type=str, default="cuda")
     return p.parse_args()
 
@@ -144,6 +145,33 @@ def _run_p5_chronological(args: argparse.Namespace) -> None:
         t_prep_total += time.perf_counter() - tp0
         all_frames.extend(emitted)
 
+    # Explicitly verify chunk-boundary invariance on the real .fif segment (0.10 s vs odd 0.037 s packets)
+    buf_alt = StreamingEEGBuffer(
+        channel_names=ch_names,
+        positions_mni_m=pos_mni,
+        source_sfreq=sfreq,
+        window_s=0.5,
+        cadence_s=args.cadence_s,
+    )
+    chunk_alt = max(1, int(round(0.037 * sfreq)))
+    alt_frames = []
+    for c0 in range(0, raw_seg.shape[1], chunk_alt):
+        alt_frames.extend(buf_alt.push(raw_seg[:, c0 : c0 + chunk_alt]))
+    n_cmp = min(len(all_frames), len(alt_frames))
+    chunk_invariance_max_abs_diff = float(
+        max(
+            float((all_frames[i].window_x - alt_frames[i].window_x).abs().max().item())
+            for i in range(n_cmp)
+        )
+    )
+    print(
+        f"[S6-P5] Real .fif chunk-boundary invariance ({chunk_n} vs {chunk_alt} samples/packet, "
+        f"n_frames={n_cmp}): max_abs_diff={chunk_invariance_max_abs_diff:.3e}",
+        flush=True,
+    )
+    if chunk_invariance_max_abs_diff > 1e-4:
+        raise RuntimeError(f"Chunk-boundary invariance failed: max_abs_diff={chunk_invariance_max_abs_diff}")
+
     # Discard warmup frames; take `args.n_frames` contiguous chronological frames
     n_warm = int(round(warmup_s / args.cadence_s))
     frames = all_frames[n_warm : n_warm + args.n_frames]
@@ -198,14 +226,13 @@ def _run_p5_chronological(args: argparse.Namespace) -> None:
         clip_seq.append(ip_e[0])
 
     orig_clip = F.normalize(pipe.gen.encode_clip_vith(gt_images), dim=-1)
-    shuf_order = sattolo_derangement(len(frames), np.random.default_rng(args.seed + 99))
+    shuf_order = sattolo_derangement(len(frames), seed=args.seed + 99).tolist()
 
     modes = [
         "independent",
         "prev_image_fixed",
         "persistent_latent",
         "adaptive_strength",
-        "constant_cond",
         "shuffled_chronological_eeg",
     ]
     mode_results: dict[str, dict[str, Any]] = {}
@@ -346,9 +373,9 @@ def _run_p5_chronological(args: argparse.Namespace) -> None:
 
     args.output_p5_grid.parent.mkdir(parents=True, exist_ok=True)
     render_comparison_grid(
+        row_order,
         grid_rows,
-        col_labels=[f"t={i*args.cadence_s:.1f}s" for i in range(8)],
-        row_order=row_order,
+        [f"t={i*args.cadence_s:.1f}s" for i in range(8)],
         title="Stage 6 P5: Real Chronological Continuous EEG Replay (Causal Preprocessing, Batch-Size-1)",
         out_path=args.output_p5_grid,
     )
@@ -360,6 +387,7 @@ def _run_p5_chronological(args: argparse.Namespace) -> None:
         "n_frames": len(frames),
         "cadence_s": float(args.cadence_s),
         "causal_preprocessing": True,
+        "chunk_boundary_invariance_max_abs_diff": chunk_invariance_max_abs_diff,
         "stimulus_labels_used_in_sequence_construction": False,
         "modes": mode_results,
         "grid_path": str(args.output_p5_grid),
@@ -540,7 +568,8 @@ def _run_p6_openbci32(args: argparse.Namespace) -> None:
 
 def main() -> None:
     args = parse_args()
-    _run_p5_chronological(args)
+    if not args.skip_p5:
+        _run_p5_chronological(args)
     _run_p6_openbci32(args)
 
 

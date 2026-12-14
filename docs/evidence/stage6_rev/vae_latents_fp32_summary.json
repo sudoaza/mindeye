@@ -1,0 +1,27 @@
+{
+  "schema": 2,
+  "vae_model_id": "stabilityai/sdxl-turbo",
+  "vae_revision": "default",
+  "vae_scaling_factor": 0.13025,
+  "preprocess_spec": {
+    "resize": [
+      512,
+      512
+    ],
+    "resample": "BICUBIC",
+    "norm": "[-1, 1]",
+    "dtype": "float32",
+    "latent_shape": [
+      4,
+      64,
+      64
+    ]
+  },
+  "n_images": 13615,
+  "image_binding_sha256": "27581cde52bd9362eca5f4fef68adb5482527ea36f909de6d6a1a143d7cefd26",
+  "tensor_file": "vae_latents_fp32.safetensors",
+  "tensor_sha256": "4db3cf903db13f216fefaaf0cb0b2965d0560ec7f0309763c485026369a05c65",
+  "wall_time_s": 1417.912111663958,
+  "n_image_ids": 13615,
+  "n_image_raster_sha256": 0
+}

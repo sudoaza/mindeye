@@ -12,7 +12,22 @@ from mindseye.stage6_protocol import (
     SubjectGeometryRegistry,
     audit_cross_subject_caches,
     build_compatibility_manifest,
+    migrate_legacy_artifact_metadata,
     validate_artifact_compatibility,
+)
+from mindseye.stage6_revised_spatial import (
+    APPEARANCE_FAMILIES,
+    EnhancedSpatialDecoder,
+    ImagePropertyProbes,
+    LoadedEnhancedSpatialArtifact,
+    audit_category_annotations,
+    compare_appearance_paired,
+    compute_family_normalized_auxiliary_loss,
+    evaluate_appearance_by_family,
+    evaluate_category_locations,
+    extract_appearance_4x4,
+    pool_4x4_to_2x2,
+    save_enhanced_spatial_artifact,
 )
 from mindseye.stage6_spatial import (
     LoadedSpatialArtifact,
@@ -35,9 +50,14 @@ from mindseye.stage6_streaming import (
 
 
 def test_p0_artifact_compatibility_rejects_mismatches():
+    ckpt_sha = "d" * 64
     ubm_meta = {
         "compatibility": build_compatibility_manifest(
-            ubm_revision="v0.1", target_kind="meta_dinov2", visual_layer=16, duration_s=0.5
+            ubm_revision="v0.1",
+            target_kind="meta_dinov2",
+            visual_layer=16,
+            duration_s=0.5,
+            backbone_checkpoint_sha256=ckpt_sha,
         )
     }
     adapter_cfg = {
@@ -47,17 +67,21 @@ def test_p0_artifact_compatibility_rejects_mismatches():
             "ip_adapter": "h94/IP-Adapter (sdxl_models/ip-adapter_sdxl_vit-h.safetensors)",
         },
     }
-    spatial_cfg = {"compatibility": build_compatibility_manifest(ubm_revision="v0.1", visual_layer=16)}
+    spatial_cfg = {
+        "compatibility": build_compatibility_manifest(
+            ubm_revision="v0.1", visual_layer=16, backbone_checkpoint_sha256=ckpt_sha
+        )
+    }
     rep = validate_artifact_compatibility(ubm_meta, adapter_cfg, spatial_cfg, strict=True)
     assert rep["compatible"] is True
 
     # Wrong visual layer must fail fast
-    bad_spatial = {"compatibility": build_compatibility_manifest(visual_layer=24)}
+    bad_spatial = {"compatibility": build_compatibility_manifest(visual_layer=24, backbone_checkpoint_sha256=ckpt_sha)}
     with pytest.raises(ValueError, match="visual_layer"):
         validate_artifact_compatibility(ubm_meta, adapter_cfg, bad_spatial, strict=True)
 
     # Wrong UBM revision must fail fast
-    bad_rev = {"compatibility": build_compatibility_manifest(ubm_revision="v0.2")}
+    bad_rev = {"compatibility": build_compatibility_manifest(ubm_revision="v0.2", backbone_checkpoint_sha256=ckpt_sha)}
     with pytest.raises(ValueError, match="ubm_revision"):
         validate_artifact_compatibility(ubm_meta, adapter_cfg, bad_rev, strict=True)
 
@@ -188,3 +212,157 @@ def test_p5_p6_causal_streaming_and_openbci32_reduction():
     assert zm.shape == z0.shape and torch.isfinite(zm).all()
     assert adaptive_denoise_strength(z0, z0) == pytest.approx(0.50)
     assert adaptive_denoise_strength(z0, -z0) == pytest.approx(0.92)
+
+
+def test_stage6_rev_strict_schema2_compatibility_and_legacy_migration(tmp_path: Path):
+    ckpt_sha = "a" * 64
+    ubm_meta = {
+        "compatibility": build_compatibility_manifest(
+            ubm_revision="v0.1",
+            target_kind="meta_dinov2",
+            visual_layer=16,
+            duration_s=0.5,
+            backbone_checkpoint_sha256=ckpt_sha,
+        )
+    }
+    adapter_cfg = migrate_legacy_artifact_metadata(
+        {
+            "target_kind": "meta_dinov2",
+            "generator_config": {
+                "model": "stabilityai/sdxl-turbo",
+                "ip_adapter": "h94/IP-Adapter (sdxl_models/ip-adapter_sdxl_vit-h.safetensors)",
+            },
+        },
+        role="adapter",
+    )
+    spatial_ok = {
+        "compatibility": build_compatibility_manifest(
+            ubm_revision="v0.1",
+            target_kind="meta_dinov2",
+            visual_layer=16,
+            duration_s=0.5,
+            backbone_checkpoint_sha256=ckpt_sha,
+        )
+    }
+    rep = validate_artifact_compatibility(ubm_meta, adapter_cfg, spatial_ok, strict=True)
+    assert rep["compatible"] is True
+
+    # Schema-2 artifact missing mandatory field MUST fail strict validation
+    incomplete_sp = {"compatibility": {"schema": 2, "ubm_revision": "v0.1"}}
+    with pytest.raises(ValueError, match="missing_mandatory"):
+        validate_artifact_compatibility(ubm_meta, adapter_cfg, incomplete_sp, strict=True)
+
+    # Mismatched backbone_checkpoint_sha256 MUST fail strict validation
+    wrong_ckpt_sp = {
+        "compatibility": build_compatibility_manifest(
+            ubm_revision="v0.1",
+            target_kind="meta_dinov2",
+            visual_layer=16,
+            duration_s=0.5,
+            backbone_checkpoint_sha256="b" * 64,
+        )
+    }
+    with pytest.raises(ValueError, match="backbone_checkpoint_sha256"):
+        validate_artifact_compatibility(ubm_meta, adapter_cfg, wrong_ckpt_sp, strict=True)
+
+
+def test_stage6_rev_causal_preprocessor_chunk_size_invariance():
+    rng = np.random.default_rng(123)
+    # Non-integer ratio (250 Hz -> 200 Hz = 5/4) tested across 3 different odd chunk sizes!
+    raw = rng.standard_normal((4, 1500)).astype(np.float32) * 1e-5
+    outs = []
+    for chunk_sz in (13, 37, 125):
+        pre = CausalUBMPreprocessor(source_sfreq=250.0, n_channels=4)
+        pieces = [pre.push_chunk(raw[:, i : i + chunk_sz]) for i in range(0, raw.shape[1], chunk_sz)]
+        outs.append(np.concatenate(pieces, axis=1))
+    min_t = min(o.shape[1] for o in outs)
+    assert min_t > 1000
+    assert np.allclose(outs[0][:, :min_t], outs[1][:, :min_t], atol=1e-5), (
+        f"Max diff (13 vs 37): {np.max(np.abs(outs[0][:, :min_t] - outs[1][:, :min_t]))}"
+    )
+    assert np.allclose(outs[0][:, :min_t], outs[2][:, :min_t], atol=1e-5), (
+        f"Max diff (13 vs 125): {np.max(np.abs(outs[0][:, :min_t] - outs[2][:, :min_t]))}"
+    )
+
+
+def test_stage6_rev_appearance_categories_decoder_and_artifact_roundtrip(tmp_path: Path):
+    # 1. Appearance 4x4 + 2x2 pooling + per-family residual metrics
+    arr = np.zeros((224, 224, 3), dtype=np.uint8)
+    arr[:, :112, 0] = 240  # bright red left half, black right half
+    app4 = extract_appearance_4x4(Image.fromarray(arr))
+    assert app4.shape == (16, 8)
+    app2 = pool_4x4_to_2x2(app4)
+    assert app2.shape == (4, 8)
+    # Left cells brighter than right cells in luminance (channel 0)
+    assert app2[0, 0] > app2[1, 0] + 0.1
+
+    rng = np.random.default_rng(77)
+    true_app = rng.standard_normal((40, 16, 8)).astype(np.float32)
+    pred_good = 0.8 * true_app + 0.2 * rng.standard_normal(true_app.shape).astype(np.float32)
+    pred_base = np.repeat(true_app.mean(axis=1, keepdims=True), 16, axis=1) + 0.05 * rng.standard_normal(true_app.shape).astype(np.float32)
+    ev_g = evaluate_appearance_by_family(pred_good, true_app, return_per_image=True)
+    ev_b = evaluate_appearance_by_family(pred_base, true_app, return_per_image=True)
+    assert set(ev_g["per_family"]) == set(APPEARANCE_FAMILIES)
+    assert ev_g["macro_residual_per_image_r"] > 0.85
+    assert abs(ev_b["macro_residual_per_image_r"]) < 0.20
+    paired = compare_appearance_paired(ev_g, ev_b, seed=1)
+    assert paired["macro_residual_r"]["ci_low"] > 0.50
+
+    # 2. Category audit + evaluation with reliable-negative / uncertain masking
+    cat_t = np.zeros((30, 16, 4), dtype=np.float32)
+    cat_m = np.ones((30, 16, 4), dtype=np.float32)
+    for i in range(15):
+        cell = i % 16
+        cat_t[i, cell, 0] = 1.0  # diverse face locations
+    cat_m[25:, :, 0] = 0.0  # uncertain images masked out
+    audit = audit_category_annotations(cat_t, cat_m)
+    assert audit["categories"]["face"]["n_positive_images"] == 15
+    assert audit["categories"]["face"]["n_uncertain_images"] == 5
+    assert audit["categories"]["face"]["spatial_entropy_norm"] > 0.85
+    ev_cat = evaluate_category_locations(cat_t * 4.0 - 2.0, cat_t, cat_m)
+    assert ev_cat["face"]["presence_auroc"] > 0.99
+    assert ev_cat["face"]["within_pos_loc_pairwise"] > 0.95
+
+    # 3. EnhancedSpatialDecoder zero-init equivalence + auxiliary probe gradients flowing through Z_spatial
+    dec = EnhancedSpatialDecoder(token_dim=32, global_dim=16, dino_dim=24, extra_dim=8, n_cells=16, template_hidden=32, residual_hidden=32, n_heads=4)
+    tok = torch.randn(3, 10, 32)
+    zg = torch.randn(3, 16)
+    z, tmpl, delta = dec(tok, zg, return_components=True)
+    assert torch.allclose(delta, torch.zeros_like(delta), atol=1e-7)
+    assert torch.allclose(z, tmpl, atol=1e-7)
+
+    probe = ImagePropertyProbes(in_dim=32, hidden_dim=32)
+    for p in probe.parameters():
+        p.requires_grad_(False)
+    pa, pc = probe(z)
+    la, lc = compute_family_normalized_auxiliary_loss(
+        pa, torch.randn(3, 16, 8), pc, torch.zeros(3, 16, 4), torch.ones(3, 16, 4)
+    )
+    (la + lc).backward()
+    # Residual head output projection MUST receive non-zero gradient directly through Z_spatial!
+    assert dec.residual_head.out_proj.weight.grad is not None
+    assert dec.residual_head.out_proj.weight.grad.abs().max().item() > 0.0
+
+    # 4. Strict schema-2 artifact save + reload round-trip
+    la_mod = SpatialLatentAdapter(in_dim=32, grid_size=4, latent_channels=4)
+    compat = build_compatibility_manifest(backbone_checkpoint_sha256="c" * 64)
+    save_enhanced_spatial_artifact(
+        tmp_path,
+        decoder=dec,
+        target_stats={"mean": np.zeros((16, 32), dtype=np.float32), "std": np.ones((16, 32), dtype=np.float32)},
+        global_in_stats={"mean": np.zeros((16,), dtype=np.float32), "std": np.ones((16,), dtype=np.float32)},
+        compatibility=compat,
+        latent_adapter=la_mod,
+        latent_stats={
+            "in_mean": np.zeros((16, 32), dtype=np.float32),
+            "in_std": np.ones((16, 32), dtype=np.float32),
+            "out_mean": np.zeros((4, 64, 64), dtype=np.float32),
+            "out_std": np.ones((4, 64, 64), dtype=np.float32),
+        },
+        generator_spatial_config={"strength": 0.72, "steps": 4},
+    )
+    loaded = LoadedEnhancedSpatialArtifact(tmp_path, device="cpu")
+    # Wait: LoadedEnhancedSpatialArtifact uses default token_dim=768 unless saved in decoder_config!
+    enh, lat = loaded.predict_enhanced_and_latent(tok, zg)
+    assert enh.shape == (3, 16, 32)
+    assert lat.shape == (3, 4, 64, 64)

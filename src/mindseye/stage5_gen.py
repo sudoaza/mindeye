@@ -306,22 +306,37 @@ class EEGToImagePipeline:
         strict_compatibility: bool = True,
     ) -> None:
         from mindseye.stage5_ubm import load_stage5_artifact
-        from mindseye.stage6_protocol import validate_artifact_compatibility
+        from mindseye.stage6_protocol import (
+            migrate_legacy_artifact_metadata,
+            validate_artifact_compatibility,
+        )
 
         self.device = device
-        self.ubm_model, self.scaler, self.ubm_meta = load_stage5_artifact(
+        self.ubm_model, self.scaler, raw_ubm_meta = load_stage5_artifact(
             Path(stage5_artifact_dir), device=device
         )
+        self.ubm_meta = migrate_legacy_artifact_metadata(
+            raw_ubm_meta, artifact_dir=Path(stage5_artifact_dir), role="ubm"
+        )
         self.adapter = LoadedImageOnlyAdapter(Path(adapter_dir), device=device)
+        adapter_meta = migrate_legacy_artifact_metadata(self.adapter.config, role="adapter")
         self.spatial = None
         if spatial_artifact_dir is not None:
-            from mindseye.stage6_spatial import LoadedSpatialArtifact
+            sp_dir = Path(spatial_artifact_dir)
+            sp_cfg_path = sp_dir / "spatial_config.json"
+            sp_cfg_raw = json.loads(sp_cfg_path.read_text()) if sp_cfg_path.exists() else {}
+            if sp_cfg_raw.get("artifact_kind") == "stage6_revised_enhanced_spatial":
+                from mindseye.stage6_revised_spatial import LoadedEnhancedSpatialArtifact
 
-            self.spatial = LoadedSpatialArtifact(Path(spatial_artifact_dir), device=device)
+                self.spatial = LoadedEnhancedSpatialArtifact(sp_dir, device=device)
+            else:
+                from mindseye.stage6_spatial import LoadedSpatialArtifact
+
+                self.spatial = LoadedSpatialArtifact(sp_dir, device=device)
 
         self.compatibility_report = validate_artifact_compatibility(
             self.ubm_meta,
-            self.adapter.config,
+            adapter_meta,
             self.spatial.config if self.spatial is not None else None,
             strict=strict_compatibility,
         )
@@ -368,8 +383,12 @@ class EEGToImagePipeline:
                 sem_std = self.ubm_model.readout(tok)
             sem_parts.append(sem_std.float().cpu())
             if self.spatial is not None:
-                grid4 = self.spatial.predict_4x4_native(tok.float())
-                lat = self.spatial.predict_sdxl_latent(grid4)
+                if hasattr(self.spatial, "predict_enhanced_and_latent"):
+                    z_glob_nat = self.scaler.inverse_transform(sem_std.float().cpu()).to(dev)
+                    _z_enh, lat = self.spatial.predict_enhanced_and_latent(tok.float(), z_glob_nat)
+                else:
+                    grid4 = self.spatial.predict_4x4_native(tok.float())
+                    lat = self.spatial.predict_sdxl_latent(grid4)
                 lat_parts.append(lat.float().cpu())
 
         sem_scaled = torch.cat(sem_parts, dim=0)

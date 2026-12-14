@@ -1,0 +1,51 @@
+{
+  "schema": 2,
+  "artifact_kind": "stage6_revised_enhanced_spatial",
+  "compatibility": {
+    "schema": 2,
+    "ubm_revision": "v0.1",
+    "ubm_size": "base",
+    "target_kind": "meta_dinov2",
+    "visual_model_id": "facebook/dinov2-large",
+    "visual_model_revision": "47b73eefe95e8d44ec3623f8890bd894b6ea2d6c",
+    "visual_layer": 16,
+    "duration_s": 0.5,
+    "frequency_hz": 200.0,
+    "generator_model": "stabilityai/sdxl-turbo",
+    "ip_adapter_id": "h94/IP-Adapter (sdxl_models/ip-adapter_sdxl_vit-h.safetensors)",
+    "backbone_checkpoint_sha256": "123ad72013e36297ef5a384560cd56e43c0bdef2ba876b915526e59954b67cd9"
+  },
+  "decoder_config": {
+    "token_dim": 768,
+    "global_dim": 1024,
+    "dino_dim": 1024,
+    "extra_dim": 0,
+    "out_dim": 1024,
+    "n_cells": 16,
+    "template_hidden": 1024,
+    "residual_hidden": 512,
+    "n_heads": 8
+  },
+  "has_latent_adapter": true,
+  "generator_spatial_config": {
+    "strength": 0.72,
+    "steps": 4,
+    "vae_cache_binding_sha256": "27581cde52bd9362eca5f4fef68adb5482527ea36f909de6d6a1a143d7cefd26"
+  },
+  "tensor_file": "enhanced_spatial.safetensors",
+  "tensor_sha256": "765c1c62a4fcc92020d641242fda348ea0b6e71a47753b12f379a23fb6553be4",
+  "metrics": {
+    "best_epoch": 2,
+    "corruption_stats": {
+      "train_residual_std": 0.982857882976532,
+      "train_mean_shrinkage": 0.17816194891929626,
+      "val_holdout_delta_to_template_norm_ratio": 0.2386668175458908
+    },
+    "latent_adapter": {
+      "in_dim": 1024,
+      "best_val_smooth_l1": 0.27627979625355115,
+      "corruption_noise_std_max": 0.95,
+      "corruption_min_scale": 0.17816194891929626
+    }
+  }
+}

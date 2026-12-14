@@ -11,6 +11,7 @@ Enforces three strict P0 contracts:
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -263,6 +264,40 @@ class SubjectGeometryRegistry:
         }
 
 
+MANDATORY_COMPAT_KEYS = (
+    "ubm_revision",
+    "ubm_size",
+    "target_kind",
+    "visual_model_id",
+    "visual_model_revision",
+    "visual_layer",
+    "duration_s",
+    "frequency_hz",
+)
+
+
+def compute_backbone_checkpoint_identity(artifact_dir: Path) -> str:
+    """Compute a deterministic SHA-256 identity over the UBM readout + LoRA + scaler weights."""
+    h = hashlib.sha256()
+    candidates = [
+        artifact_dir / "readout.safetensors",
+        artifact_dir / "target_scaler.safetensors",
+        artifact_dir / "lora_adapter" / "adapter_model.safetensors",
+        artifact_dir / "lora_adapter" / "adapter_config.json",
+    ]
+    found = 0
+    for p in candidates:
+        if p.exists():
+            found += 1
+            h.update(p.relative_to(artifact_dir).as_posix().encode("utf-8"))
+            with p.open("rb") as f:
+                for chunk in iter(lambda: f.read(1 << 20), b""):
+                    h.update(chunk)
+    if found == 0:
+        raise FileNotFoundError(f"No UBM checkpoint weight files found under {artifact_dir}")
+    return h.hexdigest()
+
+
 def build_compatibility_manifest(
     *,
     ubm_revision: str = "v0.1",
@@ -275,10 +310,12 @@ def build_compatibility_manifest(
     frequency_hz: float = 200.0,
     generator_model: str = "stabilityai/sdxl-turbo",
     ip_adapter_id: str = "h94/IP-Adapter (sdxl_models/ip-adapter_sdxl_vit-h.safetensors)",
+    backbone_checkpoint_sha256: str | None = None,
+    preprocessing_contract: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Canonical artifact compatibility contract enforced across UBM, adapter, and spatial exports."""
-    return {
-        "schema": 1,
+    """Canonical artifact compatibility contract (schema 2) enforced across UBM, adapter, and spatial exports."""
+    out: dict[str, Any] = {
+        "schema": 2,
         "ubm_revision": str(ubm_revision),
         "ubm_size": str(ubm_size),
         "target_kind": str(target_kind),
@@ -290,6 +327,51 @@ def build_compatibility_manifest(
         "generator_model": str(generator_model),
         "ip_adapter_id": str(ip_adapter_id),
     }
+    if backbone_checkpoint_sha256 is not None:
+        out["backbone_checkpoint_sha256"] = str(backbone_checkpoint_sha256)
+    if preprocessing_contract is not None:
+        out["preprocessing_contract"] = dict(preprocessing_contract)
+    return out
+
+
+def migrate_legacy_artifact_metadata(
+    meta: Mapping[str, Any],
+    *,
+    artifact_dir: Path | None = None,
+    role: str = "ubm",
+) -> dict[str, Any]:
+    """Explicitly migrate legacy Stage 5 metadata (schema < 2) into a full schema-2 compatibility block.
+
+    Legacy artifacts are migrated explicitly rather than silently bypassing missing-field checks.
+    """
+    migrated = dict(meta)
+    compat = dict(migrated.get("compatibility", {})) if isinstance(migrated.get("compatibility"), Mapping) else {}
+    tmeta = migrated.get("target_meta", {}) if isinstance(migrated.get("target_meta"), Mapping) else {}
+    gcfg = migrated.get("generator_config", {}) if isinstance(migrated.get("generator_config"), Mapping) else {}
+
+    defaults = {
+        "schema": 2,
+        "migrated_from_legacy": True,
+        "ubm_revision": migrated.get("ubm_revision", "v0.1"),
+        "ubm_size": migrated.get("ubm_size", "base"),
+        "target_kind": migrated.get("target_kind", migrated.get("target", "meta_dinov2")),
+        "visual_model_id": tmeta.get("model_name", "facebook/dinov2-large"),
+        "visual_model_revision": tmeta.get("model_revision", "47b73eefe95e8d44ec3623f8890bd894b6ea2d6c"),
+        "visual_layer": int(tmeta.get("resolved_layer_index", 16)),
+        "duration_s": float(migrated.get("duration_s", 0.5)),
+        "frequency_hz": float(migrated.get("frequency_hz", 200.0)),
+        "generator_model": gcfg.get("model", "stabilityai/sdxl-turbo"),
+        "ip_adapter_id": gcfg.get("ip_adapter", "h94/IP-Adapter (sdxl_models/ip-adapter_sdxl_vit-h.safetensors)"),
+    }
+    for k, v in defaults.items():
+        compat.setdefault(k, v)
+    if role == "ubm" and artifact_dir is not None and "backbone_checkpoint_sha256" not in compat:
+        try:
+            compat["backbone_checkpoint_sha256"] = compute_backbone_checkpoint_identity(artifact_dir)
+        except FileNotFoundError:
+            pass
+    migrated["compatibility"] = compat
+    return migrated
 
 
 def _extract_compat_field(meta: Mapping[str, Any], key: str) -> Any:
@@ -306,20 +388,41 @@ def _extract_compat_field(meta: Mapping[str, Any], key: str) -> Any:
     return None
 
 
+def _is_schema2(meta: Mapping[str, Any]) -> bool:
+    c = meta.get("compatibility")
+    return isinstance(c, Mapping) and int(c.get("schema", 1)) >= 2
+
+
 def validate_artifact_compatibility(
     ubm_meta: Mapping[str, Any],
     adapter_cfg: Mapping[str, Any],
     spatial_cfg: Mapping[str, Any] | None = None,
     *,
     strict: bool = True,
+    require_mandatory_for_new: bool = True,
 ) -> dict[str, Any]:
     """Validate compatibility across UBM decoder, semantic adapter, and optional spatial artifact.
 
     Raises `ValueError` on any incompatible UBM revision, visual target kind/model/revision/layer,
-    preprocessing duration/frequency, or generator checkpoint identity.
+    preprocessing duration/frequency, backbone checkpoint identity, or generator checkpoint identity.
+    For schema >= 2 artifacts (or when `require_mandatory_for_new=True` and a compatibility block is
+    declared), missing mandatory metadata ALSO fails validation instead of silently passing.
     """
     checks: list[tuple[str, Any, Any]] = []
     mismatches: list[str] = []
+
+    if require_mandatory_for_new:
+        for role, m, req_keys in (
+            ("ubm", ubm_meta, MANDATORY_COMPAT_KEYS),
+            ("adapter", adapter_cfg, ("target_kind", "generator_model", "ip_adapter_id")),
+            ("spatial", spatial_cfg, (*MANDATORY_COMPAT_KEYS, "generator_model", "ip_adapter_id", "backbone_checkpoint_sha256")),
+        ):
+            if m is None or not _is_schema2(m):
+                continue
+            for key in req_keys:
+                val = _extract_compat_field(m, key)
+                if val is None or val == "":
+                    mismatches.append(f"{role}.missing_mandatory:{key}")
 
     # 1. Semantic target compatibility between UBM decoder and image-only adapter
     for key in ("target_kind", "visual_model_id", "visual_model_revision", "visual_layer"):
@@ -331,21 +434,22 @@ def validate_artifact_compatibility(
 
     # 2. Spatial artifact compatibility against BOTH UBM decoder and semantic adapter
     if spatial_cfg is not None:
-        for key in (
-            "ubm_revision",
-            "ubm_size",
-            "target_kind",
-            "visual_model_id",
-            "visual_model_revision",
-            "visual_layer",
-            "duration_s",
-            "frequency_hz",
-        ):
+        for key in MANDATORY_COMPAT_KEYS:
             a = _extract_compat_field(ubm_meta, key)
             c = _extract_compat_field(spatial_cfg, key)
             checks.append((f"ubm_vs_spatial.{key}", a, c))
             if a is not None and c is not None and a != c:
                 mismatches.append(f"spatial.{key}: UBM={a!r} != Spatial={c!r}")
+
+        # Exact backbone/LoRA checkpoint identity binding
+        ubm_ckpt = _extract_compat_field(ubm_meta, "backbone_checkpoint_sha256")
+        sp_ckpt = _extract_compat_field(spatial_cfg, "backbone_checkpoint_sha256")
+        checks.append(("ubm_vs_spatial.backbone_checkpoint_sha256", ubm_ckpt, sp_ckpt))
+        if sp_ckpt is not None:
+            if ubm_ckpt is None:
+                mismatches.append("spatial.backbone_checkpoint_sha256 present but UBM checkpoint hash is missing")
+            elif ubm_ckpt != sp_ckpt:
+                mismatches.append(f"spatial.backbone_checkpoint_sha256: UBM={ubm_ckpt!r} != Spatial={sp_ckpt!r}")
 
         for key in ("generator_model", "ip_adapter_id"):
             b = _extract_compat_field(adapter_cfg, key)

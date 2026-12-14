@@ -1,0 +1,24 @@
+{
+  "input_mode": "streaming",
+  "stage5_artifact_dir": "/workspace/things-eeg2/stage5-cont-artifacts/sub01_d0.5_meta_lplora_lr1e4_bs256",
+  "adapter_dir": "/workspace/things-eeg2/stage5-adapter-v2",
+  "spatial_artifact_dir": "/workspace/things-eeg2/stage6-rev-spatial",
+  "compatibility_report": {
+    "compatible": true,
+    "mismatches": [],
+    "n_checks": 15
+  },
+  "n_inputs": 4,
+  "n_outputs": 4,
+  "average_trials": false,
+  "load_time_s": 83.62005093798507,
+  "preprocess_time_s": 1.5786092970520258,
+  "inference_time_s": 77.37305791204562,
+  "ms_per_image": 19343.264478011406,
+  "outputs": [
+    "/workspace/things-eeg2/stage6-rev-cli-streaming/eeg_recon_000.png",
+    "/workspace/things-eeg2/stage6-rev-cli-streaming/eeg_recon_001.png",
+    "/workspace/things-eeg2/stage6-rev-cli-streaming/eeg_recon_002.png",
+    "/workspace/things-eeg2/stage6-rev-cli-streaming/eeg_recon_003.png"
+  ]
+}

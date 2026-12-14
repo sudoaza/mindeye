@@ -26,15 +26,16 @@ import torch.nn.functional as F
 from scipy import signal
 
 # Standard 32-channel 10-20 / 10-10 montage matching a physical 32-ch OpenBCI Cyton+Daisy cap,
-# emphasizing occipital/parietal/temporal visual coverage alongside standard frontal/central anchors.
+# emphasizing occipital/parietal/temporal visual coverage (including O1/Oz/O2) alongside standard
+# frontal/central anchors (note: THINGS-EEG2 uses Fz as ground/ref, so Oz completes the 32 channels).
 OPENBCI_32_CHANNELS: tuple[str, ...] = (
-    "Fp1", "Fp2", "F7", "F3", "Fz", "F4", "F8",
+    "Fp1", "Fp2", "F7", "F3", "F4", "F8",
     "FC5", "FC1", "FC2", "FC6",
     "T7", "C3", "Cz", "C4", "T8",
     "CP5", "CP1", "CP2", "CP6",
     "P7", "P3", "Pz", "P4", "P8",
     "PO7", "PO3", "POz", "PO4", "PO8",
-    "O1", "O2",
+    "O1", "Oz", "O2",
 )
 
 
@@ -86,11 +87,13 @@ def reduce_montage_before_ubm(
 
 
 class CausalUBMPreprocessor:
-    """Explicitly causal, bounded-latency EEG preprocessor compatible with UBM Base v0.1 (P5 & P6).
+    """Explicitly causal, chunk-boundary-invariant EEG preprocessor aligned with UBM Base v0.1 (P5 & P6).
 
-    Operates strictly on past & present samples (`sosfilt` with carried filter state `zi`,
-    causal stride/block resampling to `target_sfreq=200 Hz`, and past-only rolling median/IQR
-    robust scaling followed by symmetric clamping at `clamp=20.0`).
+    Matches UBM's native training preprocessing contract (`0.1–75 Hz` bandpass, `50/60 Hz` notch,
+    `200 Hz` target sampling rate, robust median/IQR scaling, symmetric clamping at `20.0`),
+    while remaining strictly causal (`scipy.signal.sosfilt` with carried state `zi`, 1-sample
+    carry-over chunk-boundary-invariant linear resampling, and fixed-cadence past-only rolling
+    median/IQR robust scaling).
     """
 
     def __init__(
@@ -99,60 +102,98 @@ class CausalUBMPreprocessor:
         source_sfreq: float,
         n_channels: int,
         target_sfreq: float = 200.0,
-        bandpass_hz: tuple[float, float] = (0.5, 40.0),
-        notch_hz: float | None = 50.0,
+        bandpass_hz: tuple[float, float] = (0.1, 75.0),
+        notch_hz: float | Sequence[float] | None = (50.0, 60.0),
         clamp: float = 20.0,
         scale_history_s: float = 10.0,
+        scale_update_stride: int = 20,
     ) -> None:
         self.source_sfreq = float(source_sfreq)
         self.n_channels = int(n_channels)
         self.target_sfreq = float(target_sfreq)
         self.bandpass_hz = bandpass_hz
-        self.notch_hz = notch_hz
+        if notch_hz is None:
+            self.notch_freqs_hz: tuple[float, ...] = ()
+        elif isinstance(notch_hz, (int, float)):
+            self.notch_freqs_hz = (float(notch_hz),)
+        else:
+            self.notch_freqs_hz = tuple(float(f) for f in notch_hz)
         self.clamp = float(clamp)
         self.scale_history_samples = max(200, int(round(scale_history_s * self.target_sfreq)))
+        self.scale_update_stride = max(1, int(scale_update_stride))
 
         nyq = 0.5 * self.source_sfreq
-        lo = max(1e-3, bandpass_hz[0] / nyq)
+        lo = max(1e-4, bandpass_hz[0] / nyq)
         hi = min(0.99, bandpass_hz[1] / nyq)
         self._bp_sos = signal.butter(4, [lo, hi], btype="bandpass", output="sos")
         self._bp_zi = np.zeros((self._bp_sos.shape[0], self.n_channels, 2), dtype=np.float64)
 
-        self._notch_sos: np.ndarray | None = None
-        self._notch_zi: np.ndarray | None = None
-        if notch_hz is not None and 0.0 < notch_hz < nyq:
-            b, a = signal.iirnotch(notch_hz / nyq, Q=30.0)
-            self._notch_sos = signal.tf2sos(b, a)
-            self._notch_zi = np.zeros((self._notch_sos.shape[0], self.n_channels, 2), dtype=np.float64)
+        self._notch_filters: list[tuple[np.ndarray, np.ndarray]] = []
+        for f0 in self.notch_freqs_hz:
+            if 0.0 < f0 < nyq:
+                b, a = signal.iirnotch(f0 / nyq, Q=30.0)
+                sos = signal.tf2sos(b, a)
+                zi = np.zeros((sos.shape[0], self.n_channels, 2), dtype=np.float64)
+                self._notch_filters.append((sos, zi))
 
         self._history = np.zeros((self.n_channels, 0), dtype=np.float32)
-        self._resample_phase = 0.0
+        self._total_in = 0
+        self._next_global_pos = 0.0
+        self._prev_sample: np.ndarray | None = None
+        self._emitted_count = 0
+        self._cached_med = np.zeros((self.n_channels, 1), dtype=np.float32)
+        self._cached_iqr = np.ones((self.n_channels, 1), dtype=np.float32)
 
     def reset(self) -> None:
         self._bp_zi.fill(0.0)
-        if self._notch_zi is not None:
-            self._notch_zi.fill(0.0)
+        for _sos, zi in self._notch_filters:
+            zi.fill(0.0)
         self._history = np.zeros((self.n_channels, 0), dtype=np.float32)
-        self._resample_phase = 0.0
+        self._total_in = 0
+        self._next_global_pos = 0.0
+        self._prev_sample = None
+        self._emitted_count = 0
+        self._cached_med.fill(0.0)
+        self._cached_iqr.fill(1.0)
 
     def _causal_resample(self, chunk: np.ndarray) -> np.ndarray:
-        """Causal linear-interpolation resampling from `source_sfreq` -> `target_sfreq`."""
+        """Exact chunk-boundary-invariant causal linear resampling from `source_sfreq` -> `target_sfreq`."""
         n_in = chunk.shape[1]
         if n_in == 0:
             return np.zeros((self.n_channels, 0), dtype=np.float32)
         if abs(self.source_sfreq - self.target_sfreq) < 1e-6:
+            self._total_in += n_in
+            self._prev_sample = chunk[:, -1:].copy()
             return chunk.astype(np.float32, copy=False)
+
+        g0 = self._total_in
+        g_max = g0 + n_in - 1
+        if self._prev_sample is not None:
+            buf = np.concatenate([self._prev_sample, chunk], axis=1)
+            buf_g0 = g0 - 1
+        else:
+            buf = chunk
+            buf_g0 = g0
+
         step = self.source_sfreq / self.target_sfreq
-        # Positions inside [0, n_in) using carried fractional phase (zero future samples!)
-        positions = np.arange(self._resample_phase, n_in - 1e-9, step, dtype=np.float64)
-        if len(positions) == 0:
-            self._resample_phase -= n_in
+        if self._next_global_pos > g_max + 1e-9:
+            self._total_in += n_in
+            self._prev_sample = chunk[:, -1:].copy()
             return np.zeros((self.n_channels, 0), dtype=np.float32)
-        self._resample_phase = float(positions[-1] + step - n_in)
-        i0 = np.floor(positions).astype(np.int64)
-        i1 = np.minimum(i0 + 1, n_in - 1)
-        frac = (positions - i0).astype(np.float32)[None, :]
-        return ((1.0 - frac) * chunk[:, i0] + frac * chunk[:, i1]).astype(np.float32)
+
+        k_max = int(np.floor((g_max - self._next_global_pos + 1e-9) / step))
+        positions = self._next_global_pos + np.arange(k_max + 1, dtype=np.float64) * step
+        self._next_global_pos = float(positions[-1] + step)
+
+        rel = positions - float(buf_g0)
+        i0 = np.floor(rel).astype(np.int64)
+        i1 = np.minimum(i0 + 1, buf.shape[1] - 1)
+        frac = (rel - i0).astype(np.float64)[None, :]
+        out = ((1.0 - frac) * buf[:, i0] + frac * buf[:, i1]).astype(np.float32)
+
+        self._total_in += n_in
+        self._prev_sample = chunk[:, -1:].copy()
+        return out
 
     def push_chunk(self, raw_chunk: np.ndarray) -> np.ndarray:
         """Filter, resample, and causally robust-scale one incoming raw EEG chunk `(C, n_samples)`."""
@@ -162,32 +203,37 @@ class CausalUBMPreprocessor:
         if arr.shape[1] == 0:
             return np.zeros((self.n_channels, 0), dtype=np.float32)
 
-        # Stateful causal bandpass (axis=-1, zi shape (n_sections, C, 2) -> transpose for scipy)
-        zi_bp = np.transpose(self._bp_zi, (0, 1, 2))
-        y, zf_bp = signal.sosfilt(self._bp_sos, arr, axis=-1, zi=zi_bp)
+        y, zf_bp = signal.sosfilt(self._bp_sos, arr, axis=-1, zi=self._bp_zi)
         self._bp_zi = zf_bp
 
-        if self._notch_sos is not None and self._notch_zi is not None:
-            y, zf_n = signal.sosfilt(self._notch_sos, y, axis=-1, zi=self._notch_zi)
-            self._notch_zi = zf_n
+        for idx, (sos, zi) in enumerate(self._notch_filters):
+            y, zf_n = signal.sosfilt(sos, y, axis=-1, zi=zi)
+            self._notch_filters[idx] = (sos, zf_n)
 
         ds = self._causal_resample(y)
         if ds.shape[1] == 0:
             return ds
 
-        # Update past-only rolling history for causal robust scaling (median & IQR)
-        if self._history.shape[1] == 0:
-            self._history = ds.copy()
-        else:
-            self._history = np.concatenate([self._history, ds], axis=1)
-        if self._history.shape[1] > self.scale_history_samples:
-            self._history = self._history[:, -self.scale_history_samples :]
-
-        med = np.median(self._history, axis=1, keepdims=True).astype(np.float32)
-        q25, q75 = np.percentile(self._history, [25.0, 75.0], axis=1)
-        iqr = np.maximum((q75 - q25).astype(np.float32)[:, None], 1e-6)
-        scaled = (ds - med) / iqr
-        return np.clip(scaled, -self.clamp, self.clamp).astype(np.float32)
+        scaled_cols = np.empty_like(ds, dtype=np.float32)
+        for j in range(ds.shape[1]):
+            col = ds[:, j : j + 1]
+            self._history = np.concatenate([self._history, col], axis=1)
+            if self._history.shape[1] > self.scale_history_samples:
+                self._history = self._history[:, -self.scale_history_samples :]
+            self._emitted_count += 1
+            if self._emitted_count == 1 or (self._emitted_count % self.scale_update_stride) == 0:
+                if self._history.shape[1] >= 16:
+                    q25, med, q75 = np.percentile(self._history, [25.0, 50.0, 75.0], axis=1)
+                    self._cached_med = med[:, None].astype(np.float32)
+                    iqr = (q75 - q25).astype(np.float32)
+                    self._cached_iqr = np.where(iqr > 1e-6, iqr, 1.0)[:, None]
+                else:
+                    self._cached_med = np.median(self._history, axis=1, keepdims=True).astype(np.float32)
+                    self._cached_iqr = np.ones((self.n_channels, 1), dtype=np.float32)
+            scaled_cols[:, j : j + 1] = np.clip(
+                (col - self._cached_med) / self._cached_iqr, -self.clamp, self.clamp
+            )
+        return scaled_cols
 
 
 @dataclass
