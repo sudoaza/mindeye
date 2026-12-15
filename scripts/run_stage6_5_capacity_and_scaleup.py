@@ -744,7 +744,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument(
         "--cohort-json",
         type=Path,
-        default=ROOT / "docs/assets/stage3g/stage3g_audit.json",
+        default=ROOT / "docs/assets/audit/reconstruction_audit.json",
     )
     ap.add_argument("--expected-a0-sha256", type=str, default=DEFAULT_EXPECTED_A0_SHA256)
     ap.add_argument("--expected-r1-ckpt-sha256", type=str, default=DEFAULT_EXPECTED_R1_CKPT_SHA256)
