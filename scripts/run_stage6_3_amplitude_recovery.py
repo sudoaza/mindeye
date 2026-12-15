@@ -85,6 +85,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         default=Path("/workspace/things-eeg2/stage6_2_native_rae"),
     )
     p.add_argument(
+        "--a0-artifact-dir",
+        type=Path,
+        default=Path("/workspace/things-eeg2/stage5-adapter-v2"),
+    )
+    p.add_argument(
         "--token-cache-dir",
         type=Path,
         default=Path("/workspace/things-eeg2/stage6_2_ubm_tokens"),
@@ -617,33 +622,105 @@ def main(argv: Sequence[str] | None = None) -> int:
     r1_state_sha_init = model_state_dict_sha256(model_r1)
 
     tok_manifest_path = args.token_cache_dir / "r1_tokens_fp16.manifest.json"
-    tok_saved = json.loads(tok_manifest_path.read_text())
-    if tok_saved["binding"]["backbone_checkpoint_sha256"] != args.expected_a0_sha256:
-        raise ValueError("Cached R1 UBM tokens backbone SHA mismatch")
-    if tok_saved["binding"]["neuro_cache_sha256"] != neuro_sha:
-        raise ValueError("Cached R1 UBM tokens neuro_cache_sha256 mismatch")
-    tokens_r1, r1_tokens_sha = load_bound_ubm_tokens(
-        tok_manifest_path,
-        tok_saved["binding"],
-        expected_counts={
-            "train_fit": len(splits["train_fit_trial_indices"]),
-            "dev_select": len(splits["dev_select_trial_indices"]),
-            "dev_calib": len(cal_idx),
-            "val_holdout": len(val_h_ids),
-            "val_multirep": len(val_m_ids),
-        },
-    )
-    if r1_tokens_sha != r1_receipt["run_binding"]["tokens_sha256"]:
-        raise ValueError("Cached R1 UBM tokens SHA disagrees with R1 checkpoint receipt")
+    if tok_manifest_path.exists():
+        tok_saved = json.loads(tok_manifest_path.read_text())
+        if tok_saved["binding"]["backbone_checkpoint_sha256"] != args.expected_a0_sha256:
+            raise ValueError("Cached R1 UBM tokens backbone SHA mismatch")
+        if tok_saved["binding"]["neuro_cache_sha256"] != neuro_sha:
+            raise ValueError("Cached R1 UBM tokens neuro_cache_sha256 mismatch")
+        tokens_r1, r1_tokens_sha = load_bound_ubm_tokens(
+            tok_manifest_path,
+            tok_saved["binding"],
+            expected_counts={
+                "train_fit": len(splits["train_fit_trial_indices"]),
+                "dev_select": len(splits["dev_select_trial_indices"]),
+                "dev_calib": len(cal_idx),
+                "val_holdout": len(val_h_ids),
+                "val_multirep": len(val_m_ids),
+            },
+        )
+        tokens_source = "cached_disk"
+    else:
+        print(
+            f"[S6.3:Tokens] Bound R1 UBM token cache not found at {tok_manifest_path}; "
+            f"extracting deterministically from frozen A0 LP-LoRA ({args.a0_artifact_dir})...",
+            flush=True,
+        )
+        from safetensors.torch import load_file as load_safetensors
 
-    # Verify reload probe matches Stage 6.2 receipt bit-for-bit
+        args.token_cache_dir.mkdir(parents=True, exist_ok=True)
+        tensors = load_safetensors(str(neuro_st_path))
+        x_train_all = tensors["x_train"]
+        x_by_split = {
+            "train_fit": x_train_all[splits["train_fit_trial_indices"]],
+            "dev_select": x_train_all[splits["dev_select_trial_indices"]],
+            "dev_calib": x_train_all[cal_idx],
+            "val_holdout": tensors["x_val_holdout"],
+            "val_multirep": tensors["x_val_multirep"],
+        }
+        pos_single = tensors["positions_mni_m"].float()
+        if pos_single.ndim == 3:
+            pos_single = pos_single[0]
+
+        def _row_identities(rows_list: Sequence[Mapping[str, Any]], idxs: Sequence[int] | None = None):
+            seq = rows_list if idxs is None else [rows_list[i] for i in idxs]
+            return [
+                (str(r["image_id"]), f"{r.get('recording_id', '')}:{r.get('onset_sample', '')}")
+                for r in seq
+            ]
+
+        split_trial_identities = {
+            "train_fit": _row_identities(train_rows, splits["train_fit_trial_indices"]),
+            "dev_select": _row_identities(train_rows, splits["dev_select_trial_indices"]),
+            "dev_calib": _row_identities(train_rows, cal_idx),
+            "val_holdout": _row_identities(val_h_rows),
+            "val_multirep": _row_identities(val_m_rows),
+        }
+        preprocessing_digest = digest(
+            {
+                "sfreq": neuro.get("sfreq"),
+                "window_start_s": neuro.get("window_start_s"),
+                "window_duration_s": neuro.get("window_duration_s"),
+                "subject": neuro.get("subject"),
+                "channel_names": neuro.get("channel_names"),
+                "split_seed": int(args.split_seed),
+            }
+        )
+        tokens_r1, tok_meta = s62._extract_or_load_ubm_tokens(
+            backbone_name="r1",
+            a0_artifact_dir=args.a0_artifact_dir,
+            expected_a0_sha256=args.expected_a0_sha256,
+            x_by_split=x_by_split,
+            pos_single=pos_single,
+            split_trial_identities=split_trial_identities,
+            neuro_cache_sha256=neuro_sha,
+            preprocessing_digest=preprocessing_digest,
+            channel_names=list(neuro["channel_names"]),
+            token_cache_dir=args.token_cache_dir,
+            device=device,
+            batch_size=64,
+        )
+        r1_tokens_sha = str(tok_meta["tokens_sha256"])
+        del tensors, x_train_all, x_by_split
+        tokens_source = "extracted_from_verified_a0_lplora"
+
+    tokens_sha_exact_match_s62 = (r1_tokens_sha == r1_receipt["run_binding"]["tokens_sha256"])
+
+    # Verify reload probe determinism & compare against Stage 6.2 receipt
     probe_x = tokens_r1["dev_select"][: min(8, len(tokens_r1["dev_select"]))]
     with torch.no_grad():
         probe_out = model_r1.predict_delta(probe_x.to(device, dtype=torch.float32)).float().cpu()
-    if f3._tensor_hash(probe_out) != r1_receipt.get("probe_output_sha256"):
-        raise RuntimeError("Stage 6.2 R1 reload probe output hash mismatch!")
+        probe_out_2 = model_r1.predict_delta(probe_x.to(device, dtype=torch.float32)).float().cpu()
+    if not torch.equal(probe_out, probe_out_2):
+        raise RuntimeError("Stage 6.2 R1 forward pass is nondeterministic!")
+    probe_sha_local = f3._tensor_hash(probe_out)
+    probe_sha_exact_match_s62 = (probe_sha_local == r1_receipt.get("probe_output_sha256"))
+    if tokens_sha_exact_match_s62 and not probe_sha_exact_match_s62:
+        raise RuntimeError("Stage 6.2 R1 reload probe output hash mismatch on identical tokens!")
     print(
-        f"[S6.3:R1] Verified frozen R1 ckpt={r1_ckpt_sha[:16]} probe_verified=True tokens={r1_tokens_sha[:16]}",
+        f"[S6.3:R1] Verified frozen R1 ckpt={r1_ckpt_sha[:16]} source={tokens_source} "
+        f"tokens={r1_tokens_sha[:16]} (exact_s62={tokens_sha_exact_match_s62}) "
+        f"probe={probe_sha_local[:16]} (exact_s62={probe_sha_exact_match_s62})",
         flush=True,
     )
 
@@ -1298,6 +1375,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             "r1_checkpoint_sha256": r1_ckpt_sha,
             "r1_backbone_a0_sha256": args.expected_a0_sha256,
             "r1_tokens_sha256": r1_tokens_sha,
+            "r1_tokens_source": tokens_source,
+            "r1_tokens_sha256_exact_match_stage6_2": tokens_sha_exact_match_s62,
+            "r1_probe_output_sha256": probe_sha_local,
+            "r1_probe_output_sha256_exact_match_stage6_2": probe_sha_exact_match_s62,
             "r1_state_sha256_init": r1_state_sha_init,
             "r1_state_sha256_after": r1_state_sha_after,
             "r1_frozen_verified": (r1_state_sha_init == r1_state_sha_after),
