@@ -87,7 +87,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     p.add_argument(
         "--a0-artifact-dir",
         type=Path,
-        default=Path("/workspace/things-eeg2/stage5-adapter-v2"),
+        default=Path("/workspace/things-eeg2/stage6_1_recovery/run_a0_incumbent_loss"),
     )
     p.add_argument(
         "--token-cache-dir",
