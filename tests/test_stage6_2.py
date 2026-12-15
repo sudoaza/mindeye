@@ -885,3 +885,64 @@ def test_stage6_4_selection_score_and_promotion_gate():
     )
     assert g_fail["passed"] is False
     assert g_fail["failed_checks"] == ["convnext_2way_beats_wrong_pos"]
+
+
+def test_stage6_4_latent_eval_helpers_with_bound_target_bank():
+    torch.manual_seed(23)
+    ids = ["img0", "img1", "img2", "img3"]
+    grids = torch.randn(4, 16, 16, 16).to(torch.float16)
+    bank = BoundNativeRAETargetBank(
+        image_ids=ids,
+        grids=grids,
+        source_hashes={i: f"sha_{i}" for i in ids},
+        model_id="m",
+        revision="r",
+        weights_sha256="w",
+        native_transform="t",
+    )
+    model = ReconstructionFirstReadout(
+        n_channels=4, n_times=1, in_dim=8, out_dim=16, grid_size=16, d_model=16, n_heads=4, n_layers=1
+    ).eval()
+    model.set_reference_rms(0.5, 0.8)
+    x = torch.randn(6, 4, 1, 8)
+    t_ids = ["img0", "img0", "img1", "img2", "img2", "img3"]
+
+    diag = s64._evaluate_latent_diagnostics(
+        model=model,
+        x_tokens=x,
+        y_bank=bank,
+        trial_image_ids=t_ids,
+        norm_scale=0.75,
+        infonce_temp=0.07,
+        batch_size=4,
+        device=torch.device("cpu"),
+    )
+    assert np.isfinite(diag["l_latent"]) and np.isfinite(diag["raw_global_nmse"])
+
+    fg_1tr = s64._evaluate_full_gallery_latent(
+        regime_name="val_holdout",
+        model=model,
+        x_tokens=x,
+        trial_image_ids=t_ids,
+        y_bank=bank,
+        average_by_image=False,
+        apply_normalization=True,
+        norm_scale=0.75,
+        batch_size=4,
+        device=torch.device("cpu"),
+    )
+    fg_avg = s64._evaluate_full_gallery_latent(
+        regime_name="val_multirep",
+        model=model,
+        x_tokens=x,
+        trial_image_ids=t_ids,
+        y_bank=bank,
+        average_by_image=True,
+        apply_normalization=True,
+        norm_scale=0.75,
+        batch_size=4,
+        device=torch.device("cpu"),
+    )
+    assert fg_1tr["n_unique_images"] == 4 and "first_trial" in fg_1tr and "all_trial" in fg_1tr
+    assert fg_avg["n_unique_images"] == 4 and "averaged" in fg_avg
+    assert 0.0 <= fg_avg["averaged"]["exact_image_retrieval"]["pairwise_2way"] <= 1.0

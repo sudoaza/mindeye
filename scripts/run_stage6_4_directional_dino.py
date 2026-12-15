@@ -287,7 +287,7 @@ def _evaluate_latent_diagnostics(
 ) -> dict[str, float]:
     """Compute diagnostic Lg, Ls, Lc, and NMSE on raw & normalized predictions (eval mode)."""
     model.eval()
-    y_idx = y_bank.index_tensor(trial_image_ids)
+    y_idx = y_bank.indices_for(trial_image_ids)
     n = len(trial_image_ids)
     sums = {
         "lg": 0.0,
@@ -302,7 +302,7 @@ def _evaluate_latent_diagnostics(
     for start in range(0, n, batch_size):
         stop = min(start + batch_size, n)
         xb = x_tokens[start:stop].to(device, dtype=torch.float32)
-        yb = y_bank.gather_by_indices(y_idx[start:stop], device=device, dtype=torch.float32)
+        yb = y_bank.gather_fp32(y_idx[start:stop], device=device)
         d = model.predict_delta(xb)
         z_norm = normalize_native_delta(d, model.y_mean, model.ref_g, model.ref_s, scale=norm_scale)
         d_norm = z_norm - model.y_mean
@@ -361,8 +361,14 @@ def _evaluate_full_gallery_latent(
         pred_deltas[start:stop] = d
 
     if average_by_image:
-        # Average raw deltas BEFORE normalization
-        eval_deltas, eval_ids = aggregate_per_unique_image(pred_deltas, trial_image_ids)
+        # Average raw deltas BEFORE normalization (preserving first-seen unique image order)
+        by_img: dict[str, list[int]] = {}
+        for pos, iid in enumerate(trial_image_ids):
+            by_img.setdefault(str(iid), []).append(pos)
+        eval_ids = list(by_img.keys())
+        eval_deltas = torch.empty((len(eval_ids), *y_mean.shape[1:]), dtype=torch.float32, device="cpu")
+        for out_i, iid in enumerate(eval_ids):
+            eval_deltas[out_i] = pred_deltas[by_img[iid]].mean(dim=0)
     else:
         eval_deltas, eval_ids = pred_deltas, list(trial_image_ids)
 
@@ -388,10 +394,10 @@ def _evaluate_full_gallery_latent(
     first_pos_arr = np.asarray(first_trial_positions, dtype=np.int64)
 
     targ_unique = np.zeros((len(ordered_unique_ids), int(y_mean.shape[1])), dtype=np.float32)
-    y_u_idx = y_bank.index_tensor(ordered_unique_ids)
+    y_u_idx = y_bank.indices_for(ordered_unique_ids)
     for start in range(0, len(ordered_unique_ids), 64):
         stop = min(start + 64, len(ordered_unique_ids))
-        yu = y_bank.gather_by_indices(y_u_idx[start:stop], device="cpu", dtype=torch.float32)
+        yu = y_bank.gather_fp32(y_u_idx[start:stop], device="cpu")
         gt, _ = decompose(yu - y_mean)
         targ_unique[start:stop] = gt.flatten(1).numpy()
     targ_unit = unit_rows(targ_unique)
@@ -411,12 +417,12 @@ def _evaluate_full_gallery_latent(
         )
     }
     pred_mat = np.zeros((len(eval_ids), int(y_mean.shape[1])), dtype=np.float32)
-    eval_y_idx = y_bank.index_tensor(eval_ids)
+    eval_y_idx = y_bank.indices_for(eval_ids)
 
     for start in range(0, len(eval_ids), 64):
         stop = min(start + 64, len(eval_ids))
         d = eval_deltas[start:stop]
-        yu = y_bank.gather_by_indices(eval_y_idx[start:stop], device="cpu", dtype=torch.float32)
+        yu = y_bank.gather_fp32(eval_y_idx[start:stop], device="cpu")
         gp, sp = decompose(d)
         gt, st = decompose(yu - y_mean)
 
@@ -834,8 +840,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     # Compute ref_g, ref_s as median per-image component RMS over unique train_fit targets
     train_fit_unique_ids = sorted(splits["train_fit_image_ids"])
-    train_fit_unique_y_idx = y_bank.index_tensor(train_fit_unique_ids)
-    train_fit_unique_y = y_bank.gather_by_indices(train_fit_unique_y_idx, device="cpu", dtype=torch.float32)
+    train_fit_unique_y_idx = y_bank.indices_for(train_fit_unique_ids)
+    train_fit_unique_y = y_bank.grids.index_select(0, train_fit_unique_y_idx)
     ref_g, ref_s = compute_reference_rms(train_fit_unique_y, model_r2.y_mean, batch_size=64)
     del train_fit_unique_y
     model_r2.set_reference_rms(ref_g, ref_s)
@@ -858,7 +864,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
 
     # Pre-training gradient-flow & frozen-RAE verification
-    first_fit_y = y_bank.gather_by_indices(y_bank.index_tensor([train_fit_trial_ids[0]]), device="cpu", dtype=torch.float32)
+    first_fit_y = y_bank.gather_fp32(y_bank.indices_for([train_fit_trial_ids[0]]), device="cpu")
     _, first_fit_rgb = s62._load_image_rgb_256(image_map[train_fit_trial_ids[0]])
     grad_check = _verify_gradient_flow_through_norm_and_frozen_decoder(
         model=model_r2,
@@ -928,7 +934,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         drop_last=True,
         seed=int(args.train_seed),
     )
-    train_fit_y_idx = y_bank.index_tensor(train_fit_trial_ids)
+    train_fit_y_idx = y_bank.indices_for(train_fit_trial_ids)
 
     # Map each unique train_fit image -> its trial indices for deterministic 512-image decoder sampling
     fit_img_to_trials: dict[str, list[int]] = {}
@@ -987,7 +993,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 raise RuntimeError("UniqueStimulusBatchSampler emitted duplicate stimulus in batch!")
             idx_t = torch.tensor(batch_idx, dtype=torch.long)
             xb = tokens_r1["train_fit"][idx_t].to(device, dtype=torch.float32)
-            yb = y_bank.gather_by_indices(train_fit_y_idx[idx_t], device=device, dtype=torch.float32)
+            yb = y_bank.gather_fp32(train_fit_y_idx[idx_t], device=device)
 
             optimizer.zero_grad(set_to_none=True)
             pred_delta = model_r2.predict_delta(xb)
@@ -1048,7 +1054,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             for step_i in range(n_dec):
                 t_pos = dec_trial_positions[step_i]
                 xb = tokens_r1["train_fit"][t_pos : t_pos + 1].to(device, dtype=torch.float32)
-                yb = y_bank.gather_by_indices(train_fit_y_idx[t_pos : t_pos + 1], device=device, dtype=torch.float32)
+                yb = y_bank.gather_fp32(train_fit_y_idx[t_pos : t_pos + 1], device=device)
                 tb = dec_rgb_all[step_i : step_i + 1].to(device, dtype=torch.float32)
 
                 pred_delta = model_r2.predict_delta(xb)
@@ -1411,9 +1417,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ver_target_rgb, ver_conv_t, ver_conv_t_unit = s63._load_target_rgb_and_convnext(
         verify_512_ids, image_map, device
     )
-    z_ver_true = y_bank.gather_by_indices(
-        y_bank.index_tensor(verify_512_ids), device="cpu", dtype=torch.float32
-    )
+    z_ver_true = y_bank.gather_fp32(y_bank.indices_for(verify_512_ids), device="cpu")
     g_ver_true, s_ver_true = decompose(z_ver_true - y_mean_cpu)
     targ_g_rms_512 = float(rms(g_ver_true).mean().item())
     targ_s_rms_512 = float(rms(s_ver_true).mean().item())
