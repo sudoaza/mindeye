@@ -1,0 +1,54 @@
+{
+  "best_dev_select_global_nmse": 0.9752334424319623,
+  "best_dev_select_loss": 1.248398730947552,
+  "best_dev_select_spatial_nmse": 1.00459037322061,
+  "best_epoch": 5,
+  "checkpoint_file": "/workspace/things-eeg2/stage6_2_native_rae/r1_a0_lplora/best.safetensors",
+  "checkpoint_sha256": "37d11dd1d8ec4a5920887a53b701ed8df6b9e8de40c25bd1c3b5925b3212c10e",
+  "curve_sha256": "42976e54e97493311cb11093842f2b14d619d26e8653ebfbaf8357f9d5c662b4",
+  "epochs_trained": 12,
+  "init_parameters_sha256": "be08cd86a300ee7704f26647e1f5446fdf6353e157e8c1b371a837eb3565d67b",
+  "probe_output_sha256": "b6bc9978049de64ee8f2fd6f15d7de88a0bc6341f5eba320ffe0dc176d296d32",
+  "reload_max_abs_diff": 0.0,
+  "reload_verified": true,
+  "run_binding": {
+    "backbone_checkpoint_sha256": "8ec827fa2a5f97d3371ffbfc3248e84d0f757b5c6ff6cecd98b142246f0bf640",
+    "model_kwargs": {
+      "d_model": 256,
+      "dropout": 0.25,
+      "grid_size": 16,
+      "in_dim": 768,
+      "input_noise_std": 0.1,
+      "n_channels": 63,
+      "n_heads": 8,
+      "n_layers": 2,
+      "n_times": 1,
+      "out_dim": 1024
+    },
+    "rae_bank_binding_digest": "57b45cc87eb6a08d2bd50db2cb5a9280e7b6a8a85df2687ef8221ebd26e7ede8",
+    "run_name": "r1_a0_lplora",
+    "script_sha256": "80fee9779d9965eb168e3ebf9ad41f52b328bd4d1be04425e5f2e2289a863c3a",
+    "split_digests": {
+      "dev_calib": "1948c8069303e8b03e387d89a5b172b9e901938ecd9df81ce8aeca3a8292fb8d",
+      "dev_select": "f1810e5650ddb9338ca679c3542bc2babcc8fe884cdea31972d431c508b1d230",
+      "train_fit": "dac681a412d06cb302b398962d0b8bb219d650f0b1ec8d89861752cf4460e6fc"
+    },
+    "split_seed": 20260501,
+    "stage": "6.2",
+    "tokens_sha256": "cf09c892551969f995d17ba33e08169ea0867f402106d4a6907e741ce769ceb1",
+    "train_cfg": {
+      "batch_size": 32,
+      "cosine_min_ratio": 0.05,
+      "epochs": 12,
+      "grad_clip": 1.0,
+      "loss_formula": "0.25 * global_nmse + spatial_nmse",
+      "lr": 0.0003,
+      "seed": 33,
+      "selection_metric": "dev_select_combined_loss_min_earliest_tie",
+      "weight_decay": 0.05
+    }
+  },
+  "run_id": "56a03d6d022ced49274dfdb75ee0f0737496531451762c27668320088deebca5",
+  "run_name": "r1_a0_lplora",
+  "train_presentations": 240120
+}

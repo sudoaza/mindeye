@@ -1,0 +1,10 @@
+{
+  "checkpoint_sha256": "37d11dd1d8ec4a5920887a53b701ed8df6b9e8de40c25bd1c3b5925b3212c10e",
+  "den_global": 58476.75747822419,
+  "den_spatial": 1088962.1541121963,
+  "gain_global": 0.8047038201148762,
+  "gain_spatial": 0.810277042978879,
+  "n_calib": 2535,
+  "num_global": 47056.47013065816,
+  "num_spatial": 882361.0341499408
+}

@@ -1,0 +1,97 @@
+{
+  "cohort_image_ids": [
+    "stim-train03775",
+    "stim-train05531",
+    "stim-train00321",
+    "stim-train02873",
+    "stim-train03195",
+    "stim-train06213",
+    "stim-train11560",
+    "stim-train04373",
+    "stim-train03696",
+    "stim-train01817",
+    "stim-train10288",
+    "stim-train03748"
+  ],
+  "n_images": 12,
+  "passed": true,
+  "per_image": [
+    {
+      "image_id": "stim-train03775",
+      "pixel_mae": 0.09168794006109238,
+      "pixel_pearson_r": 0.8515536189079285,
+      "ssim": 0.4284500181674957
+    },
+    {
+      "image_id": "stim-train05531",
+      "pixel_mae": 0.10065507143735886,
+      "pixel_pearson_r": 0.7312365174293518,
+      "ssim": 0.25482550263404846
+    },
+    {
+      "image_id": "stim-train00321",
+      "pixel_mae": 0.08894828706979752,
+      "pixel_pearson_r": 0.8789897561073303,
+      "ssim": 0.5625459551811218
+    },
+    {
+      "image_id": "stim-train02873",
+      "pixel_mae": 0.0638798177242279,
+      "pixel_pearson_r": 0.9515137076377869,
+      "ssim": 0.5550313591957092
+    },
+    {
+      "image_id": "stim-train03195",
+      "pixel_mae": 0.06114016845822334,
+      "pixel_pearson_r": 0.9408946633338928,
+      "ssim": 0.5758895874023438
+    },
+    {
+      "image_id": "stim-train06213",
+      "pixel_mae": 0.1020616963505745,
+      "pixel_pearson_r": 0.8047540783882141,
+      "ssim": 0.18247459828853607
+    },
+    {
+      "image_id": "stim-train11560",
+      "pixel_mae": 0.04548604413866997,
+      "pixel_pearson_r": 0.9528922438621521,
+      "ssim": 0.540288507938385
+    },
+    {
+      "image_id": "stim-train04373",
+      "pixel_mae": 0.07096311450004578,
+      "pixel_pearson_r": 0.8765965104103088,
+      "ssim": 0.5862552523612976
+    },
+    {
+      "image_id": "stim-train03696",
+      "pixel_mae": 0.10055147856473923,
+      "pixel_pearson_r": 0.8660293221473694,
+      "ssim": 0.3475145399570465
+    },
+    {
+      "image_id": "stim-train01817",
+      "pixel_mae": 0.12722288072109222,
+      "pixel_pearson_r": 0.751401424407959,
+      "ssim": 0.2372971773147583
+    },
+    {
+      "image_id": "stim-train10288",
+      "pixel_mae": 0.09286188334226608,
+      "pixel_pearson_r": 0.8454903960227966,
+      "ssim": 0.6004270315170288
+    },
+    {
+      "image_id": "stim-train03748",
+      "pixel_mae": 0.08472573757171631,
+      "pixel_pearson_r": 0.9043098092079163,
+      "ssim": 0.380842924118042
+    }
+  ],
+  "pixel_mae": 0.08584867666165034,
+  "pixel_pearson_r": 0.8629718373219172,
+  "required_min_pixel_pearson_r": 0.85,
+  "required_min_ssim": 0.43,
+  "ssim": 0.4376535378396511
+}

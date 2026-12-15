@@ -207,23 +207,46 @@ def _load_or_extract_rae_bank(
     n = len(all_image_ids)
     c, h, w = exp_shape
     print(f"[S6.2:RAE] Extracting native [1024,16,16] FP16 targets for U={n} unique images...", flush=True)
+    from concurrent.futures import ThreadPoolExecutor
+
+    def _probe_size(i: int) -> tuple[int, tuple[int, int]]:
+        with Image.open(image_map[all_image_ids[i]]) as im:
+            return i, im.size
+
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        idx_sizes = list(pool.map(_probe_size, range(n)))
+    # Group identical (W, H) together so RecoveryRAE.extract_rae_latent runs full GPU batches
+    # while storing every image back into its exact original all_image_ids slot.
+    by_size: dict[tuple[int, int], list[int]] = {}
+    for i, sz in idx_sizes:
+        by_size.setdefault(sz, []).append(i)
+    ordered_batches: list[list[int]] = []
+    for idxs in by_size.values():
+        for off in range(0, len(idxs), batch_size):
+            ordered_batches.append(idxs[off : off + batch_size])
+
+    def _open_rgb(i: int) -> Image.Image:
+        with Image.open(image_map[all_image_ids[i]]) as im:
+            return im.convert("RGB").copy()
+
     grids = torch.empty((n, c, h, w), dtype=torch.float16, device="cpu")
     t0 = time.perf_counter()
-    for start in range(0, n, batch_size):
-        stop = min(start + batch_size, n)
-        imgs = []
-        for iid in all_image_ids[start:stop]:
-            with Image.open(image_map[iid]) as im:
-                imgs.append(im.convert("RGB").copy())
-        lat = rae.extract_rae_latent(imgs)["tokens"]
-        if lat.ndim != 4 or tuple(lat.shape[1:]) != (c, h, w):
-            raise ValueError(f"Unexpected native RAE token shape: {tuple(lat.shape)}")
-        if not torch.isfinite(lat).all():
-            raise ValueError(f"Nonfinite RAE tokens in batch {start}:{stop}")
-        grids[start:stop] = lat.detach().cpu().to(torch.float16)
-        if stop == n or (start // batch_size) % 50 == 0:
-            elapsed = time.perf_counter() - t0
-            print(f"[S6.2:RAE]   {stop}/{n} ({100.0*stop/n:.1f}%) in {elapsed:.1f}s", flush=True)
+    done = 0
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for b_idx, batch_indices in enumerate(ordered_batches):
+            imgs = list(pool.map(_open_rgb, batch_indices))
+            lat = rae.extract_rae_latent(imgs)["tokens"]
+            if lat.ndim != 4 or tuple(lat.shape[1:]) != (c, h, w):
+                raise ValueError(f"Unexpected native RAE token shape: {tuple(lat.shape)}")
+            if not torch.isfinite(lat).all():
+                raise ValueError(f"Nonfinite RAE tokens in batch {b_idx}")
+            lat_cpu = lat.detach().cpu().to(torch.float16)
+            for k, orig_i in enumerate(batch_indices):
+                grids[orig_i] = lat_cpu[k]
+            done += len(batch_indices)
+            if done == n or b_idx % 200 == 0:
+                elapsed = time.perf_counter() - t0
+                print(f"[S6.2:RAE]   {done}/{n} ({100.0*done/n:.1f}%) in {elapsed:.1f}s", flush=True)
 
     bank = BoundNativeRAETargetBank(
         image_ids=all_image_ids,
@@ -251,7 +274,7 @@ def _run_pretraining_12_image_oracle(
     decode_batch_size: int = 12,
 ) -> tuple[list[str], dict[str, Any]]:
     audit = json.loads(Path(cohort_json).read_text())
-    cohort_ids = [str(r["image_id"]) for r in audit["images"]]
+    cohort_ids = [str(i) for i in audit["cohort_image_ids"]]
     if len(cohort_ids) != 12 or len(set(cohort_ids)) != 12:
         raise ValueError(f"Expected 12 unique historical audit image IDs, got {len(cohort_ids)}")
     missing = [i for i in cohort_ids if i not in image_map]
@@ -328,7 +351,7 @@ def _build_frozen_ubm_backbone(
         from universal_brain import load_encoder
 
         ubm_enc = load_encoder("base", device="eeg", revision="v0.1", progress=False)
-        model = UBMDownstreamModel(ubm_enc, preset="probe_only", emb_dim=768, out_dim=1024, num_heads=8)
+        model = UBMDownstreamModel(ubm_enc, preset="frozen_no-agg_attentive", emb_dim=768, out_dim=1024, num_heads=8)
         # Discard unused global prediction head per Section 3
         model.readout = nn.Identity()  # type: ignore[assignment]
         model.to(device).requires_grad_(False).eval()
@@ -1313,7 +1336,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     # 2. Load & verify pinned RecoveryRAE("large") @ de59cdf32cc515014081afcfc3ec24d82605b7fb
     # ------------------------------------------------------------------
     rae = f3._decoder(str(device))
-    rae._ensure_loaded()
+    rae.load()
+    rae.model.requires_grad_(False).eval()
     assert_all_frozen(rae.model, label="RecoveryRAE_large")
     rae_state_sha_init = model_state_dict_sha256(rae.model)
     print(
@@ -1375,12 +1399,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         "val_holdout": val_h_x,
         "val_multirep": val_m_x,
     }
+    def _row_sample_id(r: Mapping[str, Any]) -> str:
+        if r.get("sample_id"):
+            return str(r["sample_id"])
+        rec = r.get("recording_id", [])
+        rec_s = "/".join(str(x) for x in rec) if isinstance(rec, (list, tuple)) else str(rec)
+        return f"{rec_s}@{r.get('start_sample', '')}:{r.get('onset_sample', '')}"
+
     split_trial_identities = {
-        "train_fit": [(str(train_rows[i]["sample_id"]), str(train_rows[i]["image_id"])) for i in fit_idx],
-        "dev_select": [(str(train_rows[i]["sample_id"]), str(train_rows[i]["image_id"])) for i in sel_idx],
-        "dev_calib": [(str(train_rows[i]["sample_id"]), str(train_rows[i]["image_id"])) for i in cal_idx],
-        "val_holdout": [(str(r["sample_id"]), str(r["image_id"])) for r in val_h_rows],
-        "val_multirep": [(str(r["sample_id"]), str(r["image_id"])) for r in val_m_rows],
+        "train_fit": [(_row_sample_id(train_rows[i]), str(train_rows[i]["image_id"])) for i in fit_idx],
+        "dev_select": [(_row_sample_id(train_rows[i]), str(train_rows[i]["image_id"])) for i in sel_idx],
+        "dev_calib": [(_row_sample_id(train_rows[i]), str(train_rows[i]["image_id"])) for i in cal_idx],
+        "val_holdout": [(_row_sample_id(r), str(r["image_id"])) for r in val_h_rows],
+        "val_multirep": [(_row_sample_id(r), str(r["image_id"])) for r in val_m_rows],
     }
     prep_meta = neuro.get("preprocessing") or {
         "duration_s": neuro.get("duration_s"),
