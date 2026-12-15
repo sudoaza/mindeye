@@ -768,6 +768,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--extra-stage6-3-count", type=int, default=436)
     ap.add_argument("--bootstrap-draws", type=int, default=2000)
     ap.add_argument("--capacity-only", action="store_true")
+    ap.add_argument(
+        "--eval-saved",
+        action="store_true",
+        help="Reuse already-completed capacity_report.json and r3_scaleup checkpoints/curve to run Section 4 final verification without retraining.",
+    )
     args = ap.parse_args(argv)
 
     t_start = time.perf_counter()
@@ -975,19 +980,28 @@ def main(argv: Sequence[str] | None = None) -> int:
     # ------------------------------------------------------------------
     # 1. Section 1: Architectural Capacity Verification (GATE BEFORE TRAINING!)
     # ------------------------------------------------------------------
-    capacity_report = _run_capacity_verification(
-        model_r2=model_r2,
-        rae=rae,
-        y_bank=y_bank,
-        train_fit_unique_ids=train_fit_unique_ids,
-        dev_select_128_ids=dev_select_128_ids,
-        image_map=image_map,
-        mean_rgb=mean_rgb,
-        grids_dir=grids_dir,
-        decode_batch_size=int(args.decode_batch_size),
-        device=device,
-    )
-    write_json(args.output_dir / "capacity_report.json", capacity_report)
+    cap_json_path = args.output_dir / "capacity_report.json"
+    if args.eval_saved and cap_json_path.is_file():
+        capacity_report = json.loads(cap_json_path.read_text())
+        print(
+            f"[S6.5:Cap] Loaded verified saved capacity_report.json "
+            f"(decision={capacity_report['governing_decision']['decision_status']})",
+            flush=True,
+        )
+    else:
+        capacity_report = _run_capacity_verification(
+            model_r2=model_r2,
+            rae=rae,
+            y_bank=y_bank,
+            train_fit_unique_ids=train_fit_unique_ids,
+            dev_select_128_ids=dev_select_128_ids,
+            image_map=image_map,
+            mean_rgb=mean_rgb,
+            grids_dir=grids_dir,
+            decode_batch_size=int(args.decode_batch_size),
+            device=device,
+        )
+        write_json(cap_json_path, capacity_report)
 
     rae_state_sha_post_cap = model_state_dict_sha256(rae.model)
     if rae_state_sha_post_cap != rae_state_sha_init:
@@ -1213,333 +1227,361 @@ def main(argv: Sequence[str] | None = None) -> int:
     best_selected_path = r3_dir / "best_selected.safetensors"
     r3_best_path = r3_dir / "r3_best.safetensors"
 
-    # Initialize best_eligible to the stronger incumbent (strictly > lets earliest/incumbent win ties)
-    if float(incumbent_r1_sel256["selection_score"]) >= float(incumbent_r2_sel256["selection_score"]):
-        best_eligible_score = float(incumbent_r1_sel256["selection_score"])
-        best_eligible_source = "r1_norm"
-        best_selected_sha = s64._save_r2_checkpoint(
-            best_selected_path,
-            model_r1,
-            model_kwargs=model_kwargs,
-            epoch=0,
-            selection_score=best_eligible_score,
-            run_id=run_id,
+    if args.eval_saved and (r3_dir / "complete.json").is_file() and (r3_dir / "curve.json").is_file():
+        saved_comp = json.loads((r3_dir / "complete.json").read_text())
+        history = json.loads((r3_dir / "curve.json").read_text())
+        best_r3_epoch = int(saved_comp["best_r3_epoch"])
+        best_r3_score = float(saved_comp["best_r3_score"])
+        r3_best_sha = sha256_file(r3_best_path)
+        if r3_best_sha != saved_comp["r3_best_checkpoint_sha256"]:
+            raise ValueError("Saved r3_best.safetensors SHA mismatch vs complete.json!")
+        best_eligible_source = str(saved_comp["best_eligible_source"])
+        best_eligible_score = float(saved_comp["best_eligible_score"])
+        best_selected_sha = sha256_file(best_selected_path)
+        if best_selected_sha != saved_comp["best_selected_checkpoint_sha256"]:
+            raise ValueError("Saved best_selected.safetensors SHA mismatch vs complete.json!")
+        early_stopped = bool(saved_comp["early_stopped"])
+        early_stop_epoch = saved_comp.get("early_stop_epoch")
+        total_latent_steps = int(saved_comp["total_latent_steps"])
+        total_decoder_steps = int(saved_comp["total_decoder_steps"])
+        rae_state_sha_post_train = model_state_dict_sha256(rae.model)
+        del model_r3, train_fit_rgb_u8
+        gc.collect()
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
+        print(
+            f"[S6.5:EvalSaved] Loaded verified R3 checkpoints & {len(history)}-epoch curve without retraining "
+            f"(best_eligible={best_eligible_source} @ {best_eligible_score:.4f}, best_r3=ep{best_r3_epoch:02d})",
+            flush=True,
         )
     else:
-        best_eligible_score = float(incumbent_r2_sel256["selection_score"])
-        best_eligible_source = "r2_norm"
-        best_selected_sha = s64._save_r2_checkpoint(
-            best_selected_path,
-            model_r2,
-            model_kwargs=model_kwargs,
-            epoch=0,
-            selection_score=best_eligible_score,
-            run_id=run_id,
-        )
-    print(
-        f"[S6.5:SelectInit] Best incumbent before R3 training: {best_eligible_source} "
-        f"(sel256={best_eligible_score:.4f})",
-        flush=True,
-    )
-
-    # ------------------------------------------------------------------
-    # 4. Train R3 (Interleaved Latent + Full-9,150 Decoder Supervision, Patience-4 Early Stopping)
-    # ------------------------------------------------------------------
-    torch.manual_seed(int(args.train_seed))
-    if device.type == "cuda":
-        torch.cuda.manual_seed_all(int(args.train_seed))
-
-    optimizer = torch.optim.AdamW(
-        model_r3.parameters(),
-        lr=float(args.lr),
-        weight_decay=float(args.weight_decay),
-    )
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
-        optimizer,
-        T_max=int(args.max_epochs),
-        eta_min=0.05 * float(args.lr),
-    )
-
-    best_r3_score = -float("inf")
-    best_r3_epoch = -1
-    r3_best_sha = ""
-    no_improve_epochs = 0
-    early_stopped = False
-    early_stop_epoch: int | None = None
-    seen_trial_indices: set[int] = set()
-    history: list[dict[str, Any]] = []
-    total_latent_steps = 0
-    total_decoder_steps = 0
-    lat_bs = int(args.latent_batch_size)
-    dec_eff_bs = int(args.decoder_eff_batch_size)
-
-    for ep in range(1, int(args.max_epochs) + 1):
-        ep_t0 = time.perf_counter()
-        lr_now = float(optimizer.param_groups[0]["lr"])
-        if device.type == "cuda":
-            torch.cuda.reset_peak_memory_stats(device)
-
-        # Deterministic 1-EEG-rep-per-image rotating schedule over ALL 9,150 unique images
-        ep_trials, ep_ids = build_rotating_epoch_trial_schedule(
-            train_fit_unique_ids,
-            fit_img_to_trials,
-            epoch=ep,
-            base_seed=int(args.train_seed),
-        )
-        seen_trial_indices.update(ep_trials)
-        assert len(ep_trials) == len(train_fit_unique_ids) == len(set(ep_ids))
-
-        model_r3.train()
-        rae.model.eval()
-
-        lat_sums = {"loss": 0.0, "lg": 0.0, "ls": 0.0, "lc": 0.0}
-        dec_sums = {"loss": 0.0, "lg": 0.0, "ls": 0.0, "li": 0.0}
-        lat_gn_pre: list[float] = []
-        lat_gn_post: list[float] = []
-        dec_gn_pre: list[float] = []
-        dec_gn_post: list[float] = []
-        gpu_samples: list[dict[str, float]] = []
-        ep_lat_steps = 0
-        ep_dec_steps = 0
-        ep_dec_imgs = 0
-        n_ep = len(ep_trials)
-
-        for chunk_idx, chunk_start in enumerate(range(0, n_ep, lat_bs)):
-            chunk_stop = min(chunk_start + lat_bs, n_ep)
-            chunk_trials = ep_trials[chunk_start:chunk_stop]
-            chunk_ids = ep_ids[chunk_start:chunk_stop]
-            if len(set(chunk_ids)) != len(chunk_ids):
-                raise RuntimeError("Duplicate image ID in latent chunk!")
-
-            # (A) Interleaved Latent Update on this chunk (32 unique images; final chunk 30 >= 2)
-            idx_t = torch.tensor(chunk_trials, dtype=torch.long)
-            xb = tokens_r1["train_fit"][idx_t].to(device, dtype=torch.float32)
-            yb = y_bank.gather_fp32(train_fit_y_idx[idx_t], device=device)
-
-            optimizer.zero_grad(set_to_none=True)
-            pred_delta = model_r3.predict_delta(xb)
-            lg = centered_global_cosine_loss(pred_delta, yb, model_r3.y_mean)
-            ls = spatial_patch_cosine_loss(pred_delta, yb, model_r3.y_mean)
-            lc = symmetric_global_infonce_loss(
-                pred_delta, yb, model_r3.y_mean, temperature=float(args.infonce_temp)
-            )
-            loss_lat = lg + ls + lc
-            if not torch.isfinite(loss_lat):
-                raise RuntimeError(f"Nonfinite latent loss at ep={ep} chunk={chunk_idx}: {loss_lat}")
-            loss_lat.backward()
-            pre_gn = assert_finite_gradients(model_r3)
-            torch.nn.utils.clip_grad_norm_(model_r3.parameters(), float(args.grad_clip))
-            post_gn = assert_finite_gradients(model_r3)
-            optimizer.step()
-
-            lat_sums["loss"] += float(loss_lat.item())
-            lat_sums["lg"] += float(lg.item())
-            lat_sums["ls"] += float(ls.item())
-            lat_sums["lc"] += float(lc.item())
-            lat_gn_pre.append(pre_gn)
-            lat_gn_post.append(post_gn)
-            ep_lat_steps += 1
-            total_latent_steps += 1
-            del xb, yb, pred_delta, lg, ls, lc, loss_lat
-
-            # (B) Interleaved Decoder-Supervised Updates on sub-batches of effective size 8
-            for sub_start in range(0, len(chunk_trials), dec_eff_bs):
-                sub_stop = min(sub_start + dec_eff_bs, len(chunk_trials))
-                sub_trials = chunk_trials[sub_start:sub_stop]
-                sub_ids = chunk_ids[sub_start:sub_stop]
-                sub_n = len(sub_trials)
-
-                optimizer.zero_grad(set_to_none=True)
-                for mb_start in range(0, sub_n, best_microbatch):
-                    mb_stop = min(mb_start + best_microbatch, sub_n)
-                    mb_trials = sub_trials[mb_start:mb_stop]
-                    mb_ids = sub_ids[mb_start:mb_stop]
-                    mb_n = len(mb_trials)
-
-                    mb_t_idx = torch.tensor(mb_trials, dtype=torch.long)
-                    mb_u_idx = torch.tensor([fit_id_to_u_pos[iid] for iid in mb_ids], dtype=torch.long)
-                    xb_d = tokens_r1["train_fit"][mb_t_idx].to(device, dtype=torch.float32)
-                    yb_d = y_bank.gather_fp32(train_fit_y_idx[mb_t_idx], device=device)
-                    tb_d = train_fit_rgb_u8[mb_u_idx].to(device, dtype=torch.float32) / 255.0
-
-                    pred_d = model_r3.predict_delta(xb_d)
-                    z_norm = normalize_native_delta(
-                        pred_d, model_r3.y_mean, model_r3.ref_g, model_r3.ref_s, scale=float(args.norm_scale)
-                    )
-                    pred_rgb_raw = rae.decode_raw(z_norm)
-                    lg_d = centered_global_cosine_loss(pred_d, yb_d, model_r3.y_mean)
-                    ls_d = spatial_patch_cosine_loss(pred_d, yb_d, model_r3.y_mean)
-                    li_d = multiscale_rgb_l1_loss(pred_rgb_raw, tb_d)
-                    loss_d = lg_d + ls_d + 2.0 * li_d
-                    if not torch.isfinite(loss_d):
-                        raise RuntimeError(f"Nonfinite decoder loss at ep={ep} chunk={chunk_idx}: {loss_d}")
-
-                    # Exact sample-weighted accumulation across microbatches
-                    (loss_d * (float(mb_n) / float(sub_n))).backward()
-
-                    dec_sums["loss"] += float(loss_d.item()) * mb_n
-                    dec_sums["lg"] += float(lg_d.item()) * mb_n
-                    dec_sums["ls"] += float(ls_d.item()) * mb_n
-                    dec_sums["li"] += float(li_d.item()) * mb_n
-                    ep_dec_imgs += mb_n
-                    del xb_d, yb_d, tb_d, pred_d, z_norm, pred_rgb_raw, lg_d, ls_d, li_d, loss_d
-
-                d_pre = assert_finite_gradients(model_r3)
-                torch.nn.utils.clip_grad_norm_(model_r3.parameters(), float(args.grad_clip))
-                d_post = assert_finite_gradients(model_r3)
-                optimizer.step()
-                dec_gn_pre.append(d_pre)
-                dec_gn_post.append(d_post)
-                ep_dec_steps += 1
-                total_decoder_steps += 1
-
-            # Sample GPU utilization periodically during training (~10 samples per epoch)
-            if chunk_idx % 30 == 15:
-                tel = _sample_gpu_telemetry()
-                if tel is not None:
-                    gpu_samples.append(tel)
-
-        scheduler.step()
-        assert ep_dec_imgs == len(train_fit_unique_ids)
-
-        if device.type == "cuda":
-            ep_peak_alloc_mb = float(torch.cuda.max_memory_allocated(device) / 1e6)
-            ep_peak_res_mb = float(torch.cuda.max_memory_reserved(device) / 1e6)
-        else:
-            ep_peak_alloc_mb = 0.0
-            ep_peak_res_mb = 0.0
-
-        # Evaluate dev_select latent diagnostics & 256-image decoded selection score
-        dev_lat_diag = s64._evaluate_latent_diagnostics(
-            model=model_r3,
-            x_tokens=tokens_r1["dev_select"],
-            y_bank=y_bank,
-            trial_image_ids=dev_select_trial_ids,
-            norm_scale=float(args.norm_scale),
-            infonce_temp=float(args.infonce_temp),
-            batch_size=int(args.latent_batch_size),
-            device=device,
-        )
-        sel_block = _eval_sel256(model_r3)
-        sc = float(sel_block["selection_score"])
-
-        is_best_r3 = False
-        if sc > best_r3_score:
-            best_r3_score = sc
-            best_r3_epoch = ep
-            is_best_r3 = True
-            r3_best_sha = s64._save_r2_checkpoint(
-                r3_best_path,
-                model_r3,
-                model_kwargs=model_kwargs,
-                epoch=ep,
-                selection_score=sc,
-                run_id=run_id,
-            )
-
-        is_best_eligible = False
-        if sc > best_eligible_score:
-            best_eligible_score = sc
-            best_eligible_source = f"r3_ep{ep:02d}"
-            no_improve_epochs = 0
-            is_best_eligible = True
+        # Initialize best_eligible to the stronger incumbent (strictly > lets earliest/incumbent win ties)
+        if float(incumbent_r1_sel256["selection_score"]) >= float(incumbent_r2_sel256["selection_score"]):
+            best_eligible_score = float(incumbent_r1_sel256["selection_score"])
+            best_eligible_source = "r1_norm"
             best_selected_sha = s64._save_r2_checkpoint(
                 best_selected_path,
-                model_r3,
+                model_r1,
                 model_kwargs=model_kwargs,
-                epoch=ep,
-                selection_score=sc,
+                epoch=0,
+                selection_score=best_eligible_score,
                 run_id=run_id,
             )
         else:
-            no_improve_epochs += 1
-
-        ep_dt = time.perf_counter() - ep_t0
-        gpu_util_mean = (
-            float(np.mean([g["gpu_util_pct"] for g in gpu_samples])) if gpu_samples else None
-        )
-        gpu_util_max = (
-            float(np.max([g["gpu_util_pct"] for g in gpu_samples])) if gpu_samples else None
-        )
-
-        ep_rec = {
-            "epoch": ep,
-            "lr": lr_now,
-            "elapsed_s": round(ep_dt, 2),
-            "coverage": {
-                "unique_images_epoch": ep_dec_imgs,
-                "cumulative_unique_trials_seen": len(seen_trial_indices),
-                "total_train_fit_trials": total_train_fit_trials,
-                "trial_coverage_fraction": len(seen_trial_indices) / max(total_train_fit_trials, 1),
-            },
-            "train_latent": {
-                **{k: v / max(ep_lat_steps, 1) for k, v in lat_sums.items()},
-                "n_steps": ep_lat_steps,
-                "grad_norm_pre_clip_mean": float(np.mean(lat_gn_pre)),
-                "grad_norm_pre_clip_max": float(np.max(lat_gn_pre)),
-                "grad_norm_post_clip_mean": float(np.mean(lat_gn_post)),
-            },
-            "train_decoder": {
-                **{k: v / max(ep_dec_imgs, 1) for k, v in dec_sums.items()},
-                "n_images": ep_dec_imgs,
-                "n_steps": ep_dec_steps,
-                "microbatch": int(best_microbatch),
-                "grad_norm_pre_clip_mean": float(np.mean(dec_gn_pre)),
-                "grad_norm_pre_clip_max": float(np.max(dec_gn_pre)),
-                "grad_norm_post_clip_mean": float(np.mean(dec_gn_post)),
-            },
-            "gpu_telemetry": {
-                "peak_allocated_mb": round(ep_peak_alloc_mb, 1),
-                "peak_reserved_mb": round(ep_peak_res_mb, 1),
-                "gpu_util_pct_mean": round(gpu_util_mean, 1) if gpu_util_mean is not None else None,
-                "gpu_util_pct_max": round(gpu_util_max, 1) if gpu_util_max is not None else None,
-                "n_util_samples": len(gpu_samples),
-            },
-            "dev_select_latent_diag": dev_lat_diag,
-            "dev_select_256": sel_block,
-            "is_best_r3": is_best_r3,
-            "is_best_eligible": is_best_eligible,
-            "no_improve_epochs": no_improve_epochs,
-        }
-        history.append(ep_rec)
-
-        m1 = sel_block["first_trial"]["metrics"]
-        ma = sel_block["averaged"]["metrics"]
+            best_eligible_score = float(incumbent_r2_sel256["selection_score"])
+            best_eligible_source = "r2_norm"
+            best_selected_sha = s64._save_r2_checkpoint(
+                best_selected_path,
+                model_r2,
+                model_kwargs=model_kwargs,
+                epoch=0,
+                selection_score=best_eligible_score,
+                run_id=run_id,
+            )
         print(
-            f"[S6.5:Ep {ep:02d}/{args.max_epochs}] lr={lr_now:.2e} "
-            f"| lat={ep_rec['train_latent']['loss']:.4f}(gn={ep_rec['train_latent']['grad_norm_pre_clip_mean']:.2f}) "
-            f"| dec={ep_rec['train_decoder']['loss']:.4f}(Li={ep_rec['train_decoder']['li']:.4f},gn={ep_rec['train_decoder']['grad_norm_pre_clip_mean']:.2f}) "
-            f"| sel256={sc:.4f} [1tr:c2w={m1['convnext_pairwise_2way']:.4f},e4={m1['edge_4x4_residual_cos']:+.4f},rr={m1['pixel_residual_pearson_r']:+.4f}; "
-            f"avg:c2w={ma['convnext_pairwise_2way']:.4f},e4={ma['edge_4x4_residual_cos']:+.4f},rr={ma['pixel_residual_pearson_r']:+.4f}] "
-            f"| vram={ep_peak_alloc_mb:.0f}MB gpu={gpu_util_mean or 0:.0f}% cov={100*ep_rec['coverage']['trial_coverage_fraction']:.1f}% "
-            f"no_imp={no_improve_epochs}/{args.early_stop_patience}"
-            f"{' *BEST_ELIGIBLE*' if is_best_eligible else (' *BEST_R3*' if is_best_r3 else '')} ({ep_dt:.1f}s)",
+            f"[S6.5:SelectInit] Best incumbent before R3 training: {best_eligible_source} "
+            f"(sel256={best_eligible_score:.4f})",
             flush=True,
         )
 
-        # Save incremental curve after every epoch for resilience
-        write_json(r3_dir / "curve.json", history)
+        # ------------------------------------------------------------------
+        # 4. Train R3 (Interleaved Latent + Full-9,150 Decoder Supervision, Patience-4 Early Stopping)
+        # ------------------------------------------------------------------
+        torch.manual_seed(int(args.train_seed))
+        if device.type == "cuda":
+            torch.cuda.manual_seed_all(int(args.train_seed))
 
-        if no_improve_epochs >= int(args.early_stop_patience):
-            early_stopped = True
-            early_stop_epoch = ep
+        optimizer = torch.optim.AdamW(
+            model_r3.parameters(),
+            lr=float(args.lr),
+            weight_decay=float(args.weight_decay),
+        )
+        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+            optimizer,
+            T_max=int(args.max_epochs),
+            eta_min=0.05 * float(args.lr),
+        )
+
+        best_r3_score = -float("inf")
+        best_r3_epoch = -1
+        r3_best_sha = ""
+        no_improve_epochs = 0
+        early_stopped = False
+        early_stop_epoch: int | None = None
+        seen_trial_indices: set[int] = set()
+        history: list[dict[str, Any]] = []
+        total_latent_steps = 0
+        total_decoder_steps = 0
+        lat_bs = int(args.latent_batch_size)
+        dec_eff_bs = int(args.decoder_eff_batch_size)
+
+        for ep in range(1, int(args.max_epochs) + 1):
+            ep_t0 = time.perf_counter()
+            lr_now = float(optimizer.param_groups[0]["lr"])
+            if device.type == "cuda":
+                torch.cuda.reset_peak_memory_stats(device)
+
+            # Deterministic 1-EEG-rep-per-image rotating schedule over ALL 9,150 unique images
+            ep_trials, ep_ids = build_rotating_epoch_trial_schedule(
+                train_fit_unique_ids,
+                fit_img_to_trials,
+                epoch=ep,
+                base_seed=int(args.train_seed),
+            )
+            seen_trial_indices.update(ep_trials)
+            assert len(ep_trials) == len(train_fit_unique_ids) == len(set(ep_ids))
+
+            model_r3.train()
+            rae.model.eval()
+
+            lat_sums = {"loss": 0.0, "lg": 0.0, "ls": 0.0, "lc": 0.0}
+            dec_sums = {"loss": 0.0, "lg": 0.0, "ls": 0.0, "li": 0.0}
+            lat_gn_pre: list[float] = []
+            lat_gn_post: list[float] = []
+            dec_gn_pre: list[float] = []
+            dec_gn_post: list[float] = []
+            gpu_samples: list[dict[str, float]] = []
+            ep_lat_steps = 0
+            ep_dec_steps = 0
+            ep_dec_imgs = 0
+            n_ep = len(ep_trials)
+
+            for chunk_idx, chunk_start in enumerate(range(0, n_ep, lat_bs)):
+                chunk_stop = min(chunk_start + lat_bs, n_ep)
+                chunk_trials = ep_trials[chunk_start:chunk_stop]
+                chunk_ids = ep_ids[chunk_start:chunk_stop]
+                if len(set(chunk_ids)) != len(chunk_ids):
+                    raise RuntimeError("Duplicate image ID in latent chunk!")
+
+                # (A) Interleaved Latent Update on this chunk (32 unique images; final chunk 30 >= 2)
+                idx_t = torch.tensor(chunk_trials, dtype=torch.long)
+                xb = tokens_r1["train_fit"][idx_t].to(device, dtype=torch.float32)
+                yb = y_bank.gather_fp32(train_fit_y_idx[idx_t], device=device)
+
+                optimizer.zero_grad(set_to_none=True)
+                pred_delta = model_r3.predict_delta(xb)
+                lg = centered_global_cosine_loss(pred_delta, yb, model_r3.y_mean)
+                ls = spatial_patch_cosine_loss(pred_delta, yb, model_r3.y_mean)
+                lc = symmetric_global_infonce_loss(
+                    pred_delta, yb, model_r3.y_mean, temperature=float(args.infonce_temp)
+                )
+                loss_lat = lg + ls + lc
+                if not torch.isfinite(loss_lat):
+                    raise RuntimeError(f"Nonfinite latent loss at ep={ep} chunk={chunk_idx}: {loss_lat}")
+                loss_lat.backward()
+                pre_gn = assert_finite_gradients(model_r3)
+                torch.nn.utils.clip_grad_norm_(model_r3.parameters(), float(args.grad_clip))
+                post_gn = assert_finite_gradients(model_r3)
+                optimizer.step()
+
+                lat_sums["loss"] += float(loss_lat.item())
+                lat_sums["lg"] += float(lg.item())
+                lat_sums["ls"] += float(ls.item())
+                lat_sums["lc"] += float(lc.item())
+                lat_gn_pre.append(pre_gn)
+                lat_gn_post.append(post_gn)
+                ep_lat_steps += 1
+                total_latent_steps += 1
+                del xb, yb, pred_delta, lg, ls, lc, loss_lat
+
+                # (B) Interleaved Decoder-Supervised Updates on sub-batches of effective size 8
+                for sub_start in range(0, len(chunk_trials), dec_eff_bs):
+                    sub_stop = min(sub_start + dec_eff_bs, len(chunk_trials))
+                    sub_trials = chunk_trials[sub_start:sub_stop]
+                    sub_ids = chunk_ids[sub_start:sub_stop]
+                    sub_n = len(sub_trials)
+
+                    optimizer.zero_grad(set_to_none=True)
+                    for mb_start in range(0, sub_n, best_microbatch):
+                        mb_stop = min(mb_start + best_microbatch, sub_n)
+                        mb_trials = sub_trials[mb_start:mb_stop]
+                        mb_ids = sub_ids[mb_start:mb_stop]
+                        mb_n = len(mb_trials)
+
+                        mb_t_idx = torch.tensor(mb_trials, dtype=torch.long)
+                        mb_u_idx = torch.tensor([fit_id_to_u_pos[iid] for iid in mb_ids], dtype=torch.long)
+                        xb_d = tokens_r1["train_fit"][mb_t_idx].to(device, dtype=torch.float32)
+                        yb_d = y_bank.gather_fp32(train_fit_y_idx[mb_t_idx], device=device)
+                        tb_d = train_fit_rgb_u8[mb_u_idx].to(device, dtype=torch.float32) / 255.0
+
+                        pred_d = model_r3.predict_delta(xb_d)
+                        z_norm = normalize_native_delta(
+                            pred_d, model_r3.y_mean, model_r3.ref_g, model_r3.ref_s, scale=float(args.norm_scale)
+                        )
+                        pred_rgb_raw = rae.decode_raw(z_norm)
+                        lg_d = centered_global_cosine_loss(pred_d, yb_d, model_r3.y_mean)
+                        ls_d = spatial_patch_cosine_loss(pred_d, yb_d, model_r3.y_mean)
+                        li_d = multiscale_rgb_l1_loss(pred_rgb_raw, tb_d)
+                        loss_d = lg_d + ls_d + 2.0 * li_d
+                        if not torch.isfinite(loss_d):
+                            raise RuntimeError(f"Nonfinite decoder loss at ep={ep} chunk={chunk_idx}: {loss_d}")
+
+                        # Exact sample-weighted accumulation across microbatches
+                        (loss_d * (float(mb_n) / float(sub_n))).backward()
+
+                        dec_sums["loss"] += float(loss_d.item()) * mb_n
+                        dec_sums["lg"] += float(lg_d.item()) * mb_n
+                        dec_sums["ls"] += float(ls_d.item()) * mb_n
+                        dec_sums["li"] += float(li_d.item()) * mb_n
+                        ep_dec_imgs += mb_n
+                        del xb_d, yb_d, tb_d, pred_d, z_norm, pred_rgb_raw, lg_d, ls_d, li_d, loss_d
+
+                    d_pre = assert_finite_gradients(model_r3)
+                    torch.nn.utils.clip_grad_norm_(model_r3.parameters(), float(args.grad_clip))
+                    d_post = assert_finite_gradients(model_r3)
+                    optimizer.step()
+                    dec_gn_pre.append(d_pre)
+                    dec_gn_post.append(d_post)
+                    ep_dec_steps += 1
+                    total_decoder_steps += 1
+
+                # Sample GPU utilization periodically during training (~10 samples per epoch)
+                if chunk_idx % 30 == 15:
+                    tel = _sample_gpu_telemetry()
+                    if tel is not None:
+                        gpu_samples.append(tel)
+
+            scheduler.step()
+            assert ep_dec_imgs == len(train_fit_unique_ids)
+
+            if device.type == "cuda":
+                ep_peak_alloc_mb = float(torch.cuda.max_memory_allocated(device) / 1e6)
+                ep_peak_res_mb = float(torch.cuda.max_memory_reserved(device) / 1e6)
+            else:
+                ep_peak_alloc_mb = 0.0
+                ep_peak_res_mb = 0.0
+
+            # Evaluate dev_select latent diagnostics & 256-image decoded selection score
+            dev_lat_diag = s64._evaluate_latent_diagnostics(
+                model=model_r3,
+                x_tokens=tokens_r1["dev_select"],
+                y_bank=y_bank,
+                trial_image_ids=dev_select_trial_ids,
+                norm_scale=float(args.norm_scale),
+                infonce_temp=float(args.infonce_temp),
+                batch_size=int(args.latent_batch_size),
+                device=device,
+            )
+            sel_block = _eval_sel256(model_r3)
+            sc = float(sel_block["selection_score"])
+
+            is_best_r3 = False
+            if sc > best_r3_score:
+                best_r3_score = sc
+                best_r3_epoch = ep
+                is_best_r3 = True
+                r3_best_sha = s64._save_r2_checkpoint(
+                    r3_best_path,
+                    model_r3,
+                    model_kwargs=model_kwargs,
+                    epoch=ep,
+                    selection_score=sc,
+                    run_id=run_id,
+                )
+
+            is_best_eligible = False
+            if sc > best_eligible_score:
+                best_eligible_score = sc
+                best_eligible_source = f"r3_ep{ep:02d}"
+                no_improve_epochs = 0
+                is_best_eligible = True
+                best_selected_sha = s64._save_r2_checkpoint(
+                    best_selected_path,
+                    model_r3,
+                    model_kwargs=model_kwargs,
+                    epoch=ep,
+                    selection_score=sc,
+                    run_id=run_id,
+                )
+            else:
+                no_improve_epochs += 1
+
+            ep_dt = time.perf_counter() - ep_t0
+            gpu_util_mean = (
+                float(np.mean([g["gpu_util_pct"] for g in gpu_samples])) if gpu_samples else None
+            )
+            gpu_util_max = (
+                float(np.max([g["gpu_util_pct"] for g in gpu_samples])) if gpu_samples else None
+            )
+
+            ep_rec = {
+                "epoch": ep,
+                "lr": lr_now,
+                "elapsed_s": round(ep_dt, 2),
+                "coverage": {
+                    "unique_images_epoch": ep_dec_imgs,
+                    "cumulative_unique_trials_seen": len(seen_trial_indices),
+                    "total_train_fit_trials": total_train_fit_trials,
+                    "trial_coverage_fraction": len(seen_trial_indices) / max(total_train_fit_trials, 1),
+                },
+                "train_latent": {
+                    **{k: v / max(ep_lat_steps, 1) for k, v in lat_sums.items()},
+                    "n_steps": ep_lat_steps,
+                    "grad_norm_pre_clip_mean": float(np.mean(lat_gn_pre)),
+                    "grad_norm_pre_clip_max": float(np.max(lat_gn_pre)),
+                    "grad_norm_post_clip_mean": float(np.mean(lat_gn_post)),
+                },
+                "train_decoder": {
+                    **{k: v / max(ep_dec_imgs, 1) for k, v in dec_sums.items()},
+                    "n_images": ep_dec_imgs,
+                    "n_steps": ep_dec_steps,
+                    "microbatch": int(best_microbatch),
+                    "grad_norm_pre_clip_mean": float(np.mean(dec_gn_pre)),
+                    "grad_norm_pre_clip_max": float(np.max(dec_gn_pre)),
+                    "grad_norm_post_clip_mean": float(np.mean(dec_gn_post)),
+                },
+                "gpu_telemetry": {
+                    "peak_allocated_mb": round(ep_peak_alloc_mb, 1),
+                    "peak_reserved_mb": round(ep_peak_res_mb, 1),
+                    "gpu_util_pct_mean": round(gpu_util_mean, 1) if gpu_util_mean is not None else None,
+                    "gpu_util_pct_max": round(gpu_util_max, 1) if gpu_util_max is not None else None,
+                    "n_util_samples": len(gpu_samples),
+                },
+                "dev_select_latent_diag": dev_lat_diag,
+                "dev_select_256": sel_block,
+                "is_best_r3": is_best_r3,
+                "is_best_eligible": is_best_eligible,
+                "no_improve_epochs": no_improve_epochs,
+            }
+            history.append(ep_rec)
+
+            m1 = sel_block["first_trial"]["metrics"]
+            ma = sel_block["averaged"]["metrics"]
             print(
-                f"[S6.5:EarlyStop] Triggered after epoch {ep} ({no_improve_epochs} consecutive epochs "
-                f"without beating best_eligible={best_eligible_source} @ {best_eligible_score:.4f})",
+                f"[S6.5:Ep {ep:02d}/{args.max_epochs}] lr={lr_now:.2e} "
+                f"| lat={ep_rec['train_latent']['loss']:.4f}(gn={ep_rec['train_latent']['grad_norm_pre_clip_mean']:.2f}) "
+                f"| dec={ep_rec['train_decoder']['loss']:.4f}(Li={ep_rec['train_decoder']['li']:.4f},gn={ep_rec['train_decoder']['grad_norm_pre_clip_mean']:.2f}) "
+                f"| sel256={sc:.4f} [1tr:c2w={m1['convnext_pairwise_2way']:.4f},e4={m1['edge_4x4_residual_cos']:+.4f},rr={m1['pixel_residual_pearson_r']:+.4f}; "
+                f"avg:c2w={ma['convnext_pairwise_2way']:.4f},e4={ma['edge_4x4_residual_cos']:+.4f},rr={ma['pixel_residual_pearson_r']:+.4f}] "
+                f"| vram={ep_peak_alloc_mb:.0f}MB gpu={gpu_util_mean or 0:.0f}% cov={100*ep_rec['coverage']['trial_coverage_fraction']:.1f}% "
+                f"no_imp={no_improve_epochs}/{args.early_stop_patience}"
+                f"{' *BEST_ELIGIBLE*' if is_best_eligible else (' *BEST_R3*' if is_best_r3 else '')} ({ep_dt:.1f}s)",
                 flush=True,
             )
-            break
 
-    # Verify frozen RAE remained bit-identical through all training epochs
-    rae_state_sha_post_train = model_state_dict_sha256(rae.model)
-    if rae_state_sha_post_train != rae_state_sha_init:
-        raise RuntimeError("Frozen RecoveryRAE mutated during Stage 6.5 training!")
+            # Save incremental curve after every epoch for resilience
+            write_json(r3_dir / "curve.json", history)
 
-    # Free RGB cache & optimizer before full verification
-    del model_r3, optimizer, scheduler, train_fit_rgb_u8
-    gc.collect()
-    if device.type == "cuda":
-        torch.cuda.empty_cache()
+            if no_improve_epochs >= int(args.early_stop_patience):
+                early_stopped = True
+                early_stop_epoch = ep
+                print(
+                    f"[S6.5:EarlyStop] Triggered after epoch {ep} ({no_improve_epochs} consecutive epochs "
+                    f"without beating best_eligible={best_eligible_source} @ {best_eligible_score:.4f})",
+                    flush=True,
+                )
+                break
+
+        # Verify frozen RAE remained bit-identical through all training epochs
+        rae_state_sha_post_train = model_state_dict_sha256(rae.model)
+        if rae_state_sha_post_train != rae_state_sha_init:
+            raise RuntimeError("Frozen RecoveryRAE mutated during Stage 6.5 training!")
+
+        # Free RGB cache & optimizer before full verification
+        del model_r3, optimizer, scheduler, train_fit_rgb_u8
+        gc.collect()
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
 
     # ------------------------------------------------------------------
     # 5. Strictly Reload & Verify Best R3 and Selected Eligible Checkpoints

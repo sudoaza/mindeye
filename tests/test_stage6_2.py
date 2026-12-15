@@ -1144,3 +1144,14 @@ def test_stage6_5_rotating_schedule_finite_grad_guard_and_microbatch_bench():
     )
     assert fg["averaged"]["spatial_effective_rank_4x4"] > 0.0
     assert fg["averaged"]["spatial_effective_rank_16x16_sample"] > 0.0
+
+    # Verify fast Gram eigvalsh path in effective_rank_from_vectors matches dense SVD on tall N > 2*D
+    rng = np.random.default_rng(99)
+    tall = rng.normal(size=(200, 16))
+    er_fast = effective_rank_from_vectors(tall)
+    xc = tall - tall.mean(axis=0, keepdims=True)
+    s_ref = np.linalg.svd(xc, compute_uv=False)
+    eig_ref = (s_ref ** 2) / 199.0
+    p_ref = eig_ref / eig_ref.sum()
+    assert er_fast["entropy_effective_rank"] == pytest.approx(float(np.exp(-(p_ref * np.log(p_ref)).sum())), rel=1e-9)
+    assert er_fast["participation_ratio"] == pytest.approx(float((eig_ref.sum() ** 2) / (eig_ref ** 2).sum()), rel=1e-9)

@@ -875,8 +875,14 @@ def effective_rank_from_vectors(vectors: np.ndarray) -> dict[str, float]:
     if x.ndim != 2 or x.shape[0] < 2:
         raise ValueError(f"Expected 2D [N>=2, D], got {x.shape}")
     xc = x - x.mean(axis=0, keepdims=True)
-    _, s, _ = np.linalg.svd(xc, full_matrices=False)
-    eig = (s ** 2) / max(x.shape[0] - 1, 1)
+    n, d = xc.shape
+    if n > 2 * d:
+        gram = (xc.T @ xc) / float(n - 1)
+        gram = 0.5 * (gram + gram.T)
+        eig = np.clip(np.linalg.eigvalsh(gram), 0.0, None)
+    else:
+        s = np.linalg.svd(xc, compute_uv=False)
+        eig = (s ** 2) / float(n - 1)
     total = float(eig.sum())
     if total <= 1e-18:
         return {"entropy_effective_rank": 0.0, "participation_ratio": 0.0, "total_variance": 0.0}
