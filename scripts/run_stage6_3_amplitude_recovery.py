@@ -646,46 +646,44 @@ def main(argv: Sequence[str] | None = None) -> int:
             f"extracting deterministically from frozen A0 LP-LoRA ({args.a0_artifact_dir})...",
             flush=True,
         )
-        from safetensors.torch import load_file as load_safetensors
+        from safetensors.numpy import load_file as load_safetensors_np
 
         args.token_cache_dir.mkdir(parents=True, exist_ok=True)
-        tensors = load_safetensors(str(neuro_st_path))
-        x_train_all = tensors["x_train"]
+        neuro_st = load_safetensors_np(str(neuro_st_path))
+        train_x = torch.from_numpy(neuro_st["train_x"])
+        val_h_x = torch.from_numpy(neuro_st["val_holdout_x"])
+        val_m_x = torch.from_numpy(neuro_st["val_multirep_x"])
+        pos_single = torch.from_numpy(neuro_st["channel_positions_mni_m"]).float()
         x_by_split = {
-            "train_fit": x_train_all[splits["train_fit_trial_indices"]],
-            "dev_select": x_train_all[splits["dev_select_trial_indices"]],
-            "dev_calib": x_train_all[cal_idx],
-            "val_holdout": tensors["x_val_holdout"],
-            "val_multirep": tensors["x_val_multirep"],
+            "train_fit": train_x[splits["train_fit_trial_indices"]],
+            "dev_select": train_x[splits["dev_select_trial_indices"]],
+            "dev_calib": train_x[cal_idx],
+            "val_holdout": val_h_x,
+            "val_multirep": val_m_x,
         }
-        pos_single = tensors["positions_mni_m"].float()
-        if pos_single.ndim == 3:
-            pos_single = pos_single[0]
 
-        def _row_identities(rows_list: Sequence[Mapping[str, Any]], idxs: Sequence[int] | None = None):
-            seq = rows_list if idxs is None else [rows_list[i] for i in idxs]
-            return [
-                (str(r["image_id"]), f"{r.get('recording_id', '')}:{r.get('onset_sample', '')}")
-                for r in seq
-            ]
+        def _row_sample_id(r: Mapping[str, Any]) -> str:
+            if r.get("sample_id"):
+                return str(r["sample_id"])
+            rec = r.get("recording_id", [])
+            rec_s = "/".join(str(x) for x in rec) if isinstance(rec, (list, tuple)) else str(rec)
+            return f"{rec_s}@{r.get('start_sample', '')}:{r.get('onset_sample', '')}"
 
         split_trial_identities = {
-            "train_fit": _row_identities(train_rows, splits["train_fit_trial_indices"]),
-            "dev_select": _row_identities(train_rows, splits["dev_select_trial_indices"]),
-            "dev_calib": _row_identities(train_rows, cal_idx),
-            "val_holdout": _row_identities(val_h_rows),
-            "val_multirep": _row_identities(val_m_rows),
+            "train_fit": [(_row_sample_id(train_rows[i]), str(train_rows[i]["image_id"])) for i in splits["train_fit_trial_indices"]],
+            "dev_select": [(_row_sample_id(train_rows[i]), str(train_rows[i]["image_id"])) for i in splits["dev_select_trial_indices"]],
+            "dev_calib": [(_row_sample_id(train_rows[i]), str(train_rows[i]["image_id"])) for i in cal_idx],
+            "val_holdout": [(_row_sample_id(r), str(r["image_id"])) for r in val_h_rows],
+            "val_multirep": [(_row_sample_id(r), str(r["image_id"])) for r in val_m_rows],
         }
-        preprocessing_digest = digest(
-            {
-                "sfreq": neuro.get("sfreq"),
-                "window_start_s": neuro.get("window_start_s"),
-                "window_duration_s": neuro.get("window_duration_s"),
-                "subject": neuro.get("subject"),
-                "channel_names": neuro.get("channel_names"),
-                "split_seed": int(args.split_seed),
-            }
-        )
+        prep_meta = neuro.get("preprocessing") or {
+            "duration_s": neuro.get("duration_s"),
+            "onset_offset_s": neuro.get("onset_offset_s"),
+            "frequency_hz": neuro.get("frequency_hz"),
+            "holdout": neuro.get("holdout"),
+            "subject": neuro.get("subject"),
+        }
+        preprocessing_digest = digest(prep_meta)
         tokens_r1, tok_meta = s62._extract_or_load_ubm_tokens(
             backbone_name="r1",
             a0_artifact_dir=args.a0_artifact_dir,
@@ -701,7 +699,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             batch_size=64,
         )
         r1_tokens_sha = str(tok_meta["tokens_sha256"])
-        del tensors, x_train_all, x_by_split
+        del neuro_st, train_x, val_h_x, val_m_x, x_by_split
         tokens_source = "extracted_from_verified_a0_lplora"
 
     tokens_sha_exact_match_s62 = (r1_tokens_sha == r1_receipt["run_binding"]["tokens_sha256"])
