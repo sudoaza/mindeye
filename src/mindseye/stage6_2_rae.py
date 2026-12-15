@@ -27,7 +27,12 @@ from mindseye.datasets.recordings import RecordingManifest
 from mindseye.datasets import things_eeg2
 from mindseye.generation.rae_backend import NATIVE_TRANSFORM
 from mindseye.generation.recovery_rae import RELEASES
-from mindseye.models.reconstruction_first import ReconstructionFirstReadout, decompose
+from mindseye.models.reconstruction_first import (
+    PCABasisOutProj,
+    PCABasisReconstructionReadout,
+    ReconstructionFirstReadout,
+    decompose,
+)
 
 
 STAGE6_2_EXPECTED_A0_CKPT_SHA256 = (
@@ -1773,3 +1778,404 @@ def assert_finite_gradients(module: nn.Module) -> float:
         gn = float(p.grad.detach().float().norm(2).item())
         sq_sum += gn * gn
     return math.sqrt(sq_sum)
+
+
+# ---------------------------------------------------------------------------
+# 12. Stage 6.6 — PCA-Constrained Output Basis, Selection & Reconstruction LoRA
+# ---------------------------------------------------------------------------
+
+
+def stage6_6_selection_score(
+    *,
+    convnext_2way_first: float,
+    pixel_residual_r_first: float,
+    convnext_2way_avg: float,
+    pixel_residual_r_avg: float,
+) -> dict[str, float]:
+    """Stage 6.6 selection score: mean(ConvNeXt_2way + pixel_residual_pearson_r) across regimes.
+
+    Removes `edge_4x4_residual_cos` from selection (retained purely as diagnostic).
+    """
+    s_first = float(convnext_2way_first) + float(pixel_residual_r_first)
+    s_avg = float(convnext_2way_avg) + float(pixel_residual_r_avg)
+    return {
+        "score_first_trial": s_first,
+        "score_averaged": s_avg,
+        "selection_score": 0.5 * (s_first + s_avg),
+    }
+
+
+def named_parameters_sha256(
+    module: nn.Module,
+    predicate: Callable[[str, nn.Parameter], bool] | None = None,
+) -> tuple[str, int, int]:
+    """Deterministic SHA-256 over selected named parameters `(sha256, n_tensors, n_elements)`."""
+    h = hashlib.sha256()
+    n_tensors = 0
+    n_elements = 0
+    for name, p in sorted(module.named_parameters(), key=lambda kv: kv[0]):
+        if predicate is not None and not predicate(name, p):
+            continue
+        t = p.detach().cpu().contiguous()
+        h.update(name.encode("utf-8"))
+        h.update(str(tuple(t.shape)).encode("utf-8"))
+        h.update(str(t.dtype).encode("utf-8"))
+        if t.numel() > 0:
+            h.update(memoryview(t.reshape(-1).view(torch.uint8).numpy()))
+        n_tensors += 1
+        n_elements += int(t.numel())
+    return h.hexdigest(), n_tensors, n_elements
+
+
+@torch.no_grad()
+def verify_pca_basis_readout_equivalence(
+    src_model: ReconstructionFirstReadout,
+    pca_model: PCABasisReconstructionReadout,
+    probe_tokens: torch.Tensor,
+    *,
+    max_gram_tol: float = 1e-4,
+    atol: float = 1e-4,
+) -> dict[str, Any]:
+    """Verify PCA basis orthogonality, non-trainability, and exact projection equivalence.
+
+    Confirms `pca_model.predict_delta(x) == Q @ Q^T @ src_model.predict_delta(x)` on `probe_tokens`.
+    """
+    if not isinstance(pca_model.out_proj, PCABasisOutProj):
+        raise ValueError("Expected pca_model.out_proj to be PCABasisOutProj")
+    q = pca_model.out_proj.pca_basis
+    if q.requires_grad:
+        raise RuntimeError("PCA basis buffer must be non-trainable (requires_grad=False)")
+    if not torch.isfinite(q).all():
+        raise RuntimeError("Nonfinite entries in pca_basis buffer")
+    k = int(q.shape[1])
+    gram = q.detach().double().T @ q.detach().double()
+    eye = torch.eye(k, dtype=torch.float64, device=gram.device)
+    max_gram_err = float((gram - eye).abs().max().item())
+    if max_gram_err > float(max_gram_tol):
+        raise RuntimeError(f"PCA basis orthogonality failed: max|Q^T Q - I| = {max_gram_err:.3e}")
+
+    src_was = src_model.training
+    pca_was = pca_model.training
+    src_model.eval()
+    pca_model.eval()
+    dev = pca_model.y_mean.device
+    xb = probe_tokens.to(device=dev, dtype=torch.float32)
+
+    d_src = src_model.predict_delta(xb).float()
+    d_pca = pca_model.predict_delta(xb).float()
+    q_dev = q.to(device=dev, dtype=torch.float32)
+    d_ref = torch.einsum("bkhw,ck->bchw", torch.einsum("bchw,ck->bkhw", d_src, q_dev), q_dev)
+
+    diff = (d_pca - d_ref).abs()
+    max_abs_err = float(diff.max().item())
+    mean_abs_err = float(diff.mean().item())
+    rel_err = float(
+        torch.linalg.norm(d_pca - d_ref).item() / max(float(torch.linalg.norm(d_ref).item()), 1e-12)
+    )
+
+    # Also verify orthogonal residual of pca_model output is zero: ||(I - Q Q^T) d_pca|| == 0
+    d_pca_reproj = torch.einsum("bkhw,ck->bchw", torch.einsum("bchw,ck->bkhw", d_pca, q_dev), q_dev)
+    subspace_leak = float((d_pca - d_pca_reproj).abs().max().item())
+
+    src_model.train(src_was)
+    pca_model.train(pca_was)
+
+    if max_abs_err > float(atol):
+        raise RuntimeError(
+            f"PCA projection equivalence check FAILED: max_abs_err={max_abs_err:.3e} > atol={atol:.3e}"
+        )
+    if subspace_leak > float(atol):
+        raise RuntimeError(
+            f"PCA output leaked outside col(Q): max_subspace_leak={subspace_leak:.3e} > atol={atol:.3e}"
+        )
+
+    return {
+        "basis_shape": [int(v) for v in q.shape],
+        "pca_basis_sha256": tensor_sha256(q),
+        "max_gram_err": max_gram_err,
+        "probe_n": int(len(probe_tokens)),
+        "projection_max_abs_err": max_abs_err,
+        "projection_mean_abs_err": mean_abs_err,
+        "projection_rel_l2_err": rel_err,
+        "subspace_max_leak": subspace_leak,
+        "trainable_params": sum(int(p.numel()) for p in pca_model.parameters()),
+        "coeff_proj_params": sum(int(p.numel()) for p in pca_model.out_proj.coeff_proj.parameters()),
+        "passed": True,
+    }
+
+
+def save_pca_readout_checkpoint(
+    path: Path,
+    model: PCABasisReconstructionReadout,
+    *,
+    model_kwargs: Mapping[str, Any],
+    metadata: Mapping[str, Any] | None = None,
+) -> str:
+    """Save `PCABasisReconstructionReadout` including fixed `out_proj.pca_basis` buffer."""
+    state = {k: v.detach().cpu().contiguous() for k, v in model.state_dict().items()}
+    if "out_proj.pca_basis" not in state:
+        raise RuntimeError("Missing out_proj.pca_basis buffer when saving PCA readout checkpoint")
+    meta: dict[str, str] = {
+        "model": "PCABasisReconstructionReadout",
+        "release": RELEASES["large"][1],
+        "model_kwargs": json.dumps(dict(model_kwargs), sort_keys=True),
+        "pca_basis_dim": str(int(model.pca_basis_dim)),
+        "pca_basis_sha256": tensor_sha256(model.out_proj.pca_basis),
+        "has_ref_rms": "true",
+        "ref_g": f"{float(model.ref_g.item()):.8f}",
+        "ref_s": f"{float(model.ref_s.item()):.8f}",
+    }
+    if metadata:
+        for k, v in metadata.items():
+            meta[str(k)] = v if isinstance(v, str) else json.dumps(v, sort_keys=True)
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with atomic_path(p) as tmp:
+        save_safetensors_pt(state, str(tmp), metadata=meta)
+    return sha256_file(p)
+
+
+def load_pca_readout_checkpoint(
+    path: Path,
+    *,
+    device: torch.device | str = "cpu",
+    max_gram_tol: float = 1e-4,
+) -> tuple[PCABasisReconstructionReadout, dict[str, str]]:
+    """Strictly reload `PCABasisReconstructionReadout` and verify `pca_basis` buffer & orthogonality."""
+    p = Path(path)
+    with safe_open(str(p), framework="pt", device="cpu") as f:
+        meta = dict(f.metadata() or {})
+        if meta.get("model") != "PCABasisReconstructionReadout":
+            raise ValueError(f"Expected PCABasisReconstructionReadout checkpoint, got {meta.get('model')!r}")
+        release = meta.get("release")
+        if release is not None and release != RELEASES["large"][1]:
+            raise ValueError(f"Unexpected visual release in PCA checkpoint: {release}")
+        kwargs = json.loads(meta["model_kwargs"])
+        basis_dim = int(meta["pca_basis_dim"])
+    model = PCABasisReconstructionReadout(pca_basis_dim=basis_dim, **kwargs)
+    state = load_safetensors_pt(str(p), device="cpu")
+    model.load_state_dict(state, strict=True)
+    actual_q_sha = tensor_sha256(model.out_proj.pca_basis)
+    if meta.get("pca_basis_sha256") and actual_q_sha != meta["pca_basis_sha256"]:
+        raise ValueError(
+            f"PCA basis buffer SHA-256 mismatch in {p}: expected {meta['pca_basis_sha256']}, got {actual_q_sha}"
+        )
+    q = model.out_proj.pca_basis.double()
+    max_gram_err = float((q.T @ q - torch.eye(basis_dim, dtype=torch.float64)).abs().max().item())
+    if max_gram_err > float(max_gram_tol):
+        raise ValueError(f"Reloaded PCA basis is not orthonormal: max_gram_err={max_gram_err:.3e}")
+    return model.to(device).eval(), meta
+
+
+def set_ubm_lora_trainable(ubm_model: nn.Module, trainable: bool) -> dict[str, int]:
+    """Toggle ONLY UBM PEFT `lora_` parameters; keep semantic readout & non-LoRA backbone frozen."""
+    if hasattr(ubm_model, "readout"):
+        for p in ubm_model.readout.parameters():
+            p.requires_grad = False
+        ubm_model.readout.eval()
+
+    lora_tensors = 0
+    lora_params = 0
+    non_lora_params = 0
+    for name, p in ubm_model.backbone.named_parameters():
+        if "lora_" in name:
+            p.requires_grad = bool(trainable)
+            lora_tensors += 1
+            lora_params += int(p.numel())
+        else:
+            p.requires_grad = False
+            non_lora_params += int(p.numel())
+
+    if lora_tensors == 0:
+        raise RuntimeError("No PEFT LoRA parameters ('lora_') found in UBM backbone!")
+
+    ubm_model.phase = "adapt" if trainable else "probe"
+    if trainable:
+        ubm_model.backbone.train()
+    else:
+        ubm_model.backbone.eval()
+
+    return {
+        "lora_tensors": lora_tensors,
+        "lora_params": lora_params,
+        "non_lora_backbone_params": non_lora_params,
+        "lora_trainable": lora_params if trainable else 0,
+    }
+
+
+def verify_ubm_lora_freeze_contract(
+    ubm_model: nn.Module,
+    *,
+    expect_lora_trainable: bool,
+    expected_non_lora_sha256: str | None = None,
+    expected_semantic_readout_sha256: str | None = None,
+) -> dict[str, Any]:
+    """Verify non-LoRA backbone and original semantic readout are strictly frozen and unchanged."""
+    if hasattr(ubm_model, "readout"):
+        bad_ro = [n for n, p in ubm_model.readout.named_parameters() if p.requires_grad]
+        if bad_ro:
+            raise RuntimeError(f"Original semantic readout must stay frozen, trainable={bad_ro[:5]}")
+        ro_sha, ro_t, ro_n = named_parameters_sha256(ubm_model.readout)
+        if expected_semantic_readout_sha256 is not None and ro_sha != expected_semantic_readout_sha256:
+            raise RuntimeError("Original semantic readout weights mutated!")
+    else:
+        ro_sha, ro_t, ro_n = "", 0, 0
+
+    bad_non_lora = [
+        n for n, p in ubm_model.backbone.named_parameters() if ("lora_" not in n) and p.requires_grad
+    ]
+    if bad_non_lora:
+        raise RuntimeError(f"Non-LoRA UBM backbone params trainable: {bad_non_lora[:5]}")
+
+    lora_trainable_names = [
+        n for n, p in ubm_model.backbone.named_parameters() if ("lora_" in n) and p.requires_grad
+    ]
+    lora_all_names = [n for n, _ in ubm_model.backbone.named_parameters() if "lora_" in n]
+    if expect_lora_trainable and len(lora_trainable_names) != len(lora_all_names):
+        raise RuntimeError(
+            f"Expected all {len(lora_all_names)} LoRA tensors trainable, got {len(lora_trainable_names)}"
+        )
+    if (not expect_lora_trainable) and len(lora_trainable_names) != 0:
+        raise RuntimeError(
+            f"Expected all LoRA tensors frozen, got {len(lora_trainable_names)} trainable"
+        )
+
+    non_lora_sha, non_lora_t, non_lora_n = named_parameters_sha256(
+        ubm_model.backbone, lambda n, _: "lora_" not in n
+    )
+    lora_sha, lora_t, lora_n = named_parameters_sha256(
+        ubm_model.backbone, lambda n, _: "lora_" in n
+    )
+    if expected_non_lora_sha256 is not None and non_lora_sha != expected_non_lora_sha256:
+        raise RuntimeError("Frozen non-LoRA UBM backbone weights mutated!")
+
+    return {
+        "lora_trainable": bool(expect_lora_trainable),
+        "lora_tensors": lora_t,
+        "lora_params": lora_n,
+        "lora_sha256": lora_sha,
+        "non_lora_backbone_tensors": non_lora_t,
+        "non_lora_backbone_params": non_lora_n,
+        "non_lora_backbone_sha256": non_lora_sha,
+        "semantic_readout_tensors": ro_t,
+        "semantic_readout_params": ro_n,
+        "semantic_readout_sha256": ro_sha,
+    }
+
+
+def load_a0_ubm_for_reconstruction_lora(
+    a0_artifact_dir: Path,
+    *,
+    expected_a0_sha256: str | None = STAGE6_2_EXPECTED_A0_CKPT_SHA256,
+    lora_adapter_dir: Path | None = None,
+    device: torch.device | str = "cpu",
+) -> tuple[Any, dict[str, Any]]:
+    """Load `UBMDownstreamModel` with A0 rank-8 Q/K/V/O LoRA adapter for reconstruction training.
+
+    Freezes the original semantic readout and all non-LoRA backbone parameters.
+    Starts in frozen-UBM mode (`set_ubm_lora_trainable(model, False)`).
+    """
+    from peft import PeftModel
+    from universal_brain import load_encoder
+
+    from mindseye.stage5_ubm import AttentiveReadout, PRESETS, UBMDownstreamModel
+    from mindseye.stage6_protocol import compute_backbone_checkpoint_identity
+
+    root = Path(a0_artifact_dir)
+    ckpt_id = compute_backbone_checkpoint_identity(root)
+    if expected_a0_sha256 and ckpt_id != expected_a0_sha256:
+        raise RuntimeError(
+            f"Stage 6.1 Run A0 checkpoint identity mismatch: expected {expected_a0_sha256}, "
+            f"got {ckpt_id} at {root}"
+        )
+
+    meta = json.loads((root / "metadata.json").read_text())
+    preset = str(meta["preset"])
+    if not PRESETS[preset]["use_lora"]:
+        raise ValueError(f"Expected LoRA preset in {root}, got {preset!r}")
+    rev = str(meta.get("ubm_revision", "v0.1"))
+    size = str(meta.get("ubm_size", "base"))
+    out_dim = int(meta.get("out_dim", 1024))
+
+    adapter_src = Path(lora_adapter_dir) if lora_adapter_dir is not None else (root / "lora_adapter")
+    if not (adapter_src / "adapter_config.json").is_file():
+        raise FileNotFoundError(f"Missing PEFT LoRA adapter_config.json in {adapter_src}")
+    adapter_cfg = json.loads((adapter_src / "adapter_config.json").read_text())
+
+    backbone = load_encoder(size, device="eeg", revision=rev, progress=False)
+    peft_bb = PeftModel.from_pretrained(backbone, str(adapter_src), is_trainable=True)
+
+    model = UBMDownstreamModel.__new__(UBMDownstreamModel)
+    nn.Module.__init__(model)
+    model.preset = preset
+    model.cfg = dict(PRESETS[preset])
+    model.readout = AttentiveReadout(emb_dim=768, out_dim=out_dim, num_heads=8)
+    model.backbone = peft_bb
+    model._adapt_params = [p for n, p in peft_bb.named_parameters() if "lora_" in n]
+    model.phase = "probe"
+
+    readout_sd = load_safetensors_pt(str(root / "readout.safetensors"), device="cpu")
+    model.readout.load_state_dict(readout_sd, strict=True)
+    model.to(device)
+    set_ubm_lora_trainable(model, False)
+
+    contract = verify_ubm_lora_freeze_contract(model, expect_lora_trainable=False)
+    info = {
+        "a0_checkpoint_identity_sha256": ckpt_id,
+        "adapter_source": str(adapter_src),
+        "preset": preset,
+        "ubm_size": size,
+        "ubm_revision": rev,
+        "lora_r": int(adapter_cfg.get("r", 8)),
+        "lora_alpha": int(adapter_cfg.get("lora_alpha", 16)),
+        "lora_dropout": float(adapter_cfg.get("lora_dropout", 0.1)),
+        "target_modules": sorted(list(adapter_cfg.get("target_modules", []))),
+        **contract,
+    }
+    return model, info
+
+
+def save_reconstruction_lora_adapter(out_dir: Path, ubm_model: nn.Module) -> dict[str, str]:
+    """Save PEFT reconstruction LoRA adapter weights and return SHA-256 receipts."""
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    ubm_model.backbone.save_pretrained(str(out))
+    cfg_path = out / "adapter_config.json"
+    weights_path = out / "adapter_model.safetensors"
+    if not cfg_path.is_file() or not weights_path.is_file():
+        raise RuntimeError(f"Expected PEFT adapter_config.json and adapter_model.safetensors in {out}")
+    return {
+        "adapter_dir": str(out),
+        "adapter_config_sha256": sha256_file(cfg_path),
+        "adapter_model_sha256": sha256_file(weights_path),
+    }
+
+
+@torch.no_grad()
+def extract_ubm_tokens_live(
+    ubm_model: Any,
+    x_eeg: torch.Tensor,
+    pos_single: torch.Tensor,
+    *,
+    n_channels: int,
+    n_times: int,
+    token_order: str,
+    batch_size: int = 64,
+    device: torch.device | str = "cpu",
+    out_dtype: torch.dtype = torch.float32,
+) -> torch.Tensor:
+    """Extract `[N, C, T, D]` UBM tokens from raw EEG via `ubm_model.forward_tokens()` in eval mode."""
+    was_train = ubm_model.backbone.training
+    ubm_model.backbone.eval()
+    n = int(len(x_eeg))
+    pos_dev = pos_single.to(device=device, dtype=torch.float32).unsqueeze(0)
+    parts: list[torch.Tensor] = []
+    for start in range(0, n, int(batch_size)):
+        stop = min(start + int(batch_size), n)
+        xb = x_eeg[start:stop].to(device=device, dtype=torch.float32)
+        pb = pos_dev.expand(len(xb), -1, -1)
+        tok3d = ubm_model.forward_tokens(xb, pb).float()
+        tok4d = reshape_ubm_tokens(tok3d, n_channels, n_times, token_order)
+        parts.append(tok4d.cpu().to(out_dtype))
+    ubm_model.backbone.train(was_train)
+    return torch.cat(parts, dim=0).contiguous()

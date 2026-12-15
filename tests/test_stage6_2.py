@@ -19,20 +19,26 @@ import run_stage6_2_native_rae as s62
 import run_stage6_3_amplitude_recovery as s63
 import run_stage6_4_directional_dino as s64
 import run_stage6_5_capacity_and_scaleup as s65
+import run_stage6_6_basis_and_lora as s66
 import train_stage3f_recovery as f3
 from mindseye.datasets.recordings import Presentation, RecordingManifest
 from mindseye.generation.recovery_rae import RELEASES
 from mindseye.inference.retrieval import pairwise_two_way
 from mindseye.models.reconstruction_first import (
+    PCABasisOutProj,
+    PCABasisReconstructionReadout,
     ReconstructionFirstReadout,
     centered_global_cosine_loss,
     compute_reference_rms,
     decompose,
     multiscale_rgb_l1_loss,
+    normalize_global_only_delta,
     normalize_native_delta,
+    project_native_targets_onto_basis,
     rms,
     spatial_patch_cosine_loss,
     symmetric_global_infonce_loss,
+    symmetric_spatial_4x4_infonce_loss,
 )
 from mindseye.stage6_2_rae import (
     BoundNativeRAETargetBank,
@@ -54,6 +60,7 @@ from mindseye.stage6_2_rae import (
     fit_scalar_amplitude_gains_streaming,
     inspect_readout_capacity,
     load_bound_ubm_tokens,
+    load_pca_readout_checkpoint,
     model_state_dict_sha256,
     paired_image_bootstrap_ci,
     per_image_pairwise_two_way,
@@ -62,11 +69,17 @@ from mindseye.stage6_2_rae import (
     reshape_ubm_tokens,
     sample_train_matched_random_tokens,
     save_bound_ubm_tokens,
+    save_pca_readout_checkpoint,
     select_stage6_3_amplitude_gains,
+    set_ubm_lora_trainable,
     stage6_4_selection_score,
+    stage6_6_selection_score,
+    tensor_sha256,
     verify_and_reshape_ubm_tokens,
     verify_disjoint_content_hashes,
     verify_official_test_exclusion,
+    verify_pca_basis_readout_equivalence,
+    verify_ubm_lora_freeze_contract,
 )
 
 
@@ -1155,3 +1168,179 @@ def test_stage6_5_rotating_schedule_finite_grad_guard_and_microbatch_bench():
     p_ref = eig_ref / eig_ref.sum()
     assert er_fast["entropy_effective_rank"] == pytest.approx(float(np.exp(-(p_ref * np.log(p_ref)).sum())), rel=1e-9)
     assert er_fast["participation_ratio"] == pytest.approx(float((eig_ref.sum() ** 2) / (eig_ref ** 2).sum()), rel=1e-9)
+
+
+def test_stage6_6_pca_basis_readout_equivalence_and_checkpoint_roundtrip(tmp_path):
+    torch.manual_seed(66)
+    kwargs = dict(
+        n_channels=4, n_times=1, in_dim=8, out_dim=32, grid_size=16, d_model=16, n_heads=4, n_layers=1
+    )
+    src = ReconstructionFirstReadout(**kwargs)
+    src.set_reference_rms(0.4, 0.7)
+    src.y_mean.copy_(torch.randn_like(src.y_mean) * 0.2)
+
+    # Fit channel-wise PCA on toy unique targets and extract top k=16 orthonormal components
+    y_train = torch.randn(24, 32, 16, 16) + src.y_mean
+    pca = fit_channel_pca_streaming(y_train, src.y_mean, batch_size=8)
+    q = pca["components"][:, :16].contiguous()
+
+    pca_ro = PCABasisReconstructionReadout.from_readout_and_pca_basis(src, q, model_kwargs=kwargs)
+    assert isinstance(pca_ro, ReconstructionFirstReadout)
+    assert isinstance(pca_ro.out_proj, PCABasisOutProj)
+    assert tuple(pca_ro.out_proj.coeff_proj.weight.shape) == (16, 16)
+    assert tuple(pca_ro.out_proj.pca_basis.shape) == (32, 16)
+    assert not pca_ro.out_proj.pca_basis.requires_grad
+
+    # Verify orthogonality & exact projection equivalence: pca_ro(x) == Q Q^T src(x)
+    probe_x = torch.randn(6, 4, 1, 8)
+    eq = verify_pca_basis_readout_equivalence(src, pca_ro, probe_x, max_gram_tol=1e-5, atol=1e-5)
+    assert eq["passed"]
+    assert eq["max_gram_err"] < 1e-5
+    assert eq["projection_max_abs_err"] < 1e-5
+    assert eq["subspace_max_leak"] < 1e-5
+
+    # Verify projected native targets are idempotent and orthogonal to complement
+    y_proj = project_native_targets_onto_basis(y_train[:4], src.y_mean, q)
+    y_proj2 = project_native_targets_onto_basis(y_proj, src.y_mean, q)
+    torch.testing.assert_close(y_proj, y_proj2, atol=1e-5, rtol=1e-5)
+    resid = (y_train[:4] - y_proj).permute(0, 2, 3, 1).reshape(-1, 32)
+    assert float((resid @ q).abs().max().item()) < 1e-4
+
+    # Checkpoint save & strict reload roundtrip + non-orthonormal tamper rejection
+    ckpt = tmp_path / "pca_ro.safetensors"
+    save_pca_readout_checkpoint(ckpt, pca_ro, model_kwargs=kwargs, metadata={"stage": "6.6"})
+    reloaded, meta = load_pca_readout_checkpoint(ckpt, device="cpu")
+    assert meta["model"] == "PCABasisReconstructionReadout"
+    assert tensor_sha256(reloaded.out_proj.pca_basis) == tensor_sha256(q)
+    pca_ro.eval()
+    with torch.no_grad():
+        torch.testing.assert_close(reloaded.predict_delta(probe_x), pca_ro.predict_delta(probe_x))
+
+    # Reject non-orthonormal basis in set_basis
+    with pytest.raises(ValueError, match="not orthonormal"):
+        pca_ro.out_proj.set_basis(q * 2.0)
+
+
+def test_stage6_6_spatial_4x4_infonce_global_only_and_selection_score():
+    torch.manual_seed(67)
+    y_mean = torch.zeros(1, 16, 16, 16)
+    target = torch.randn(8, 16, 16, 16)
+
+    # Perfect spatial match minimizes Lc_spatial and is invariant to arbitrary global offset
+    delta_perfect = target - y_mean
+    loss_perf = symmetric_spatial_4x4_infonce_loss(delta_perfect, target, y_mean, temperature=0.07)
+    delta_shifted_g = delta_perfect + torch.randn(8, 16, 1, 1) * 50.0
+    loss_shifted = symmetric_spatial_4x4_infonce_loss(delta_shifted_g, target, y_mean, temperature=0.07)
+    torch.testing.assert_close(loss_perf, loss_shifted, atol=1e-5, rtol=1e-5)
+
+    loss_rand = symmetric_spatial_4x4_infonce_loss(torch.randn_like(delta_perfect), target, y_mean, temperature=0.07)
+    assert float(loss_perf.item()) < 1e-4
+    assert float(loss_rand.item()) > 1.0
+
+    # Global-only control has exact zero spatial residual and exact 0.75 * ref_g global RMS
+    z_gonly = normalize_global_only_delta(delta_perfect, y_mean, ref_g=2.0, scale=0.75)
+    g_out, s_out = decompose(z_gonly - y_mean)
+    assert float(s_out.abs().max().item()) < 1e-6
+    torch.testing.assert_close(rms(g_out).reshape(-1), torch.full((8,), 1.5), atol=1e-5, rtol=1e-5)
+
+    # Stage 6.6 selection score: mean_{1tr, avg}(ConvNeXt_2way + pixel_residual_pearson_r)
+    sel = stage6_6_selection_score(
+        convnext_2way_first=0.54,
+        pixel_residual_r_first=0.08,
+        convnext_2way_avg=0.56,
+        pixel_residual_r_avg=0.12,
+    )
+    assert sel["score_first_trial"] == pytest.approx(0.62)
+    assert sel["score_averaged"] == pytest.approx(0.68)
+    assert sel["selection_score"] == pytest.approx(0.65)
+
+
+def test_stage6_6_decoder_only_gradients_reach_readout_and_lora_while_frozen_unchanged():
+    torch.manual_seed(68)
+
+    class _ToyLoRABackbone(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.base_proj = nn.Linear(100, 8)
+            self.lora_A = nn.Parameter(torch.randn(8, 2) * 0.1)
+            self.lora_B = nn.Parameter(torch.randn(2, 8) * 0.1)
+
+        def forward(self, x: torch.Tensor, channel_positions: torch.Tensor) -> torch.Tensor:
+            h = self.base_proj(x)  # [B, C, 8]
+            return h + (h @ self.lora_A) @ self.lora_B
+
+    class _ToyUBM(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.backbone = _ToyLoRABackbone()
+            self.readout = nn.Linear(8, 16)
+            self.phase = "probe"
+
+        def forward_tokens(self, x: torch.Tensor, channel_positions: torch.Tensor) -> torch.Tensor:
+            if not any(p.requires_grad for p in self.backbone.parameters()):
+                with torch.no_grad():
+                    return self.backbone(x=x, channel_positions=channel_positions)
+            return self.backbone(x=x, channel_positions=channel_positions)
+
+    class _ToyFrozenRAE:
+        def __init__(self):
+            self.model = nn.Sequential(
+                nn.Conv2d(32, 3, kernel_size=1),
+                nn.Upsample(size=(256, 256), mode="bilinear", align_corners=False),
+            )
+            self.model.requires_grad_(False).eval()
+
+        def decode_raw(self, z: torch.Tensor) -> torch.Tensor:
+            return self.model(z)
+
+    ubm = _ToyUBM()
+    set_ubm_lora_trainable(ubm, False)
+    c0 = verify_ubm_lora_freeze_contract(ubm, expect_lora_trainable=False)
+    assert c0["lora_tensors"] == 2 and not c0["lora_trainable"]
+
+    kwargs = dict(
+        n_channels=4, n_times=1, in_dim=8, out_dim=32, grid_size=16, d_model=16, n_heads=4, n_layers=1
+    )
+    src = ReconstructionFirstReadout(**kwargs)
+    src.set_reference_rms(0.5, 0.8)
+    q, _ = torch.linalg.qr(torch.randn(32, 16))
+    pca_ro = PCABasisReconstructionReadout.from_readout_and_pca_basis(src, q, model_kwargs=kwargs)
+    toy_rae = _ToyFrozenRAE()
+
+    gc_rep = s66._verify_stage6_6_gradient_flow(
+        ubm_model=ubm,
+        readout=pca_ro,
+        rae=toy_rae,
+        x_eeg_probe=torch.randn(2, 4, 100),
+        pos_single=torch.randn(4, 3),
+        y_probe=torch.randn(2, 32, 16, 16),
+        rgb_probe=torch.rand(2, 3, 256, 256),
+        token_geom={"n_channels": 4, "n_times": 1, "token_order": "channel_then_time"},
+        norm_scale=0.75,
+        infonce_temp=0.07,
+        expected_non_lora_sha=c0["non_lora_backbone_sha256"],
+        expected_semantic_ro_sha=c0["semantic_readout_sha256"],
+        device=torch.device("cpu"),
+    )
+    assert gc_rep["passed"]
+    assert gc_rep["li_only_readout_nonzero_tensors"] == gc_rep["li_only_readout_total_tensors"]
+    assert gc_rep["li_only_lora_nonzero_tensors"] == 2
+    assert gc_rep["li_only_readout_grad_norm"] > 0.0
+    assert gc_rep["li_only_lora_grad_norm"] > 0.0
+
+    # Microbatch benchmark with LoRA trainable
+    best_mb, bench = s66._benchmark_joint_decoder_microbatches(
+        ubm_model=ubm,
+        readout=pca_ro,
+        rae=toy_rae,
+        x_eeg_probe=torch.randn(8, 4, 100),
+        pos_single=torch.randn(4, 3),
+        y_probe=torch.randn(8, 32, 16, 16),
+        rgb_probe_u8=torch.randint(0, 256, (8, 3, 256, 256), dtype=torch.uint8),
+        token_geom={"n_channels": 4, "n_times": 1, "token_order": "channel_then_time"},
+        norm_scale=0.75,
+        device=torch.device("cpu"),
+        candidates=(1, 2, 4, 8),
+    )
+    assert best_mb == 8 and len(bench) == 4 and all(r["safe"] for r in bench)
+

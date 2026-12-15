@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import torch
+import torch.nn as nn
 import torch.nn.functional as F
 
 from .spatial_readout import SpatialTokenReadout
@@ -107,7 +108,7 @@ def symmetric_global_infonce_loss(
     *,
     temperature: float = 0.07,
 ) -> torch.Tensor:
-    """Lc: symmetric global InfoNCE with L2-normalized centered global vectors."""
+    """Lc_global: symmetric global InfoNCE with L2-normalized centered global vectors."""
     if pred_delta.shape[0] < 2:
         raise ValueError("symmetric_global_infonce_loss requires batch_size >= 2")
     gp, _ = decompose(pred_delta.float())
@@ -117,6 +118,67 @@ def symmetric_global_infonce_loss(
     logits = (p_u @ t_u.T) / float(temperature)
     labels = torch.arange(len(logits), device=logits.device)
     return 0.5 * (F.cross_entropy(logits, labels) + F.cross_entropy(logits.T, labels))
+
+
+def symmetric_spatial_4x4_infonce_loss(
+    pred_delta: torch.Tensor,
+    target: torch.Tensor,
+    y_mean: torch.Tensor,
+    *,
+    temperature: float = 0.07,
+) -> torch.Tensor:
+    """Lc_spatial: symmetric InfoNCE on L2-normalized flattened 4x4 pooled spatial residual grids."""
+    if pred_delta.shape[0] < 2:
+        raise ValueError("symmetric_spatial_4x4_infonce_loss requires batch_size >= 2")
+    _, sp = decompose(pred_delta.float())
+    _, st = decompose(target.float() - y_mean.to(device=target.device, dtype=torch.float32))
+    sp_4 = F.avg_pool2d(sp, kernel_size=4, stride=4).flatten(1)
+    st_4 = F.avg_pool2d(st, kernel_size=4, stride=4).flatten(1)
+    p_u = F.normalize(sp_4, dim=1, eps=1e-8)
+    t_u = F.normalize(st_4, dim=1, eps=1e-8)
+    logits = (p_u @ t_u.T) / float(temperature)
+    labels = torch.arange(len(logits), device=logits.device)
+    return 0.5 * (F.cross_entropy(logits, labels) + F.cross_entropy(logits.T, labels))
+
+
+def project_native_targets_onto_basis(
+    targets: torch.Tensor,
+    y_mean: torch.Tensor,
+    pca_basis: torch.Tensor,
+) -> torch.Tensor:
+    """Project centered native targets `[B, C, H, W]` onto orthonormal channel basis `Q[C, k]`."""
+    ym = y_mean.to(device=targets.device, dtype=torch.float32)
+    q = pca_basis.to(device=targets.device, dtype=torch.float32)
+    if targets.ndim != 4 or targets.shape[1:] != ym.shape[1:]:
+        raise ValueError(
+            f"targets {tuple(targets.shape)} and y_mean {tuple(ym.shape)} must match [B, C, H, W]"
+        )
+    if q.ndim != 2 or q.shape[0] != targets.shape[1]:
+        raise ValueError(f"pca_basis {tuple(q.shape)} incompatible with channels {targets.shape[1]}")
+    delta = targets.float() - ym
+    coeffs = torch.einsum("bchw,ck->bkhw", delta, q)
+    delta_proj = torch.einsum("bkhw,ck->bchw", coeffs, q)
+    return ym + delta_proj
+
+
+def normalize_global_only_delta(
+    delta: torch.Tensor,
+    y_mean: torch.Tensor,
+    ref_g: torch.Tensor | float,
+    *,
+    scale: float = 0.75,
+) -> torch.Tensor:
+    """Normalize only the global component (zero spatial residual) for the global-only control."""
+    if delta.ndim != 4 or delta.shape[1:] != y_mean.shape[1:]:
+        raise ValueError(
+            f"delta {tuple(delta.shape)} and y_mean {tuple(y_mean.shape)} must match [B, C, H, W] geometry"
+        )
+    g, _ = decompose(delta.float())
+    rg = torch.as_tensor(ref_g, device=delta.device, dtype=torch.float32)
+    if not torch.isfinite(rg).all() or (rg <= 0).any():
+        raise ValueError("ref_g must be finite and strictly positive")
+    g_norm = float(scale) * rg * g / rms(g)
+    return y_mean.to(device=delta.device, dtype=torch.float32) + g_norm
 
 
 def multiscale_rgb_l1_loss(
@@ -199,3 +261,107 @@ class ReconstructionFirstReadout(SpatialTokenReadout):
         lg = ((g-gt).square()/self.var_global).mean()
         ls = ((s-st).square()/self.var_spatial).mean()
         return .25*lg + ls, lg, ls
+
+
+class PCABasisOutProj(nn.Module):
+    """Trainable `Linear(d_model, basis_dim)` followed by fixed orthonormal PCA basis `Q[out_dim, basis_dim]`."""
+
+    def __init__(self, in_features: int, out_features: int, basis_dim: int = 256) -> None:
+        super().__init__()
+        self.in_features = int(in_features)
+        self.out_features = int(out_features)
+        self.basis_dim = int(basis_dim)
+        self.coeff_proj = nn.Linear(self.in_features, self.basis_dim)
+        # Fixed non-trainable orthonormal PCA matrix Q[out_dim, basis_dim] stored as checkpoint buffer
+        self.register_buffer("pca_basis", torch.zeros(self.out_features, self.basis_dim))
+
+    @torch.no_grad()
+    def set_basis(self, q_basis: torch.Tensor, *, max_gram_tol: float = 1e-4) -> float:
+        q = q_basis.detach().to(device=self.pca_basis.device, dtype=torch.float32).contiguous()
+        if tuple(q.shape) != (self.out_features, self.basis_dim):
+            raise ValueError(
+                f"Expected PCA basis [{self.out_features}, {self.basis_dim}], got {tuple(q.shape)}"
+            )
+        if not torch.isfinite(q).all():
+            raise ValueError("Nonfinite entries in PCA basis matrix Q")
+        gram = q.double().T @ q.double()
+        eye = torch.eye(self.basis_dim, dtype=torch.float64, device=q.device)
+        max_err = float((gram - eye).abs().max().item())
+        if max_err > float(max_gram_tol):
+            raise ValueError(f"PCA basis Q is not orthonormal: max|Q^T Q - I| = {max_err:.3e} > {max_gram_tol:.3e}")
+        self.pca_basis.copy_(q)
+        return max_err
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        coeffs = self.coeff_proj(x)
+        return torch.matmul(coeffs, self.pca_basis.T)
+
+
+class PCABasisReconstructionReadout(ReconstructionFirstReadout):
+    """Stage 6.6 PCA-basis-constrained readout: Linear(256, 256) + fixed orthonormal Q[1024, 256].
+
+    Restores native [B, 1024, 16, 16] delta via `Q @ coefficients`, then applies existing
+    `normalize_native_delta` and train-only `y_mean`.
+    """
+
+    def __init__(self, *, pca_basis_dim: int = 256, **kwargs) -> None:
+        super().__init__(**kwargs)
+        self.pca_basis_dim = int(pca_basis_dim)
+        self.out_proj = PCABasisOutProj(self.d_model, self.out_dim, self.pca_basis_dim)
+
+    @classmethod
+    @torch.no_grad()
+    def from_readout_and_pca_basis(
+        cls,
+        src_model: ReconstructionFirstReadout,
+        pca_basis: torch.Tensor,
+        *,
+        model_kwargs: dict | None = None,
+        max_gram_tol: float = 1e-4,
+    ) -> "PCABasisReconstructionReadout":
+        """Initialize from an existing `ReconstructionFirstReadout` via exact projection:
+            W_new = Q.T @ W_old,  b_new = Q.T @ b_old
+        """
+        if not isinstance(src_model.out_proj, nn.Linear):
+            raise ValueError("Source readout must have an nn.Linear out_proj")
+        q = pca_basis.detach().cpu().contiguous()
+        if q.ndim != 2 or q.shape[0] != src_model.out_dim:
+            raise ValueError(
+                f"Expected pca_basis [{src_model.out_dim}, k], got {tuple(q.shape)}"
+            )
+        basis_dim = int(q.shape[1])
+        kwargs = dict(model_kwargs) if model_kwargs is not None else {
+            "n_channels": src_model.n_channels,
+            "n_times": src_model.n_times,
+            "in_dim": src_model.in_dim,
+            "out_dim": src_model.out_dim,
+            "grid_size": src_model.grid_size,
+            "d_model": src_model.d_model,
+            "n_heads": src_model.blocks[0].cross_attn.num_heads,
+            "n_layers": len(src_model.blocks),
+            "dropout": float(src_model.in_drop.p),
+            "input_noise_std": float(src_model.input_noise_std),
+        }
+        dev = src_model.y_mean.device
+        dst = cls(pca_basis_dim=basis_dim, **kwargs).to(dev)
+        dst.out_proj.set_basis(q, max_gram_tol=max_gram_tol)
+
+        # Copy all shared parameters & buffers except out_proj.{weight,bias}
+        src_sd = src_model.state_dict()
+        dst_sd = dst.state_dict()
+        for key, val in src_sd.items():
+            if key in ("out_proj.weight", "out_proj.bias"):
+                continue
+            if key not in dst_sd:
+                raise KeyError(f"Unexpected source state key {key!r} during PCA basis conversion")
+            dst_sd[key].copy_(val.to(device=dev))
+
+        # Exact FP64 projection initialization: W_new = Q^T W_old, b_new = Q^T b_old
+        q64 = q.to(device=dev, dtype=torch.float64)
+        w_old64 = src_model.out_proj.weight.detach().to(device=dev, dtype=torch.float64)
+        b_old64 = src_model.out_proj.bias.detach().to(device=dev, dtype=torch.float64)
+        w_new = (q64.T @ w_old64).to(dtype=torch.float32)
+        b_new = (q64.T @ b_old64).to(dtype=torch.float32)
+        dst.out_proj.coeff_proj.weight.copy_(w_new)
+        dst.out_proj.coeff_proj.bias.copy_(b_new)
+        return dst
