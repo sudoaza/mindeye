@@ -56,7 +56,7 @@ def tensor_sha256(t: torch.Tensor) -> str:
     arr = t.detach().cpu().contiguous()
     if arr.numel() == 0:
         return hashlib.sha256(b"").hexdigest()
-    return hashlib.sha256(memoryview(arr.view(torch.uint8).numpy())).hexdigest()
+    return hashlib.sha256(memoryview(arr.reshape(-1).view(torch.uint8).numpy())).hexdigest()
 
 
 def model_state_dict_sha256(module: nn.Module) -> str:
@@ -69,7 +69,7 @@ def model_state_dict_sha256(module: nn.Module) -> str:
         h.update(str(tuple(t.shape)).encode("utf-8"))
         h.update(str(t.dtype).encode("utf-8"))
         if t.numel() > 0:
-            h.update(memoryview(t.view(torch.uint8).numpy()))
+            h.update(memoryview(t.reshape(-1).view(torch.uint8).numpy()))
     return h.hexdigest()
 
 

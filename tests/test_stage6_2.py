@@ -810,6 +810,8 @@ def test_stage6_4_checkpoint_reload_ref_buffers_and_gradient_flow_through_frozen
     reloaded = f3.load_readout(ckpt_path, device="cpu")
     assert float(reloaded.ref_g.item()) == pytest.approx(0.42, abs=1e-7)
     assert float(reloaded.ref_s.item()) == pytest.approx(0.87, abs=1e-7)
+    # 0-D scalar buffers ref_g / ref_s must hash cleanly in model_state_dict_sha256
+    assert model_state_dict_sha256(model) == model_state_dict_sha256(reloaded)
     x_probe = torch.randn(2, 4, 1, 8)
     torch.testing.assert_close(model.eval().predict_delta(x_probe), reloaded.predict_delta(x_probe))
 
