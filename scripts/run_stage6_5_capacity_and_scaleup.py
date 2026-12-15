@@ -750,7 +750,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--expected-r1-ckpt-sha256", type=str, default=DEFAULT_EXPECTED_R1_CKPT_SHA256)
     ap.add_argument("--expected-r2-ckpt-sha256", type=str, default=DEFAULT_EXPECTED_R2_CKPT_SHA256)
     ap.add_argument("--device", type=str, default="cuda" if torch.cuda.is_available() else "cpu")
-    ap.add_argument("--split-seed", type=int, default=20260417)
+    ap.add_argument("--split-seed", type=int, default=20260501)
     ap.add_argument("--train-seed", type=int, default=33)
     ap.add_argument("--max-epochs", type=int, default=12)
     ap.add_argument("--early-stop-patience", type=int, default=4)
