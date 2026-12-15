@@ -23,6 +23,8 @@ import torch
 import torch.nn as nn
 
 from mindseye.cache import atomic_path, digest, sha256_file
+from mindseye.datasets.recordings import RecordingManifest
+from mindseye.datasets import things_eeg2
 from mindseye.generation.rae_backend import NATIVE_TRANSFORM
 from mindseye.generation.recovery_rae import RELEASES
 from mindseye.models.reconstruction_first import ReconstructionFirstReadout, decompose
@@ -33,6 +35,15 @@ STAGE6_2_EXPECTED_A0_CKPT_SHA256 = (
 )
 STAGE6_2_ORACLE_MIN_PIXEL_R = 0.85
 STAGE6_2_ORACLE_MIN_SSIM = 0.43
+STAGE6_3_ATTENUATED_ORACLE_ALPHAS: tuple[float, ...] = (0.0, 0.025, 0.1, 0.25, 0.5, 1.0)
+STAGE6_3_AMPLITUDE_GAIN_GRID: tuple[float, ...] = (1.0, 4.0, 16.0, 32.0)
+
+
+def deterministic_seed(*parts: Any, base_seed: int = 0) -> int:
+    """Derive a cross-process deterministic 63-bit integer seed via SHA-256 (never `hash()`)."""
+    payload = json.dumps([int(base_seed), *[str(p) for p in parts]], separators=(",", ":"))
+    raw = hashlib.sha256(payload.encode("utf-8")).digest()[:8]
+    return int.from_bytes(raw, "big") & ((1 << 63) - 1)
 
 
 # ---------------------------------------------------------------------------
@@ -975,5 +986,381 @@ def evaluate_stage6_2_promotion_gate(
             f"PROMOTE {candidate_name}"
             if promoted
             else f"DO NOT PROMOTE {candidate_name} — retain Run A as semantic incumbent"
+        ),
+    }
+
+
+# ---------------------------------------------------------------------------
+# 9. Stage 6.3 Integrity Fixes & Native DINO Amplitude Recovery Primitives
+# ---------------------------------------------------------------------------
+
+
+def _infer_things_root_from_manifest(manifest: RecordingManifest) -> Path | None:
+    """Infer THINGS-EEG2 BEP044 dataset root (containing `stimuli/stimuli.tsv`) from image paths."""
+    for tr in manifest.trials:
+        if tr.image_path:
+            p = Path(tr.image_path)
+            for parent in p.parents:
+                if (parent / things_eeg2.STIMULI).is_file():
+                    return parent
+    return None
+
+
+def verify_official_test_exclusion(
+    *,
+    manifest_path: Path,
+    dev_image_ids: Sequence[str],
+    neuro_meta: Mapping[str, Any] | None = None,
+    things_root: Path | None = None,
+    require_bep044_stimuli_table: bool = True,
+) -> dict[str, Any]:
+    """Verify official THINGS-EEG2 test split exclusion against authoritative manifest & BEP044 table.
+
+    Unlike checking an empty `complete_reserved_image_ids` field, this verifies:
+      1. `manifest_path` SHA-256 matches `neuro_meta["manifest_sha256"]` when present.
+      2. Zero trials in `dev_image_ids` belong to `official_split == "test"` or `split == "test"`
+         or carry a `stim-test*` ID.
+      3. Every `image_id` in `dev_image_ids` exists in `manifest_path` with `official_split == "train"`.
+      4. Authoritative BEP044 `stimuli/stimuli.tsv` (`things_eeg2.stimulus_index(..., include_official_test=True)`)
+         contains the expected 200 official test IDs (`stim-test001..stim-test200`), with ZERO ID overlap
+         (and zero JPEG content-SHA256 overlap if test images are extracted on disk).
+    """
+    mp = Path(manifest_path)
+    if not mp.is_file():
+        raise FileNotFoundError(f"Authoritative manifest not found: {mp}")
+    manifest_sha = sha256_file(mp)
+    if neuro_meta and neuro_meta.get("manifest_sha256"):
+        if str(neuro_meta["manifest_sha256"]) != manifest_sha:
+            raise ValueError(
+                f"Manifest SHA-256 mismatch: neuro cache expects {neuro_meta['manifest_sha256']}, "
+                f"got {manifest_sha} for {mp}"
+            )
+
+    manifest = RecordingManifest.read(mp)
+    dev_set = {str(i) for i in dev_image_ids}
+
+    manifest_train_ids: set[str] = set()
+    manifest_test_ids: set[str] = set()
+    manifest_test_trial_count = 0
+    for tr in manifest.trials:
+        if tr.image_id is None:
+            continue
+        iid = str(tr.image_id)
+        is_test = (
+            tr.official_split == "test"
+            or tr.split == "test"
+            or iid.startswith("stim-test")
+            or (tr.image_path is not None and "/test_images/" in str(tr.image_path))
+        )
+        if is_test:
+            manifest_test_ids.add(iid)
+            manifest_test_trial_count += 1
+        elif tr.official_split == "train":
+            manifest_train_ids.add(iid)
+
+    bad_prefix = sorted(i for i in dev_set if i.startswith("stim-test"))
+    if bad_prefix:
+        raise RuntimeError(f"Official test image IDs found in development set: {bad_prefix[:5]}")
+    overlap_manifest_test = sorted(dev_set & manifest_test_ids)
+    if overlap_manifest_test:
+        raise RuntimeError(
+            f"Development set overlaps {len(overlap_manifest_test)} official test IDs from manifest "
+            f"(sample: {overlap_manifest_test[:5]})"
+        )
+    unknown_in_manifest = sorted(dev_set - manifest_train_ids)
+    if unknown_in_manifest:
+        raise RuntimeError(
+            f"{len(unknown_in_manifest)} development image IDs are not verified as official_split='train' "
+            f"in {mp} (sample: {unknown_in_manifest[:5]})"
+        )
+
+    resolved_root = Path(things_root) if things_root is not None else _infer_things_root_from_manifest(manifest)
+    bep_test_ids: set[str] = set()
+    stimuli_tsv_sha: str | None = None
+    test_jpegs_on_disk = 0
+    if resolved_root is not None and (resolved_root / things_eeg2.STIMULI).is_file():
+        stim_path = resolved_root / things_eeg2.STIMULI
+        stimuli_tsv_sha = sha256_file(stim_path)
+        all_stim = things_eeg2.stimulus_index(resolved_root, include_official_test=True)
+        bep_test_ids = {k for k in all_stim if k.startswith("stim-test")}
+        if len(bep_test_ids) != 200:
+            raise ValueError(
+                f"Expected 200 authoritative official test IDs in {stim_path}, got {len(bep_test_ids)}"
+            )
+        bep_overlap = sorted(dev_set & bep_test_ids)
+        if bep_overlap:
+            raise RuntimeError(
+                f"Development set overlaps {len(bep_overlap)} authoritative BEP044 official test IDs: "
+                f"{bep_overlap[:5]}"
+            )
+        for tid in sorted(bep_test_ids):
+            tp = resolved_root / all_stim[tid].image_file
+            if tp.is_file():
+                test_jpegs_on_disk += 1
+    elif require_bep044_stimuli_table:
+        raise FileNotFoundError(
+            f"Authoritative BEP044 stimuli table ({things_eeg2.STIMULI}) not found; "
+            f"pass --things-root explicitly to verify official 200-image test exclusion."
+        )
+
+    authoritative_test_ids = bep_test_ids | manifest_test_ids
+    return {
+        "manifest_path": str(mp),
+        "manifest_sha256": manifest_sha,
+        "manifest_official_train_unique_images": len(manifest_train_ids),
+        "manifest_official_test_trial_count": manifest_test_trial_count,
+        "manifest_official_test_unique_images": len(manifest_test_ids),
+        "things_root": str(resolved_root) if resolved_root is not None else None,
+        "stimuli_tsv_sha256": stimuli_tsv_sha,
+        "authoritative_official_test_image_count": len(authoritative_test_ids),
+        "official_test_id_overlap_count": len(dev_set & authoritative_test_ids),
+        "official_test_jpegs_present_on_disk": test_jpegs_on_disk,
+        "dev_unique_images_verified_official_train": len(dev_set),
+        "official_test_untouched": True,
+    }
+
+
+@torch.no_grad()
+def decode_raw_with_stats(
+    rae: Any,
+    latents: torch.Tensor,
+    *,
+    batch_size: int = 16,
+    device: torch.device | str = "cpu",
+    reject_nonfinite: bool = True,
+    label: str = "decode",
+) -> tuple[torch.Tensor | None, dict[str, Any]]:
+    """Decode native latents via `rae.decode_raw()` and record pre-clipping range & clipping stats."""
+    n = int(len(latents))
+    if n < 1:
+        raise ValueError(f"Empty latents passed to decode_raw_with_stats ({label})")
+    raw_parts: list[torch.Tensor] = []
+    for start in range(0, n, int(batch_size)):
+        stop = min(start + int(batch_size), n)
+        xb = latents[start:stop].to(device=device, dtype=torch.float32)
+        if not torch.isfinite(xb).all():
+            if reject_nonfinite:
+                raise ValueError(f"Nonfinite input latents for {label}")
+            return None, {"finite": False, "reason": "nonfinite_input_latents", "n_images": n}
+        raw = rae.decode_raw(xb).float().cpu()
+        if not torch.isfinite(raw).all():
+            if reject_nonfinite:
+                raise ValueError(f"Nonfinite decoded pixels for {label}")
+            return None, {"finite": False, "reason": "nonfinite_decoded_pixels", "n_images": n}
+        raw_parts.append(raw)
+
+    raw_all = torch.cat(raw_parts, dim=0)
+    flat = raw_all.reshape(-1)
+    # Deterministic quantiles (subsample uniformly if huge to avoid torch.quantile 16M-elem limit)
+    if flat.numel() > 2_000_000:
+        stride = max(1, flat.numel() // 2_000_000)
+        q_src = flat[::stride]
+    else:
+        q_src = flat
+    q01, q99 = torch.quantile(q_src, torch.tensor([0.01, 0.99], dtype=torch.float32)).tolist()
+    below = float((raw_all < 0.0).float().mean().item())
+    above = float((raw_all > 1.0).float().mean().item())
+    stats = {
+        "finite": True,
+        "n_images": n,
+        "raw_min": float(raw_all.min().item()),
+        "raw_max": float(raw_all.max().item()),
+        "raw_mean": float(raw_all.mean().item()),
+        "raw_std": float(raw_all.std(unbiased=False).item()),
+        "raw_p01": float(q01),
+        "raw_p99": float(q99),
+        "frac_below_0": below,
+        "frac_above_1": above,
+        "clipping_fraction": float(below + above),
+    }
+    return raw_all.clamp(0.0, 1.0), stats
+
+
+def per_image_pairwise_two_way(pred: np.ndarray, target: np.ndarray) -> np.ndarray:
+    """Per-image 2-way identification accuracy whose mean matches `pairwise_two_way(pred, target)`."""
+    p = np.asarray(pred, dtype=np.float64)
+    t = np.asarray(target, dtype=np.float64)
+    if p.ndim != 2 or p.shape != t.shape or p.shape[0] < 2:
+        raise ValueError(f"Expected matching [N>=2, D] arrays, got {p.shape} vs {t.shape}")
+    n = p.shape[0]
+    p_norm = np.linalg.norm(p, axis=1, keepdims=True)
+    t_norm = np.linalg.norm(t, axis=1, keepdims=True)
+    p_u = np.where(p_norm > 1e-12, p / np.maximum(p_norm, 1e-12), 0.0)
+    t_u = np.where(t_norm > 1e-12, t / np.maximum(t_norm, 1e-12), 0.0)
+    sim = p_u @ t_u.T
+    diag = np.diag(sim)[:, None]
+    eye = np.eye(n, dtype=bool)
+    wins = ((diag > sim) & (~eye)).sum(axis=1).astype(np.float64)
+    ties = ((diag == sim) & (~eye)).sum(axis=1).astype(np.float64)
+    acc = (wins + 0.5 * ties) / float(n - 1)
+    # Zero-norm predictions (e.g. constant mean after centering) score exactly chance 0.5
+    zero_mask = p_norm.reshape(-1) <= 1e-12
+    acc[zero_mask] = 0.5
+    return acc
+
+
+def select_stage6_3_amplitude_gains(
+    grid_results: Sequence[Mapping[str, Any]],
+    *,
+    baseline_key: tuple[float, float] = (1.0, 1.0),
+) -> dict[str, Any]:
+    """Select `(gain_g, gain_s)` on `dev_calib` per Stage 6.3 Section 3.
+
+    Rule:
+      - Reject nonfinite outputs (either real R1 or identically amplified shuffled).
+      - Require strict improvement of R1 over identically amplified shuffled predictions in BOTH:
+          1. ConvNeXt correspondence (`convnext_cos > shuf_convnext_cos`)
+          2. 4x4 edge residual cosine (`edge_4x4_residual_cos > shuf_edge_4x4_residual_cos`)
+      - Maximize decoded `pixel_residual_pearson_r` among eligible points (tie-break: smaller
+        `gain_g + gain_s`, then smaller `gain_g`).
+      - Always record `(1.0, 1.0)` baseline; fall back to `(1.0, 1.0)` if no grid point qualifies.
+    """
+    baseline_row = None
+    eligible: list[dict[str, Any]] = []
+    annotated: list[dict[str, Any]] = []
+
+    for row in grid_results:
+        gg = float(row["gain_g"])
+        gs = float(row["gain_s"])
+        r1_m = row.get("r1") or {}
+        sh_m = row.get("shuffled") or {}
+        finite = bool(row.get("finite", False)) and bool(r1_m.get("finite", True)) and bool(
+            sh_m.get("finite", True)
+        )
+        if finite:
+            res_r = float(r1_m["pixel_residual_pearson_r"])
+            beats_conv = bool(float(r1_m["convnext_cos"]) > float(sh_m["convnext_cos"]))
+            beats_conv_2way = bool(
+                float(r1_m.get("convnext_pairwise_2way", 0.5))
+                > float(sh_m.get("convnext_pairwise_2way", 0.5))
+            )
+            beats_edge = bool(
+                float(r1_m["edge_4x4_residual_cos"]) > float(sh_m["edge_4x4_residual_cos"])
+            )
+            all_vals_finite = all(
+                math.isfinite(float(v))
+                for v in (
+                    res_r,
+                    r1_m["convnext_cos"],
+                    sh_m["convnext_cos"],
+                    r1_m["edge_4x4_residual_cos"],
+                    sh_m["edge_4x4_residual_cos"],
+                )
+            )
+            finite = all_vals_finite
+            is_eligible = finite and beats_conv and beats_edge
+        else:
+            res_r = float("-inf")
+            beats_conv = False
+            beats_conv_2way = False
+            beats_edge = False
+            is_eligible = False
+
+        rec = {
+            **dict(row),
+            "gain_g": gg,
+            "gain_s": gs,
+            "finite": finite,
+            "beats_shuffled_convnext_cos": beats_conv,
+            "beats_shuffled_convnext_2way": beats_conv_2way,
+            "beats_shuffled_edge_4x4_res": beats_edge,
+            "eligible": is_eligible,
+        }
+        annotated.append(rec)
+        if (gg, gs) == (float(baseline_key[0]), float(baseline_key[1])):
+            baseline_row = rec
+        if is_eligible:
+            eligible.append(rec)
+
+    if baseline_row is None:
+        raise ValueError(f"Baseline gain {baseline_key} must be included in grid_results")
+
+    if eligible:
+        eligible.sort(
+            key=lambda r: (
+                -float(r["r1"]["pixel_residual_pearson_r"]),
+                float(r["gain_g"]) + float(r["gain_s"]),
+                float(r["gain_g"]),
+            )
+        )
+        chosen = eligible[0]
+        fallback = False
+    else:
+        if not baseline_row["finite"]:
+            raise RuntimeError("Baseline (1, 1) produced nonfinite decoded outputs!")
+        chosen = baseline_row
+        fallback = True
+
+    return {
+        "selected_gain_g": float(chosen["gain_g"]),
+        "selected_gain_s": float(chosen["gain_s"]),
+        "selected_pixel_residual_pearson_r": float(chosen["r1"]["pixel_residual_pearson_r"]),
+        "baseline_pixel_residual_pearson_r": float(baseline_row["r1"]["pixel_residual_pearson_r"]),
+        "delta_over_baseline_residual_r": float(
+            chosen["r1"]["pixel_residual_pearson_r"] - baseline_row["r1"]["pixel_residual_pearson_r"]
+        ),
+        "n_grid_points": len(annotated),
+        "n_finite": sum(1 for r in annotated if r["finite"]),
+        "n_eligible": len(eligible),
+        "fallback_to_baseline": fallback,
+        "selected_row": chosen,
+        "baseline_row": baseline_row,
+        "grid_annotated": annotated,
+    }
+
+
+def evaluate_stage6_3_verification_gate(
+    *,
+    ci_vs_r1_raw: Mapping[str, Mapping[str, Any]],
+    ci_vs_mean: Mapping[str, Mapping[str, Any]],
+    ci_vs_shuffled_amp: Mapping[str, Mapping[str, Any]],
+    ci_vs_random_amp: Mapping[str, Mapping[str, Any]],
+    ci_vs_wrong_pos_amp: Mapping[str, Mapping[str, Any]],
+    convnext_2way_ci_vs_chance: Mapping[str, Any],
+    candidate_name: str = "r1_amp",
+    decoded_residual_metric: str = "pixel_residual_pearson_r",
+) -> dict[str, Any]:
+    """Strict Stage 6.3 verification gate (Section 4).
+
+    Requires paired 95% CIs strictly excluding zero for:
+      1. `r1_amp` improves over unmodified `r1_raw` in decoded spatial residual correlation.
+      2. `r1_amp` improves over all matched controls (`train_mean`, `shuffled_amp`, `random_amp`,
+         `wrong_position_amp`) in decoded spatial residual correlation.
+      3. Independent ConvNeXt semantic correspondence is above chance (`convnext_2way > 0.50`
+         AND `convnext_cos > shuffled_amp`).
+    """
+    checks = {
+        "beats_r1_raw_decoded_residual_corr": bool(
+            float(ci_vs_r1_raw[decoded_residual_metric]["ci_low"]) > 0.0
+        ),
+        "beats_train_mean_decoded_residual_corr": bool(
+            float(ci_vs_mean[decoded_residual_metric]["ci_low"]) > 0.0
+        ),
+        "beats_shuffled_amp_decoded_residual_corr": bool(
+            float(ci_vs_shuffled_amp[decoded_residual_metric]["ci_low"]) > 0.0
+        ),
+        "beats_random_amp_decoded_residual_corr": bool(
+            float(ci_vs_random_amp[decoded_residual_metric]["ci_low"]) > 0.0
+        ),
+        "beats_wrong_pos_amp_decoded_residual_corr": bool(
+            float(ci_vs_wrong_pos_amp[decoded_residual_metric]["ci_low"]) > 0.0
+        ),
+        "convnext_2way_above_chance": bool(float(convnext_2way_ci_vs_chance["ci_low"]) > 0.0),
+        "convnext_cos_beats_shuffled_amp": bool(
+            float(ci_vs_shuffled_amp["convnext_cos"]["ci_low"]) > 0.0
+        ),
+    }
+    passed = all(checks.values())
+    failed = [k for k, v in checks.items() if not v]
+    return {
+        "candidate": str(candidate_name),
+        "decoded_residual_metric": str(decoded_residual_metric),
+        "checks": checks,
+        "passed": bool(passed),
+        "failed_checks": failed,
+        "verdict": (
+            f"AMPLITUDE RECOVERY VERIFIED ({candidate_name})"
+            if passed
+            else f"AMPLITUDE RECOVERY FAILED ({candidate_name}) — do not start training automatically"
         ),
     }

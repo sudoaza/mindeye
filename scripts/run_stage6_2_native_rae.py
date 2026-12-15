@@ -53,7 +53,9 @@ from mindseye.stage6_2_rae import (
     apply_scalar_amplitude_gains,
     assert_all_frozen,
     build_ubm_token_binding,
+    decode_raw_with_stats,
     derange_by_image_id,
+    deterministic_seed,
     effective_rank_from_vectors,
     evaluate_stage6_2_promotion_gate,
     fit_reference_indexed,
@@ -66,6 +68,7 @@ from mindseye.stage6_2_rae import (
     save_bound_ubm_tokens,
     verify_and_reshape_ubm_tokens,
     verify_disjoint_content_hashes,
+    verify_official_test_exclusion,
 )
 from mindseye.stage6_protocol import (
     compute_backbone_checkpoint_identity,
@@ -124,6 +127,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         default=Path("/workspace/things-eeg2/stage5-neuro-cache/sub-01_ses-04_task-train_run-05_s0_d0.5.json"),
     )
     p.add_argument("--manifest", type=Path, default=Path("/workspace/things-eeg2/dev.jsonl"))
+    p.add_argument("--things-root", type=Path, default=None)
     p.add_argument(
         "--a0-artifact-dir",
         type=Path,
@@ -293,13 +297,15 @@ def _run_pretraining_12_image_oracle(
     if tuple(lat.shape) != (12, 1024, 16, 16) or not torch.isfinite(lat).all():
         raise ValueError(f"Invalid 12-image oracle native RAE latent shape/finiteness: {tuple(lat.shape)}")
 
-    dec_parts = []
-    for start in range(0, 12, decode_batch_size):
-        out = rae.decode_raw(lat[start : start + decode_batch_size]).float().cpu()
-        if not torch.isfinite(out).all():
-            raise ValueError("Nonfinite pixels in 12-image native RAE oracle decode")
-        dec_parts.append(out.clamp(0.0, 1.0))
-    oracle_rgb = torch.cat(dec_parts, dim=0)
+    oracle_rgb, oracle_raw_stats = decode_raw_with_stats(
+        rae,
+        lat,
+        batch_size=decode_batch_size,
+        device=next(rae.model.parameters()).device,
+        reject_nonfinite=True,
+        label="oracle_12",
+    )
+    assert oracle_rgb is not None
     pm = pixel_metrics_batch(oracle_rgb, target_t)
     pix_r = float(pm["pixel_pearson_r"].mean())
     ssim = float(pm["ssim"].mean())
@@ -311,6 +317,7 @@ def _run_pretraining_12_image_oracle(
         "pixel_pearson_r": pix_r,
         "ssim": ssim,
         "pixel_mae": mae,
+        "decoder_raw_stats": oracle_raw_stats,
         "required_min_pixel_pearson_r": STAGE6_2_ORACLE_MIN_PIXEL_R,
         "required_min_ssim": STAGE6_2_ORACLE_MIN_SSIM,
         "passed": passed,
@@ -932,29 +939,40 @@ def _evaluate_latent_gallery(
     first_idx_by_img: dict[str, list[int]] = {}
     for idx, iid in enumerate(eval_ids):
         first_idx_by_img.setdefault(iid, []).append(idx)
-    targ_unique = np.stack([targ_mat[first_idx_by_img[iid][0]] for iid in ordered_unique_ids])
+    first_trial_positions = np.array([first_idx_by_img[iid][0] for iid in ordered_unique_ids], dtype=np.int64)
+    targ_unique = targ_mat[first_trial_positions]
+    eval_img_to_u = {iid: idx for idx, iid in enumerate(ordered_unique_ids)}
+    all_trial_target_u_idx = np.array([eval_img_to_u[iid] for iid in eval_ids], dtype=np.int64)
+    targ_unique_unit = unit_rows(targ_unique)
 
     for m in EVAL_MODES:
         per_mode_img[m] = {}
         msum: dict[str, Any] = {}
+        first_trial_sum: dict[str, Any] = {}
+        all_trial_sum: dict[str, Any] = {}
         for k, chunks in per_mode_trial[m].items():
             raw_arr = np.concatenate(chunks, axis=0).astype(np.float64)
             img_arr = aggregate_per_unique_image(raw_arr, eval_ids, ordered_unique_ids)
+            first_arr = raw_arr[first_trial_positions]
             per_mode_img[m][k] = img_arr
             msum[k] = float(img_arr.mean())
-            msum[f"{k}_trial_mean"] = float(raw_arr.mean())
+            first_trial_sum[k] = float(first_arr.mean())
+            all_trial_sum[k] = float(raw_arr.mean())
+            all_trial_sum[f"{k}_image_avg"] = float(img_arr.mean())
 
         pred_mat = np.concatenate(pooled_pred[m], axis=0)
         if average_by_image:
-            pred_unique = np.stack([pred_mat[first_idx_by_img[iid]].mean(axis=0) for iid in ordered_unique_ids])
+            pred_first = np.stack([pred_mat[first_idx_by_img[iid]].mean(axis=0) for iid in ordered_unique_ids])
         else:
-            pred_unique = np.stack([pred_mat[first_idx_by_img[iid][0]] for iid in ordered_unique_ids])
-        er = effective_rank_from_vectors(pred_unique)
-        msum["effective_rank"] = er["entropy_effective_rank"]
-        msum["participation_ratio"] = er["participation_ratio"]
-        # Exact-image retrieval on centered pooled native RAE embeddings
+            pred_first = pred_mat[first_trial_positions]
+        er = effective_rank_from_vectors(pred_first)
+        msum["global_effective_rank"] = er["entropy_effective_rank"]
+        msum["global_participation_ratio"] = er["participation_ratio"]
+        # Exact-image retrieval on centered pooled native RAE embeddings:
+        #   - first_trial: 1st trial per unique image (or averaged latent when average_by_image=True)
+        #   - all_trial: every trial scored against the full unique-image gallery
         if m == "train_mean":
-            msum["exact_image_retrieval"] = {
+            chance_ret = {
                 "n_gallery": len(ordered_unique_ids),
                 "pairwise_2way": 0.5,
                 "top1": 1.0 / len(ordered_unique_ids),
@@ -962,21 +980,36 @@ def _evaluate_latent_gallery(
                 "top10": min(1.0, 10.0 / len(ordered_unique_ids)),
                 "median_rank": float(len(ordered_unique_ids) / 2.0),
             }
+            first_trial_sum["exact_image_retrieval"] = dict(chance_ret)
+            all_trial_sum["exact_image_retrieval"] = {**chance_ret, "n_queries": len(eval_ids)}
         else:
-            r_arr, _ = retrieval_ranks(
-                pred_unique, unit_rows(targ_unique), np.arange(len(targ_unique))
-            )
-            ret = retrieval_metrics_from_ranks(r_arr)
-            pw = pairwise_two_way(pred_unique, targ_unique)
-            msum["exact_image_retrieval"] = {
+            r_first, _ = retrieval_ranks(pred_first, targ_unique_unit, np.arange(len(targ_unique)))
+            ret_first = retrieval_metrics_from_ranks(r_first)
+            pw_first = pairwise_two_way(pred_first, targ_unique)
+            first_trial_sum["exact_image_retrieval"] = {
                 "n_gallery": len(ordered_unique_ids),
-                "pairwise_2way": float(pw),
-                "top1": float(ret["top1"]),
-                "top5": float(ret["top5"]),
-                "top10": float(ret["top10"]),
-                "mrr": float(ret["mrr"]),
-                "median_rank": float(np.median(r_arr)),
+                "n_queries": len(ordered_unique_ids),
+                "pairwise_2way": float(pw_first),
+                "top1": float(ret_first["top1"]),
+                "top5": float(ret_first["top5"]),
+                "top10": float(ret_first["top10"]),
+                "mrr": float(ret_first["mrr"]),
+                "median_rank": float(np.median(r_first)),
             }
+            r_all, _ = retrieval_ranks(pred_mat, targ_unique_unit, all_trial_target_u_idx)
+            ret_all = retrieval_metrics_from_ranks(r_all)
+            all_trial_sum["exact_image_retrieval"] = {
+                "n_gallery": len(ordered_unique_ids),
+                "n_queries": len(eval_ids),
+                "top1": float(ret_all["top1"]),
+                "top5": float(ret_all["top5"]),
+                "top10": float(ret_all["top10"]),
+                "mrr": float(ret_all["mrr"]),
+                "median_rank": float(np.median(r_all)),
+            }
+        msum["exact_image_retrieval"] = first_trial_sum["exact_image_retrieval"]
+        msum["first_trial"] = first_trial_sum
+        msum["all_trial"] = all_trial_sum
         summary_by_mode[m] = msum
 
     # Paired image-level bootstrap CIs (2,000 draws) on key latent metrics
@@ -1002,7 +1035,7 @@ def _evaluate_latent_gallery(
                     per_mode_img[cand][k],
                     per_mode_img[ref_m][k],
                     n_draws=bootstrap_draws,
-                    seed=seed + 1000 + abs(hash((regime_name, cname, k))) % 100000,
+                    seed=deterministic_seed("latent_ci", regime_name, cname, k, base_seed=seed),
                 )
                 for k in ci_keys
             }
@@ -1064,23 +1097,36 @@ def _decode_and_evaluate_pixels(
         )
     target_rgb = torch.stack(targets_list, dim=0)  # [N, 3, 256, 256] CPU
 
-    mean_rgb = rae.decode_raw(y_mean_grid.to(device, dtype=torch.float32)).float().clamp(0.0, 1.0).cpu()
+    mean_rgb, mean_raw_stats = decode_raw_with_stats(
+        rae,
+        y_mean_grid,
+        batch_size=1,
+        device=device,
+        reject_nonfinite=True,
+        label=f"{regime_name}/train_mean",
+    )
+    assert mean_rgb is not None
     decoded_rgb: dict[str, torch.Tensor] = {"original": target_rgb}
+    decoder_raw_stats: dict[str, dict[str, Any]] = {}
 
     decode_modes = ("oracle", *EVAL_MODES)
     for m in decode_modes:
         if m == "train_mean":
             decoded_rgb[m] = mean_rgb.expand(n, -1, -1, -1).contiguous()
+            decoder_raw_stats[m] = mean_raw_stats
             continue
         lat = render_latents[m]
-        parts = []
-        for start in range(0, n, decode_batch_size):
-            stop = min(start + decode_batch_size, n)
-            raw = rae.decode_raw(lat[start:stop].to(device, dtype=torch.float32)).float().cpu()
-            if not torch.isfinite(raw).all():
-                raise ValueError(f"Nonfinite decoded pixels for {regime_name}/{m}")
-            parts.append(raw.clamp(0.0, 1.0))
-        decoded_rgb[m] = torch.cat(parts, dim=0)
+        rgb_m, raw_stats = decode_raw_with_stats(
+            rae,
+            lat,
+            batch_size=decode_batch_size,
+            device=device,
+            reject_nonfinite=True,
+            label=f"{regime_name}/{m}",
+        )
+        assert rgb_m is not None
+        decoded_rgb[m] = rgb_m
+        decoder_raw_stats[m] = raw_stats
 
     # Independent ConvNeXt-Base embeddings for target + every decoded condition
     print(f"[S6.2:Pixel:{regime_name}] Computing pixel metrics + ConvNeXt-Base on n={n} images...", flush=True)
@@ -1162,7 +1208,7 @@ def _decode_and_evaluate_pixels(
                     per_mode_pix[cand][k],
                     per_mode_pix[ref_m][k],
                     n_draws=bootstrap_draws,
-                    seed=seed + 5000 + abs(hash((regime_name, cname, k))) % 100000,
+                    seed=deterministic_seed("pixel_ci", regime_name, cname, k, base_seed=seed),
                 )
                 for k in pix_ci_keys
             }
@@ -1172,6 +1218,7 @@ def _decode_and_evaluate_pixels(
         "n_rendered": n,
         "n_historical": len(cohort_12_ids),
         "n_additional": n - len(cohort_12_ids),
+        "decoder_raw_stats": decoder_raw_stats,
         "summary_all_rendered": summary_76,
         "summary_historical_12": summary_12,
         "paired_bootstrap_ci": comparisons,
@@ -1311,12 +1358,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     sel_idx = splits["dev_select_trial_indices"]
     cal_idx = splits["dev_calib_trial_indices"]
 
-    # Official test partition preservation check
+    # Authoritative official test partition exclusion check (manifest + BEP044 stimuli.tsv)
     dev_all_ids = set(train_ids) | set(val_h_ids) | set(val_m_ids)
-    if dev_all_ids & set(reserved_test_ids):
-        raise RuntimeError("Official test partition leaked into development splits!")
-
     all_used_ids = sorted(dev_all_ids)
+    official_test_report = verify_official_test_exclusion(
+        manifest_path=args.manifest,
+        dev_image_ids=all_used_ids,
+        neuro_meta=neuro,
+        things_root=args.things_root,
+    )
+    print(
+        f"[S6.2:Integrity] Authoritative official test exclusion verified: "
+        f"official_test_images={official_test_report['authoritative_official_test_image_count']}, "
+        f"overlap={official_test_report['official_test_id_overlap_count']}",
+        flush=True,
+    )
     print(f"[S6.2:Integrity] Hashing {len(all_used_ids)} unique stimulus source images...", flush=True)
     source_hashes = {iid: sha256_file(image_map[iid]) for iid in all_used_ids}
 
@@ -1744,8 +1800,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         "integrity": {
             "neuro_cache_sha256": neuro_sha,
             "overlap_report": overlap_report,
-            "official_test_untouched": True,
-            "reserved_test_image_count": len(reserved_test_ids),
+            "official_test_exclusion": official_test_report,
+            "official_test_untouched": official_test_report["official_test_untouched"],
             "rae_model_id": RELEASES["large"][0],
             "rae_revision": RELEASES["large"][1],
             "rae_weights_sha256": RELEASES["large"][3],

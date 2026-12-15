@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import re
 import sys
 
 import numpy as np
@@ -15,27 +16,36 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import run_stage6_2_native_rae as s62
+import run_stage6_3_amplitude_recovery as s63
+from mindseye.datasets.recordings import Presentation, RecordingManifest
 from mindseye.generation.recovery_rae import RELEASES
+from mindseye.inference.retrieval import pairwise_two_way
 from mindseye.models.reconstruction_first import ReconstructionFirstReadout, decompose
 from mindseye.stage6_2_rae import (
     BoundNativeRAETargetBank,
     apply_scalar_amplitude_gains,
     assert_all_frozen,
     build_ubm_token_binding,
+    decode_raw_with_stats,
     derange_by_image_id,
+    deterministic_seed,
     effective_rank_from_vectors,
     evaluate_stage6_2_promotion_gate,
+    evaluate_stage6_3_verification_gate,
     fit_reference_indexed,
     fit_scalar_amplitude_gains_streaming,
     load_bound_ubm_tokens,
     model_state_dict_sha256,
     paired_image_bootstrap_ci,
+    per_image_pairwise_two_way,
     reconstruct_calibrated_grid,
     reshape_ubm_tokens,
     sample_train_matched_random_tokens,
     save_bound_ubm_tokens,
+    select_stage6_3_amplitude_gains,
     verify_and_reshape_ubm_tokens,
     verify_disjoint_content_hashes,
+    verify_official_test_exclusion,
 )
 
 
@@ -440,3 +450,252 @@ def test_promotion_gate_strict_all_checks_required():
     assert g_no["promote"] is False
     assert g_no["failed_checks"] == ["beats_shuffled_decoded_residual_spatial_corr"]
     assert "retain Run A" in g_no["verdict"]
+
+
+# ---------------------------------------------------------------------------
+# Stage 6.3 Code-Fix & Native DINO Amplitude Recovery Contract Tests
+# ---------------------------------------------------------------------------
+
+
+def test_deterministic_seed_sha256_and_no_builtin_hash_in_stage6_scripts():
+    s1 = deterministic_seed("val_holdout_1tr", "r1_minus_r0", "spatial_nmse", base_seed=20260501)
+    s2 = deterministic_seed("val_holdout_1tr", "r1_minus_r0", "spatial_nmse", base_seed=20260501)
+    s3 = deterministic_seed("val_holdout_1tr", "r1_minus_r0", "global_nmse", base_seed=20260501)
+    assert s1 == s2 and s1 != s3
+    assert 0 <= s1 < (1 << 63)
+    for rel in ("scripts/run_stage6_2_native_rae.py", "scripts/run_stage6_3_amplitude_recovery.py"):
+        src = (ROOT / rel).read_text()
+        assert re.search(r"\bhash\s*\(", src) is None, f"Salted builtin hash() must not appear in {rel}"
+
+
+def test_verify_official_test_exclusion_authoritative_manifest_and_bep044(tmp_path: Path):
+    # Create synthetic THINGS-EEG2 BEP044 stimuli.tsv with 2 train + 200 official test images
+    stim_dir = tmp_path / "nm000232" / "stimuli"
+    stim_dir.mkdir(parents=True)
+    rows = ["stimulus_id\tfilename\ttype\tpresent\tdescription"]
+    for i in range(1, 5):
+        iid = f"stim-train{i:05d}"
+        rows.append(
+            f"{iid}\ttraining_images/cat{i}/{iid}_image.jpg\timage\ttrue\t"
+            f'THINGS-EEG2 train stimulus tot_img_number={i}; concept "cat{i}"; original filename "cat{i}.jpg".'
+        )
+    for i in range(1, 201):
+        iid = f"stim-test{i:03d}"
+        rows.append(
+            f"{iid}\ttest_images/tcat{i}/{iid}_image.jpg\timage\ttrue\t"
+            f'THINGS-EEG2 test stimulus tot_img_number={i}; concept "tcat{i}"; original filename "tcat{i}.jpg".'
+        )
+    (stim_dir / "stimuli.tsv").write_text("\n".join(rows) + "\n")
+
+    # Build authoritative manifest containing ONLY official_split="train" trials
+    trials = []
+    for i in range(1, 5):
+        iid = f"stim-train{i:05d}"
+        trials.append(
+            Presentation(
+                dataset="things-eeg2",
+                subject_id="sub-01",
+                session_id="ses-01",
+                run_id="run-01",
+                sequence_id="seq-01",
+                recording_path="/tmp/fake.fif",
+                sfreq=200.0,
+                channels=("O1", "O2"),
+                positions_m=((-0.02, -0.09, 0.01), (0.02, -0.09, 0.01)),
+                position_frame="CapTrak",
+                n_samples=1000,
+                onset_sample=i * 100,
+                duration_s=0.1,
+                image_id=iid,
+                image_path=str(stim_dir / "training_images" / f"cat{i}" / f"{iid}_image.jpg"),
+                repetition_id="rep-01",
+                official_split="train",
+                split="train" if i <= 3 else "val",
+                provenance={"source": "unit_test"},
+            )
+        )
+    manifest_path = tmp_path / "dev.jsonl"
+    RecordingManifest(trials=tuple(trials)).write(manifest_path)
+
+    dev_ids = [f"stim-train{i:05d}" for i in range(1, 5)]
+    rep = verify_official_test_exclusion(
+        manifest_path=manifest_path,
+        dev_image_ids=dev_ids,
+    )
+    assert rep["official_test_untouched"] is True
+    assert rep["authoritative_official_test_image_count"] == 200
+    assert rep["official_test_id_overlap_count"] == 0
+    assert rep["manifest_official_test_trial_count"] == 0
+    assert rep["dev_unique_images_verified_official_train"] == 4
+
+    # Must reject official test ID leakage
+    with pytest.raises(RuntimeError, match="Official test image IDs found"):
+        verify_official_test_exclusion(
+            manifest_path=manifest_path,
+            dev_image_ids=[*dev_ids, "stim-test001"],
+        )
+
+    # Must reject manifest SHA mismatch
+    with pytest.raises(ValueError, match="Manifest SHA-256 mismatch"):
+        verify_official_test_exclusion(
+            manifest_path=manifest_path,
+            dev_image_ids=dev_ids,
+            neuro_meta={"manifest_sha256": "0" * 64},
+        )
+
+
+def test_decode_raw_with_stats_records_range_clipping_and_rejects_nonfinite():
+    class _ToyRAE:
+        def __init__(self, inject_nan: bool = False):
+            self.inject_nan = inject_nan
+
+        def decode_raw(self, lat: torch.Tensor) -> torch.Tensor:
+            out = lat[:, :3, :4, :4].clone()
+            if self.inject_nan:
+                out[0, 0, 0, 0] = float("nan")
+            return out
+
+    # Known values: 25% below 0 (-0.5), 50% in [0, 1] (0.5), 25% above 1 (1.5)
+    lat = torch.full((2, 4, 4, 4), 0.5)
+    lat[:, :, 0, :] = -0.5
+    lat[:, :, 3, :] = 1.5
+    clamped, stats = decode_raw_with_stats(_ToyRAE(), lat, batch_size=1, device="cpu")
+    assert clamped is not None
+    assert stats["finite"] is True
+    assert stats["raw_min"] == pytest.approx(-0.5)
+    assert stats["raw_max"] == pytest.approx(1.5)
+    assert stats["frac_below_0"] == pytest.approx(0.25)
+    assert stats["frac_above_1"] == pytest.approx(0.25)
+    assert stats["clipping_fraction"] == pytest.approx(0.50)
+    assert float(clamped.min()) == pytest.approx(0.0)
+    assert float(clamped.max()) == pytest.approx(1.0)
+
+    # Nonfinite rejection: soft (for grid search) and hard (for final verification)
+    rgb_none, bad_stats = decode_raw_with_stats(
+        _ToyRAE(inject_nan=True), lat, batch_size=2, device="cpu", reject_nonfinite=False
+    )
+    assert rgb_none is None and bad_stats["finite"] is False
+    with pytest.raises(ValueError, match="Nonfinite decoded pixels"):
+        decode_raw_with_stats(_ToyRAE(inject_nan=True), lat, batch_size=2, device="cpu", reject_nonfinite=True)
+
+
+def test_per_image_pairwise_two_way_matches_scalar_and_handles_zero_preds():
+    rng = np.random.default_rng(17)
+    targ = rng.normal(size=(24, 32))
+    pred = targ + 0.4 * rng.normal(size=(24, 32))
+    per_img = per_image_pairwise_two_way(pred, targ)
+    assert per_img.shape == (24,)
+    assert float(per_img.mean()) == pytest.approx(float(pairwise_two_way(pred, targ)), abs=1e-10)
+
+    zeros = np.zeros_like(targ)
+    per_zero = per_image_pairwise_two_way(zeros, targ)
+    assert np.allclose(per_zero, 0.5)
+
+
+def test_stage6_3_gain_selection_rules_constraints_and_fallback():
+    def _row(gg, gs, res_r, c_r1, c_sh, e_r1, e_sh, finite=True):
+        return {
+            "gain_g": gg,
+            "gain_s": gs,
+            "finite": finite,
+            "r1": {
+                "finite": finite,
+                "pixel_residual_pearson_r": res_r,
+                "convnext_cos": c_r1,
+                "convnext_pairwise_2way": 0.55,
+                "edge_4x4_residual_cos": e_r1,
+            },
+            "shuffled": {
+                "finite": finite,
+                "pixel_residual_pearson_r": -0.01,
+                "convnext_cos": c_sh,
+                "convnext_pairwise_2way": 0.50,
+                "edge_4x4_residual_cos": e_sh,
+            },
+        }
+
+    # Candidate (32, 32) has highest res_r but is nonfinite -> rejected
+    # Candidate (16, 16) has high res_r but fails convnext_cos > shuf -> rejected
+    # Candidate (4, 16) beats shuffled on BOTH convnext_cos & edge_4x4_res -> SELECTED
+    grid = [
+        _row(1.0, 1.0, 0.02, 0.32, 0.31, 0.05, 0.01),
+        _row(4.0, 16.0, 0.14, 0.36, 0.33, 0.18, 0.04),
+        _row(16.0, 16.0, 0.20, 0.30, 0.31, 0.22, 0.05),
+        _row(32.0, 32.0, 0.99, 0.90, 0.10, 0.90, 0.00, finite=False),
+    ]
+    sel = select_stage6_3_amplitude_gains(grid)
+    assert sel["selected_gain_g"] == 4.0 and sel["selected_gain_s"] == 16.0
+    assert sel["fallback_to_baseline"] is False
+    assert sel["n_eligible"] == 2 and sel["n_finite"] == 3
+
+    # When NO candidate beats shuffled on both constraints, must fall back cleanly to (1, 1)
+    grid_none = [
+        _row(1.0, 1.0, 0.01, 0.31, 0.32, 0.02, 0.01),
+        _row(4.0, 4.0, 0.08, 0.30, 0.33, 0.09, 0.02),
+    ]
+    sel_fb = select_stage6_3_amplitude_gains(grid_none)
+    assert sel_fb["selected_gain_g"] == 1.0 and sel_fb["selected_gain_s"] == 1.0
+    assert sel_fb["fallback_to_baseline"] is True
+
+
+def test_stage6_3_verification_gate_and_first_vs_averaged_subset_deltas():
+    ok_ci = {
+        "pixel_residual_pearson_r": {"delta": 0.06, "ci_low": 0.02, "ci_high": 0.10},
+        "convnext_cos": {"delta": 0.04, "ci_low": 0.01, "ci_high": 0.07},
+    }
+    ok_2way = {"delta": 0.12, "ci_low": 0.06, "ci_high": 0.18}
+    g_pass = evaluate_stage6_3_verification_gate(
+        ci_vs_r1_raw=ok_ci,
+        ci_vs_mean=ok_ci,
+        ci_vs_shuffled_amp=ok_ci,
+        ci_vs_random_amp=ok_ci,
+        ci_vs_wrong_pos_amp=ok_ci,
+        convnext_2way_ci_vs_chance=ok_2way,
+    )
+    assert g_pass["passed"] is True and g_pass["failed_checks"] == []
+
+    # Fail if ConvNeXt 2-way crosses chance (0.0)
+    bad_2way = {"delta": 0.01, "ci_low": -0.02, "ci_high": 0.04}
+    g_fail = evaluate_stage6_3_verification_gate(
+        ci_vs_r1_raw=ok_ci,
+        ci_vs_mean=ok_ci,
+        ci_vs_shuffled_amp=ok_ci,
+        ci_vs_random_amp=ok_ci,
+        ci_vs_wrong_pos_amp=ok_ci,
+        convnext_2way_ci_vs_chance=bad_2way,
+    )
+    assert g_fail["passed"] is False
+    assert g_fail["failed_checks"] == ["convnext_2way_above_chance"]
+
+    # Verify first_trial vs averaged subset predictions differ cleanly when multi-trial exists
+    torch.manual_seed(0)
+    model = ReconstructionFirstReadout(
+        n_channels=4, n_times=1, in_dim=8, out_dim=6, grid_size=4, d_model=8, n_heads=2, n_layers=1
+    ).eval()
+    x = torch.randn(6, 4, 1, 8)
+    ids = ["imgA", "imgA", "imgB", "imgB", "imgB", "imgC"]
+    d_first, st_first = s63._predict_subset_deltas(
+        model=model,
+        x_tokens=x,
+        trial_image_ids=ids,
+        target_image_ids=["imgA", "imgB", "imgC"],
+        mode="first_trial",
+        batch_size=2,
+        device=torch.device("cpu"),
+    )
+    d_avg, st_avg = s63._predict_subset_deltas(
+        model=model,
+        x_tokens=x,
+        trial_image_ids=ids,
+        target_image_ids=["imgA", "imgB", "imgC"],
+        mode="averaged",
+        batch_size=2,
+        device=torch.device("cpu"),
+    )
+    assert st_first["n_trials_used"] == 3 and st_avg["n_trials_used"] == 6
+    assert st_avg["n_multi_trial_images"] == 2
+    # imgC has 1 trial -> exact match; imgA has 2 trials -> equals exact mean of trials 0 & 1
+    torch.testing.assert_close(d_first[2], d_avg[2])
+    with torch.no_grad():
+        expected_a = 0.5 * (model.predict_delta(x[0:1]) + model.predict_delta(x[1:2]))
+    torch.testing.assert_close(d_avg[0:1], expected_a, atol=1e-5, rtol=1e-5)
