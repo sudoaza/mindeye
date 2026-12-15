@@ -78,6 +78,7 @@ from mindseye.models.reconstruction_first import (
     spatial_patch_cosine_loss,
     symmetric_global_infonce_loss,
 )
+from mindseye.stage6_1_dino import partition_development_images_disjoint
 from mindseye.stage6_2_rae import (
     BoundNativeRAETargetBank,
     apply_scalar_amplitude_gains,
@@ -803,6 +804,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     official_test_report = verify_official_test_exclusion(
         dev_image_ids=dev_all_ids,
         manifest_path=args.manifest,
+        neuro_meta=neuro,
         things_root=args.things_root,
     )
     print(
@@ -812,14 +814,22 @@ def main(argv: Sequence[str] | None = None) -> int:
         flush=True,
     )
 
-    manifest = RecordingManifest.load(args.manifest)
-    image_map = {p.image_id: str(p.image_path) for p in manifest.presentations if p.image_path is not None}
+    manifest = RecordingManifest.read(args.manifest)
+    image_map: dict[str, str] = {}
+    for tr in manifest.trials:
+        if tr.image_id is not None and tr.image_path is not None:
+            image_map.setdefault(str(tr.image_id), str(tr.image_path))
+    for r in train_rows + val_h_rows + val_m_rows:
+        if r.get("stimulus_path"):
+            image_map.setdefault(str(r["image_id"]), str(r["stimulus_path"]))
     missing = [iid for iid in dev_all_ids if iid not in image_map or not Path(image_map[iid]).is_file()]
     if missing:
         raise FileNotFoundError(f"Missing {len(missing)} stimulus images on disk (first 5: {missing[:5]})")
 
-    splits = s62._build_disjoint_splits(
+    splits = partition_development_images_disjoint(
         train_ids,
+        select_fraction=0.10,
+        calib_fraction=0.10,
         seed=int(args.split_seed),
         forbidden_eval_ids=sorted(set(val_h_ids) | set(val_m_ids)),
     )
