@@ -750,12 +750,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         s63_gains = {"first_trial": (32.0, 4.0), "averaged": (1.0, 32.0)}
 
     # Load frozen RecoveryRAE("large") and native RAE target bank
-    from mindseye.generation.recovery_rae import RecoveryRAE
-
-    rae = RecoveryRAE("large", device=device)
+    rae = f3._decoder(str(device))
+    rae.load()
     rae.model.requires_grad_(False).eval()
     assert_all_frozen(rae.model, label="RecoveryRAE_large_init")
     rae_state_sha_init = model_state_dict_sha256(rae.model)
+    print(
+        f"[S6.6:RAE] Loaded frozen RecoveryRAE('large') rev={rae.revision} state_sha={rae_state_sha_init[:16]}",
+        flush=True,
+    )
 
     y_bank = s62._load_or_extract_rae_bank(
         rae=rae,
