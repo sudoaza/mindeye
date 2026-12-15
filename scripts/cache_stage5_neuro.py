@@ -78,6 +78,16 @@ def parse_args() -> argparse.Namespace:
         default="",
         help="Optional filename suffix (e.g. _xsubj) so cross-subject caches do not overwrite single-subject caches",
     )
+    p.add_argument(
+        "--include-all-reserved-multirep",
+        action="store_true",
+        help="Keep all clean reserved-image windows across recordings in val_multirep (Stage 6.7 global partitions)",
+    )
+    p.add_argument(
+        "--cleanup-native-fif",
+        action="store_true",
+        help="Remove temporary native FIF files created for this subject after the safetensors cache is verified",
+    )
     return p.parse_args()
 
 
@@ -234,6 +244,7 @@ def main() -> None:
                 reserved_list,
                 duration_s=args.duration_s,
                 onset_offset_s=args.onset_offset_s,
+                include_all_reserved_multirep=bool(args.include_all_reserved_multirep),
             )
             train_windows = part["train_windows"]
             val_holdout_windows = part["val_holdout_windows"]
@@ -244,6 +255,7 @@ def main() -> None:
                 "train_recordings": [list(r) for r in sorted(part["roles"]["train"])],
                 "val_recordings": [list(r) for r in sorted(part["roles"]["val"])],
                 "cross_subject_reserved_digest": part["reserved_digest"],
+                "include_all_reserved_multirep": bool(args.include_all_reserved_multirep),
             }
         else:
             repart, held_images = repartition_for_holdout(manifest, holdout_rec)
@@ -361,6 +373,8 @@ def main() -> None:
         "complete_reserved_image_ids": complete_reserved_ids,
         "split_meta": split_meta,
         "leakage_audit": audit,
+        "adjacent_context_audit": audit,
+        "cross_subject_reserved_digest": split_meta.get("cross_subject_reserved_digest"),
         "n_train": len(train_rows),
         "n_val_holdout": len(val_h_rows),
         "n_val_multirep": len(val_m_rows),
@@ -388,6 +402,15 @@ def main() -> None:
     with atomic_path(meta_path) as tmp:
         tmp.write_text(json.dumps(meta, indent=2) + "\n")
     print(f"Saved Stage 5 neuro cache: {st_path} & {meta_path} (sha256={tensor_sha[:12]})", flush=True)
+    if args.cleanup_native_fif:
+        if sha256_file(st_path) != tensor_sha:
+            raise RuntimeError(f"Post-write SHA-256 verification failed for {st_path}")
+        removed = 0
+        for p in list(args.native_cache.glob("*_raw.fif")) + list(args.native_cache.glob("*_raw.sha256")):
+            if p.is_file():
+                p.unlink()
+                removed += 1
+        print(f"Cleaned up {removed} temporary native FIF/marker files in {args.native_cache}", flush=True)
 
 
 if __name__ == "__main__":

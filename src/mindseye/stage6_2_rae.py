@@ -31,7 +31,13 @@ from mindseye.models.reconstruction_first import (
     PCABasisOutProj,
     PCABasisReconstructionReadout,
     ReconstructionFirstReadout,
+    centered_global_cosine_loss,
     decompose,
+    normalize_native_delta,
+    project_native_targets_onto_basis,
+    spatial_patch_cosine_loss,
+    symmetric_global_infonce_loss,
+    symmetric_spatial_4x4_infonce_loss,
 )
 
 
@@ -2179,3 +2185,597 @@ def extract_ubm_tokens_live(
         parts.append(tok4d.cpu().to(out_dtype))
     ubm_model.backbone.train(was_train)
     return torch.cat(parts, dim=0).contiguous()
+
+
+# ---------------------------------------------------------------------------
+# 11. Stage 6.7 — Multi-Subject Native DINO Reconstruction Primitives
+# ---------------------------------------------------------------------------
+
+
+class SubjectAffineTokenNorm(nn.Module):
+    """Per-subject token affine normalization applied before the spatial readout.
+
+    Reuses the exact Stage 6 P4 formulation (`scripts/run_stage6_multisubject_p4.py`):
+        tokens = tokens * gamma[subject] + beta[subject]
+
+    Initialized to exact identity (`gamma = 1`, `beta = 0`). For unseen subjects
+    (e.g. held-out `sub-10`, where `subject_idx is None` or subject name is unregistered),
+    applies exact identity (`tokens` unchanged) without adaptation.
+    """
+
+    def __init__(self, subject_names: Sequence[str], emb_dim: int = 768) -> None:
+        super().__init__()
+        names = [str(s) for s in subject_names]
+        if not names or len(set(names)) != len(names):
+            raise ValueError(f"subject_names must be non-empty and unique, got {names}")
+        if int(emb_dim) < 1:
+            raise ValueError(f"emb_dim must be positive, got {emb_dim}")
+        self.subject_names: tuple[str, ...] = tuple(names)
+        self.subject_to_idx: dict[str, int] = {s: i for i, s in enumerate(self.subject_names)}
+        self.n_subjects = len(self.subject_names)
+        self.emb_dim = int(emb_dim)
+        self.gamma = nn.Parameter(torch.ones(self.n_subjects, 1, self.emb_dim, dtype=torch.float32))
+        self.beta = nn.Parameter(torch.zeros(self.n_subjects, 1, self.emb_dim, dtype=torch.float32))
+
+    def index_for_subject(self, subject: str | None) -> int | None:
+        """Return training subject index, or `None` for unseen subjects (identity affine)."""
+        if subject is None:
+            return None
+        return self.subject_to_idx.get(str(subject))
+
+    def forward(
+        self,
+        tokens: torch.Tensor,
+        subject_idx: int | torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        """Apply `tokens * gamma[s] + beta[s]` for `[B, N, D]` or `[B, C, T, D]` UBM tokens."""
+        if tokens.ndim not in (3, 4):
+            raise ValueError(f"Expected 3D or 4D tokens, got shape {tuple(tokens.shape)}")
+        if int(tokens.shape[-1]) != self.emb_dim:
+            raise ValueError(f"Token dim {tokens.shape[-1]} != emb_dim {self.emb_dim}")
+        if subject_idx is None:
+            return tokens
+
+        if isinstance(subject_idx, int):
+            if subject_idx < 0 or subject_idx >= self.n_subjects:
+                raise IndexError(f"subject_idx {subject_idx} out of range [0, {self.n_subjects})")
+            g = self.gamma[subject_idx]  # [1, D]
+            b = self.beta[subject_idx]   # [1, D]
+            if tokens.ndim == 3:
+                g = g.unsqueeze(0)        # [1, 1, D]
+                b = b.unsqueeze(0)
+            else:
+                g = g.view(1, 1, 1, self.emb_dim)
+                b = b.view(1, 1, 1, self.emb_dim)
+            return tokens * g.to(dtype=tokens.dtype) + b.to(dtype=tokens.dtype)
+
+        idx = torch.as_tensor(subject_idx, dtype=torch.long, device=tokens.device)
+        if idx.ndim != 1 or len(idx) != len(tokens):
+            raise ValueError(f"subject_idx tensor shape {tuple(idx.shape)} != batch size {len(tokens)}")
+        valid = idx >= 0
+        if not valid.any():
+            return tokens
+        safe_idx = idx.clamp(min=0)
+        if (safe_idx >= self.n_subjects).any():
+            raise IndexError(f"subject_idx contains values >= n_subjects ({self.n_subjects})")
+        g_all = self.gamma[safe_idx]  # [B, 1, D]
+        b_all = self.beta[safe_idx]   # [B, 1, D]
+        if not valid.all():
+            mask = valid.view(-1, 1, 1)
+            g_all = torch.where(mask, g_all, torch.ones_like(g_all))
+            b_all = torch.where(mask, b_all, torch.zeros_like(b_all))
+        if tokens.ndim == 4:
+            g_all = g_all.unsqueeze(2)  # [B, 1, 1, D]
+            b_all = b_all.unsqueeze(2)
+        return tokens * g_all.to(dtype=tokens.dtype) + b_all.to(dtype=tokens.dtype)
+
+    def forward_for_subject(self, tokens: torch.Tensor, subject: str | None) -> torch.Tensor:
+        """Apply affine norm for `subject`, or exact identity if `subject` is unseen."""
+        return self.forward(tokens, self.index_for_subject(subject))
+
+
+def save_subject_affine_checkpoint(
+    path: Path,
+    affine: SubjectAffineTokenNorm,
+    *,
+    metadata: Mapping[str, Any] | None = None,
+) -> str:
+    """Save `SubjectAffineTokenNorm` weights & subject-name ordering atomically; return SHA-256."""
+    state = {
+        "gamma": affine.gamma.detach().cpu().contiguous(),
+        "beta": affine.beta.detach().cpu().contiguous(),
+    }
+    meta: dict[str, str] = {
+        "model": "SubjectAffineTokenNorm",
+        "subject_names": json.dumps(list(affine.subject_names)),
+        "emb_dim": str(int(affine.emb_dim)),
+    }
+    if metadata:
+        for k, v in metadata.items():
+            meta[str(k)] = v if isinstance(v, str) else json.dumps(v, sort_keys=True)
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with atomic_path(p) as tmp:
+        save_safetensors_pt(state, str(tmp), metadata=meta)
+    return sha256_file(p)
+
+
+def load_subject_affine_checkpoint(
+    path: Path,
+    *,
+    device: torch.device | str = "cpu",
+) -> tuple[SubjectAffineTokenNorm, dict[str, str]]:
+    """Strictly reload `SubjectAffineTokenNorm` and verify metadata & shapes."""
+    p = Path(path)
+    with safe_open(str(p), framework="pt", device="cpu") as f:
+        meta = dict(f.metadata() or {})
+        if meta.get("model") != "SubjectAffineTokenNorm":
+            raise ValueError(f"Expected SubjectAffineTokenNorm checkpoint, got {meta.get('model')!r}")
+        subject_names = json.loads(meta["subject_names"])
+        emb_dim = int(meta["emb_dim"])
+    mod = SubjectAffineTokenNorm(subject_names, emb_dim=emb_dim)
+    state = load_safetensors_pt(str(p), device="cpu")
+    mod.load_state_dict(state, strict=True)
+    return mod.to(device).eval(), meta
+
+
+class DiskStreamingSubjectEEGStore:
+    """Lazy disk-streaming EEG batch reader across multiple subject `.safetensors` caches.
+
+    Uses `safetensors.safe_open(..., framework="pt").get_slice(key)` so batches are streamed
+    from disk on demand without loading all subjects' EEG arrays simultaneously into RAM.
+    """
+
+    def __init__(self, subject_to_st_path: Mapping[str, Path]) -> None:
+        self._paths: dict[str, Path] = {str(s): Path(p) for s, p in subject_to_st_path.items()}
+        for subj, p in self._paths.items():
+            if not p.is_file():
+                raise FileNotFoundError(f"Missing neuro safetensors cache for {subj}: {p}")
+        self._handles: dict[str, Any] = {}
+        self._slices: dict[tuple[str, str], Any] = {}
+
+    def _get_slice(self, subject: str, split_key: str) -> Any:
+        key = (str(subject), str(split_key))
+        sl = self._slices.get(key)
+        if sl is not None:
+            return sl
+        h = self._handles.get(str(subject))
+        if h is None:
+            h = safe_open(str(self._paths[str(subject)]), framework="pt", device="cpu")
+            self._handles[str(subject)] = h
+        sl = h.get_slice(str(split_key))
+        self._slices[key] = sl
+        return sl
+
+    def split_shape(self, subject: str, split_key: str) -> tuple[int, ...]:
+        return tuple(int(v) for v in self._get_slice(subject, split_key).get_shape())
+
+    def fetch_rows(
+        self,
+        subject: str,
+        split_key: str,
+        row_indices: Sequence[int],
+        *,
+        dtype: torch.dtype = torch.float32,
+    ) -> torch.Tensor:
+        """Stream only `row_indices` for `(subject, split_key)` directly from disk."""
+        if not row_indices:
+            raise ValueError("row_indices must be non-empty")
+        sl = self._get_slice(subject, split_key)
+        idx_list = [int(i) for i in row_indices]
+        # Contiguous fast-path when reading sequential ranges (e.g. validation batches)
+        if len(idx_list) > 1 and idx_list[-1] - idx_list[0] == len(idx_list) - 1 and all(
+            idx_list[k + 1] == idx_list[k] + 1 for k in range(len(idx_list) - 1)
+        ):
+            out = sl[idx_list[0] : idx_list[-1] + 1]
+        else:
+            out = torch.stack([sl[i] for i in idx_list], dim=0)
+        return out.to(dtype=dtype).contiguous()
+
+    def read_positions(self, subject: str) -> torch.Tensor:
+        """Read subject's `[C, 3]` float32 MNI electrode coordinates from disk."""
+        h = self._handles.get(str(subject))
+        if h is None:
+            h = safe_open(str(self._paths[str(subject)]), framework="pt", device="cpu")
+            self._handles[str(subject)] = h
+        return h.get_tensor("channel_positions_mni_m").float().contiguous()
+
+    def close(self) -> None:
+        self._slices.clear()
+        for h in self._handles.values():
+            try:
+                if hasattr(h, "__exit__"):
+                    h.__exit__(None, None, None)
+            except Exception:
+                pass
+        self._handles.clear()
+
+    def __enter__(self) -> "DiskStreamingSubjectEEGStore":
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        self.close()
+
+
+def build_multisubject_round_robin_batches(
+    train_subjects: Sequence[str],
+    subject_img_to_trials: Mapping[str, Mapping[str, Sequence[int]]],
+    *,
+    epoch: int,
+    batch_size: int = 32,
+    base_seed: int = 33,
+) -> list[tuple[str, list[int], list[str]]]:
+    """Build deterministic subject-homogeneous round-robin batches for one multi-subject epoch.
+
+    Guarantees:
+    - Exactly one EEG repetition per available `(subject, image_id)` pair per epoch,
+      rotating repetitions deterministically across epochs.
+    - Every batch is strictly subject-homogeneous.
+    - Zero duplicate image IDs within any batch, and every batch has size `>= 2`
+      (splitting any trailing `batch_size + 1` chunk into balanced halves so no image is dropped
+      and InfoNCE always receives `>= 2` unique images).
+    - Subjects are interleaved round-robin with deterministic per-epoch turn-order rotation.
+    """
+    bs = int(batch_size)
+    if bs < 2:
+        raise ValueError(f"batch_size must be >= 2 for contrastive batches, got {bs}")
+    subjects = [str(s) for s in train_subjects]
+    if not subjects:
+        raise ValueError("train_subjects must be non-empty")
+
+    per_subj_chunks: dict[str, list[tuple[list[int], list[str]]]] = {}
+    for subj in subjects:
+        img_map = subject_img_to_trials[subj]
+        unique_ids = sorted(img_map.keys())
+        if len(unique_ids) < 2:
+            raise ValueError(f"Subject {subj} has fewer than 2 unique training images ({len(unique_ids)})")
+        subj_seed = deterministic_seed("stage6_7_subj_rot", subj, base_seed=int(base_seed))
+        ep_trials, ep_ids = build_rotating_epoch_trial_schedule(
+            unique_ids,
+            img_map,
+            epoch=int(epoch),
+            base_seed=subj_seed,
+        )
+        n = len(ep_trials)
+        chunks: list[tuple[list[int], list[str]]] = []
+        pos = 0
+        while pos < n:
+            rem = n - pos
+            if rem == bs + 1:
+                # Split trailing (bs + 1) cleanly so no 1-sample contrastive batch ever occurs
+                first = (bs + 1) // 2
+                chunks.append((ep_trials[pos : pos + first], ep_ids[pos : pos + first]))
+                chunks.append((ep_trials[pos + first : n], ep_ids[pos + first : n]))
+                pos = n
+            else:
+                take = min(bs, rem)
+                chunks.append((ep_trials[pos : pos + take], ep_ids[pos : pos + take]))
+                pos += take
+        per_subj_chunks[subj] = chunks
+
+    # Rotate subject turn order deterministically per epoch
+    shift = (int(epoch) - 1) % len(subjects)
+    ordered_subjects = subjects[shift:] + subjects[:shift]
+    max_rounds = max(len(per_subj_chunks[s]) for s in ordered_subjects)
+
+    batches: list[tuple[str, list[int], list[str]]] = []
+    for r_idx in range(max_rounds):
+        for subj in ordered_subjects:
+            sc = per_subj_chunks[subj]
+            if r_idx < len(sc):
+                t_idx, i_ids = sc[r_idx]
+                if len(i_ids) < 2 or len(set(i_ids)) != len(i_ids):
+                    raise RuntimeError(
+                        f"Invalid contrastive batch for {subj} at round {r_idx}: "
+                        f"len={len(i_ids)}, unique={len(set(i_ids))}"
+                    )
+                batches.append((subj, t_idx, i_ids))
+    return batches
+
+
+@torch.no_grad()
+def evaluate_projected_and_full_latent_diagnostics(
+    *,
+    model: PCABasisReconstructionReadout,
+    x_tokens: torch.Tensor,
+    y_bank: BoundNativeRAETargetBank,
+    trial_image_ids: Sequence[str],
+    norm_scale: float = 0.75,
+    infonce_temp: float = 0.07,
+    batch_size: int = 32,
+    device: torch.device | str = "cpu",
+) -> dict[str, Any]:
+    """Evaluate actual projected-target training objective (incl. `Lc_spatial`) SEPARATELY
+    from full-native-target metrics on unique-image batches (zero duplicate IDs in InfoNCE).
+    """
+    model.eval()
+    bs = int(batch_size)
+    if bs < 2:
+        raise ValueError(f"batch_size must be >= 2, got {bs}")
+
+    # Select first trial per unique image in deterministic first-seen order so InfoNCE
+    # batches have strictly unique image IDs (matching training contrastive batches).
+    seen: set[str] = set()
+    uniq_pos: list[int] = []
+    uniq_ids: list[str] = []
+    for pos, iid in enumerate(trial_image_ids):
+        s_iid = str(iid)
+        if s_iid not in seen:
+            seen.add(s_iid)
+            uniq_pos.append(pos)
+            uniq_ids.append(s_iid)
+
+    n = len(uniq_pos)
+    if n < 2:
+        raise ValueError(f"Need at least 2 unique images for latent diagnostics, got {n}")
+
+    y_idx = y_bank.indices_for(uniq_ids)
+    # Build balanced unique-image batches (no 1-item remainder for InfoNCE)
+    batch_ranges: list[tuple[int, int]] = []
+    p = 0
+    while p < n:
+        rem = n - p
+        if rem == bs + 1:
+            first = (bs + 1) // 2
+            batch_ranges.append((p, p + first))
+            batch_ranges.append((p + first, n))
+            p = n
+        else:
+            take = min(bs, rem)
+            batch_ranges.append((p, p + take))
+            p += take
+
+    keys = (
+        "lg",
+        "ls",
+        "lc_global",
+        "lc_spatial",
+        "raw_global_nmse",
+        "raw_spatial_nmse",
+        "norm_global_nmse",
+        "norm_spatial_nmse",
+    )
+    proj_sums = {k: 0.0 for k in keys}
+    full_sums = {k: 0.0 for k in keys}
+    pca_basis = model.out_proj.pca_basis
+
+    for start, stop in batch_ranges:
+        b_pos = torch.tensor(uniq_pos[start:stop], dtype=torch.long)
+        xb = x_tokens[b_pos].to(device=device, dtype=torch.float32)
+        yb_full = y_bank.gather_fp32(y_idx[start:stop], device=device)
+        yb_proj = project_native_targets_onto_basis(yb_full, model.y_mean, pca_basis)
+
+        d = model.predict_delta(xb)
+        z_norm = normalize_native_delta(d, model.y_mean, model.ref_g, model.ref_s, scale=float(norm_scale))
+        d_norm = z_norm - model.y_mean
+        m = stop - start
+
+        for sums, yb_t in ((proj_sums, yb_proj), (full_sums, yb_full)):
+            lg = float(centered_global_cosine_loss(d, yb_t, model.y_mean).item())
+            ls = float(spatial_patch_cosine_loss(d, yb_t, model.y_mean).item())
+            lcg = float(
+                symmetric_global_infonce_loss(d, yb_t, model.y_mean, temperature=float(infonce_temp)).item()
+            )
+            lcs = float(
+                symmetric_spatial_4x4_infonce_loss(d, yb_t, model.y_mean, temperature=float(infonce_temp)).item()
+            )
+            _, raw_gn, raw_sn = model.regression(d, yb_t)
+            _, nrm_gn, nrm_sn = model.regression(d_norm, yb_t)
+            sums["lg"] += lg * m
+            sums["ls"] += ls * m
+            sums["lc_global"] += lcg * m
+            sums["lc_spatial"] += lcs * m
+            sums["raw_global_nmse"] += float(raw_gn.item()) * m
+            sums["raw_spatial_nmse"] += float(raw_sn.item()) * m
+            sums["norm_global_nmse"] += float(nrm_gn.item()) * m
+            sums["norm_spatial_nmse"] += float(nrm_sn.item()) * m
+
+    def _finalize(s: dict[str, float]) -> dict[str, float]:
+        out = {k: v / float(n) for k, v in s.items()}
+        out["l_latent"] = out["lg"] + out["ls"] + out["lc_global"] + out["lc_spatial"]
+        return out
+
+    return {
+        "n_unique_images": n,
+        "n_batches": len(batch_ranges),
+        "batch_size": bs,
+        "projected_target_objective": _finalize(proj_sums),
+        "full_native_target_metrics": _finalize(full_sums),
+    }
+
+
+def stimulus_clustered_paired_bootstrap_ci(
+    values_a: np.ndarray,
+    values_b: np.ndarray,
+    *,
+    n_draws: int = 2000,
+    seed: int = 20260501,
+    alpha: float = 0.05,
+) -> dict[str, float]:
+    """Paired bootstrap 95% CI for subject-macro differences accounting for shared stimuli.
+
+    Inputs `values_a` and `values_b` have shape `(n_subjects, n_stimuli)` aligned by exact
+    stimulus identity along axis 1. Each bootstrap draw resamples stimulus indices once and
+    applies the SAME indices simultaneously across ALL subjects, preserving within-stimulus
+    cross-subject covariance (preventing artificial `1/sqrt(S)` SE shrinkage from treating
+    shared stimuli across subjects as independent).
+    """
+    a = np.asarray(values_a, dtype=np.float64)
+    b = np.asarray(values_b, dtype=np.float64)
+    if a.ndim != 2 or b.ndim != 2 or a.shape != b.shape:
+        raise ValueError(f"Expected matching 2D (n_subjects, n_stimuli) arrays, got {a.shape} vs {b.shape}")
+    n_subj, n_stim = a.shape
+    if n_subj < 1 or n_stim < 2:
+        raise ValueError(f"Need n_subjects >= 1 and n_stimuli >= 2, got {a.shape}")
+    if not (np.isfinite(a).all() and np.isfinite(b).all()):
+        raise ValueError("Nonfinite values in stimulus_clustered_paired_bootstrap_ci")
+
+    diff_mat = a - b                           # (S, N)
+    subj_means = diff_mat.mean(axis=1)         # (S,)
+    cluster_means = diff_mat.mean(axis=0)      # (N,) — exact macro average per shared stimulus
+    point = float(cluster_means.mean())
+
+    rng = np.random.default_rng(int(seed))
+    idx = rng.integers(0, n_stim, size=(int(n_draws), n_stim))
+    draws = cluster_means[idx].mean(axis=1)
+    lo = float(np.quantile(draws, float(alpha) / 2.0))
+    hi = float(np.quantile(draws, 1.0 - float(alpha) / 2.0))
+    se = float(draws.std(ddof=1))
+    return {
+        "mean": point,
+        "ci_low": lo,
+        "ci_high": hi,
+        "se": se,
+        "n_subjects": int(n_subj),
+        "n_stimuli": int(n_stim),
+        "subject_min": float(subj_means.min()),
+        "subject_max": float(subj_means.max()),
+        "subject_std": float(subj_means.std(ddof=1)) if n_subj > 1 else 0.0,
+        "n_subjects_positive": int((subj_means > 0.0).sum()),
+    }
+
+
+def verify_multisubject_data_audit(
+    *,
+    subject_metas: Mapping[str, Mapping[str, Any]],
+    train_subjects: Sequence[str],
+    transfer_subjects: Sequence[str],
+    train_fit_ids: Sequence[str],
+    dev_select_ids: Sequence[str],
+    dev_calib_ids: Sequence[str],
+    dev_eval_ids: Sequence[str],
+    source_hashes: Mapping[str, str],
+    expected_holdout_suffix: tuple[str, str] = ("ses-04", "task-train_run-05"),
+    expected_duration_s: float = 0.5,
+    expected_frequency_hz: float = 200.0,
+) -> dict[str, Any]:
+    """Run strict pre-training multi-subject integrity audit across all training & transfer subjects.
+
+    Verifies:
+    - Zero image-ID and zero JPEG content-SHA256 overlap across global partitions.
+    - Zero reserved (`dev_select | dev_calib | dev_eval`) IDs in ANY subject's training split.
+    - Zero adjacent-window leakage (`adjacent_in_window_count == 0`, `direct_reserved_in_train_count == 0`)
+      and matching `cross_subject_reserved_digest` on every subject.
+    - Strict recording-disjoint holdout (`ses-04/task-train_run-05` absent from training recordings
+      and `train_rows` on every training subject).
+    - Zero training participation for transfer subjects (`sub-10`).
+    - Canonical 63-channel ordering and 500 ms window contract (`duration_s=0.5`, `frequency_hz=200.0`).
+    """
+    from mindseye.stage6_protocol import audit_cross_subject_caches
+
+    train_fit_set = set(str(i) for i in train_fit_ids)
+    global_reserved = sorted(set(dev_select_ids) | set(dev_calib_ids) | set(dev_eval_ids))
+    global_reserved_set = set(global_reserved)
+    expected_res_digest = digest(global_reserved)
+
+    content_overlap = verify_disjoint_content_hashes(
+        {
+            "train_fit": list(train_fit_ids),
+            "dev_select": list(dev_select_ids),
+            "dev_calib": list(dev_calib_ids),
+            "dev_eval_union": list(dev_eval_ids),
+        },
+        source_hashes,
+    )
+
+    all_subjects = list(train_subjects) + list(transfer_subjects)
+    if len(set(all_subjects)) != len(all_subjects):
+        raise ValueError(f"Duplicate subject across train/transfer lists: {all_subjects}")
+    if set(train_subjects) & set(transfer_subjects):
+        raise ValueError("Transfer subjects must be strictly disjoint from training subjects")
+
+    xsubj_audit = audit_cross_subject_caches([subject_metas[s] for s in all_subjects], global_reserved)
+    if not xsubj_audit["clean"]:
+        raise RuntimeError(f"Cross-subject cache leakage detected: {xsubj_audit}")
+
+    canonical_channels: tuple[str, ...] | None = None
+    per_subject_report: dict[str, Any] = {}
+    for subj in all_subjects:
+        meta = subject_metas[subj]
+        is_train = subj in train_subjects
+        dur = float(meta.get("duration_s", -1.0))
+        freq = float(meta.get("frequency_hz", -1.0))
+        if not math.isclose(dur, float(expected_duration_s), abs_tol=1e-6):
+            raise RuntimeError(f"Subject {subj} duration_s={dur} != expected {expected_duration_s}")
+        if not math.isclose(freq, float(expected_frequency_hz), abs_tol=1e-6):
+            raise RuntimeError(f"Subject {subj} frequency_hz={freq} != expected {expected_frequency_hz}")
+
+        ch = tuple(str(c) for c in meta.get("channels", []))
+        if not ch:
+            raise RuntimeError(f"Subject {subj} missing channel list")
+        if canonical_channels is None:
+            canonical_channels = ch
+        elif ch != canonical_channels:
+            raise RuntimeError(f"Subject {subj} channel order mismatch vs canonical {canonical_channels[:5]}...")
+
+        leak = meta.get("leakage_audit") or meta.get("adjacent_context_audit") or {}
+        if int(leak.get("adjacent_in_window_count", -1)) != 0:
+            raise RuntimeError(f"Subject {subj} failed adjacent-window audit: {leak}")
+        if int(leak.get("direct_reserved_in_train_count", -1)) != 0:
+            raise RuntimeError(f"Subject {subj} failed direct-reserved audit: {leak}")
+
+        res_dig = meta.get("cross_subject_reserved_digest") or (
+            meta.get("split_meta", {}).get("cross_subject_reserved_digest")
+        )
+        if res_dig != expected_res_digest:
+            raise RuntimeError(
+                f"Subject {subj} reserved digest {res_dig!r} != expected global {expected_res_digest!r}"
+            )
+
+        tr_rows = list(meta.get("train_rows", []))
+        vh_rows = list(meta.get("val_holdout_rows", []))
+        vm_rows = list(meta.get("val_multirep_rows", []))
+
+        tr_recs = {tuple(str(x) for x in r["recording_id"]) for r in tr_rows}
+        vh_recs = {tuple(str(x) for x in r["recording_id"]) for r in vh_rows}
+        if tr_recs & vh_recs:
+            raise RuntimeError(f"Subject {subj} recording overlap between train and val_holdout: {tr_recs & vh_recs}")
+        for rec in tr_recs:
+            if tuple(rec[-2:]) == tuple(expected_holdout_suffix):
+                raise RuntimeError(f"Subject {subj} holdout recording {rec} leaked into train_rows!")
+
+        tr_ids_all = {str(r["image_id"]) for r in tr_rows}
+        if tr_ids_all & global_reserved_set:
+            raise RuntimeError(f"Subject {subj} has reserved IDs in train_rows!")
+        tr_fit_rows = [r for r in tr_rows if str(r["image_id"]) in train_fit_set]
+        tr_fit_unique = {str(r["image_id"]) for r in tr_fit_rows}
+
+        vm_ids = {str(r["image_id"]) for r in vm_rows}
+        vh_dev_eval_rows = [r for r in vh_rows if str(r["image_id"]) in set(dev_eval_ids)]
+        vm_dev_eval_rows = [r for r in vm_rows if str(r["image_id"]) in set(dev_eval_ids)]
+        vm_dev_sel_rows = [r for r in vm_rows if str(r["image_id"]) in set(dev_select_ids)]
+
+        per_subject_report[subj] = {
+            "role": "train" if is_train else "transfer_unseen",
+            "n_channels": len(ch),
+            "n_train_recordings": len(tr_recs) if is_train else 0,
+            "n_val_holdout_recordings": len(vh_recs),
+            "recording_disjoint_verified": True,
+            "n_train_fit_trials": len(tr_fit_rows) if is_train else 0,
+            "n_train_fit_unique_images": len(tr_fit_unique) if is_train else 0,
+            "n_val_holdout_dev_eval_trials": len(vh_dev_eval_rows),
+            "n_val_holdout_dev_eval_unique": len({str(r["image_id"]) for r in vh_dev_eval_rows}),
+            "n_dev_eval_all_trials": len(vm_dev_eval_rows),
+            "n_dev_eval_all_unique": len({str(r["image_id"]) for r in vm_dev_eval_rows}),
+            "n_dev_select_trials": len(vm_dev_sel_rows),
+            "n_dev_select_unique": len({str(r["image_id"]) for r in vm_dev_sel_rows}),
+            "adjacent_in_window_count": 0,
+            "direct_reserved_in_train_count": 0,
+            "cross_subject_reserved_digest": res_dig,
+            "tensor_sha256": str(meta.get("tensor_sha256", "")),
+        }
+
+    return {
+        "n_train_subjects": len(train_subjects),
+        "n_transfer_subjects": len(transfer_subjects),
+        "train_subjects": list(train_subjects),
+        "transfer_subjects": list(transfer_subjects),
+        "canonical_n_channels": len(canonical_channels or ()),
+        "global_reserved_count": len(global_reserved),
+        "global_reserved_digest": expected_res_digest,
+        "content_overlap_report": content_overlap,
+        "cross_subject_audit": xsubj_audit,
+        "per_subject": per_subject_report,
+        "clean": True,
+    }
+

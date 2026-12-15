@@ -67,12 +67,18 @@ def partition_subject_with_reserved_ids(
     *,
     duration_s: float,
     onset_offset_s: float = 0.0,
+    include_all_reserved_multirep: bool = False,
 ) -> dict[str, Any]:
     """Partition one subject's recordings against a pre-built cross-subject reserved set (P0.1).
 
     Marks EVERY trial whose `image_id` is in `reserved_image_ids` as `split="val"` BEFORE
     calling `RecordingManifest.windows(spec, protect_validation=True)`, guaranteeing zero
     reserved-image trials AND zero adjacent-window overlaps across all recordings.
+
+    When `include_all_reserved_multirep=True`, `val_multirep_windows` retains ALL clean
+    `split="val"` windows across all recordings (covering every reserved image across
+    `dev_select`, `dev_calib`, and `dev_eval`), rather than restricting to only the subset
+    of reserved images that happened to appear in `holdout_rec`.
     """
     reserved_set = frozenset(reserved_image_ids)
     spec = WindowSpec(start_s=onset_offset_s, stop_s=onset_offset_s + duration_s)
@@ -106,7 +112,7 @@ def partition_subject_with_reserved_ids(
     ]
     train_windows = [selected[k][0] for k in train_keys]
     val_holdout_windows = [selected[k][0] for k in val_h_keys]
-    val_image_ids = {w.trial.image_id for w in val_holdout_windows}
+    val_image_ids = reserved_set if include_all_reserved_multirep else {w.trial.image_id for w in val_holdout_windows}
     val_multirep_windows = [
         w
         for w in all_windows
