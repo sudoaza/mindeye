@@ -657,7 +657,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         },
         source_hashes,
     )
-    print(f"[S6.4:Integrity] Zero ID & JPEG content overlap verified: {overlap_report['partition_sizes']}", flush=True)
+    print(
+        f"[S6.4:Integrity] Zero ID & JPEG content overlap verified: {overlap_report['unique_image_counts']}",
+        flush=True,
+    )
 
     # Deterministic cohorts:
     #   - 128 dev_select images for epoch 5-8 selection
