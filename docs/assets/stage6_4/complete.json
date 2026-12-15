@@ -1,0 +1,57 @@
+{
+  "best_epoch": 5,
+  "best_selection_score": 0.5482443835515756,
+  "best_state_sha256": "f7c7a9746f65d2afe01d7dc718767eb8076714122dddbc28b71fdba899b15b6c",
+  "checkpoint_file": "/workspace/things-eeg2/stage6_4_directional_dino/r2_directional_dino/best.safetensors",
+  "checkpoint_sha256": "b1f7939419edcab9ff8bca67cf901fbd8bc54ea0750260b4c9743a4e68fe48df",
+  "curve_sha256": "ca369429749592362f1e1c5910179acae837c383f456d250306f7123cbafee8f",
+  "init_parameters_sha256": "32f8024ef7d3998f95f09126e901ca403e5631b27528d80b85ccfbf49095b3d5",
+  "peak_decoder_vram_mb": 3420.8,
+  "probe_output_sha256": "4fed2824bd0ebe18a745e405ec0574e295bdd399733dcbe435c421633ac625ff",
+  "ref_g": 0.4786445200443268,
+  "ref_s": 0.8615175485610962,
+  "reload_verified": true,
+  "run_binding": {
+    "backbone_a0_sha256": "8ec827fa2a5f97d3371ffbfc3248e84d0f757b5c6ff6cecd98b142246f0bf640",
+    "init_r1_ckpt_sha256": "37d11dd1d8ec4a5920887a53b701ed8df6b9e8de40c25bd1c3b5925b3212c10e",
+    "model_kwargs": {
+      "d_model": 256,
+      "dropout": 0.25,
+      "grid_size": 16,
+      "in_dim": 768,
+      "input_noise_std": 0.1,
+      "n_channels": 63,
+      "n_heads": 8,
+      "n_layers": 2,
+      "n_times": 1,
+      "out_dim": 1024
+    },
+    "norm_scale": 0.75,
+    "rae_bank_binding_digest": "e7d74735ff628edc133ea3a0c48fb88eccea75dcda4aa1a3a86d4d0318fa76da",
+    "rae_state_sha256": "9ab871df115533ea1a31f6421b4983131cc11bfc7719ac6b96c7a58f6e6bbb05",
+    "ref_g": 0.4786445200443268,
+    "ref_s": 0.8615175485610962,
+    "run_name": "r2_directional_dino",
+    "stage": "6.4",
+    "tokens_sha256": "c620402ba49727192106e410a61fdc740677a084ddb0f655252bb68ad34a30c4",
+    "train_cfg": {
+      "batch_size": 32,
+      "cosine_min_ratio": 0.05,
+      "decoder_grad_accum": 4,
+      "decoder_images_per_epoch": 512,
+      "decoder_start_epoch": 5,
+      "epochs": 8,
+      "grad_clip": 1.0,
+      "infonce_temp": 0.07,
+      "lr": 0.0001,
+      "seed": 33,
+      "weight_decay": 0.05
+    }
+  },
+  "run_id": "1f6f7efe755af2a674a0a78b65e464b83da98468d37039c2859715b4553dbcfc",
+  "run_name": "r2_directional_dino",
+  "stage": "6.4",
+  "total_decoder_steps": 512,
+  "total_latent_steps": 5000
+}
+
