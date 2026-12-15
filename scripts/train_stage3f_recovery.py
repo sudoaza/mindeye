@@ -190,8 +190,19 @@ def load_readout(path, device="cpu"):
         if release is not None and release != RELEASES["large"][1]:
             raise ValueError(f"unexpected visual release in checkpoint: {release}")
         kwargs = json.loads(meta["model_kwargs"])
+        require_ref_rms = (meta.get("has_ref_rms") == "true")
     model = ReconstructionFirstReadout(**kwargs)
-    model.load_state_dict(load_file(path, device="cpu"), strict=True)
+    state = load_file(path, device="cpu")
+    if require_ref_rms:
+        model.load_state_dict(state, strict=True)
+    else:
+        incompatible = model.load_state_dict(state, strict=False)
+        allowed_missing = {"ref_g", "ref_s"}
+        bad_missing = [k for k in incompatible.missing_keys if k not in allowed_missing]
+        if bad_missing or incompatible.unexpected_keys:
+            raise RuntimeError(
+                f"Incompatible readout checkpoint {path}: missing={bad_missing}, unexpected={incompatible.unexpected_keys}"
+            )
     return model.to(device).eval()
 
 

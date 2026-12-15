@@ -17,10 +17,22 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import run_stage6_2_native_rae as s62
 import run_stage6_3_amplitude_recovery as s63
+import run_stage6_4_directional_dino as s64
+import train_stage3f_recovery as f3
 from mindseye.datasets.recordings import Presentation, RecordingManifest
 from mindseye.generation.recovery_rae import RELEASES
 from mindseye.inference.retrieval import pairwise_two_way
-from mindseye.models.reconstruction_first import ReconstructionFirstReadout, decompose
+from mindseye.models.reconstruction_first import (
+    ReconstructionFirstReadout,
+    centered_global_cosine_loss,
+    compute_reference_rms,
+    decompose,
+    multiscale_rgb_l1_loss,
+    normalize_native_delta,
+    rms,
+    spatial_patch_cosine_loss,
+    symmetric_global_infonce_loss,
+)
 from mindseye.stage6_2_rae import (
     BoundNativeRAETargetBank,
     apply_scalar_amplitude_gains,
@@ -32,6 +44,7 @@ from mindseye.stage6_2_rae import (
     effective_rank_from_vectors,
     evaluate_stage6_2_promotion_gate,
     evaluate_stage6_3_verification_gate,
+    evaluate_stage6_4_promotion_gate,
     fit_reference_indexed,
     fit_scalar_amplitude_gains_streaming,
     load_bound_ubm_tokens,
@@ -43,6 +56,7 @@ from mindseye.stage6_2_rae import (
     sample_train_matched_random_tokens,
     save_bound_ubm_tokens,
     select_stage6_3_amplitude_gains,
+    stage6_4_selection_score,
     verify_and_reshape_ubm_tokens,
     verify_disjoint_content_hashes,
     verify_official_test_exclusion,
@@ -463,7 +477,11 @@ def test_deterministic_seed_sha256_and_no_builtin_hash_in_stage6_scripts():
     s3 = deterministic_seed("val_holdout_1tr", "r1_minus_r0", "global_nmse", base_seed=20260501)
     assert s1 == s2 and s1 != s3
     assert 0 <= s1 < (1 << 63)
-    for rel in ("scripts/run_stage6_2_native_rae.py", "scripts/run_stage6_3_amplitude_recovery.py"):
+    for rel in (
+        "scripts/run_stage6_2_native_rae.py",
+        "scripts/run_stage6_3_amplitude_recovery.py",
+        "scripts/run_stage6_4_directional_dino.py",
+    ):
         src = (ROOT / rel).read_text()
         assert re.search(r"\bhash\s*\(", src) is None, f"Salted builtin hash() must not appear in {rel}"
 
@@ -699,3 +717,169 @@ def test_stage6_3_verification_gate_and_first_vs_averaged_subset_deltas():
     with torch.no_grad():
         expected_a = 0.5 * (model.predict_delta(x[0:1]) + model.predict_delta(x[1:2]))
     torch.testing.assert_close(d_avg[0:1], expected_a, atol=1e-5, rtol=1e-5)
+
+
+# ---------------------------------------------------------------------------
+# Stage 6.4 — Directional Native DINO Reconstruction Contract Tests
+# ---------------------------------------------------------------------------
+
+
+def test_normalize_native_delta_component_rms_differentiability_and_avg_before_norm():
+    torch.manual_seed(7)
+    y_mean = torch.randn(1, 16, 8, 8)
+    targets = y_mean + torch.randn(11, 16, 8, 8) * torch.linspace(0.5, 2.0, 11).view(-1, 1, 1, 1)
+    ref_g, ref_s = compute_reference_rms(targets, y_mean, batch_size=4)
+    assert ref_g > 0.0 and ref_s > 0.0
+
+    # Independent median check
+    gt, st = decompose(targets - y_mean)
+    assert ref_g == pytest.approx(float(rms(gt).reshape(-1).median().item()), rel=1e-6)
+    assert ref_s == pytest.approx(float(rms(st).reshape(-1).median().item()), rel=1e-6)
+
+    # Tiny collapsed delta must be rescaled to exact 0.75 * ref_g and 0.75 * ref_s
+    delta = (torch.randn(5, 16, 8, 8) * 1e-3).requires_grad_(True)
+    z = normalize_native_delta(delta, y_mean, ref_g, ref_s, scale=0.75)
+    g_out, s_out = decompose(z - y_mean)
+    torch.testing.assert_close(rms(g_out).reshape(-1), torch.full((5,), 0.75 * ref_g), atol=1e-5, rtol=1e-5)
+    torch.testing.assert_close(rms(s_out).reshape(-1), torch.full((5,), 0.75 * ref_s), atol=1e-5, rtol=1e-5)
+
+    # Differentiable
+    z.square().mean().backward()
+    assert delta.grad is not None and torch.isfinite(delta.grad).all() and float(delta.grad.norm()) > 0.0
+
+    # Averaging raw deltas BEFORE normalization strictly preserves exact 0.75 * ref_g / 0.75 * ref_s
+    d1, d2 = torch.randn(1, 16, 8, 8), torch.randn(1, 16, 8, 8)
+    z_avg_first = normalize_native_delta(0.5 * (d1 + d2), y_mean, ref_g, ref_s)
+    z_norm_first = 0.5 * (
+        normalize_native_delta(d1, y_mean, ref_g, ref_s) + normalize_native_delta(d2, y_mean, ref_g, ref_s)
+    )
+    g_af, s_af = decompose(z_avg_first - y_mean)
+    g_nf, s_nf = decompose(z_norm_first - y_mean)
+    assert float(rms(g_af).item()) == pytest.approx(0.75 * ref_g, rel=1e-5)
+    assert float(rms(s_af).item()) == pytest.approx(0.75 * ref_s, rel=1e-5)
+    assert float(rms(s_nf).item()) < 0.75 * ref_s  # normalizing before averaging shrinks amplitude
+
+
+def test_stage6_4_directional_infonce_and_multiscale_rgb_losses():
+    torch.manual_seed(11)
+    y_mean = torch.randn(1, 16, 16, 16)
+    target = y_mean + torch.randn(8, 16, 16, 16)
+    exact_delta = target - y_mean
+
+    assert float(centered_global_cosine_loss(exact_delta, target, y_mean)) == pytest.approx(0.0, abs=1e-6)
+    assert float(spatial_patch_cosine_loss(exact_delta, target, y_mean)) == pytest.approx(0.0, abs=1e-6)
+    # Positive per-sample scaling leaves Lg and Ls invariant
+    scaled_delta = exact_delta * torch.linspace(0.1, 10.0, 8).view(-1, 1, 1, 1)
+    assert float(centered_global_cosine_loss(scaled_delta, target, y_mean)) == pytest.approx(0.0, abs=1e-6)
+    assert float(spatial_patch_cosine_loss(scaled_delta, target, y_mean)) == pytest.approx(0.0, abs=1e-6)
+    # Negated delta gives cosine distance ~2.0
+    assert float(centered_global_cosine_loss(-exact_delta, target, y_mean)) == pytest.approx(2.0, abs=1e-5)
+    assert float(spatial_patch_cosine_loss(-exact_delta, target, y_mean)) == pytest.approx(2.0, abs=1e-5)
+
+    # InfoNCE low for exact match, high for shuffled
+    lc_exact = float(symmetric_global_infonce_loss(exact_delta, target, y_mean, temperature=0.07))
+    lc_shuf = float(symmetric_global_infonce_loss(exact_delta.roll(1, dims=0), target, y_mean, temperature=0.07))
+    assert lc_exact < 0.05 and lc_shuf > 2.0
+    with pytest.raises(ValueError, match="batch_size >= 2"):
+        symmetric_global_infonce_loss(exact_delta[:1], target[:1], y_mean)
+
+    # Multiscale RGB L1 at 256, 64, 16, 4
+    rgb_t = torch.rand(2, 3, 256, 256)
+    assert float(multiscale_rgb_l1_loss(rgb_t, rgb_t)) == pytest.approx(0.0, abs=1e-7)
+    # Constant offset c produces exact L1 = c across all 4 average-pooled scales
+    assert float(multiscale_rgb_l1_loss(rgb_t + 0.25, rgb_t)) == pytest.approx(0.25, abs=1e-6)
+
+
+def test_stage6_4_checkpoint_reload_ref_buffers_and_gradient_flow_through_frozen_decoder(tmp_path: Path):
+    torch.manual_seed(19)
+    kwargs = dict(n_channels=4, n_times=1, in_dim=8, out_dim=16, grid_size=16, d_model=16, n_heads=4, n_layers=1)
+    model = ReconstructionFirstReadout(**kwargs)
+    model.set_reference_rms(0.42, 0.87)
+
+    ckpt_path = tmp_path / "r2_best.safetensors"
+    sha = s64._save_r2_checkpoint(
+        ckpt_path,
+        model,
+        model_kwargs=kwargs,
+        epoch=6,
+        selection_score=0.6123,
+        run_id="unit-run-id",
+    )
+    assert len(sha) == 64
+
+    reloaded = f3.load_readout(ckpt_path, device="cpu")
+    assert float(reloaded.ref_g.item()) == pytest.approx(0.42, abs=1e-7)
+    assert float(reloaded.ref_s.item()) == pytest.approx(0.87, abs=1e-7)
+    x_probe = torch.randn(2, 4, 1, 8)
+    torch.testing.assert_close(model.eval().predict_delta(x_probe), reloaded.predict_delta(x_probe))
+
+    # Toy frozen differentiable decoder matching RecoveryRAE.decode_raw contract
+    class _ToyFrozenRAE:
+        def __init__(self):
+            self.model = nn.Sequential(
+                nn.Conv2d(16, 3, kernel_size=1),
+                nn.Upsample(size=(256, 256), mode="bilinear", align_corners=False),
+            )
+            self.model.requires_grad_(False).eval()
+
+        def decode_raw(self, z: torch.Tensor) -> torch.Tensor:
+            return self.model(z)
+
+    toy_rae = _ToyFrozenRAE()
+    y_sample = torch.randn(1, 16, 16, 16)
+    rgb_sample = torch.rand(1, 3, 256, 256)
+    gc_rep = s64._verify_gradient_flow_through_norm_and_frozen_decoder(
+        model=model,
+        rae=toy_rae,
+        x_sample=x_probe[:1],
+        y_sample=y_sample,
+        rgb_sample=rgb_sample,
+        norm_scale=0.75,
+        device=torch.device("cpu"),
+    )
+    assert gc_rep["verified"] is True
+    assert gc_rep["nonzero_grad_tensors"] == gc_rep["total_trainable_tensors"]
+    assert gc_rep["li_only_total_grad_norm"] > 0.0
+    assert gc_rep["rae_state_sha256_unchanged"] is True
+
+
+def test_stage6_4_selection_score_and_promotion_gate():
+    sc = stage6_4_selection_score(
+        convnext_2way_first=0.56,
+        edge_4x4_res_first=0.12,
+        convnext_2way_avg=0.62,
+        edge_4x4_res_avg=0.20,
+    )
+    assert sc["score_first_trial"] == pytest.approx(0.56 + 0.03)
+    assert sc["score_averaged"] == pytest.approx(0.62 + 0.05)
+    assert sc["selection_score"] == pytest.approx(0.5 * (0.59 + 0.67))
+
+    ok = {
+        "pixel_residual_pearson_r": {"delta": 0.05, "ci_low": 0.02, "ci_high": 0.08},
+        "convnext_cos": {"delta": 0.03, "ci_low": 0.01, "ci_high": 0.05},
+        "convnext_2way": {"delta": 0.08, "ci_low": 0.04, "ci_high": 0.12},
+    }
+    ok_chance = {"delta": 0.09, "ci_low": 0.05, "ci_high": 0.13}
+    g_pass = evaluate_stage6_4_promotion_gate(
+        ci_vs_r1_raw=ok,
+        ci_vs_mean=ok,
+        ci_vs_shuffled=ok,
+        ci_vs_random=ok,
+        ci_vs_wrong_pos=ok,
+        convnext_2way_ci_vs_chance=ok_chance,
+    )
+    assert g_pass["passed"] is True and g_pass["failed_checks"] == []
+
+    # Fail if even ONE check crosses zero (e.g. ConvNeXt 2-way vs wrong_pos)
+    bad_wpos = dict(ok)
+    bad_wpos["convnext_2way"] = {"delta": 0.01, "ci_low": -0.01, "ci_high": 0.03}
+    g_fail = evaluate_stage6_4_promotion_gate(
+        ci_vs_r1_raw=ok,
+        ci_vs_mean=ok,
+        ci_vs_shuffled=ok,
+        ci_vs_random=ok,
+        ci_vs_wrong_pos=bad_wpos,
+        convnext_2way_ci_vs_chance=ok_chance,
+    )
+    assert g_fail["passed"] is False
+    assert g_fail["failed_checks"] == ["convnext_2way_beats_wrong_pos"]

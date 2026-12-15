@@ -1364,3 +1364,70 @@ def evaluate_stage6_3_verification_gate(
             else f"AMPLITUDE RECOVERY FAILED ({candidate_name}) — do not start training automatically"
         ),
     }
+
+
+def stage6_4_selection_score(
+    *,
+    convnext_2way_first: float,
+    edge_4x4_res_first: float,
+    convnext_2way_avg: float,
+    edge_4x4_res_avg: float,
+) -> dict[str, float]:
+    """Stage 6.4 epoch selection score averaged across first-trial and averaged regimes."""
+    s_first = float(convnext_2way_first) + 0.25 * float(edge_4x4_res_first)
+    s_avg = float(convnext_2way_avg) + 0.25 * float(edge_4x4_res_avg)
+    return {
+        "score_first_trial": s_first,
+        "score_averaged": s_avg,
+        "selection_score": 0.5 * (s_first + s_avg),
+    }
+
+
+def evaluate_stage6_4_promotion_gate(
+    *,
+    ci_vs_r1_raw: Mapping[str, Mapping[str, Any]],
+    ci_vs_mean: Mapping[str, Mapping[str, Any]],
+    ci_vs_shuffled: Mapping[str, Mapping[str, Any]],
+    ci_vs_random: Mapping[str, Mapping[str, Any]],
+    ci_vs_wrong_pos: Mapping[str, Mapping[str, Any]],
+    convnext_2way_ci_vs_chance: Mapping[str, Any],
+    candidate_name: str = "r2_norm",
+    decoded_residual_metric: str = "pixel_residual_pearson_r",
+) -> dict[str, Any]:
+    """Strict Stage 6.4 promotion gate (per regime; overall promotion requires BOTH regimes).
+
+    Requires paired 95% CIs strictly excluding zero for:
+      1. Decoded ConvNeXt 2-way significantly exceeds chance (0.50).
+      2. Decoded ConvNeXt 2-way and ConvNeXt cosine significantly beat identically normalized
+         shuffled, random, and wrong-position controls.
+      3. Decoded spatial residual correlation significantly improves over Stage 6.2 R1,
+         train_mean, and all identically normalized controls.
+    """
+    checks = {
+        "convnext_2way_above_chance": bool(float(convnext_2way_ci_vs_chance["ci_low"]) > 0.0),
+        "convnext_2way_beats_shuffled": bool(float(ci_vs_shuffled["convnext_2way"]["ci_low"]) > 0.0),
+        "convnext_2way_beats_random": bool(float(ci_vs_random["convnext_2way"]["ci_low"]) > 0.0),
+        "convnext_2way_beats_wrong_pos": bool(float(ci_vs_wrong_pos["convnext_2way"]["ci_low"]) > 0.0),
+        "convnext_cos_beats_shuffled": bool(float(ci_vs_shuffled["convnext_cos"]["ci_low"]) > 0.0),
+        "convnext_cos_beats_random": bool(float(ci_vs_random["convnext_cos"]["ci_low"]) > 0.0),
+        "convnext_cos_beats_wrong_pos": bool(float(ci_vs_wrong_pos["convnext_cos"]["ci_low"]) > 0.0),
+        "spatial_res_beats_r1_raw": bool(float(ci_vs_r1_raw[decoded_residual_metric]["ci_low"]) > 0.0),
+        "spatial_res_beats_train_mean": bool(float(ci_vs_mean[decoded_residual_metric]["ci_low"]) > 0.0),
+        "spatial_res_beats_shuffled": bool(float(ci_vs_shuffled[decoded_residual_metric]["ci_low"]) > 0.0),
+        "spatial_res_beats_random": bool(float(ci_vs_random[decoded_residual_metric]["ci_low"]) > 0.0),
+        "spatial_res_beats_wrong_pos": bool(float(ci_vs_wrong_pos[decoded_residual_metric]["ci_low"]) > 0.0),
+    }
+    passed = all(checks.values())
+    failed = [k for k, v in checks.items() if not v]
+    return {
+        "candidate": str(candidate_name),
+        "decoded_residual_metric": str(decoded_residual_metric),
+        "checks": checks,
+        "passed": bool(passed),
+        "failed_checks": failed,
+        "verdict": (
+            f"PROMOTE ({candidate_name})"
+            if passed
+            else f"DO NOT PROMOTE ({candidate_name})"
+        ),
+    }
