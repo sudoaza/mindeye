@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import run_stage6_2_native_rae as s62
 import run_stage6_3_amplitude_recovery as s63
 import run_stage6_4_directional_dino as s64
+import run_stage6_5_capacity_and_scaleup as s65
 import train_stage3f_recovery as f3
 from mindseye.datasets.recordings import Presentation, RecordingManifest
 from mindseye.generation.recovery_rae import RELEASES
@@ -37,6 +38,8 @@ from mindseye.stage6_2_rae import (
     BoundNativeRAETargetBank,
     apply_scalar_amplitude_gains,
     assert_all_frozen,
+    assert_finite_gradients,
+    build_rotating_epoch_trial_schedule,
     build_ubm_token_binding,
     decode_raw_with_stats,
     derange_by_image_id,
@@ -45,12 +48,16 @@ from mindseye.stage6_2_rae import (
     evaluate_stage6_2_promotion_gate,
     evaluate_stage6_3_verification_gate,
     evaluate_stage6_4_promotion_gate,
+    evaluate_stage6_5_capacity_decision,
+    fit_channel_pca_streaming,
     fit_reference_indexed,
     fit_scalar_amplitude_gains_streaming,
+    inspect_readout_capacity,
     load_bound_ubm_tokens,
     model_state_dict_sha256,
     paired_image_bootstrap_ci,
     per_image_pairwise_two_way,
+    project_native_latents_onto_basis,
     reconstruct_calibrated_grid,
     reshape_ubm_tokens,
     sample_train_matched_random_tokens,
@@ -481,6 +488,7 @@ def test_deterministic_seed_sha256_and_no_builtin_hash_in_stage6_scripts():
         "scripts/run_stage6_2_native_rae.py",
         "scripts/run_stage6_3_amplitude_recovery.py",
         "scripts/run_stage6_4_directional_dino.py",
+        "scripts/run_stage6_5_capacity_and_scaleup.py",
     ):
         src = (ROOT / rel).read_text()
         assert re.search(r"\bhash\s*\(", src) is None, f"Salted builtin hash() must not appear in {rel}"
@@ -946,3 +954,193 @@ def test_stage6_4_latent_eval_helpers_with_bound_target_bank():
     assert fg_1tr["n_unique_images"] == 4 and "first_trial" in fg_1tr and "all_trial" in fg_1tr
     assert fg_avg["n_unique_images"] == 4 and "averaged" in fg_avg
     assert 0.0 <= fg_avg["averaged"]["exact_image_retrieval"]["pairwise_2way"] <= 1.0
+
+
+# ---------------------------------------------------------------------------
+# Stage 6.5 — Capacity Verification & R3 Scale-Up Contract Tests
+# ---------------------------------------------------------------------------
+
+
+def test_stage6_5_inspect_readout_capacity_and_rank_deficiency():
+    torch.manual_seed(31)
+    model = ReconstructionFirstReadout(
+        n_channels=4, n_times=1, in_dim=8, out_dim=24, grid_size=4, d_model=12, n_heads=4, n_layers=1
+    )
+    q, rep = inspect_readout_capacity(model)
+    assert rep["total_parameters"] == sum(p.numel() for p in model.parameters())
+    assert rep["out_proj_weight_shape"] == [24, 12]
+    assert rep["out_proj_numerical_rank"] == 12
+    assert q.shape == (24, 12)
+    torch.testing.assert_close(q.T @ q, torch.eye(12), atol=1e-5, rtol=1e-5)
+    svs = rep["out_proj_singular_values"]
+    assert len(svs) == 12 and all(svs[i] >= svs[i + 1] for i in range(11))
+
+    # Inject exact rank-4 weight and confirm numerical rank detection
+    with torch.no_grad():
+        a = torch.randn(24, 4)
+        b = torch.randn(4, 12)
+        model.out_proj.weight.copy_(a @ b)
+    q4, rep4 = inspect_readout_capacity(model)
+    assert rep4["out_proj_numerical_rank"] == 4
+    assert q4.shape == (24, 4)
+
+
+def test_stage6_5_channel_pca_and_spatial_vs_complete_projections():
+    torch.manual_seed(37)
+    y_mean = torch.randn(1, 16, 4, 4)
+    # Construct residual patches lying strictly in a 6-D channel subspace
+    u_true, _ = torch.linalg.qr(torch.randn(16, 6))
+    g_raw = torch.randn(20, 16, 1, 1)
+    coeff = torch.randn(20, 6, 4, 4)
+    s_raw = torch.einsum("ck,bkhw->bchw", u_true, coeff)
+    _, s_raw = decompose(s_raw)
+    targets = y_mean + g_raw + s_raw
+
+    pca = fit_channel_pca_streaming(targets, y_mean, batch_size=7, device="cpu")
+    assert pca["n_images"] == 20 and pca["n_patches"] == 20 * 16
+    # Spatial residual patches have zero spatial mean -> mean_l2_norm ~ 0
+    assert pca["mean_l2_norm"] < 1e-5
+    # Exact rank-6 spatial residual -> top-6 PCA retains 100% variance
+    assert float(pca["cumulative_variance_ratio"][5].item()) == pytest.approx(1.0, abs=1e-5)
+
+    # Spatial-only projection at k=6 recovers exact targets (100% global & 100% spatial)
+    z_sp6, st_sp6 = project_native_latents_onto_basis(
+        targets, y_mean, pca["components"][:, :6], mode="spatial_only", patch_mean=pca["mean"]
+    )
+    assert st_sp6["retained_global_variance"] == pytest.approx(1.0, abs=1e-6)
+    assert st_sp6["retained_spatial_variance"] == pytest.approx(1.0, abs=1e-5)
+    torch.testing.assert_close(z_sp6, targets, atol=1e-4, rtol=1e-4)
+
+    # Complete projection at k=6 loses global variance outside the 6-D spatial subspace,
+    # whereas complete projection at full k=16 recovers exact targets
+    _, st_cmp6 = project_native_latents_onto_basis(
+        targets, y_mean, pca["components"][:, :6], mode="complete", patch_mean=pca["mean"]
+    )
+    assert st_cmp6["retained_global_variance"] < 0.85
+    assert st_cmp6["retained_spatial_variance"] == pytest.approx(1.0, abs=1e-5)
+
+    z_cmp16, st_cmp16 = project_native_latents_onto_basis(
+        targets, y_mean, pca["components"], mode="complete", patch_mean=pca["mean"]
+    )
+    assert st_cmp16["retained_complete_variance"] == pytest.approx(1.0, abs=1e-5)
+    torch.testing.assert_close(z_cmp16, targets, atol=1e-4, rtol=1e-4)
+
+
+def test_stage6_5_capacity_decision_rule_all_three_outcomes():
+    # Case 1: Both learned & PCA-256 >= 80% -> PROCEED_UNCHANGED
+    d1 = evaluate_stage6_5_capacity_decision(
+        oracle_pixel_r=0.95,
+        learned_pixel_r=0.80,
+        pca_pixel_r_by_dim={128: 0.72, 256: 0.85, 512: 0.92, 768: 0.94},
+    )
+    assert d1["proceed_to_r3_training"] is True
+    assert d1["decision_status"] == "PROCEED_UNCHANGED"
+    assert d1["learned_basis_deficiency"] is False
+    assert d1["min_sufficient_pca_dim"] == 256
+
+    # Case 2: PCA-256 >= 80%, learned < 80% -> PROCEED_UNCHANGED_WITH_LEARNED_BASIS_DEFICIENCY
+    d2 = evaluate_stage6_5_capacity_decision(
+        oracle_pixel_r=0.95,
+        learned_pixel_r=0.65,
+        pca_pixel_r_by_dim={128: 0.70, 256: 0.81, 512: 0.91, 768: 0.94},
+    )
+    assert d2["proceed_to_r3_training"] is True
+    assert d2["decision_status"] == "PROCEED_UNCHANGED_WITH_LEARNED_BASIS_DEFICIENCY"
+    assert d2["learned_basis_deficiency"] is True
+
+    # Case 3: Both < 80% -> STOP_INSUFFICIENT_CAPACITY with min_sufficient_pca_dim=512
+    d3 = evaluate_stage6_5_capacity_decision(
+        oracle_pixel_r=0.95,
+        learned_pixel_r=0.55,
+        pca_pixel_r_by_dim={128: 0.50, 256: 0.70, 512: 0.82, 768: 0.90},
+    )
+    assert d3["proceed_to_r3_training"] is False
+    assert d3["decision_status"] == "STOP_INSUFFICIENT_CAPACITY"
+    assert d3["min_sufficient_pca_dim"] == 512
+
+
+def test_stage6_5_rotating_schedule_finite_grad_guard_and_microbatch_bench():
+    u_ids = ["imgA", "imgB", "imgC", "imgD"]
+    img_to_trials = {"imgA": [0, 4, 8], "imgB": [1, 5], "imgC": [2], "imgD": [3, 7, 11, 15]}
+
+    seen_by_img: dict[str, list[int]] = {i: [] for i in u_ids}
+    for ep in range(1, 5):
+        trials, ids = build_rotating_epoch_trial_schedule(u_ids, img_to_trials, epoch=ep, base_seed=33)
+        assert len(trials) == len(ids) == 4 and len(set(ids)) == 4
+        # Deterministic replay check
+        trials2, ids2 = build_rotating_epoch_trial_schedule(u_ids, img_to_trials, epoch=ep, base_seed=33)
+        assert trials == trials2 and ids == ids2
+        for t, iid in zip(trials, ids):
+            seen_by_img[iid].append(t)
+
+    assert seen_by_img["imgA"] == [0, 4, 8, 0]
+    assert seen_by_img["imgB"] == [1, 5, 1, 5]
+    assert seen_by_img["imgC"] == [2, 2, 2, 2]
+    assert seen_by_img["imgD"] == [3, 7, 11, 15]
+
+    # assert_finite_gradients returns exact norm and rejects NaN
+    lin = nn.Linear(4, 2)
+    x = torch.randn(3, 4)
+    lin(x).square().mean().backward()
+    gn = assert_finite_gradients(lin)
+    assert gn > 0.0 and np.isfinite(gn)
+    lin.weight.grad[0, 0] = float("nan")
+    with pytest.raises(RuntimeError, match="Nonfinite gradient"):
+        assert_finite_gradients(lin)
+
+    # Microbatch benchmark restores exact weights & verifies frozen toy decoder
+    torch.manual_seed(41)
+    model = ReconstructionFirstReadout(
+        n_channels=4, n_times=1, in_dim=8, out_dim=16, grid_size=16, d_model=16, n_heads=4, n_layers=1
+    )
+    model.set_reference_rms(0.5, 0.8)
+
+    class _ToyFrozenRAE:
+        def __init__(self):
+            self.model = nn.Sequential(
+                nn.Conv2d(16, 3, kernel_size=1),
+                nn.Upsample(size=(256, 256), mode="bilinear", align_corners=False),
+            )
+            self.model.requires_grad_(False).eval()
+
+        def decode_raw(self, z: torch.Tensor) -> torch.Tensor:
+            return self.model(z)
+
+    toy_rae = _ToyFrozenRAE()
+    best_mb, bench = s65._benchmark_decoder_microbatches(
+        model=model,
+        rae=toy_rae,
+        x_probe=torch.randn(8, 4, 1, 8),
+        y_probe=torch.randn(8, 16, 16, 16),
+        rgb_probe_u8=torch.randint(0, 256, (8, 3, 256, 256), dtype=torch.uint8),
+        norm_scale=0.75,
+        device=torch.device("cpu"),
+        candidates=(1, 2, 4, 8),
+    )
+    assert best_mb == 8 and len(bench) == 4 and all(r["safe"] for r in bench)
+
+    # Full-gallery helper with spatial effective rank
+    ids = ["img0", "img1", "img2", "img3"]
+    bank = BoundNativeRAETargetBank(
+        image_ids=ids,
+        grids=torch.randn(4, 16, 16, 16).to(torch.float16),
+        source_hashes={i: f"sha_{i}" for i in ids},
+        model_id="m",
+        revision="r",
+        weights_sha256="w",
+        native_transform="t",
+    )
+    fg = s65._evaluate_full_gallery_latent_with_spatial_rank(
+        regime_name="val_multirep",
+        model=model.eval(),
+        x_tokens=torch.randn(6, 4, 1, 8),
+        trial_image_ids=["img0", "img0", "img1", "img2", "img2", "img3"],
+        y_bank=bank,
+        average_by_image=True,
+        apply_normalization=True,
+        norm_scale=0.75,
+        batch_size=4,
+        device=torch.device("cpu"),
+    )
+    assert fg["averaged"]["spatial_effective_rank_4x4"] > 0.0
+    assert fg["averaged"]["spatial_effective_rank_16x16_sample"] > 0.0

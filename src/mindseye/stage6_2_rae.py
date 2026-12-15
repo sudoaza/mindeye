@@ -1431,3 +1431,339 @@ def evaluate_stage6_4_promotion_gate(
             else f"DO NOT PROMOTE ({candidate_name})"
         ),
     }
+
+
+# ---------------------------------------------------------------------------
+# 11. Stage 6.5 — Capacity Verification, Channel PCA, Rotating Schedule & Grad Guard
+# ---------------------------------------------------------------------------
+
+
+@torch.no_grad()
+def inspect_readout_capacity(model: nn.Module) -> tuple[torch.Tensor, dict[str, Any]]:
+    """Inspect readout parameter count, numerical rank, and SVD spectrum of `out_proj.weight`.
+
+    Returns `(q_learned, report)` where `q_learned` has shape `[out_dim, numerical_rank]`
+    (FP32 orthonormal columns spanning the column space of `out_proj.weight`).
+    """
+    if not hasattr(model, "out_proj") or not isinstance(model.out_proj, nn.Linear):
+        raise ValueError("Expected readout module with nn.Linear `out_proj`")
+
+    total_params = sum(int(p.numel()) for p in model.parameters())
+    trainable_params = sum(int(p.numel()) for p in model.parameters() if p.requires_grad)
+    total_buffers = sum(int(b.numel()) for b in model.buffers())
+    module_breakdown: dict[str, int] = {}
+    for name, p in model.named_parameters():
+        top = name.split(".", 1)[0]
+        module_breakdown[top] = module_breakdown.get(top, 0) + int(p.numel())
+
+    w_orig = model.out_proj.weight.detach().cpu()
+    w_f64 = w_orig.to(torch.float64)  # [out_dim, d_model]
+    b_f64 = (
+        model.out_proj.bias.detach().cpu().to(torch.float64)
+        if model.out_proj.bias is not None
+        else torch.zeros(w_f64.shape[0], dtype=torch.float64)
+    )
+    u, s, _ = torch.linalg.svd(w_f64, full_matrices=False)
+    # Use native weight dtype epsilon for numerical rank so FP32 rounding noise (~1e-7)
+    # is not falsely counted as signal when computing SVD in FP64.
+    native_eps = float(torch.finfo(w_orig.dtype).eps) if w_orig.is_floating_point() else float(torch.finfo(torch.float32).eps)
+    rank_tol = float(max(w_f64.shape)) * float(s[0].item()) * native_eps if len(s) > 0 else 0.0
+    num_rank = int((s > rank_tol).sum().item())
+    q_learned = u[:, : max(num_rank, 1)].to(torch.float32).contiguous()
+
+    s_np = s.numpy()
+    energy = s_np ** 2
+    tot_energy = float(energy.sum())
+    if tot_energy > 0.0:
+        p = energy / tot_energy
+        nz = p[p > 1e-18]
+        eff_rank_entropy = float(np.exp(-np.sum(nz * np.log(nz))))
+        part_ratio = float((tot_energy ** 2) / max(float((energy ** 2).sum()), 1e-30))
+        cum_energy = np.cumsum(energy) / tot_energy
+    else:
+        eff_rank_entropy = 0.0
+        part_ratio = 0.0
+        cum_energy = np.zeros_like(s_np)
+
+    def _dims_for(frac: float) -> int:
+        idx = int(np.searchsorted(cum_energy, frac))
+        return min(idx + 1, len(s_np))
+
+    s_min_nz = float(s_np[num_rank - 1]) if num_rank > 0 else 0.0
+    cond_num = float(s_np[0] / s_min_nz) if s_min_nz > 1e-18 else float("inf")
+
+    report = {
+        "total_parameters": total_params,
+        "trainable_parameters": trainable_params,
+        "total_buffer_elements": total_buffers,
+        "parameter_breakdown_by_module": module_breakdown,
+        "out_proj_weight_shape": [int(v) for v in w_f64.shape],
+        "out_proj_bias_l2_norm": float(torch.linalg.norm(b_f64).item()),
+        "out_proj_max_possible_rank": int(min(w_f64.shape)),
+        "out_proj_numerical_rank": num_rank,
+        "out_proj_effective_rank_entropy": eff_rank_entropy,
+        "out_proj_participation_ratio": part_ratio,
+        "out_proj_condition_number": cond_num,
+        "out_proj_s_max": float(s_np[0]) if len(s_np) else 0.0,
+        "out_proj_s_median": float(np.median(s_np)) if len(s_np) else 0.0,
+        "out_proj_s_min": float(s_np[-1]) if len(s_np) else 0.0,
+        "out_proj_energy_dims": {
+            "50pct": _dims_for(0.50),
+            "80pct": _dims_for(0.80),
+            "90pct": _dims_for(0.90),
+            "95pct": _dims_for(0.95),
+            "99pct": _dims_for(0.99),
+        },
+        "out_proj_singular_values": [float(v) for v in s_np.tolist()],
+    }
+    return q_learned, report
+
+
+@torch.no_grad()
+def fit_channel_pca_streaming(
+    unique_targets: torch.Tensor,
+    y_mean: torch.Tensor,
+    *,
+    batch_size: int = 64,
+    device: torch.device | str = "cpu",
+) -> dict[str, Any]:
+    """Fit exact FP64 channel-wise PCA exclusively on unique `train_fit` residual patches.
+
+    For each unique target `y` of shape `[C, H, W]`, centers with `y_mean`, decomposes
+    `g, s = decompose(y - y_mean)`, and accumulates exact channel covariance over all
+    `U * H * W` residual patch vectors `s[:, h, w] ∈ R^C`.
+    """
+    n_img = int(len(unique_targets))
+    if n_img < 2 or batch_size < 1:
+        raise ValueError("need at least 2 unique_targets and positive batch_size")
+    ym = y_mean.detach().to(device=device, dtype=torch.float32)
+    if unique_targets.shape[1:] != ym.shape[1:]:
+        raise ValueError(
+            f"unique_targets {tuple(unique_targets.shape)} and y_mean {tuple(ym.shape)} mismatch"
+        )
+    c, h, w = int(ym.shape[1]), int(ym.shape[2]), int(ym.shape[3])
+    dev = torch.device(device)
+
+    sum_x = torch.zeros(c, dtype=torch.float64, device=dev)
+    sum_xxt = torch.zeros((c, c), dtype=torch.float64, device=dev)
+    n_patches = 0
+
+    for start in range(0, n_img, int(batch_size)):
+        stop = min(start + int(batch_size), n_img)
+        chunk = unique_targets[start:stop].to(device=dev, dtype=torch.float32) - ym
+        _, s = decompose(chunk)  # [B, C, H, W], zero spatial mean per image
+        if not torch.isfinite(s).all():
+            raise ValueError("Nonfinite residual patch during channel PCA fit")
+        # Reshape to [B*H*W, C] in FP64 for exact Gram accumulation
+        x = s.permute(0, 2, 3, 1).reshape(-1, c).to(torch.float64)
+        sum_x += x.sum(dim=0)
+        sum_xxt += x.T @ x
+        n_patches += int(x.shape[0])
+
+    mu = sum_x / float(n_patches)
+    cov = (sum_xxt - float(n_patches) * torch.outer(mu, mu)) / float(max(n_patches - 1, 1))
+    cov = 0.5 * (cov + cov.T)
+
+    evals, evecs = torch.linalg.eigh(cov.cpu())
+    # Reverse to descending eigenvalue order
+    evals = torch.flip(evals, dims=[0]).clamp_min(0.0)
+    evecs = torch.flip(evecs, dims=[1])
+
+    tot_var = float(evals.sum().item())
+    if not (tot_var > 0.0 and math.isfinite(tot_var)):
+        raise ValueError(f"Degenerate channel PCA total variance: {tot_var}")
+    cum_var = torch.cumsum(evals, dim=0) / tot_var
+
+    return {
+        "n_images": n_img,
+        "n_patches": n_patches,
+        "n_channels": c,
+        "mean": mu.cpu().to(torch.float32),
+        "mean_l2_norm": float(torch.linalg.norm(mu.cpu()).item()),
+        "components": evecs.to(torch.float32).contiguous(),  # [C, C], orthonormal columns
+        "eigenvalues": evals.to(torch.float64),
+        "cumulative_variance_ratio": cum_var.to(torch.float64),
+        "total_variance": tot_var,
+    }
+
+
+@torch.no_grad()
+def project_native_latents_onto_basis(
+    targets: torch.Tensor,
+    y_mean: torch.Tensor,
+    basis: torch.Tensor,
+    *,
+    mode: str,
+    patch_mean: torch.Tensor | None = None,
+) -> tuple[torch.Tensor, dict[str, float]]:
+    """Project centered native RAE latents onto an orthonormal channel basis `[C, k]`.
+
+    Modes:
+      - `"spatial_only"`: retains exact true global component `g` and projects only spatial
+        residual patches `s`: `z = y_mean + g + P(s)`.
+      - `"complete"`: projects full centered latent `delta = y - y_mean = g + s` onto
+        the same channel basis: `z = y_mean + P(g + s)`.
+    """
+    if mode not in ("spatial_only", "complete"):
+        raise ValueError(f"Unsupported projection mode: {mode!r}")
+    if basis.ndim != 2 or basis.shape[0] != int(y_mean.shape[1]):
+        raise ValueError(f"basis shape {tuple(basis.shape)} incompatible with y_mean {tuple(y_mean.shape)}")
+
+    t = targets.detach().float().cpu()
+    ym = y_mean.detach().float().cpu()
+    q = basis.detach().float().cpu()
+    # Verify orthonormality of basis columns
+    gram_err = float((q.T @ q - torch.eye(q.shape[1], dtype=torch.float32)).abs().max().item())
+    if gram_err > 1e-3:
+        raise ValueError(f"Projection basis columns are not orthonormal (max gram err={gram_err:.3e})")
+
+    delta = t - ym
+    g_true, s_true = decompose(delta)
+    pm = (
+        patch_mean.detach().float().cpu().view(1, -1, 1, 1)
+        if patch_mean is not None
+        else None
+    )
+
+    def _proj(x: torch.Tensor) -> torch.Tensor:
+        if pm is not None:
+            xc = x - pm
+            coeffs = torch.einsum("bchw,ck->bkhw", xc, q)
+            return torch.einsum("bkhw,ck->bchw", coeffs, q) + pm
+        coeffs = torch.einsum("bchw,ck->bkhw", x, q)
+        return torch.einsum("bkhw,ck->bchw", coeffs, q)
+
+    if mode == "spatial_only":
+        s_proj = _proj(s_true)
+        # Re-enforce exact zero spatial mean (numerical precision)
+        _, s_proj = decompose(s_proj)
+        g_proj = g_true
+        delta_proj = g_proj + s_proj
+    else:
+        delta_proj = _proj(delta)
+        g_proj, s_proj = decompose(delta_proj)
+
+    z_proj = ym + delta_proj
+
+    def _ret_var(x_orig: torch.Tensor, x_hat: torch.Tensor) -> float:
+        denom = float(x_orig.square().sum().item())
+        if denom <= 1e-18:
+            return 1.0
+        err = float((x_orig - x_hat).square().sum().item())
+        return float(1.0 - err / denom)
+
+    stats = {
+        "basis_dim": int(q.shape[1]),
+        "basis_max_gram_err": gram_err,
+        "retained_global_variance": _ret_var(g_true, g_proj),
+        "retained_spatial_variance": _ret_var(s_true, s_proj),
+        "retained_complete_variance": _ret_var(delta, delta_proj),
+    }
+    return z_proj, stats
+
+
+def evaluate_stage6_5_capacity_decision(
+    *,
+    oracle_pixel_r: float,
+    learned_pixel_r: float,
+    pca_pixel_r_by_dim: Mapping[int, float],
+    threshold_ratio: float = 0.80,
+) -> dict[str, Any]:
+    """Evaluate the Stage 6.5 Section 1 architectural capacity decision rule."""
+    if not (oracle_pixel_r > 0.0 and math.isfinite(oracle_pixel_r)):
+        raise ValueError(f"Invalid oracle_pixel_r: {oracle_pixel_r}")
+    if 256 not in pca_pixel_r_by_dim:
+        raise ValueError("pca_pixel_r_by_dim must include dimension 256")
+
+    learned_ratio = float(learned_pixel_r) / float(oracle_pixel_r)
+    pca_ratios = {int(k): float(v) / float(oracle_pixel_r) for k, v in sorted(pca_pixel_r_by_dim.items())}
+    pca256_ratio = pca_ratios[256]
+
+    learned_passes = bool(learned_ratio >= float(threshold_ratio))
+    pca256_passes = bool(pca256_ratio >= float(threshold_ratio))
+
+    min_sufficient_pca_dim: int | None = None
+    for k, ratio in sorted(pca_ratios.items()):
+        if ratio >= float(threshold_ratio):
+            min_sufficient_pca_dim = int(k)
+            break
+
+    if learned_passes and pca256_passes:
+        proceed = True
+        status = "PROCEED_UNCHANGED"
+        learned_basis_deficiency = False
+    elif pca256_passes and not learned_passes:
+        proceed = True
+        status = "PROCEED_UNCHANGED_WITH_LEARNED_BASIS_DEFICIENCY"
+        learned_basis_deficiency = True
+    elif learned_passes and not pca256_passes:
+        proceed = True
+        status = "PROCEED_UNCHANGED"
+        learned_basis_deficiency = False
+    else:
+        proceed = False
+        status = "STOP_INSUFFICIENT_CAPACITY"
+        learned_basis_deficiency = True
+
+    return {
+        "threshold_ratio": float(threshold_ratio),
+        "oracle_pixel_r": float(oracle_pixel_r),
+        "learned_pixel_r": float(learned_pixel_r),
+        "learned_ratio_vs_oracle": learned_ratio,
+        "learned_passes": learned_passes,
+        "pca_ratio_vs_oracle": {str(k): v for k, v in pca_ratios.items()},
+        "pca256_ratio_vs_oracle": pca256_ratio,
+        "pca256_passes": pca256_passes,
+        "min_sufficient_pca_dim": min_sufficient_pca_dim,
+        "learned_basis_deficiency": learned_basis_deficiency,
+        "proceed_to_r3_training": proceed,
+        "decision_status": status,
+    }
+
+
+def build_rotating_epoch_trial_schedule(
+    unique_image_ids: Sequence[str],
+    img_to_trials: Mapping[str, Sequence[int]],
+    *,
+    epoch: int,
+    base_seed: int,
+) -> tuple[list[int], list[str]]:
+    """Build deterministic 1-EEG-rep-per-unique-image schedule rotating repetitions by epoch.
+
+    For each unique image `iid`, selects `img_to_trials[iid][(epoch - 1) % len(trials)]`
+    and deterministically shuffles image order using `(epoch, base_seed)`. Guarantees
+    100% unique image IDs across the entire epoch.
+    """
+    if int(epoch) < 1:
+        raise ValueError(f"epoch must be >= 1, got {epoch}")
+    u_ids = [str(i) for i in unique_image_ids]
+    if len(u_ids) == 0 or len(set(u_ids)) != len(u_ids):
+        raise ValueError("unique_image_ids must be nonempty and strictly unique")
+
+    picked_trials: list[int] = []
+    for iid in u_ids:
+        cand = img_to_trials.get(iid)
+        if not cand:
+            raise KeyError(f"No EEG trials found for image_id {iid!r}")
+        picked_trials.append(int(cand[(int(epoch) - 1) % len(cand)]))
+
+    rng = np.random.default_rng(deterministic_seed("stage6_5_epoch_order", int(epoch), base_seed=int(base_seed)))
+    perm = rng.permutation(len(u_ids)).tolist()
+    ordered_trials = [picked_trials[i] for i in perm]
+    ordered_ids = [u_ids[i] for i in perm]
+    if len(set(ordered_ids)) != len(ordered_ids):
+        raise RuntimeError("Duplicate stimulus emitted in rotating epoch schedule")
+    return ordered_trials, ordered_ids
+
+
+def assert_finite_gradients(module: nn.Module) -> float:
+    """Verify every non-None parameter gradient is finite and return pre-clip L2 grad norm."""
+    sq_sum = 0.0
+    for name, p in module.named_parameters():
+        if p.grad is None:
+            continue
+        if not torch.isfinite(p.grad).all():
+            raise RuntimeError(f"Nonfinite gradient detected in parameter {name!r}")
+        gn = float(p.grad.detach().float().norm(2).item())
+        sq_sum += gn * gn
+    return math.sqrt(sq_sum)
