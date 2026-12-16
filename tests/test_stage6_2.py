@@ -1344,3 +1344,151 @@ def test_stage6_6_decoder_only_gradients_reach_readout_and_lora_while_frozen_unc
     )
     assert best_mb == 8 and len(bench) == 4 and all(r["safe"] for r in bench)
 
+
+def test_stage6_7_subject_affine_identity_unseen_and_roundtrip(tmp_path):
+    from mindseye.stage6_2_rae import (
+        SubjectAffineTokenNorm,
+        load_subject_affine_checkpoint,
+        save_subject_affine_checkpoint,
+    )
+
+    aff = SubjectAffineTokenNorm(["sub-01", "sub-02", "sub-03"], emb_dim=16)
+    x4 = torch.randn(4, 6, 1, 16)
+    x3 = torch.randn(4, 6, 16)
+    assert torch.equal(aff.forward_for_subject(x4, "sub-01"), x4)
+    assert torch.equal(aff.forward_for_subject(x3, "sub-02"), x3)
+    assert aff.index_for_subject("sub-10") is None
+    assert torch.equal(aff.forward_for_subject(x4, "sub-10"), x4)
+
+    with torch.no_grad():
+        aff.gamma[1].fill_(2.5)
+        aff.beta[1].fill_(-0.75)
+    y_s2 = aff.forward_for_subject(x4, "sub-02")
+    assert torch.allclose(y_s2, x4 * 2.5 - 0.75, atol=1e-6)
+    # Unseen sub-10 still exact identity even after training
+    assert torch.equal(aff.forward_for_subject(x4, "sub-10"), x4)
+
+    ckpt = tmp_path / "subject_affine.safetensors"
+    sha = save_subject_affine_checkpoint(ckpt, aff, metadata={"epoch": "3"})
+    assert len(sha) == 64
+    reloaded, meta = load_subject_affine_checkpoint(ckpt)
+    assert reloaded.subject_names == ("sub-01", "sub-02", "sub-03")
+    assert torch.equal(reloaded.gamma, aff.gamma)
+    assert torch.equal(reloaded.beta, aff.beta)
+    assert meta["epoch"] == "3"
+
+
+def test_stage6_7_disk_streaming_eeg_store(tmp_path):
+    from safetensors.numpy import save_file as save_np
+    from mindseye.stage6_2_rae import DiskStreamingSubjectEEGStore
+
+    x1 = np.arange(10 * 4 * 5, dtype=np.float32).reshape(10, 4, 5).astype(np.float16)
+    p1 = np.ones((4, 3), dtype=np.float32) * 0.1
+    st1 = tmp_path / "sub-01.safetensors"
+    save_np({"train_x": x1, "channel_positions_mni_m": p1}, str(st1))
+
+    with DiskStreamingSubjectEEGStore({"sub-01": st1}) as store:
+        assert store.split_shape("sub-01", "train_x") == (10, 4, 5)
+        # Contiguous fast-path
+        c_out = store.fetch_rows("sub-01", "train_x", [2, 3, 4], dtype=torch.float32)
+        assert torch.allclose(c_out, torch.from_numpy(x1[2:5]).float())
+        # Scattered rows
+        s_out = store.fetch_rows("sub-01", "train_x", [7, 0, 5], dtype=torch.float32)
+        assert torch.allclose(s_out, torch.from_numpy(x1[[7, 0, 5]]).float())
+        assert torch.allclose(store.read_positions("sub-01"), torch.from_numpy(p1))
+
+
+def test_stage6_7_round_robin_batches_rotation_and_uniqueness():
+    from mindseye.stage6_2_rae import build_multisubject_round_robin_batches
+
+    # sub-01 has 9 unique images (bs=4 -> 9 = 4 + 5 -> 4 + 3 + 2, zero 1-item remainder!)
+    # sub-02 has 6 unique images (bs=4 -> 4 + 2)
+    s1_map = {f"img{i:02d}": [i * 2, i * 2 + 1] for i in range(9)}
+    s2_map = {f"img{i:02d}": [100 + i * 2, 100 + i * 2 + 1] for i in range(6)}
+
+    b_ep1 = build_multisubject_round_robin_batches(
+        ["sub-01", "sub-02"], {"sub-01": s1_map, "sub-02": s2_map}, epoch=1, batch_size=4, base_seed=33
+    )
+    b_ep2 = build_multisubject_round_robin_batches(
+        ["sub-01", "sub-02"], {"sub-01": s1_map, "sub-02": s2_map}, epoch=2, batch_size=4, base_seed=33
+    )
+    # Round-robin order alternates subjects and rotates start subject on epoch 2
+    assert [s for s, _, _ in b_ep1] == ["sub-01", "sub-02", "sub-01", "sub-02", "sub-01"]
+    assert [s for s, _, _ in b_ep2] == ["sub-02", "sub-01", "sub-02", "sub-01", "sub-01"]
+
+    seen_s1_ep1, seen_s1_ep2 = {}, {}
+    for s, t_idx, i_ids in b_ep1:
+        assert len(i_ids) >= 2 and len(set(i_ids)) == len(i_ids)
+        if s == "sub-01":
+            for ti, ii in zip(t_idx, i_ids):
+                seen_s1_ep1[ii] = ti
+    for s, t_idx, i_ids in b_ep2:
+        assert len(i_ids) >= 2 and len(set(i_ids)) == len(i_ids)
+        if s == "sub-01":
+            for ti, ii in zip(t_idx, i_ids):
+                seen_s1_ep2[ii] = ti
+    assert set(seen_s1_ep1.keys()) == set(s1_map.keys())
+    assert set(seen_s1_ep2.keys()) == set(s1_map.keys())
+    # Every 2-rep image rotates to its other trial on epoch 2
+    assert all(seen_s1_ep1[k] != seen_s1_ep2[k] for k in s1_map)
+
+
+def test_stage6_7_projected_vs_full_latent_diagnostics(tmp_path):
+    from mindseye.stage6_2_rae import evaluate_projected_and_full_latent_diagnostics
+
+    torch.manual_seed(67)
+    kwargs = dict(n_channels=4, n_times=1, in_dim=8, out_dim=32, grid_size=16, d_model=16, n_heads=4, n_layers=1)
+    src = ReconstructionFirstReadout(**kwargs)
+    src.set_reference_rms(0.4, 0.7)
+    q, _ = torch.linalg.qr(torch.randn(32, 16))
+    pca_ro = PCABasisReconstructionReadout.from_readout_and_pca_basis(src, q, model_kwargs=kwargs)
+
+    ids = [f"img{i}" for i in range(6)]
+    grids = torch.randn(6, 32, 16, 16, dtype=torch.float16)
+    bank = BoundNativeRAETargetBank(
+        image_ids=ids,
+        grids=grids,
+        source_hashes={i: f"sha_{i}" for i in ids},
+        model_id="m",
+        revision="r",
+        weights_sha256="w",
+        native_transform="t",
+    )
+    # Include duplicate trials to verify unique-image deduplication for InfoNCE
+    trial_ids = ["img0", "img0", "img1", "img2", "img3", "img4", "img5"]
+    x_tok = torch.randn(len(trial_ids), 4, 1, 8)
+    diag = evaluate_projected_and_full_latent_diagnostics(
+        model=pca_ro, x_tokens=x_tok, y_bank=bank, trial_image_ids=trial_ids,
+        norm_scale=0.75, infonce_temp=0.07, batch_size=4, device="cpu",
+    )
+    assert diag["n_unique_images"] == 6
+    for blk_k in ("projected_target_objective", "full_native_target_metrics"):
+        b = diag[blk_k]
+        assert b["l_latent"] == pytest.approx(b["lg"] + b["ls"] + b["lc_global"] + b["lc_spatial"], rel=1e-6)
+        assert b["lc_spatial"] > 0.0
+    # Projected-target and full-native-target losses must differ because Q is rank-16 < 32
+    assert diag["projected_target_objective"]["l_latent"] != pytest.approx(
+        diag["full_native_target_metrics"]["l_latent"], abs=1e-4
+    )
+
+
+def test_stage6_7_stimulus_clustered_bootstrap_ci_invariance():
+    from mindseye.stage6_2_rae import stimulus_clustered_paired_bootstrap_ci
+
+    rng = np.random.default_rng(123)
+    a1 = rng.normal(0.55, 0.1, size=(1, 128))
+    b1 = rng.normal(0.50, 0.1, size=(1, 128))
+    ci_1subj = stimulus_clustered_paired_bootstrap_ci(a1, b1, n_draws=1000, seed=7)
+
+    # Replicate exact same per-stimulus scores across 9 subjects:
+    # A valid stimulus-clustered CI MUST NOT shrink SE by 1/sqrt(9)!
+    a9 = np.repeat(a1, 9, axis=0)
+    b9 = np.repeat(b1, 9, axis=0)
+    ci_9subj = stimulus_clustered_paired_bootstrap_ci(a9, b9, n_draws=1000, seed=7)
+
+    assert ci_9subj["n_subjects"] == 9 and ci_9subj["n_stimuli"] == 128
+    assert ci_9subj["mean"] == pytest.approx(ci_1subj["mean"], abs=1e-12)
+    assert ci_9subj["ci_low"] == pytest.approx(ci_1subj["ci_low"], abs=1e-12)
+    assert ci_9subj["ci_high"] == pytest.approx(ci_1subj["ci_high"], abs=1e-12)
+    assert ci_9subj["se"] == pytest.approx(ci_1subj["se"], abs=1e-12)
+
