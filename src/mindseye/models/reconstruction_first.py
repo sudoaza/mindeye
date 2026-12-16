@@ -181,6 +181,38 @@ def normalize_global_only_delta(
     return y_mean.to(device=delta.device, dtype=torch.float32) + g_norm
 
 
+def normalize_spatial_only_delta(
+    delta: torch.Tensor,
+    y_mean: torch.Tensor,
+    ref_s: torch.Tensor | float,
+    *,
+    scale: float = 0.75,
+) -> torch.Tensor:
+    """Normalize only the spatial residual (zero global component) for the spatial-only control."""
+    if delta.ndim != 4 or delta.shape[1:] != y_mean.shape[1:]:
+        raise ValueError(
+            f"delta {tuple(delta.shape)} and y_mean {tuple(y_mean.shape)} must match [B, C, H, W] geometry"
+        )
+    _, s = decompose(delta.float())
+    rs = torch.as_tensor(ref_s, device=delta.device, dtype=torch.float32)
+    if not torch.isfinite(rs).all() or (rs <= 0).any():
+        raise ValueError("ref_s must be finite and strictly positive")
+    s_norm = float(scale) * rs * s / rms(s)
+    return y_mean.to(device=delta.device, dtype=torch.float32) + s_norm
+
+
+def component_amplitude_loss(
+    pred_component: torch.Tensor,
+    target_component: torch.Tensor,
+    *,
+    eps: float = 1e-6,
+) -> torch.Tensor:
+    """Smooth-L1 loss on per-image log-RMS amplitude for global or spatial components."""
+    p_rms = pred_component.float().square().mean(dim=(-3, -2, -1)).clamp_min(1e-12).sqrt()
+    t_rms = target_component.float().square().mean(dim=(-3, -2, -1)).clamp_min(1e-12).sqrt()
+    return F.smooth_l1_loss(torch.log(p_rms + float(eps)), torch.log(t_rms + float(eps)))
+
+
 def multiscale_rgb_l1_loss(
     pred_rgb_raw: torch.Tensor,
     target_rgb: torch.Tensor,
@@ -365,3 +397,58 @@ class PCABasisReconstructionReadout(ReconstructionFirstReadout):
         dst.out_proj.coeff_proj.weight.copy_(w_new)
         dst.out_proj.coeff_proj.bias.copy_(b_new)
         return dst
+
+    def predict_pca_coeffs(self, tokens: torch.Tensor) -> torch.Tensor:
+        """Predict compact PCA coefficients `[B, K, H, W]` without materializing native `[B, 1024, H, W]`."""
+        b = len(tokens)
+        feats = self.predict_patch_features(tokens)
+        coeffs = self.out_proj.coeff_proj(feats)
+        return coeffs.transpose(1, 2).reshape(b, self.pca_basis_dim, self.grid_size, self.grid_size)
+
+    def expand_pca_coeffs_to_delta(self, coeffs: torch.Tensor) -> torch.Tensor:
+        """Expand `[B, K, H, W]` PCA coefficients to native `[B, out_dim, H, W]` centered delta."""
+        if coeffs.ndim != 4 or int(coeffs.shape[1]) != self.pca_basis_dim:
+            raise ValueError(
+                f"Expected coeffs [B, {self.pca_basis_dim}, H, W], got {tuple(coeffs.shape)}"
+            )
+        q = self.out_proj.pca_basis.to(device=coeffs.device, dtype=coeffs.dtype)
+        return torch.einsum("bkhw,ck->bchw", coeffs, q)
+
+    @torch.no_grad()
+    def expand_pca_basis(
+        self,
+        new_pca_basis: torch.Tensor,
+        *,
+        max_gram_tol: float = 1e-4,
+        prefix_tol: float = 1e-6,
+    ) -> float:
+        """Zero-initialized compatible expansion from `K_old` (e.g. 256) to `K_new` (e.g. 512).
+
+        Preserves the exact first `K_old` columns of `pca_basis` and copies existing
+        `coeff_proj` weights/bias into `[:K_old]`, leaving `[K_old:]` strictly zero so
+        pre-step predictions are bit-equivalent to the source checkpoint.
+        """
+        old_q = self.out_proj.pca_basis.detach().cpu()
+        old_k = int(self.pca_basis_dim)
+        q = new_pca_basis.detach().cpu().float().contiguous()
+        if q.ndim != 2 or int(q.shape[0]) != int(self.out_dim) or int(q.shape[1]) < old_k:
+            raise ValueError(
+                f"Expected new_pca_basis [{self.out_dim}, K>={old_k}], got {tuple(q.shape)}"
+            )
+        prefix_err = float((q[:, :old_k] - old_q).abs().max().item())
+        if prefix_err > float(prefix_tol):
+            raise ValueError(
+                f"New PCA basis prefix [:{old_k}] does not match existing basis (max_err={prefix_err:.3e})"
+            )
+        new_k = int(q.shape[1])
+        dev = self.out_proj.pca_basis.device
+        old_linear = self.out_proj.coeff_proj
+        new_out = PCABasisOutProj(self.d_model, self.out_dim, new_k).to(dev)
+        max_gram = new_out.set_basis(q, max_gram_tol=max_gram_tol)
+        new_out.coeff_proj.weight.zero_()
+        new_out.coeff_proj.bias.zero_()
+        new_out.coeff_proj.weight[:old_k].copy_(old_linear.weight.detach())
+        new_out.coeff_proj.bias[:old_k].copy_(old_linear.bias.detach())
+        self.pca_basis_dim = new_k
+        self.out_proj = new_out
+        return max_gram

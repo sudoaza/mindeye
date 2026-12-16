@@ -27,14 +27,25 @@ from mindseye.datasets.recordings import RecordingManifest
 from mindseye.datasets import things_eeg2
 from mindseye.generation.rae_backend import NATIVE_TRANSFORM
 from mindseye.generation.recovery_rae import RELEASES
+from mindseye.inference.retrieval import (
+    metrics as retrieval_metrics_from_ranks,
+    pairwise_two_way,
+    ranks as retrieval_ranks,
+    unit_rows,
+)
 from mindseye.models.reconstruction_first import (
     PCABasisOutProj,
     PCABasisReconstructionReadout,
     ReconstructionFirstReadout,
     centered_global_cosine_loss,
+    component_amplitude_loss,
     decompose,
+    multiscale_rgb_l1_loss,
+    normalize_global_only_delta,
     normalize_native_delta,
+    normalize_spatial_only_delta,
     project_native_targets_onto_basis,
+    rms,
     spatial_patch_cosine_loss,
     symmetric_global_infonce_loss,
     symmetric_spatial_4x4_infonce_loss,
@@ -2195,12 +2206,18 @@ def extract_ubm_tokens_live(
 class SubjectAffineTokenNorm(nn.Module):
     """Per-subject token affine normalization applied before the spatial readout.
 
-    Reuses the exact Stage 6 P4 formulation (`scripts/run_stage6_multisubject_p4.py`):
-        tokens = tokens * gamma[subject] + beta[subject]
+    Stage 6.8 corrected parameterization:
+        gamma[s] = 1.0 + delta_gamma[s]
+        output   = tokens * gamma[s] + beta[s]
 
-    Initialized to exact identity (`gamma = 1`, `beta = 0`). For unseen subjects
-    (e.g. held-out `sub-10`, where `subject_idx is None` or subject name is unregistered),
-    applies exact identity (`tokens` unchanged) without adaptation.
+    Uses independent `nn.ParameterList` entries per subject (`delta_gamma` and `beta`,
+    both initialized to exact zeros) so:
+      1. Identity is represented at zero (`delta_gamma = 0, beta = 0`), preventing
+         optimizer weight decay from pulling `gamma` toward 0.
+      2. Inactive subject rows receive strictly `None` gradients and zero optimizer
+         updates when using `optimizer.zero_grad(set_to_none=True)` and `weight_decay=0.0`.
+      3. Unseen subjects (`subject_idx is None`) can be evaluated under either `"identity"`
+         or `"population_mean"` (with optional leave-one-out exclusion for trained subjects).
     """
 
     def __init__(self, subject_names: Sequence[str], emb_dim: int = 768) -> None:
@@ -2214,64 +2231,165 @@ class SubjectAffineTokenNorm(nn.Module):
         self.subject_to_idx: dict[str, int] = {s: i for i, s in enumerate(self.subject_names)}
         self.n_subjects = len(self.subject_names)
         self.emb_dim = int(emb_dim)
-        self.gamma = nn.Parameter(torch.ones(self.n_subjects, 1, self.emb_dim, dtype=torch.float32))
-        self.beta = nn.Parameter(torch.zeros(self.n_subjects, 1, self.emb_dim, dtype=torch.float32))
+        self.delta_gamma = nn.ParameterList(
+            [nn.Parameter(torch.zeros(1, self.emb_dim, dtype=torch.float32)) for _ in range(self.n_subjects)]
+        )
+        self.beta_params = nn.ParameterList(
+            [nn.Parameter(torch.zeros(1, self.emb_dim, dtype=torch.float32)) for _ in range(self.n_subjects)]
+        )
 
     def index_for_subject(self, subject: str | None) -> int | None:
-        """Return training subject index, or `None` for unseen subjects (identity affine)."""
+        """Return training subject index, or `None` for unseen subjects."""
         if subject is None:
             return None
         return self.subject_to_idx.get(str(subject))
+
+    def gamma_for(self, subject_idx: int) -> torch.Tensor:
+        """Return effective `[1, D]` gamma = `1.0 + delta_gamma[subject_idx]`."""
+        return 1.0 + self.delta_gamma[int(subject_idx)]
+
+    def beta_for(self, subject_idx: int) -> torch.Tensor:
+        """Return `[1, D]` beta parameter for `subject_idx`."""
+        return self.beta_params[int(subject_idx)]
+
+    def gamma_tensor(self) -> torch.Tensor:
+        """Stacked `[S, 1, D]` effective gamma tensor (read-only view for summaries/serialization)."""
+        return torch.stack([1.0 + dg for dg in self.delta_gamma], dim=0)
+
+    def beta_tensor(self) -> torch.Tensor:
+        """Stacked `[S, 1, D]` beta tensor (read-only view for summaries/serialization)."""
+        return torch.stack(list(self.beta_params), dim=0)
+
+    @property
+    def gamma(self) -> torch.Tensor:
+        """Read-only stacked `[S, 1, D]` gamma tensor (`1 + delta_gamma`)."""
+        return self.gamma_tensor()
+
+    @property
+    def beta(self) -> torch.Tensor:
+        """Read-only stacked `[S, 1, D]` beta tensor."""
+        return self.beta_tensor()
+
+    @torch.no_grad()
+    def set_subject_affine(
+        self,
+        subject_idx: int,
+        *,
+        gamma: torch.Tensor | float | None = None,
+        beta: torch.Tensor | float | None = None,
+    ) -> None:
+        """Explicitly set effective `gamma` and/or `beta` for one subject."""
+        idx = int(subject_idx)
+        if gamma is not None:
+            if isinstance(gamma, torch.Tensor):
+                self.delta_gamma[idx].copy_(gamma.to(device=self.delta_gamma[idx].device, dtype=torch.float32).reshape(1, self.emb_dim) - 1.0)
+            else:
+                self.delta_gamma[idx].fill_(float(gamma) - 1.0)
+        if beta is not None:
+            if isinstance(beta, torch.Tensor):
+                self.beta_params[idx].copy_(beta.to(device=self.beta_params[idx].device, dtype=torch.float32).reshape(1, self.emb_dim))
+            else:
+                self.beta_params[idx].fill_(float(beta))
+
+    def identity_regularization_loss(self, subject_idx: int) -> torch.Tensor:
+        """Explicit identity penalty `mean(delta_gamma^2) + mean(beta^2)` for the active subject ONLY."""
+        idx = int(subject_idx)
+        if idx < 0 or idx >= self.n_subjects:
+            raise IndexError(f"subject_idx {idx} out of range [0, {self.n_subjects})")
+        return self.delta_gamma[idx].square().mean() + self.beta_params[idx].square().mean()
+
+    @torch.no_grad()
+    def population_mean_gamma_beta(
+        self,
+        *,
+        exclude_subject_idx: int | None = None,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Return `(mean_gamma [1, D], mean_beta [1, D])` over trained subjects (optionally LOO)."""
+        idxs = [i for i in range(self.n_subjects) if exclude_subject_idx is None or i != int(exclude_subject_idx)]
+        if not idxs:
+            raise ValueError("Cannot compute population mean affine over empty subject set")
+        g_mean = torch.stack([1.0 + self.delta_gamma[i].detach() for i in idxs], dim=0).mean(dim=0)
+        b_mean = torch.stack([self.beta_params[i].detach() for i in idxs], dim=0).mean(dim=0)
+        return g_mean, b_mean
+
+    def _apply_gb(self, tokens: torch.Tensor, g: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
+        if tokens.ndim == 3:
+            g_v = g.unsqueeze(0)        # [1, 1, D]
+            b_v = b.unsqueeze(0)
+        else:
+            g_v = g.view(1, 1, 1, self.emb_dim)
+            b_v = b.view(1, 1, 1, self.emb_dim)
+        return tokens * g_v.to(device=tokens.device, dtype=tokens.dtype) + b_v.to(device=tokens.device, dtype=tokens.dtype)
 
     def forward(
         self,
         tokens: torch.Tensor,
         subject_idx: int | torch.Tensor | None = None,
+        *,
+        unseen_policy: str = "identity",
+        exclude_subject_idx: int | None = None,
     ) -> torch.Tensor:
-        """Apply `tokens * gamma[s] + beta[s]` for `[B, N, D]` or `[B, C, T, D]` UBM tokens."""
+        """Apply `tokens * (1 + delta_gamma[s]) + beta[s]` for `[B, N, D]` or `[B, C, T, D]` tokens."""
         if tokens.ndim not in (3, 4):
             raise ValueError(f"Expected 3D or 4D tokens, got shape {tuple(tokens.shape)}")
         if int(tokens.shape[-1]) != self.emb_dim:
             raise ValueError(f"Token dim {tokens.shape[-1]} != emb_dim {self.emb_dim}")
+        if unseen_policy not in ("identity", "population_mean"):
+            raise ValueError(f"Unsupported unseen_policy {unseen_policy!r}")
+
         if subject_idx is None:
-            return tokens
+            if unseen_policy == "identity":
+                return tokens
+            g_m, b_m = self.population_mean_gamma_beta(exclude_subject_idx=exclude_subject_idx)
+            return self._apply_gb(tokens, g_m, b_m)
 
         if isinstance(subject_idx, int):
             if subject_idx < 0 or subject_idx >= self.n_subjects:
                 raise IndexError(f"subject_idx {subject_idx} out of range [0, {self.n_subjects})")
-            g = self.gamma[subject_idx]  # [1, D]
-            b = self.beta[subject_idx]   # [1, D]
-            if tokens.ndim == 3:
-                g = g.unsqueeze(0)        # [1, 1, D]
-                b = b.unsqueeze(0)
-            else:
-                g = g.view(1, 1, 1, self.emb_dim)
-                b = b.view(1, 1, 1, self.emb_dim)
-            return tokens * g.to(dtype=tokens.dtype) + b.to(dtype=tokens.dtype)
+            # Touches ONLY self.delta_gamma[subject_idx] and self.beta_params[subject_idx]
+            return self._apply_gb(tokens, 1.0 + self.delta_gamma[subject_idx], self.beta_params[subject_idx])
 
         idx = torch.as_tensor(subject_idx, dtype=torch.long, device=tokens.device)
         if idx.ndim != 1 or len(idx) != len(tokens):
             raise ValueError(f"subject_idx tensor shape {tuple(idx.shape)} != batch size {len(tokens)}")
         valid = idx >= 0
         if not valid.any():
-            return tokens
+            if unseen_policy == "identity":
+                return tokens
+            g_m, b_m = self.population_mean_gamma_beta(exclude_subject_idx=exclude_subject_idx)
+            return self._apply_gb(tokens, g_m, b_m)
         safe_idx = idx.clamp(min=0)
         if (safe_idx >= self.n_subjects).any():
             raise IndexError(f"subject_idx contains values >= n_subjects ({self.n_subjects})")
-        g_all = self.gamma[safe_idx]  # [B, 1, D]
-        b_all = self.beta[safe_idx]   # [B, 1, D]
+        g_stack = self.gamma_tensor().to(device=tokens.device)
+        b_stack = self.beta_tensor().to(device=tokens.device)
+        g_all = g_stack[safe_idx]  # [B, 1, D]
+        b_all = b_stack[safe_idx]  # [B, 1, D]
         if not valid.all():
             mask = valid.view(-1, 1, 1)
-            g_all = torch.where(mask, g_all, torch.ones_like(g_all))
-            b_all = torch.where(mask, b_all, torch.zeros_like(b_all))
+            if unseen_policy == "identity":
+                g_def = torch.ones_like(g_all)
+                b_def = torch.zeros_like(b_all)
+            else:
+                g_m, b_m = self.population_mean_gamma_beta(exclude_subject_idx=exclude_subject_idx)
+                g_def = g_m.to(device=tokens.device).unsqueeze(0).expand_as(g_all)
+                b_def = b_m.to(device=tokens.device).unsqueeze(0).expand_as(b_all)
+            g_all = torch.where(mask, g_all, g_def)
+            b_all = torch.where(mask, b_all, b_def)
         if tokens.ndim == 4:
             g_all = g_all.unsqueeze(2)  # [B, 1, 1, D]
             b_all = b_all.unsqueeze(2)
         return tokens * g_all.to(dtype=tokens.dtype) + b_all.to(dtype=tokens.dtype)
 
-    def forward_for_subject(self, tokens: torch.Tensor, subject: str | None) -> torch.Tensor:
-        """Apply affine norm for `subject`, or exact identity if `subject` is unseen."""
-        return self.forward(tokens, self.index_for_subject(subject))
+    def forward_for_subject(
+        self,
+        tokens: torch.Tensor,
+        subject: str | None,
+        *,
+        unseen_policy: str = "identity",
+    ) -> torch.Tensor:
+        """Apply affine norm for `subject`, or `unseen_policy` if `subject` is unseen."""
+        return self.forward(tokens, self.index_for_subject(subject), unseen_policy=unseen_policy)
 
 
 def save_subject_affine_checkpoint(
@@ -2281,12 +2399,13 @@ def save_subject_affine_checkpoint(
     metadata: Mapping[str, Any] | None = None,
 ) -> str:
     """Save `SubjectAffineTokenNorm` weights & subject-name ordering atomically; return SHA-256."""
-    state = {
-        "gamma": affine.gamma.detach().cpu().contiguous(),
-        "beta": affine.beta.detach().cpu().contiguous(),
-    }
+    state: dict[str, torch.Tensor] = {}
+    for i in range(affine.n_subjects):
+        state[f"delta_gamma.{i}"] = affine.delta_gamma[i].detach().cpu().contiguous()
+        state[f"beta_params.{i}"] = affine.beta_params[i].detach().cpu().contiguous()
     meta: dict[str, str] = {
         "model": "SubjectAffineTokenNorm",
+        "format_version": "v2_delta_gamma_paramlist",
         "subject_names": json.dumps(list(affine.subject_names)),
         "emb_dim": str(int(affine.emb_dim)),
     }
@@ -2305,8 +2424,10 @@ def load_subject_affine_checkpoint(
     *,
     device: torch.device | str = "cpu",
 ) -> tuple[SubjectAffineTokenNorm, dict[str, str]]:
-    """Strictly reload `SubjectAffineTokenNorm` and verify metadata & shapes."""
+    """Reload `SubjectAffineTokenNorm` (supports both v2 ParameterList and legacy Stage 6.7 v1)."""
     p = Path(path)
+    if not p.exists():
+        raise FileNotFoundError(f"Missing SubjectAffineTokenNorm checkpoint: {p}")
     with safe_open(str(p), framework="pt", device="cpu") as f:
         meta = dict(f.metadata() or {})
         if meta.get("model") != "SubjectAffineTokenNorm":
@@ -2315,7 +2436,23 @@ def load_subject_affine_checkpoint(
         emb_dim = int(meta["emb_dim"])
     mod = SubjectAffineTokenNorm(subject_names, emb_dim=emb_dim)
     state = load_safetensors_pt(str(p), device="cpu")
-    mod.load_state_dict(state, strict=True)
+    if "gamma" in state and "beta" in state and "delta_gamma.0" not in state:
+        # Backward-compatible exact migration from Stage 6.7 legacy v1 checkpoint
+        old_g = state["gamma"].float()
+        old_b = state["beta"].float()
+        expected_shape = (mod.n_subjects, 1, mod.emb_dim)
+        if tuple(old_g.shape) != expected_shape or tuple(old_b.shape) != expected_shape:
+            raise ValueError(
+                f"Legacy affine shape mismatch: gamma={tuple(old_g.shape)}, beta={tuple(old_b.shape)}, expected {expected_shape}"
+            )
+        with torch.no_grad():
+            for i in range(mod.n_subjects):
+                mod.delta_gamma[i].copy_(old_g[i] - 1.0)
+                mod.beta_params[i].copy_(old_b[i])
+        meta["migrated_from_v1"] = "true"
+    else:
+        mod.load_state_dict(state, strict=True)
+        meta["migrated_from_v1"] = "false"
     return mod.to(device).eval(), meta
 
 
@@ -2778,4 +2915,938 @@ def verify_multisubject_data_audit(
         "per_subject": per_subject_report,
         "clean": True,
     }
+
+
+# ---------------------------------------------------------------------------
+# Stage 6.8 — Reconstruction Recovery & Optimization Correction Primitives
+# ---------------------------------------------------------------------------
+
+
+def read_cgroup_memory_status() -> dict[str, float | int | None]:
+    """Read actual container cgroup memory limit/usage and current process RSS (in GiB)."""
+    limit_bytes: int | None = None
+    usage_bytes: int | None = None
+
+    # cgroup v2 first, then v1
+    v2_max = Path("/sys/fs/cgroup/memory.max")
+    v2_cur = Path("/sys/fs/cgroup/memory.current")
+    v1_lim = Path("/sys/fs/cgroup/memory/memory.limit_in_bytes")
+    v1_use = Path("/sys/fs/cgroup/memory/memory.usage_in_bytes")
+    try:
+        if v2_max.exists():
+            txt = v2_max.read_text().strip()
+            if txt.isdigit():
+                val = int(txt)
+                if val < (1 << 60):
+                    limit_bytes = val
+            if v2_cur.exists():
+                t2 = v2_cur.read_text().strip()
+                if t2.isdigit():
+                    usage_bytes = int(t2)
+        elif v1_lim.exists():
+            txt = v1_lim.read_text().strip()
+            if txt.isdigit():
+                val = int(txt)
+                if val < (1 << 60):
+                    limit_bytes = val
+            if v1_use.exists():
+                t2 = v1_use.read_text().strip()
+                if t2.isdigit():
+                    usage_bytes = int(t2)
+    except OSError:
+        pass
+
+    rss_kib: int | None = None
+    hwm_kib: int | None = None
+    try:
+        for line in Path("/proc/self/status").read_text().splitlines():
+            if line.startswith("VmRSS:"):
+                rss_kib = int(line.split()[1])
+            elif line.startswith("VmHWM:"):
+                hwm_kib = int(line.split()[1])
+    except OSError:
+        pass
+
+    gib = float(1024 ** 3)
+    return {
+        "cgroup_limit_gib": (float(limit_bytes) / gib) if limit_bytes is not None else None,
+        "cgroup_usage_gib": (float(usage_bytes) / gib) if usage_bytes is not None else None,
+        "process_rss_gib": (float(rss_kib) * 1024.0 / gib) if rss_kib is not None else None,
+        "process_hwm_gib": (float(hwm_kib) * 1024.0 / gib) if hwm_kib is not None else None,
+    }
+
+
+@torch.no_grad()
+def build_compatible_pca_basis(
+    unique_targets: torch.Tensor,
+    y_mean: torch.Tensor,
+    base_q: torch.Tensor,
+    *,
+    target_dim: int = 512,
+    batch_size: int = 64,
+    device: torch.device | str = "cpu",
+    max_gram_tol: float = 1e-4,
+) -> dict[str, Any]:
+    """Construct a compatible `[C, target_dim]` orthonormal PCA basis preserving `base_q` verbatim.
+
+    Streams ONLY `unique_targets` (`train_fit`) in FP64 to compute the exact residual-patch
+    covariance in the orthogonal complement `(I - base_q @ base_q.T) s`, selects the top
+    `target_dim - base_q.shape[1]` orthogonal directions, re-orthonormalizes against `base_q`
+    via two-pass FP64 modified Gram-Schmidt + QR, and verifies bit-exact prefix preservation.
+    """
+    n_img = int(len(unique_targets))
+    ym = y_mean.detach().to(device=device, dtype=torch.float32)
+    q0 = base_q.detach().cpu().to(dtype=torch.float64).contiguous()
+    c = int(ym.shape[1])
+    k0 = int(q0.shape[1])
+    k_new = int(target_dim)
+    if q0.ndim != 2 or int(q0.shape[0]) != c:
+        raise ValueError(f"base_q shape {tuple(q0.shape)} incompatible with C={c}")
+    if k_new < k0 or k_new > c:
+        raise ValueError(f"target_dim {k_new} must lie in [{k0}, {c}]")
+    if n_img < 2 or batch_size < 1:
+        raise ValueError("need at least 2 unique_targets and positive batch_size")
+
+    gram0 = float((q0.T @ q0 - torch.eye(k0, dtype=torch.float64)).abs().max().item())
+    if gram0 > float(max_gram_tol):
+        raise ValueError(f"base_q is not orthonormal (max_err={gram0:.3e})")
+
+    dev = torch.device(device)
+    q0_dev = q0.to(device=dev)
+    sum_x = torch.zeros(c, dtype=torch.float64, device=dev)
+    sum_xxt = torch.zeros((c, c), dtype=torch.float64, device=dev)
+    n_patches = 0
+
+    for start in range(0, n_img, int(batch_size)):
+        stop = min(start + int(batch_size), n_img)
+        chunk = unique_targets[start:stop].to(device=dev, dtype=torch.float32) - ym
+        _, s = decompose(chunk)
+        if not torch.isfinite(s).all():
+            raise ValueError("Nonfinite residual patch during compatible PCA-512 fit")
+        x = s.permute(0, 2, 3, 1).reshape(-1, c).to(torch.float64)
+        sum_x += x.sum(dim=0)
+        sum_xxt += x.T @ x
+        n_patches += int(x.shape[0])
+
+    mu = sum_x / float(n_patches)
+    cov_full = (sum_xxt - float(n_patches) * torch.outer(mu, mu)) / float(max(n_patches - 1, 1))
+    cov_full = 0.5 * (cov_full + cov_full.T)
+    tot_var = float(torch.trace(cov_full).item())
+    if not (tot_var > 0.0 and math.isfinite(tot_var)):
+        raise ValueError(f"Degenerate covariance trace: {tot_var}")
+
+    var_k0 = float(torch.trace(q0_dev.T @ cov_full @ q0_dev).item())
+    if k_new == k0:
+        q_out = base_q.detach().cpu().float().contiguous()
+        return {
+            "basis": q_out,
+            "base_dim": k0,
+            "target_dim": k_new,
+            "n_images": n_img,
+            "n_patches": n_patches,
+            "total_variance": tot_var,
+            "base_variance_ratio": var_k0 / tot_var,
+            "total_variance_ratio": var_k0 / tot_var,
+            "extra_variance_ratio": 0.0,
+            "max_gram_err": gram0,
+            "prefix_max_abs_diff": 0.0,
+        }
+
+    # Exact orthogonal complement covariance: P_perp @ cov_full @ P_perp
+    eye_c = torch.eye(c, dtype=torch.float64, device=dev)
+    p_perp = eye_c - q0_dev @ q0_dev.T
+    cov_perp = p_perp @ cov_full @ p_perp
+    cov_perp = 0.5 * (cov_perp + cov_perp.T)
+
+    evals, evecs = torch.linalg.eigh(cov_perp.cpu())
+    evals = torch.flip(evals, dims=[0]).clamp_min(0.0)
+    evecs = torch.flip(evecs, dims=[1])
+
+    k_extra = k_new - k0
+    q_extra = evecs[:, :k_extra].clone()
+    # Two-pass FP64 modified Gram-Schmidt against q0 + QR for machine-precision orthonormality
+    for _ in range(2):
+        q_extra = q_extra - q0 @ (q0.T @ q_extra)
+        q_extra, _ = torch.linalg.qr(q_extra, mode="reduced")
+    q_extra = q_extra - q0 @ (q0.T @ q_extra)
+    q_extra, _ = torch.linalg.qr(q_extra, mode="reduced")
+
+    q_combined_f32 = torch.cat([base_q.detach().cpu().float(), q_extra.float()], dim=1).contiguous()
+    gram_err = float(
+        (q_combined_f32.double().T @ q_combined_f32.double() - torch.eye(k_new, dtype=torch.float64))
+        .abs()
+        .max()
+        .item()
+    )
+    if gram_err > float(max_gram_tol):
+        raise ValueError(f"Combined PCA basis failed orthonormality check: {gram_err:.3e}")
+    prefix_err = float((q_combined_f32[:, :k0] - base_q.detach().cpu().float()).abs().max().item())
+    if prefix_err != 0.0:
+        raise ValueError(f"Prefix base_q altered unexpectedly (max_err={prefix_err:.3e})")
+
+    cov_cpu = cov_full.cpu()
+    q_all64 = q_combined_f32.double()
+    var_all = float(torch.trace(q_all64.T @ cov_cpu @ q_all64).item())
+    return {
+        "basis": q_combined_f32,
+        "base_dim": k0,
+        "target_dim": k_new,
+        "n_images": n_img,
+        "n_patches": n_patches,
+        "total_variance": tot_var,
+        "base_variance_ratio": var_k0 / tot_var,
+        "total_variance_ratio": var_all / tot_var,
+        "extra_variance_ratio": (var_all - var_k0) / tot_var,
+        "extra_top_eigenvalues": [float(v) for v in evals[:10].tolist()],
+        "max_gram_err": gram_err,
+        "prefix_max_abs_diff": prefix_err,
+    }
+
+
+def fit_streaming_ridge_pca_probe(
+    batch_iter: Any,
+    *,
+    feature_dim: int,
+    target_dim: int,
+    lambdas: Sequence[float] = (1e1, 1e2, 1e3, 1e4, 1e5),
+) -> dict[str, Any]:
+    """Stream exact FP64 sufficient statistics `(H^T H, H^T Y)` and solve ridge for each `lambda`.
+
+    `batch_iter` yields `(h_batch [N_p, D], y_batch [N_p, K])` pairs (fit strictly on `train_fit`!).
+    Appends an unregularized bias column `1` to `H`.
+    """
+    d = int(feature_dim)
+    k = int(target_dim)
+    hth = torch.zeros((d + 1, d + 1), dtype=torch.float64)
+    hty = torch.zeros((d + 1, k), dtype=torch.float64)
+    n_rows = 0
+    for h_b, y_b in batch_iter:
+        h = h_b.detach().cpu().to(torch.float64).reshape(-1, d)
+        y = y_b.detach().cpu().to(torch.float64).reshape(-1, k)
+        if len(h) != len(y):
+            raise ValueError(f"Probe batch length mismatch: {len(h)} vs {len(y)}")
+        ones = torch.ones((len(h), 1), dtype=torch.float64)
+        hb = torch.cat([h, ones], dim=1)
+        hth += hb.T @ hb
+        hty += hb.T @ y
+        n_rows += int(len(h))
+    if n_rows < 2:
+        raise ValueError("Streaming ridge probe received fewer than 2 rows")
+
+    reg_eye = torch.eye(d + 1, dtype=torch.float64)
+    reg_eye[d, d] = 0.0  # never penalize bias
+    solutions: dict[float, tuple[torch.Tensor, torch.Tensor]] = {}
+    for lam in lambdas:
+        lam_f = float(lam)
+        w_full = torch.linalg.solve(hth + lam_f * reg_eye, hty)  # [D+1, K]
+        solutions[lam_f] = (
+            w_full[:d].T.to(torch.float32).contiguous(),   # [K, D]
+            w_full[d].to(torch.float32).contiguous(),      # [K]
+        )
+    return {"n_rows": n_rows, "solutions": solutions}
+
+
+class DiskBoundUBMTokenStore:
+    """Bound FP16 pre-affine UBM token cache on disk (`[N, C, T, D]`) with strict integrity metadata.
+
+    Caches frozen UBM(+LoRA) tokens BEFORE `SubjectAffineTokenNorm` so subject-affine parameters
+    and the spatial readout remain freely trainable without recomputing frozen UBM forward passes.
+    """
+
+    def __init__(self, cache_dir: Path, subjects: Sequence[str], *, expected_binding_digest: str | None = None) -> None:
+        self.cache_dir = Path(cache_dir)
+        self.subjects = tuple(str(s) for s in subjects)
+        self.meta: dict[str, dict[str, Any]] = {}
+        self.paths: dict[str, Path] = {}
+        self._handles: dict[str, Any] = {}
+        for subj in self.subjects:
+            p_st = self.cache_dir / f"{subj}_preaffine_ubm_tokens.safetensors"
+            p_meta = self.cache_dir / f"{subj}_preaffine_ubm_tokens.json"
+            if not p_st.exists() or not p_meta.exists():
+                raise FileNotFoundError(f"Missing bound UBM token cache for {subj}: {p_st}")
+            m = json.loads(p_meta.read_text())
+            if expected_binding_digest is not None and m.get("binding_digest") != expected_binding_digest:
+                raise ValueError(
+                    f"Token cache binding mismatch for {subj}: {m.get('binding_digest')!r} != {expected_binding_digest!r}"
+                )
+            actual_sha = sha256_file(p_st)
+            if m.get("safetensors_sha256") and m["safetensors_sha256"] != actual_sha:
+                raise ValueError(f"Token cache SHA mismatch for {subj}: {actual_sha} != {m['safetensors_sha256']}")
+            self.paths[subj] = p_st
+            self.meta[subj] = m
+
+    def _handle(self, subject: str):
+        h = self._handles.get(subject)
+        if h is None:
+            h = safe_open(str(self.paths[subject]), framework="pt", device="cpu")
+            self._handles[subject] = h
+        return h
+
+    def gather_batch(
+        self,
+        subject: str,
+        split_key: str,
+        row_indices: Sequence[int] | np.ndarray,
+        *,
+        device: torch.device | str = "cpu",
+        dtype: torch.dtype = torch.float32,
+    ) -> torch.Tensor:
+        """Read only the requested rows for `(subject, split_key)` directly from disk."""
+        idx = [int(i) for i in row_indices]
+        sl = self._handle(subject).get_slice(split_key)
+        # Fast contiguous slice when sorted contiguous; otherwise row-wise stack from mmap slice
+        if len(idx) == 0:
+            raise ValueError("gather_batch requires non-empty row_indices")
+        t = torch.stack([sl[i] for i in idx], dim=0)
+        return t.to(device=device, dtype=dtype, non_blocking=(str(device) != "cpu"))
+
+    def load_split(
+        self,
+        subject: str,
+        split_key: str,
+        *,
+        dtype: torch.dtype = torch.float16,
+    ) -> torch.Tensor:
+        return self._handle(subject).get_tensor(split_key).to(dtype=dtype)
+
+    def image_ids(self, subject: str, split_key: str) -> list[str]:
+        return list(self.meta[subject]["splits"][split_key]["image_ids"])
+
+    def close(self) -> None:
+        self._handles.clear()
+
+    @classmethod
+    @torch.no_grad()
+    def build_for_subject(
+        cls,
+        *,
+        cache_dir: Path,
+        subject: str,
+        ubm_model: Any,
+        eeg_store: DiskStreamingSubjectEEGStore,
+        pos_cpu: torch.Tensor,
+        split_specs: Mapping[str, tuple[str, Sequence[int], Sequence[str]]],
+        binding_payload: Mapping[str, Any],
+        n_channels: int,
+        n_times: int,
+        token_order: str,
+        batch_size: int = 64,
+        device: torch.device | str = "cuda",
+    ) -> dict[str, Any]:
+        """Extract and atomically save FP16 pre-affine UBM tokens for all requested splits of `subject`."""
+        cache_dir = Path(cache_dir)
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        p_st = cache_dir / f"{subject}_preaffine_ubm_tokens.safetensors"
+        p_meta = cache_dir / f"{subject}_preaffine_ubm_tokens.json"
+        b_dig = digest(dict(binding_payload))
+
+        if p_st.exists() and p_meta.exists():
+            m = json.loads(p_meta.read_text())
+            if m.get("binding_digest") == b_dig and m.get("safetensors_sha256") == sha256_file(p_st):
+                return m
+
+        dev = torch.device(device)
+        ubm_model.eval()
+        pos_dev_1 = pos_cpu.to(device=dev, dtype=torch.float32).unsqueeze(0)  # [1, C, 3]
+        tensors: dict[str, torch.Tensor] = {}
+        splits_meta: dict[str, Any] = {}
+
+        for split_key, (eeg_tensor_key, eeg_indices, img_ids) in split_specs.items():
+            idx_list = [int(i) for i in eeg_indices]
+            ids_list = [str(x) for x in img_ids]
+            if len(idx_list) != len(ids_list):
+                raise ValueError(f"{subject}/{split_key}: index count {len(idx_list)} != image_id count {len(ids_list)}")
+            n = len(idx_list)
+            out = torch.empty((n, int(n_channels), int(n_times), 768), dtype=torch.float16, device="cpu")
+            for st in range(0, n, int(batch_size)):
+                sp = min(st + int(batch_size), n)
+                x_b = eeg_store.fetch_rows(subject, eeg_tensor_key, idx_list[st:sp], dtype=torch.float32).to(dev)
+                pos_b = pos_dev_1.expand(sp - st, -1, -1)
+                tok3d = ubm_model.forward_tokens(x_b, pos_b).float()
+                tok4d = reshape_ubm_tokens(tok3d, int(n_channels), int(n_times), token_order)
+                if not torch.isfinite(tok4d).all():
+                    raise ValueError(f"Nonfinite UBM token while caching {subject}/{split_key}")
+                out[st:sp] = tok4d.to(dtype=torch.float16).cpu()
+            tensors[split_key] = out.contiguous()
+            splits_meta[split_key] = {
+                "n_rows": n,
+                "shape": list(out.shape),
+                "eeg_tensor_key": str(eeg_tensor_key),
+                "eeg_source_indices": idx_list,
+                "image_ids": ids_list,
+                "image_ids_digest": digest(ids_list),
+            }
+
+        with atomic_path(p_st) as tmp:
+            save_safetensors_pt(
+                tensors,
+                str(tmp),
+                metadata={
+                    "subject": str(subject),
+                    "binding_digest": b_dig,
+                    "token_order": str(token_order),
+                },
+            )
+        st_sha = sha256_file(p_st)
+        meta_obj = {
+            "subject": str(subject),
+            "binding_digest": b_dig,
+            "binding_payload": dict(binding_payload),
+            "token_order": str(token_order),
+            "n_channels": int(n_channels),
+            "n_times": int(n_times),
+            "safetensors_sha256": st_sha,
+            "splits": splits_meta,
+        }
+        with atomic_path(p_meta) as tmp:
+            tmp.write_text(json.dumps(meta_obj, indent=2, sort_keys=True))
+        return meta_obj
+
+
+def compute_decoded_diversity_and_channel_stats(rgb: torch.Tensor) -> dict[str, Any]:
+    """Per-image RGB channel mean/variance, inter-image output diversity, and mean-image similarity."""
+    x = rgb.detach().float().cpu()
+    if x.ndim != 4 or int(x.shape[1]) != 3:
+        raise ValueError(f"Expected [N, 3, H, W] RGB tensor, got {tuple(x.shape)}")
+    n = int(x.shape[0])
+    ch_mean = x.mean(dim=(2, 3))                  # [N, 3]
+    ch_var = x.var(dim=(2, 3), unbiased=False)    # [N, 3]
+    mean_img = x.mean(dim=0, keepdim=True)        # [1, 3, H, W]
+    inter_img_pixel_std = float(x.std(dim=0, unbiased=False).mean().item())
+
+    flat = x.flatten(1)                           # [N, 3HW]
+    mean_flat = mean_img.flatten(1)               # [1, 3HW]
+    cos_to_mean = torch.nn.functional.cosine_similarity(flat, mean_flat.expand_as(flat), dim=1, eps=1e-8)
+    # Centered Pearson correlation to cohort mean image
+    fc = flat - flat.mean(dim=1, keepdim=True)
+    mc = mean_flat - mean_flat.mean(dim=1, keepdim=True)
+    r_to_mean = torch.nn.functional.cosine_similarity(fc, mc.expand_as(fc), dim=1, eps=1e-8)
+
+    # Exact mean pairwise L2 over up to 256 deterministic samples (or all N if N<=256)
+    sub = flat[: min(n, 256)]
+    if len(sub) >= 2:
+        dists = torch.cdist(sub, sub, p=2) / math.sqrt(float(sub.shape[1]))
+        mask = ~torch.eye(len(sub), dtype=torch.bool)
+        mean_pair_rms = float(dists[mask].mean().item())
+    else:
+        mean_pair_rms = 0.0
+
+    return {
+        "n_images": n,
+        "channel_mean_avg": [float(v) for v in ch_mean.mean(dim=0).tolist()],
+        "channel_mean_std_across_images": [float(v) for v in ch_mean.std(dim=0, unbiased=False).tolist()],
+        "channel_var_avg": [float(v) for v in ch_var.mean(dim=0).tolist()],
+        "inter_image_pixel_std": inter_img_pixel_std,
+        "mean_pairwise_rms_diff": mean_pair_rms,
+        "mean_cosine_to_mean_image": float(cos_to_mean.mean().item()),
+        "mean_pearson_r_to_mean_image": float(r_to_mean.mean().item()),
+    }
+
+
+def stage6_8_stimulus_selection_score(
+    *,
+    pred_rgb: torch.Tensor,
+    target_rgb: torch.Tensor,
+    train_mean_rgb: torch.Tensor,
+    pred_conv_feats: np.ndarray,
+    target_conv_feats: np.ndarray,
+    image_ids: Sequence[str],
+    n_derangements: int = 5,
+    base_seed: int = 20260608,
+) -> dict[str, float]:
+    """Compute Stage 6.8 stimulus-specific selection score averaged over `n_derangements` fixed derangements.
+
+    Reuses decoded `pred_rgb` and `pred_conv_feats` by permuting correspondence to targets
+    via deterministic image-ID derangements (mathematically identical to shuffling EEG inputs).
+    """
+    pr = pred_rgb.detach().float().cpu()
+    tr = target_rgb.detach().float().cpu()
+    tm = train_mean_rgb.detach().float().cpu()
+    if tm.shape[0] == 1 and len(tr) > 1:
+        tm = tm.expand_as(tr)
+    p_res = (pr - tm).flatten(1)
+    t_res = (tr - tm).flatten(1)
+    p_res_c = p_res - p_res.mean(dim=1, keepdim=True)
+    t_res_c = t_res - t_res.mean(dim=1, keepdim=True)
+
+    def _mean_res_r(t_c: torch.Tensor) -> float:
+        return float(torch.nn.functional.cosine_similarity(p_res_c, t_c, dim=1, eps=1e-8).mean().item())
+
+    matched_res_r = _mean_res_r(t_res_c)
+    matched_c2w = float(pairwise_two_way(pred_conv_feats, target_conv_feats))
+
+    shuf_c2ws: list[float] = []
+    shuf_rrs: list[float] = []
+    for d_idx in range(int(n_derangements)):
+        perm = derange_by_image_id(image_ids, seed=int(base_seed) + 1009 * d_idx)
+        perm_t = torch.as_tensor(perm, dtype=torch.long)
+        shuf_rrs.append(_mean_res_r(t_res_c.index_select(0, perm_t)))
+        shuf_c2ws.append(float(pairwise_two_way(pred_conv_feats, target_conv_feats[perm])))
+
+    shuf_c2w = float(np.mean(shuf_c2ws))
+    shuf_rr = float(np.mean(shuf_rrs))
+    stim_score = (matched_c2w - shuf_c2w) + (matched_res_r - shuf_rr)
+    return {
+        "matched_convnext_2way": matched_c2w,
+        "matched_residual_r": matched_res_r,
+        "shuffled_convnext_2way": shuf_c2w,
+        "shuffled_residual_r": shuf_rr,
+        "delta_convnext_2way": matched_c2w - shuf_c2w,
+        "delta_residual_r": matched_res_r - shuf_rr,
+        "stimulus_score": float(stim_score),
+        "historical_score": float(matched_c2w + matched_res_r),
+    }
+
+
+@torch.no_grad()
+def evaluate_full_gallery_latent_streamed(
+    *,
+    regime_name: str,
+    model: PCABasisReconstructionReadout,
+    x_tokens: torch.Tensor,
+    trial_image_ids: Sequence[str],
+    y_bank: BoundNativeRAETargetBank,
+    average_by_image: bool,
+    apply_normalization: bool = True,
+    norm_scale: float = 0.75,
+    batch_size: int = 64,
+    device: torch.device | str = "cuda",
+) -> dict[str, Any]:
+    """Memory-safe streamed full-gallery native DINO latent evaluation (`< 600 MB` peak RAM).
+
+    Accumulates compact PCA coefficients `[U, K, 16, 16]` per unique image (averaging raw
+    coefficients BEFORE normalization — mathematically identical to averaging native deltas
+    because `Q` is linear), then expands to native `[1024, 16, 16]` in chunks of `64` to
+    compute all retrieval, cosine, localization, effective rank, and RMS metrics in one pass.
+    """
+    model.eval()
+    dev = torch.device(device)
+    n = len(trial_image_ids)
+    if n < 2:
+        raise ValueError(f"{regime_name}: need at least 2 trials, got {n}")
+    y_mean = model.y_mean.detach().float().cpu()
+    var_g = model.var_global.detach().float().cpu()
+    var_s = model.var_spatial.detach().float().cpu()
+    ref_g = float(model.ref_g.item())
+    ref_s = float(model.ref_s.item())
+    c_dim = int(y_mean.shape[1])
+    k_dim = int(model.pca_basis_dim)
+    gh, gw = int(y_mean.shape[2]), int(y_mean.shape[3])
+
+    # Group trial positions by unique image ID preserving exact first-seen order
+    ordered_u_ids: list[str] = []
+    by_img: dict[str, list[int]] = {}
+    for pos, iid in enumerate(trial_image_ids):
+        s_id = str(iid)
+        if s_id not in by_img:
+            ordered_u_ids.append(s_id)
+            by_img[s_id] = [pos]
+        else:
+            by_img[s_id].append(pos)
+    u_count = len(ordered_u_ids)
+
+    # Accumulate compact PCA coefficients [U, K, H, W] (average raw coeffs or take first trial)
+    u_coeffs = torch.zeros((u_count, k_dim, gh, gw), dtype=torch.float32, device="cpu")
+    if average_by_image:
+        # Map each trial position to its unique image slot and stream forward pass
+        pos_to_u = np.empty(n, dtype=np.int64)
+        counts = np.zeros(u_count, dtype=np.int64)
+        for u_i, iid in enumerate(ordered_u_ids):
+            for p in by_img[iid]:
+                pos_to_u[p] = u_i
+            counts[u_i] = len(by_img[iid])
+        for st in range(0, n, int(batch_size)):
+            sp = min(st + int(batch_size), n)
+            xb = x_tokens[st:sp].to(dev, dtype=torch.float32)
+            cb = model.predict_pca_coeffs(xb).float().cpu()
+            if not torch.isfinite(cb).all():
+                raise ValueError(f"Nonfinite predicted PCA coeffs in {regime_name}")
+            u_idx_b = torch.as_tensor(pos_to_u[st:sp], dtype=torch.long)
+            u_coeffs.index_add_(0, u_idx_b, cb)
+        u_coeffs /= torch.as_tensor(counts, dtype=torch.float32).view(u_count, 1, 1, 1)
+    else:
+        first_positions = [by_img[iid][0] for iid in ordered_u_ids]
+        for st in range(0, u_count, int(batch_size)):
+            sp = min(st + int(batch_size), u_count)
+            pos_slice = torch.as_tensor(first_positions[st:sp], dtype=torch.long)
+            xb = x_tokens.index_select(0, pos_slice).to(dev, dtype=torch.float32)
+            cb = model.predict_pca_coeffs(xb).float().cpu()
+            if not torch.isfinite(cb).all():
+                raise ValueError(f"Nonfinite predicted PCA coeffs in {regime_name}")
+            u_coeffs[st:sp] = cb
+
+    # Stream chunked expansion to native [B, 1024, 16, 16] for all latent metrics + spatial ranks
+    y_u_idx = y_bank.indices_for(ordered_u_ids)
+    n_cells_4 = max(1, (gh // 4) * (gw // 4))
+    targ_unique = np.zeros((u_count, c_dim), dtype=np.float32)
+    pred_mat = np.zeros((u_count, c_dim), dtype=np.float32)
+    s4_all = np.empty((u_count * n_cells_4, c_dim), dtype=np.float32)
+    s16_samp = np.empty((u_count, c_dim), dtype=np.float32)
+
+    per_img: dict[str, np.ndarray] = {
+        k: np.empty(u_count, dtype=np.float64)
+        for k in (
+            "global_nmse",
+            "spatial_nmse",
+            "global_centered_cos",
+            "residual_patch_cos",
+            "residual_patch_cos_4x4",
+            "residual_localization_2way",
+            "pred_residual_rms",
+            "target_spatial_rms",
+            "residual_rms_ratio",
+            "raw_global_rms",
+            "raw_spatial_rms",
+            "norm_global_rms",
+            "norm_spatial_rms",
+        )
+    }
+
+    q_cpu = model.out_proj.pca_basis.detach().float().cpu()
+    n_pos = gh * gw
+    eye_pos = torch.eye(n_pos, dtype=torch.bool).unsqueeze(0)
+
+    for st in range(0, u_count, 64):
+        sp = min(st + 64, u_count)
+        d_raw = torch.einsum("bkhw,ck->bchw", u_coeffs[st:sp], q_cpu)
+        gp_raw, sp_raw = decompose(d_raw)
+        per_img["raw_global_rms"][st:sp] = rms(gp_raw).reshape(-1).numpy()
+        per_img["raw_spatial_rms"][st:sp] = rms(sp_raw).reshape(-1).numpy()
+
+        if apply_normalization:
+            z_eval = normalize_native_delta(d_raw, y_mean, ref_g, ref_s, scale=norm_scale)
+            d_eval = z_eval - y_mean
+        else:
+            d_eval = d_raw
+
+        gp, sp_t = decompose(d_eval)
+        per_img["norm_global_rms"][st:sp] = rms(gp).reshape(-1).numpy()
+        per_img["norm_spatial_rms"][st:sp] = rms(sp_t).reshape(-1).numpy()
+
+        yu = y_bank.gather_fp32(y_u_idx[st:sp], device="cpu")
+        gt, st_t = decompose(yu - y_mean)
+        targ_unique[st:sp] = gt.flatten(1).numpy()
+        pred_mat[st:sp] = gp.flatten(1).numpy()
+
+        per_img["global_nmse"][st:sp] = ((gp - gt).square() / var_g).mean(dim=(1, 2, 3)).numpy()
+        per_img["spatial_nmse"][st:sp] = ((sp_t - st_t).square() / var_s).mean(dim=(1, 2, 3)).numpy()
+        per_img["global_centered_cos"][st:sp] = (
+            torch.nn.functional.cosine_similarity(gp.flatten(1), gt.flatten(1), dim=1, eps=1e-8).numpy()
+        )
+        per_img["residual_patch_cos"][st:sp] = (
+            torch.nn.functional.cosine_similarity(sp_t, st_t, dim=1, eps=1e-8).mean(dim=(1, 2)).numpy()
+        )
+        sp4 = torch.nn.functional.avg_pool2d(sp_t, 4, 4)
+        st4 = torch.nn.functional.avg_pool2d(st_t, 4, 4)
+        per_img["residual_patch_cos_4x4"][st:sp] = (
+            torch.nn.functional.cosine_similarity(sp4, st4, dim=1, eps=1e-8).mean(dim=(1, 2)).numpy()
+        )
+
+        sp_u = torch.nn.functional.normalize(sp_t.flatten(2), dim=1, eps=1e-8)
+        st_u = torch.nn.functional.normalize(st_t.flatten(2), dim=1, eps=1e-8)
+        sim = torch.bmm(sp_u.transpose(1, 2), st_u)
+        diag = sim.diagonal(dim1=1, dim2=2)
+        wins = (diag.unsqueeze(2) > sim).float() + 0.5 * (diag.unsqueeze(2) == sim).float()
+        per_img["residual_localization_2way"][st:sp] = (
+            wins.masked_fill(eye_pos, 0.0).sum(dim=(1, 2)).div(n_pos * (n_pos - 1)).numpy()
+        )
+
+        pr = rms(sp_t).reshape(-1).numpy()
+        tr = rms(st_t).reshape(-1).numpy()
+        per_img["pred_residual_rms"][st:sp] = pr
+        per_img["target_spatial_rms"][st:sp] = tr
+        per_img["residual_rms_ratio"][st:sp] = pr / np.maximum(tr, 1e-8)
+
+        # Collect compact spatial vectors for exact effective rank / participation ratio
+        s4_all[st * n_cells_4 : sp * n_cells_4] = sp4.permute(0, 2, 3, 1).reshape(-1, c_dim).numpy()
+        s16_flat = sp_t.flatten(2)  # [B, C, 256]
+        p_idx = torch.arange(st, sp, dtype=torch.long) % n_pos
+        s16_samp[st:sp] = s16_flat[torch.arange(sp - st), :, p_idx].numpy()
+
+    targ_unit = unit_rows(targ_unique)
+    query_u_idx = np.arange(u_count, dtype=np.int64)
+    ranks, _ = retrieval_ranks(pred_mat, targ_unit, query_u_idx)
+    ret = retrieval_metrics_from_ranks(ranks)
+    er_g = effective_rank_from_vectors(pred_mat)
+    er_s4 = effective_rank_from_vectors(s4_all)
+    er_s16 = effective_rank_from_vectors(s16_samp)
+
+    summary = {k: float(v.mean()) for k, v in per_img.items()}
+    summary["global_effective_rank"] = er_g["entropy_effective_rank"]
+    summary["global_participation_ratio"] = er_g["participation_ratio"]
+    summary["spatial_effective_rank_4x4"] = er_s4["entropy_effective_rank"]
+    summary["spatial_participation_ratio_4x4"] = er_s4["participation_ratio"]
+    summary["spatial_effective_rank_16x16_sample"] = er_s16["entropy_effective_rank"]
+    summary["spatial_participation_ratio_16x16_sample"] = er_s16["participation_ratio"]
+    summary["exact_image_retrieval"] = {
+        "n_gallery": u_count,
+        "n_queries": u_count,
+        "top1": float(ret["top1"]),
+        "top5": float(ret["top5"]),
+        "top10": float(ret["top10"]),
+        "mrr": float(ret["mrr"]),
+        "median_rank": float(np.median(ranks)),
+        "mean_rank": float(np.mean(ranks)),
+        "pairwise_2way": float(pairwise_two_way(pred_mat, targ_unique)),
+    }
+    target_key = "averaged" if average_by_image else "first_trial"
+    return {
+        "regime": regime_name,
+        "n_trials": n,
+        "n_unique": u_count,
+        target_key: summary,
+    }
+
+
+def single_step_latent_and_decoder_update(
+    *,
+    subject_affine: SubjectAffineTokenNorm,
+    readout: PCABasisReconstructionReadout,
+    frozen_rae: Any,
+    optimizer: torch.optim.Optimizer,
+    scheduler: Any | None,
+    trainable_params: Sequence[torch.nn.Parameter],
+    tokens: torch.Tensor,
+    active_subject_idx: int,
+    target_native: torch.Tensor,
+    target_rgb: torch.Tensor,
+    decoder_microbatch: int = 8,
+    rgb_weight: float = 0.5,
+    affine_weight: float = 1e-3,
+    amp_weight: float = 0.0,
+    subject_weight: float = 1.0,
+    infonce_temp: float = 0.07,
+    norm_scale: float = 0.75,
+    grad_clip: float = 1.0,
+) -> dict[str, float]:
+    """Execute ONE combined optimizer step per logical batch (latent + microbatch-accumulated RGB).
+
+    Uses a single differentiable forward pass through `subject_affine` and `readout` (eliminating
+    dropout/input-noise mismatch between latent and RGB objectives), accumulates exact RAE
+    decoder gradients `dL_rgb / d(pred)` across `decoder_microbatch` chunks via chain rule without
+    ever breaking the gradient path through `frozen_rae`, and steps the optimizer exactly once.
+    """
+    bs = int(len(tokens))
+    if bs < 2:
+        raise ValueError(f"Logical batch size must be >= 2 for contrastive loss, got {bs}")
+    optimizer.zero_grad(set_to_none=True)
+
+    tok_aff = subject_affine(tokens, int(active_subject_idx))
+    pred = readout.predict_delta(tok_aff)
+
+    # Project native target onto the readout's active PCA basis for latent & amplitude supervision
+    y_mean = readout.y_mean
+    q_basis = readout.out_proj.pca_basis
+    y_proj = project_native_targets_onto_basis(target_native, y_mean, q_basis)
+    delta_target = y_proj - y_mean
+
+    l_gcos = centered_global_cosine_loss(pred, y_proj, y_mean)
+    l_scos = spatial_patch_cosine_loss(pred, y_proj, y_mean)
+    l_gnce = symmetric_global_infonce_loss(pred, y_proj, y_mean, temperature=infonce_temp)
+    l_snce = symmetric_spatial_4x4_infonce_loss(pred, y_proj, y_mean, temperature=infonce_temp)
+    l_latent = l_gcos + l_scos + l_gnce + l_snce
+
+    l_amp_val = 0.0
+    if float(amp_weight) > 0.0:
+        gp, sp_t = decompose(pred)
+        gt, st_t = decompose(delta_target)
+        l_amp = component_amplitude_loss(gp, gt) + component_amplitude_loss(sp_t, st_t)
+        l_latent = l_latent + float(amp_weight) * l_amp
+        l_amp_val = float(l_amp.detach().item())
+
+    l_aff = subject_affine.identity_regularization_loss(int(active_subject_idx))
+
+    # Exact chain-rule gradient accumulation through frozen RAE decoder in microbatches
+    pred_grad_accum = torch.zeros_like(pred)
+    l_rgb_weighted_sum = 0.0
+    ref_g = readout.ref_g
+    ref_s = readout.ref_s
+    for st in range(0, bs, int(decoder_microbatch)):
+        sp = min(st + int(decoder_microbatch), bs)
+        p_mb = pred[st:sp].detach().requires_grad_(True)
+        z_mb = normalize_native_delta(p_mb, y_mean, ref_g, ref_s, scale=norm_scale)
+        rgb_mb = frozen_rae.decode_raw(z_mb)
+        l_rgb_mb = multiscale_rgb_l1_loss(rgb_mb, target_rgb[st:sp])
+        frac = float(sp - st) / float(bs)
+        (float(subject_weight) * float(rgb_weight) * frac * l_rgb_mb).backward()
+        if p_mb.grad is None or not torch.isfinite(p_mb.grad).all():
+            raise RuntimeError("Missing or nonfinite gradient from frozen RAE decoder into readout!")
+        pred_grad_accum[st:sp] = p_mb.grad
+        l_rgb_weighted_sum += float(l_rgb_mb.detach().item()) * frac
+
+    total_scalar_loss = (
+        float(subject_weight) * l_latent
+        + float(affine_weight) * l_aff
+        + (pred * pred_grad_accum).sum()
+    )
+    total_scalar_loss.backward()
+
+    pre_clip_norm = float(torch.nn.utils.clip_grad_norm_(trainable_params, float(grad_clip)).item())
+    if not math.isfinite(pre_clip_norm):
+        raise RuntimeError(f"Nonfinite combined gradient norm: {pre_clip_norm}")
+    post_clip_norm = float(
+        math.sqrt(
+            sum(
+                float(p.grad.detach().float().square().sum().item())
+                for p in trainable_params
+                if p.grad is not None
+            )
+        )
+    )
+    optimizer.step()
+    if scheduler is not None:
+        scheduler.step()
+
+    return {
+        "loss_global_cos": float(l_gcos.detach().item()),
+        "loss_spatial_cos": float(l_scos.detach().item()),
+        "loss_global_infonce": float(l_gnce.detach().item()),
+        "loss_spatial_infonce": float(l_snce.detach().item()),
+        "loss_latent": float((l_gcos + l_scos + l_gnce + l_snce).detach().item()),
+        "loss_rgb": float(l_rgb_weighted_sum),
+        "loss_affine": float(l_aff.detach().item()),
+        "loss_amp": float(l_amp_val),
+        "pre_clip_grad_norm": pre_clip_norm,
+        "post_clip_grad_norm": post_clip_norm,
+        "clipped": 1.0 if pre_clip_norm > float(grad_clip) else 0.0,
+    }
+
+
+def measure_stage6_8_gradient_balance(
+    *,
+    subject_affine: SubjectAffineTokenNorm,
+    readout: PCABasisReconstructionReadout,
+    frozen_rae: Any,
+    tokens: torch.Tensor,
+    active_subject_idx: int,
+    target_native: torch.Tensor,
+    target_rgb: torch.Tensor,
+    decoder_microbatch: int = 8,
+    rgb_weight: float = 0.5,
+    affine_weight: float = 1e-3,
+    amp_weight: float = 0.0,
+    infonce_temp: float = 0.07,
+    norm_scale: float = 0.75,
+    grad_clip: float = 1.0,
+) -> dict[str, Any]:
+    """Measure per-loss × per-module gradient norms & pairwise cosines via `torch.autograd.grad()`.
+
+    Does not touch `.grad` buffers or optimizer state. Runs in eval mode (deterministic) so
+    every objective shares the exact same forward graph.
+    """
+    was_ro_train = readout.training
+    was_aff_train = subject_affine.training
+    readout.eval()
+    subject_affine.eval()
+
+    try:
+        module_groups: dict[str, list[torch.nn.Parameter]] = {
+            "in_proj": [p for n, p in readout.named_parameters() if n.startswith(("in_norm.", "in_proj.", "ch_embed", "time_embed")) and p.requires_grad],
+            "token_mixer": [p for n, p in readout.named_parameters() if n.startswith(("token_to_grid.", "global_enc.")) and p.requires_grad],
+            "global_to_patches": [p for n, p in readout.named_parameters() if n.startswith(("global_to_patches.", "patch_up.", "spatial_queries")) and p.requires_grad],
+            "cross_attn_blocks": [p for n, p in readout.named_parameters() if n.startswith(("blocks.", "out_norm.")) and p.requires_grad],
+            "coeff_proj": [p for n, p in readout.named_parameters() if n.startswith("out_proj.") and p.requires_grad],
+            "subject_affine": [subject_affine.delta_gamma[int(active_subject_idx)], subject_affine.beta_params[int(active_subject_idx)]],
+        }
+        all_params: list[torch.nn.Parameter] = []
+        param_slices: dict[str, tuple[int, int]] = {}
+        for gname, plist in module_groups.items():
+            s_i = len(all_params)
+            all_params.extend(plist)
+            param_slices[gname] = (s_i, len(all_params))
+
+        tok_aff = subject_affine(tokens, int(active_subject_idx))
+        pred = readout.predict_delta(tok_aff)
+        y_mean = readout.y_mean
+        y_proj = project_native_targets_onto_basis(target_native, y_mean, readout.out_proj.pca_basis)
+        delta_target = y_proj - y_mean
+
+        losses: dict[str, torch.Tensor] = {
+            "global_cos": centered_global_cosine_loss(pred, y_proj, y_mean),
+            "spatial_cos": spatial_patch_cosine_loss(pred, y_proj, y_mean),
+            "global_infonce": symmetric_global_infonce_loss(pred, y_proj, y_mean, temperature=infonce_temp),
+            "spatial_infonce": symmetric_spatial_4x4_infonce_loss(pred, y_proj, y_mean, temperature=infonce_temp),
+            "affine_reg": float(affine_weight) * subject_affine.identity_regularization_loss(int(active_subject_idx)),
+        }
+        if float(amp_weight) > 0.0:
+            gp, sp_t = decompose(pred)
+            gt, st_t = decompose(delta_target)
+            losses["amplitude"] = float(amp_weight) * (
+                component_amplitude_loss(gp, gt) + component_amplitude_loss(sp_t, st_t)
+            )
+
+        # Accumulate exact d(rgb_weight * L_rgb)/d(pred) across microbatches
+        bs = int(len(tokens))
+        pred_rgb_grad = torch.zeros_like(pred)
+        for st in range(0, bs, int(decoder_microbatch)):
+            sp = min(st + int(decoder_microbatch), bs)
+            p_mb = pred[st:sp].detach().requires_grad_(True)
+            z_mb = normalize_native_delta(p_mb, y_mean, readout.ref_g, readout.ref_s, scale=norm_scale)
+            rgb_mb = frozen_rae.decode_raw(z_mb)
+            l_rgb_mb = multiscale_rgb_l1_loss(rgb_mb, target_rgb[st:sp])
+            frac = float(sp - st) / float(bs)
+            g_mb = torch.autograd.grad(float(rgb_weight) * frac * l_rgb_mb, p_mb, retain_graph=False)[0]
+            pred_rgb_grad[st:sp] = g_mb
+        losses["rgb_reconstruction"] = (pred * pred_rgb_grad).sum()
+
+        flat_grads: dict[str, torch.Tensor] = {}
+        norms_by_loss_module: dict[str, dict[str, float]] = {}
+        loss_names = list(losses.keys())
+        for idx_l, lname in enumerate(loss_names):
+            grads = torch.autograd.grad(
+                losses[lname],
+                all_params,
+                retain_graph=(idx_l < len(loss_names) - 1),
+                allow_unused=True,
+            )
+            flat_parts = [
+                (g.detach().float().reshape(-1) if g is not None else torch.zeros(p.numel(), device=p.device, dtype=torch.float32))
+                for g, p in zip(grads, all_params)
+            ]
+            flat_grads[lname] = torch.cat(flat_parts, dim=0)
+            mod_norms: dict[str, float] = {}
+            for gname, (s_i, e_i) in param_slices.items():
+                gn = float(torch.cat(flat_parts[s_i:e_i], dim=0).norm(2).item()) if e_i > s_i else 0.0
+                mod_norms[gname] = gn
+            mod_norms["total"] = float(flat_grads[lname].norm(2).item())
+            norms_by_loss_module[lname] = mod_norms
+
+        combined_vec = sum(flat_grads.values())
+        pre_clip_total = float(combined_vec.norm(2).item())
+        post_clip_total = min(pre_clip_total, float(grad_clip))
+
+        # Combined latent vector vs RGB reconstruction cosine similarity
+        latent_sum = (
+            flat_grads["global_cos"]
+            + flat_grads["spatial_cos"]
+            + flat_grads["global_infonce"]
+            + flat_grads["spatial_infonce"]
+        )
+        rgb_vec = flat_grads["rgb_reconstruction"]
+
+        def _cos(a: torch.Tensor, b: torch.Tensor) -> float:
+            na = float(a.norm(2).item())
+            nb = float(b.norm(2).item())
+            if na <= 1e-12 or nb <= 1e-12:
+                return 0.0
+            return float(torch.dot(a, b).item() / (na * nb))
+
+        pairwise_cos_with_rgb = {
+            "latent_total": _cos(rgb_vec, latent_sum),
+            "global_cos": _cos(rgb_vec, flat_grads["global_cos"]),
+            "spatial_cos": _cos(rgb_vec, flat_grads["spatial_cos"]),
+            "global_infonce": _cos(rgb_vec, flat_grads["global_infonce"]),
+            "spatial_infonce": _cos(rgb_vec, flat_grads["spatial_infonce"]),
+        }
+        return {
+            "norms_by_loss_and_module": norms_by_loss_module,
+            "combined_pre_clip_norm": pre_clip_total,
+            "combined_post_clip_norm": post_clip_total,
+            "would_clip": bool(pre_clip_total > float(grad_clip)),
+            "pairwise_cosine_with_rgb": pairwise_cos_with_rgb,
+        }
+    finally:
+        readout.train(was_ro_train)
+        subject_affine.train(was_aff_train)
+
 

@@ -134,8 +134,8 @@ class SpatialTokenReadout(nn.Module):
         self.x_scale.copy_(scale)
         self.y_mean.copy_(y.mean(dim=0, keepdim=True))
 
-    def predict_delta(self, tokens: torch.Tensor) -> torch.Tensor:
-        """Predict centered RAE spatial deviation [B, out_dim, H, W]."""
+    def predict_patch_features(self, tokens: torch.Tensor) -> torch.Tensor:
+        """Return per-patch hidden features `[B, H*W, d_model]` right before `out_proj`."""
         if tokens.ndim != 4 or tuple(tokens.shape[1:]) != (self.n_channels, self.n_times, self.in_dim):
             raise ValueError(
                 f"Expected tokens [B, {self.n_channels}, {self.n_times}, {self.in_dim}], got {tuple(tokens.shape)}"
@@ -158,7 +158,12 @@ class SpatialTokenReadout(nn.Module):
         for blk in self.blocks:
             q = blk(q, mem, self.grid_size, self.grid_size)
 
-        out = self.out_proj(self.out_norm(q))
+        return self.out_norm(q)
+
+    def predict_delta(self, tokens: torch.Tensor) -> torch.Tensor:
+        """Predict centered RAE spatial deviation [B, out_dim, H, W]."""
+        b = len(tokens)
+        out = self.out_proj(self.predict_patch_features(tokens))
         return out.transpose(1, 2).reshape(b, self.out_dim, self.grid_size, self.grid_size)
 
     def forward(self, tokens: torch.Tensor) -> torch.Tensor:

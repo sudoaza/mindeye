@@ -1361,8 +1361,7 @@ def test_stage6_7_subject_affine_identity_unseen_and_roundtrip(tmp_path):
     assert torch.equal(aff.forward_for_subject(x4, "sub-10"), x4)
 
     with torch.no_grad():
-        aff.gamma[1].fill_(2.5)
-        aff.beta[1].fill_(-0.75)
+        aff.set_subject_affine(1, gamma=2.5, beta=-0.75)
     y_s2 = aff.forward_for_subject(x4, "sub-02")
     assert torch.allclose(y_s2, x4 * 2.5 - 0.75, atol=1e-6)
     # Unseen sub-10 still exact identity even after training

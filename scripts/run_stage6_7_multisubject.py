@@ -220,10 +220,13 @@ def _verify_stage6_7_gradient_flow(
         raise RuntimeError(f"Zero Li-only grad norm: ro={gn_ro_li}, lora={gn_lo_li}, affine={gn_af_li}")
 
     # Verify ONLY active_subject_idx received affine gradient
-    assert subject_affine.gamma.grad is not None and subject_affine.beta.grad is not None
+    assert subject_affine.delta_gamma[active_subject_idx].grad is not None
+    assert subject_affine.beta_params[active_subject_idx].grad is not None
     for s_i in range(subject_affine.n_subjects):
-        g_norm = float(subject_affine.gamma.grad[s_i].norm(2).item())
-        b_norm = float(subject_affine.beta.grad[s_i].norm(2).item())
+        g_t = subject_affine.delta_gamma[s_i].grad
+        b_t = subject_affine.beta_params[s_i].grad
+        g_norm = float(g_t.norm(2).item()) if g_t is not None else 0.0
+        b_norm = float(b_t.norm(2).item()) if b_t is not None else 0.0
         if s_i == active_subject_idx:
             if g_norm <= 0.0 or b_norm <= 0.0:
                 raise RuntimeError(f"Active subject {s_i} affine received zero Li gradient!")
