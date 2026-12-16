@@ -372,11 +372,14 @@ def _audit_stage6_7_artifacts(
         "per_epoch_recorded_steps": [
             {
                 "epoch": int(e["epoch"]),
-                "n_latent_steps": int(e.get("n_latent_steps", e.get("n_latent_batches", 0))),
-                "n_decoder_steps": int(e.get("n_decoder_steps", 0)),
-                "n_optimizer_steps_total": int(e.get("n_latent_steps", e.get("n_latent_batches", 0))) + int(e.get("n_decoder_steps", 0)),
-                "lr_readout_end": e.get("lr_readout"),
-                "lr_affine_end": e.get("lr_affine"),
+                "n_latent_steps": int(e.get("train_latent", {}).get("n_steps", 0)),
+                "n_decoder_steps": int(e.get("train_decoder", {}).get("n_steps", 0)),
+                "n_optimizer_steps_total": (
+                    int(e.get("train_latent", {}).get("n_steps", 0))
+                    + int(e.get("train_decoder", {}).get("n_steps", 0))
+                ),
+                "lr_readout_end": e.get("lr_end", {}).get("readout"),
+                "lr_affine_end": e.get("lr_end", {}).get("affine"),
             }
             for e in s67_epochs
         ],
@@ -520,21 +523,14 @@ def _audit_subject_affine_decay(
         steps_per_ep.append(n_lat + n_dec)
 
     total_planned_steps = sum(steps_per_ep)
-    warmup_steps = max(1, int(round(0.05 * total_planned_steps)))
-
-    def _lr_mult(step_idx: int) -> float:
-        if step_idx < warmup_steps:
-            return float(step_idx + 1) / float(warmup_steps)
-        prog = float(step_idx - warmup_steps) / float(max(total_planned_steps - warmup_steps, 1))
-        prog = min(max(prog, 0.0), 1.0)
-        return cosine_min_ratio + 0.5 * (1.0 - cosine_min_ratio) * (1.0 + math.cos(math.pi * prog))
 
     expected_by_epoch: list[dict[str, Any]] = []
     expected_gamma = 1.0
     step_cursor = 0
     for ep_i, ep_steps in enumerate(steps_per_ep, start=1):
         for _ in range(ep_steps):
-            lr = affine_peak_lr * _lr_mult(step_cursor)
+            # Stage 6.7 used s66._cosine_lr directly with NO warmup
+            lr = s66._cosine_lr(affine_peak_lr, step_cursor, total_planned_steps, min_ratio=cosine_min_ratio)
             expected_gamma *= (1.0 - lr * weight_decay)
             step_cursor += 1
         obs_ep = next((e for e in s67_epochs if int(e["epoch"]) == ep_i), {})
@@ -1151,14 +1147,26 @@ def _run_phase_b_pca512_decision(
         _probe_batch_iter(), feature_dim=readout_s67.d_model, target_dim=256, lambdas=lambdas
     )
 
-    sel_common = [iid for iid in dev_select_ids if iid in set(token_store.image_ids("sub-01", "val_multirep"))][:128]
-    cal_common = [iid for iid in dev_calib_ids if iid in set(token_store.image_ids("sub-01", "val_multirep"))][:128]
-    tok_s1_vm = token_store.load_split("sub-01", "val_multirep", dtype=torch.float32)
-    s1_vm_ids = token_store.image_ids("sub-01", "val_multirep")
+    # Validate across multiple training subjects (sub-01, sub-05, sub-08) rather than sub-01 alone
+    probe_val_subjects = [s for s in ("sub-01", "sub-05", "sub-08") if s in train_subjects]
+    common_vm_sets = [set(token_store.image_ids(s, "val_multirep")) for s in probe_val_subjects]
+    common_vm_all = set.intersection(*common_vm_sets)
+    sel_common = [iid for iid in dev_select_ids if iid in common_vm_all][:128]
+    cal_common = [iid for iid in dev_calib_ids if iid in common_vm_all][:128]
+    perm_cal = derange_by_image_id(cal_common, seed=20260608)
 
-    def _extract_averaged_feats_and_base_delta(cohort: Sequence[str]):
+    y_sel_true = y_bank.gather_fp32(y_bank.indices_for(sel_common), device="cpu")
+    c_sel_true = torch.einsum("bchw,ck->bkhw", y_sel_true - y_mean, q_extra)
+    y_cal_true = y_bank.gather_fp32(y_bank.indices_for(cal_common), device="cpu")
+    c_cal_true = torch.einsum("bchw,ck->bkhw", y_cal_true - y_mean, q_extra)
+
+    def _extract_averaged_feats_and_base_delta(subj: str, cohort: Sequence[str]):
+        s_idx = affine_s67.index_for_subject(subj)
+        assert s_idx is not None
+        tok_vm = token_store.load_split(subj, "val_multirep", dtype=torch.float32)
+        vm_ids = token_store.image_ids(subj, "val_multirep")
         by_img: dict[str, list[int]] = {}
-        for pos, iid in enumerate(s1_vm_ids):
+        for pos, iid in enumerate(vm_ids):
             by_img.setdefault(str(iid), []).append(pos)
         feats_avg = torch.empty((len(cohort), 256, readout_s67.d_model), dtype=torch.float32)
         base_d_avg = torch.empty((len(cohort), 1024, 16, 16), dtype=torch.float32)
@@ -1166,20 +1174,22 @@ def _run_phase_b_pca512_decision(
         with torch.no_grad():
             for ci, iid in enumerate(cohort):
                 ps = by_img[str(iid)]
-                xb = tok_s1_vm.index_select(0, torch.as_tensor(ps, dtype=torch.long)).to(device)
-                xb = affine_s67(xb, 0)
+                xb = tok_vm.index_select(0, torch.as_tensor(ps, dtype=torch.long)).to(device)
+                xb = affine_s67(xb, s_idx)
                 f_b = readout_s67.predict_patch_features(xb)
                 c_b = readout_s67.out_proj.coeff_proj(f_b).mean(dim=0, keepdim=True)
                 feats_avg[ci] = f_b.mean(dim=0).cpu()
                 d_b = torch.matmul(c_b, q256_dev.T).transpose(1, 2).reshape(1, 1024, 16, 16)
                 base_d_avg[ci] = d_b[0].cpu()
-        y_true = y_bank.gather_fp32(y_bank.indices_for(cohort), device="cpu")
-        c_true_extra = torch.einsum("bchw,ck->bkhw", y_true - y_mean, q_extra)
-        return feats_avg, base_d_avg, y_true, c_true_extra
+        del tok_vm
+        return feats_avg, base_d_avg
 
-    f_sel, _, _, c_sel_true = _extract_averaged_feats_and_base_delta(sel_common)
-    f_cal, d_cal_base, y_cal_true, c_cal_true = _extract_averaged_feats_and_base_delta(cal_common)
-    perm_cal = derange_by_image_id(cal_common, seed=20260608)
+    f_sel_by_subj: dict[str, torch.Tensor] = {}
+    f_cal_by_subj: dict[str, torch.Tensor] = {}
+    d_cal_base_by_subj: dict[str, torch.Tensor] = {}
+    for p_subj in probe_val_subjects:
+        f_sel_by_subj[p_subj], _ = _extract_averaged_feats_and_base_delta(p_subj, sel_common)
+        f_cal_by_subj[p_subj], d_cal_base_by_subj[p_subj] = _extract_averaged_feats_and_base_delta(p_subj, cal_common)
 
     def _eval_probe_coeffs(f_avg: torch.Tensor, c_true: torch.Tensor, w: torch.Tensor, b: torch.Tensor, perm: np.ndarray | None = None):
         pred = (torch.matmul(f_avg, w.T) + b.view(1, 1, -1)).transpose(1, 2).reshape(len(f_avg), 256, 16, 16)
@@ -1198,7 +1208,8 @@ def _run_phase_b_pca512_decision(
     best_sel_val = -1e9
     for lam in lambdas:
         w_l, b_l = ridge_out["solutions"][float(lam)]
-        st_m, _ = _eval_probe_coeffs(f_sel, c_sel_true, w_l, b_l)
+        per_s_sel = [_eval_probe_coeffs(f_sel_by_subj[s], c_sel_true, w_l, b_l)[0] for s in probe_val_subjects]
+        st_m = {k: float(np.mean([m[k] for m in per_s_sel])) for k in ("global_cos", "spatial_cos", "global_r2", "spatial_r2")}
         score = st_m["global_cos"] + st_m["spatial_cos"] + max(st_m["global_r2"], -1.0) + max(st_m["spatial_r2"], -1.0)
         sel_scores[str(lam)] = {**st_m, "selection_score": score}
         if score > best_sel_val:
@@ -1206,23 +1217,38 @@ def _run_phase_b_pca512_decision(
             best_lam = lam
 
     w_best, b_best = ridge_out["solutions"][float(best_lam)]
-    cal_matched, pred_extra_cal = _eval_probe_coeffs(f_cal, c_cal_true, w_best, b_best)
-    cal_shuffled, _ = _eval_probe_coeffs(f_cal, c_cal_true, w_best, b_best, perm=perm_cal)
-
     cal_rgb_target, cal_conv_t, cal_conv_t_unit = s63._load_target_rgb_and_convnext(cal_common, image_map, device)
-    d_extra_cal = torch.einsum("bkhw,ck->bchw", pred_extra_cal, q_extra)
-    z_base_cal = normalize_native_delta(d_cal_base, y_mean, ref_g, ref_s, scale=0.75)
-    z_plus_cal = normalize_native_delta(d_cal_base + d_extra_cal, y_mean, ref_g, ref_s, scale=0.75)
-    _, sm_base, _, _ = _decode_rgb_and_metrics(
-        z_native=z_base_cal, target_rgb=cal_rgb_target, mean_rgb=mean_rgb, rae=rae,
-        conv_target=cal_conv_t, conv_target_unit=cal_conv_t_unit,
-        decode_batch_size=decode_batch_size, device=device, label="probe_base256",
-    )
-    _, sm_plus, _, _ = _decode_rgb_and_metrics(
-        z_native=z_plus_cal, target_rgb=cal_rgb_target, mean_rgb=mean_rgb, rae=rae,
-        conv_target=cal_conv_t, conv_target_unit=cal_conv_t_unit,
-        decode_batch_size=decode_batch_size, device=device, label="probe_plus512",
-    )
+
+    cal_matched_by_subj: dict[str, dict[str, float]] = {}
+    cal_shuffled_by_subj: dict[str, dict[str, float]] = {}
+    sm_base_by_subj: dict[str, dict[str, float]] = {}
+    sm_plus_by_subj: dict[str, dict[str, float]] = {}
+    for p_subj in probe_val_subjects:
+        cm_s, pred_extra_s = _eval_probe_coeffs(f_cal_by_subj[p_subj], c_cal_true, w_best, b_best)
+        cs_s, _ = _eval_probe_coeffs(f_cal_by_subj[p_subj], c_cal_true, w_best, b_best, perm=perm_cal)
+        cal_matched_by_subj[p_subj] = cm_s
+        cal_shuffled_by_subj[p_subj] = cs_s
+
+        d_extra_s = torch.einsum("bkhw,ck->bchw", pred_extra_s, q_extra)
+        z_base_s = normalize_native_delta(d_cal_base_by_subj[p_subj], y_mean, ref_g, ref_s, scale=0.75)
+        z_plus_s = normalize_native_delta(d_cal_base_by_subj[p_subj] + d_extra_s, y_mean, ref_g, ref_s, scale=0.75)
+        _, smb, _, _ = _decode_rgb_and_metrics(
+            z_native=z_base_s, target_rgb=cal_rgb_target, mean_rgb=mean_rgb, rae=rae,
+            conv_target=cal_conv_t, conv_target_unit=cal_conv_t_unit,
+            decode_batch_size=decode_batch_size, device=device, label=f"probe_base256_{p_subj}",
+        )
+        _, smp, _, _ = _decode_rgb_and_metrics(
+            z_native=z_plus_s, target_rgb=cal_rgb_target, mean_rgb=mean_rgb, rae=rae,
+            conv_target=cal_conv_t, conv_target_unit=cal_conv_t_unit,
+            decode_batch_size=decode_batch_size, device=device, label=f"probe_plus512_{p_subj}",
+        )
+        sm_base_by_subj[p_subj] = smb
+        sm_plus_by_subj[p_subj] = smp
+
+    cal_matched = {k: float(np.mean([cal_matched_by_subj[s][k] for s in probe_val_subjects])) for k in ("global_cos", "spatial_cos", "global_r2", "spatial_r2")}
+    cal_shuffled = {k: float(np.mean([cal_shuffled_by_subj[s][k] for s in probe_val_subjects])) for k in ("global_cos", "spatial_cos", "global_r2", "spatial_r2")}
+    sm_base = {k: float(np.mean([sm_base_by_subj[s][k] for s in probe_val_subjects])) for k in sm_base_by_subj[probe_val_subjects[0]]}
+    sm_plus = {k: float(np.mean([sm_plus_by_subj[s][k] for s in probe_val_subjects])) for k in sm_plus_by_subj[probe_val_subjects[0]]}
 
     def _oracle_suite(y_batch: torch.Tensor) -> dict[str, torch.Tensor]:
         z256, _ = project_native_latents_onto_basis(y_batch, y_mean, q256, mode="complete")
@@ -1268,7 +1294,6 @@ def _run_phase_b_pca512_decision(
         out_jpg=grids_dir / "grid_a_oracle_capacity_cohort12_preview.jpg",
         tile=128,
     )
-    del tok_s1_vm
     gc.collect()
 
     delta_gcos = cal_matched["global_cos"] - cal_shuffled["global_cos"]
@@ -1279,16 +1304,20 @@ def _run_phase_b_pca512_decision(
     predictable_extra = bool(delta_gcos > 0.015 and delta_scos > 0.005)
     no_regression = bool(delta_c2w >= -0.005 and delta_rr >= -0.005)
     useful_decoded = bool((delta_c2w > 0.001) or (delta_rr > 0.002) or (delta_pix > 0.002))
-    select_pca512 = bool(predictable_extra and no_regression and (useful_decoded or (delta_gcos > 0.03 and delta_scos > 0.01)))
+    select_pca512 = bool(predictable_extra and no_regression and useful_decoded)
 
     report = {
         "pca512_basis_stats": pca_meta,
         "ridge_probe": {
+            "probe_grid": "full_16x16_256_patches",
+            "validation_subjects": probe_val_subjects,
             "n_train_patch_rows": int(ridge_out["n_rows"]),
             "dev_select_lambda_sweep": sel_scores,
             "selected_lambda": float(best_lam),
             "dev_calib_matched": cal_matched,
             "dev_calib_shuffled": cal_shuffled,
+            "dev_calib_matched_by_subject": cal_matched_by_subj,
+            "dev_calib_shuffled_by_subject": cal_shuffled_by_subj,
             "dev_calib_delta_matched_minus_shuffled": {
                 "global_cos": float(delta_gcos),
                 "spatial_cos": float(delta_scos),
@@ -1299,6 +1328,8 @@ def _run_phase_b_pca512_decision(
         "decoded_probe_128": {
             "base_pca256": sm_base,
             "base_plus_probe_257_512": sm_plus,
+            "base_pca256_by_subject": sm_base_by_subj,
+            "base_plus_probe_257_512_by_subject": sm_plus_by_subj,
             "delta_c2w": delta_c2w,
             "delta_residual_r": delta_rr,
             "delta_pixel_r": delta_pix,
@@ -1485,6 +1516,7 @@ def _evaluate_subject_s67_vs_s68(
     ver_conv_t_unit: np.ndarray,
     mean_rgb: torch.Tensor,
     train_mean_per_m: Mapping[str, np.ndarray],
+    dev_eval_set: set[str],
     random_cohort_12_ids: Sequence[str],
     decode_batch_size: int,
     device: torch.device,
@@ -1498,6 +1530,20 @@ def _evaluate_subject_s67_vs_s68(
     vh_ids = token_store.image_ids(subject, "val_holdout")
     tok_vm = token_store.load_split(subject, "val_multirep", dtype=torch.float32)
     vm_ids = token_store.image_ids(subject, "val_multirep")
+
+    # Explicitly filter BOTH val_holdout and val_multirep to dev_eval ONLY (identical to Stage 6.7, zero dev_select/dev_calib leakage!)
+    vh_eval_idx = [i for i, iid in enumerate(vh_ids) if str(iid) in dev_eval_set]
+    tok_vh_eval = tok_vh.index_select(0, torch.as_tensor(vh_eval_idx, dtype=torch.long))
+    vh_eval_ids = [str(vh_ids[i]) for i in vh_eval_idx]
+    del tok_vh
+
+    eval_idx = [i for i, iid in enumerate(vm_ids) if str(iid) in dev_eval_set]
+    tok_dev_eval = tok_vm.index_select(0, torch.as_tensor(eval_idx, dtype=torch.long))
+    dev_eval_trial_ids = [str(vm_ids[i]) for i in eval_idx]
+    if set(dev_eval_trial_ids) != dev_eval_set:
+        raise RuntimeError(
+            f"dev_eval gallery mismatch for {subject}: got {len(set(dev_eval_trial_ids))} vs expected {len(dev_eval_set)}"
+        )
 
     def _apply_aff_chunked(t_in: torch.Tensor, aff: SubjectAffineTokenNorm, s_i: int | None, pol: str) -> torch.Tensor:
         out = torch.empty_like(t_in)
@@ -1520,27 +1566,28 @@ def _evaluate_subject_s67_vs_s68(
         alt_pol = "identity"
 
     for m_key, m_ro, m_aff, s_i, pol in eval_pairs:
-        t_vh_a = _apply_aff_chunked(tok_vh, m_aff, s_i, pol)
-        t_vm_a = _apply_aff_chunked(tok_vm, m_aff, s_i, pol)
+        t_vh_a = _apply_aff_chunked(tok_vh_eval, m_aff, s_i, pol)
+        t_eval_a = _apply_aff_chunked(tok_dev_eval, m_aff, s_i, pol)
         latent_eval[m_key] = {
             "val_holdout_rec_disjoint": evaluate_full_gallery_latent_streamed(
                 regime_name=f"{subject}_val_holdout_{m_key}",
-                model=m_ro, x_tokens=t_vh_a, trial_image_ids=vh_ids, y_bank=y_bank,
+                model=m_ro, x_tokens=t_vh_a, trial_image_ids=vh_eval_ids, y_bank=y_bank,
                 average_by_image=False, apply_normalization=True, norm_scale=0.75, device=device,
             ),
             "dev_eval_first_trial": evaluate_full_gallery_latent_streamed(
                 regime_name=f"{subject}_dev_eval_1tr_{m_key}",
-                model=m_ro, x_tokens=t_vm_a, trial_image_ids=vm_ids, y_bank=y_bank,
+                model=m_ro, x_tokens=t_eval_a, trial_image_ids=dev_eval_trial_ids, y_bank=y_bank,
                 average_by_image=False, apply_normalization=True, norm_scale=0.75, device=device,
             ),
             "dev_eval_averaged": evaluate_full_gallery_latent_streamed(
                 regime_name=f"{subject}_dev_eval_avg_{m_key}",
-                model=m_ro, x_tokens=t_vm_a, trial_image_ids=vm_ids, y_bank=y_bank,
+                model=m_ro, x_tokens=t_eval_a, trial_image_ids=dev_eval_trial_ids, y_bank=y_bank,
                 average_by_image=True, apply_normalization=True, norm_scale=0.75, device=device,
             ),
         }
-        del t_vh_a, t_vm_a
+        del t_vh_a, t_eval_a
         gc.collect()
+    del tok_vh_eval, tok_dev_eval
 
     d67_1tr, d67_avg = _predict_cohort_deltas(
         readout=readout_s67, affine=affine_s67, tok_split=tok_vm, split_ids=vm_ids,
@@ -1557,17 +1604,34 @@ def _evaluate_subject_s67_vs_s68(
             cohort_ids=verify_512_ids, subject_idx=None, unseen_policy=alt_pol, device=device,
         )
 
+    # Match exact per-image repetition counts for averaged random-token control (fair noise suppression!)
+    vm_rep_counts: dict[str, int] = {}
+    for iid in vm_ids:
+        vm_rep_counts[str(iid)] = vm_rep_counts.get(str(iid), 0) + 1
+    rep_counts_512 = [vm_rep_counts[str(iid)] for iid in verify_512_ids]
+    total_rand_trials = int(sum(rep_counts_512))
+
     tok_ref_rand = token_store.load_split(subject, "train_fit", dtype=torch.float32) if not is_transfer else tok_vm
-    rand_tok_512, rand_moments = sample_train_matched_random_tokens(
-        tok_ref_rand, target_n=len(verify_512_ids), seed=deterministic_seed("s68_rand512", subject, base_seed=33)
+    rand_tok_all, rand_moments = sample_train_matched_random_tokens(
+        tok_ref_rand, target_n=total_rand_trials, seed=deterministic_seed("s68_rand512", subject, base_seed=33)
     )
     if not is_transfer:
         del tok_ref_rand
-    d68_rand = torch.empty_like(d68_1tr)
-    for st in range(0, len(verify_512_ids), 64):
-        sp = min(st + 64, len(verify_512_ids))
-        xb = affine_s68(rand_tok_512[st:sp].to(device), s_idx_68, unseen_policy=pol_68)
-        d68_rand[st:sp] = readout_s68.predict_delta(xb).float().cpu()
+
+    d68_rand_1tr = torch.empty_like(d68_1tr)
+    d68_rand_avg = torch.empty_like(d68_avg)
+    rand_pred_all = torch.empty((total_rand_trials, *d68_1tr.shape[1:]), dtype=torch.float32)
+    for st in range(0, total_rand_trials, 64):
+        sp = min(st + 64, total_rand_trials)
+        xb = affine_s68(rand_tok_all[st:sp].to(device), s_idx_68, unseen_policy=pol_68)
+        rand_pred_all[st:sp] = readout_s68.predict_delta(xb).float().cpu()
+    del rand_tok_all
+    cursor_r = 0
+    for ci, n_rep in enumerate(rep_counts_512):
+        d68_rand_1tr[ci] = rand_pred_all[cursor_r]
+        d68_rand_avg[ci] = rand_pred_all[cursor_r : cursor_r + n_rep].mean(dim=0)
+        cursor_r += n_rep
+    del rand_pred_all
 
     pos_rng = np.random.default_rng(deterministic_seed("s68_wrongpos", subject, base_seed=33))
     pos_perm = torch.as_tensor(pos_rng.permutation(256), dtype=torch.long)
@@ -1598,15 +1662,15 @@ def _evaluate_subject_s67_vs_s68(
     grid_previews: dict[str, dict[str, torch.Tensor]] = {"first_trial": {}, "averaged": {}}
     per_image_for_macro: dict[str, dict[str, np.ndarray]] = {}
 
-    for rk, d67_u, d68_u, d68_alt_u, d67_r12_u, d68_r12_u in (
-        ("first_trial", d67_1tr, d68_1tr, d68_alt_1tr, d67_r12_1tr, d68_r12_1tr),
-        ("averaged", d67_avg, d68_avg, d68_alt_avg, d67_r12_avg, d68_r12_avg),
+    for rk, d67_u, d68_u, d68_rand_u, d68_alt_u, d67_r12_u, d68_r12_u in (
+        ("first_trial", d67_1tr, d68_1tr, d68_rand_1tr, d68_alt_1tr, d67_r12_1tr, d68_r12_1tr),
+        ("averaged", d67_avg, d68_avg, d68_rand_avg, d68_alt_avg, d67_r12_avg, d68_r12_avg),
     ):
         variants_z: dict[str, torch.Tensor] = {
             "s67_selected": normalize_native_delta(d67_u, y_mean_67, rg67, rs67, scale=0.75),
             "s68_selected": normalize_native_delta(d68_u, y_mean_68, rg68, rs68, scale=0.75),
             "s68_shuffled": normalize_native_delta(d68_u.index_select(0, shuf_perm_t), y_mean_68, rg68, rs68, scale=0.75),
-            "s68_random": normalize_native_delta(d68_rand, y_mean_68, rg68, rs68, scale=0.75),
+            "s68_random": normalize_native_delta(d68_rand_u, y_mean_68, rg68, rs68, scale=0.75),
             "s68_wrong_position": normalize_native_delta(_permute_spatial_positions(d68_u), y_mean_68, rg68, rs68, scale=0.75),
             "s68_global_only": normalize_global_only_delta(d68_u, y_mean_68, rg68, scale=0.75),
             "s68_spatial_only": normalize_spatial_only_delta(d68_u, y_mean_68, rs68, scale=0.75),
@@ -1733,13 +1797,16 @@ def _build_macro_summary_6_8(
         ):
             clustered_cis[comp_name] = {}
             for mk in CI_METRICS:
-                a_map = {s: per_subject_per_img[s][rk]["s68_selected"][mk] for s in subjects}
-                b_map = {
-                    s: (train_mean_per_m[mk] if ref_key is None else per_subject_per_img[s][rk][ref_key][mk])
-                    for s in subjects
-                }
+                a_arr = np.stack([per_subject_per_img[s][rk]["s68_selected"][mk] for s in subjects], axis=0)
+                b_arr = np.stack(
+                    [
+                        (train_mean_per_m[mk] if ref_key is None else per_subject_per_img[s][rk][ref_key][mk])
+                        for s in subjects
+                    ],
+                    axis=0,
+                )
                 clustered_cis[comp_name][mk] = stimulus_clustered_paired_bootstrap_ci(
-                    a_map, b_map, n_draws=2000, seed=20260608
+                    a_arr, b_arr, n_draws=2000, seed=20260608
                 )
 
         vh_macro = {}
@@ -2558,6 +2625,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             ver_conv_t_unit=ver_conv_t_unit,
             mean_rgb=mean_rgb,
             train_mean_per_m=train_mean_per_m,
+            dev_eval_set=set(dev_eval_ids),
             random_cohort_12_ids=random_cohort_12_ids,
             decode_batch_size=args.decode_batch_size,
             device=device,
@@ -2605,14 +2673,16 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "original": oracle_slices[cname]["original"],
                 "native_oracle": oracle_slices[cname]["native_oracle"],
                 "pca_oracle": oracle_slices[cname]["pca_oracle"],
-                "s66": s66_grid_c_rgb.get(cname, {}).get(rk, oracle_slices[cname]["pca_oracle"]),
                 "s67": per_subject_grids["sub-01"][rk][f"s67_selected_{cname}"],
                 "s68": per_subject_grids["sub-01"][rk][f"s68_selected_{cname}"],
             }
             cols_c = [
                 ("original", "Original"), ("native_oracle", "Native"), ("pca_oracle", pca_lbl),
-                ("s66", "Stage 6.6"), ("s67", "Stage 6.7"), ("s68", "Stage 6.8"),
             ]
+            if cname in s66_grid_c_rgb and rk in s66_grid_c_rgb[cname]:
+                gc_rgb["s66"] = s66_grid_c_rgb[cname][rk]
+                cols_c.append(("s66", "Stage 6.6"))
+            cols_c.extend([("s67", "Stage 6.7"), ("s68", "Stage 6.8")])
             if cname == "cohort12":
                 gc_rgb["shuffled"] = per_subject_grids["sub-01"][rk]["s68_shuffled_cohort12"]
                 gc_rgb["random"] = per_subject_grids["sub-01"][rk]["s68_random_cohort12"]
@@ -2632,20 +2702,25 @@ def main(argv: Sequence[str] | None = None) -> int:
             "original": oracle_slices["extra64"]["original"],
             "native_oracle": oracle_slices["extra64"]["native_oracle"],
             "pca_oracle": oracle_slices["extra64"]["pca_oracle"],
-            "s66": s66_grid_c_rgb.get("extra64", {}).get(rk, oracle_slices["extra64"]["pca_oracle"]),
             "s67": per_subject_grids["sub-01"][rk]["s67_selected_extra64"],
             "s68": per_subject_grids["sub-01"][rk]["s68_selected_extra64"],
             "shuffled": per_subject_grids["sub-01"][rk]["s68_shuffled_extra64"],
             "random": per_subject_grids["sub-01"][rk]["s68_random_extra64"],
             "wrong_pos": per_subject_grids["sub-01"][rk]["s68_wrong_position_extra64"],
         }
+        cols_e64 = [
+            ("original", "Original"), ("native_oracle", "Native"), ("pca_oracle", pca_lbl),
+        ]
+        if "extra64" in s66_grid_c_rgb and rk in s66_grid_c_rgb["extra64"]:
+            gc_e64["s66"] = s66_grid_c_rgb["extra64"][rk]
+            cols_e64.append(("s66", "S6.6"))
+        cols_e64.extend([
+            ("s67", "S6.7"), ("s68", "S6.8"),
+            ("shuffled", "Shuf"), ("random", "Rand"), ("wrong_pos", "WPos"),
+        ])
         for pi, (st, sp) in enumerate(((0, 32), (32, 64)), start=1):
             s63._render_custom_grid(
-                columns=(
-                    ("original", "Original"), ("native_oracle", "Native"), ("pca_oracle", pca_lbl),
-                    ("s66", "S6.6"), ("s67", "S6.7"), ("s68", "S6.8"),
-                    ("shuffled", "Shuf"), ("random", "Rand"), ("wrong_pos", "WPos"),
-                ),
+                columns=tuple(cols_e64),
                 decoded_rgb=gc_e64,
                 row_indices=list(range(st, sp)),
                 row_labels=list(extra_64_ids[st:sp]),

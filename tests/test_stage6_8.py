@@ -469,3 +469,49 @@ def test_cgroup_memory_reader_diversity_stats_and_amplitude_loss(tmp_path: Path)
     assert ro_reloaded.pca_basis_dim == 8
     rtok, _ = sample_train_matched_random_tokens(torch.randn(10, 4, 1, 12), target_n=5, seed=7)
     assert rtok.shape == (5, 4, 1, 12)
+
+    # _build_macro_summary_6_8 2D stimulus-clustered paired bootstrap smoke test
+    def _fake_lat():
+        return {
+            "global_centered_cos": 0.1, "residual_patch_cos": 0.05, "residual_patch_cos_4x4": 0.06,
+            "residual_localization_2way": 0.55, "global_effective_rank": 10.0, "global_participation_ratio": 8.0,
+            "spatial_effective_rank_4x4": 12.0, "spatial_participation_ratio_4x4": 9.0,
+            "spatial_effective_rank_16x16_sample": 15.0, "spatial_participation_ratio_16x16_sample": 11.0,
+            "raw_global_rms": 0.4, "raw_spatial_rms": 0.3, "norm_global_rms": 0.5, "norm_spatial_rms": 0.4,
+            "exact_image_retrieval": {
+                "top1": 0.01, "top5": 0.04, "top10": 0.08, "mrr": 0.03,
+                "median_rank": 500.0, "mean_rank": 700.0, "pairwise_2way": 0.72,
+            },
+        }
+    vkeys = ("s67_selected", "s68_selected", "s68_shuffled", "s68_random", "s68_wrong_position", "s68_global_only", "s68_spatial_only")
+    fake_rep = {
+        s: {
+            "verification_512": {
+                rk: {"summary_512": {vk: {mk: 0.5 for mk in s68.CI_METRICS} for vk in vkeys}}
+                for rk in ("first_trial", "averaged")
+            },
+            "full_gallery_latent": {
+                mk: {
+                    "val_holdout_rec_disjoint": {"first_trial": _fake_lat()},
+                    "dev_eval_first_trial": {"first_trial": _fake_lat()},
+                    "dev_eval_averaged": {"averaged": _fake_lat()},
+                }
+                for mk in ("s67_selected", "s68_selected")
+            },
+        }
+        for s in ("sub-01", "sub-02")
+    }
+    rng_m = np.random.default_rng(11)
+    fake_pm = {
+        s: {
+            rk: {vk: {mk: rng_m.normal(0.5, 0.1, size=16) for mk in s68.CI_METRICS} for vk in vkeys}
+            for rk in ("first_trial", "averaged")
+        }
+        for s in ("sub-01", "sub-02")
+    }
+    fake_tm = {mk: rng_m.normal(0.4, 0.1, size=16) for mk in s68.CI_METRICS}
+    macro_out = s68._build_macro_summary_6_8(
+        subjects=("sub-01", "sub-02"), per_subject_reports=fake_rep,
+        per_subject_per_img=fake_pm, train_mean_per_m=fake_tm,
+    )
+    assert "s68_minus_s67" in macro_out["regimes"]["averaged"]["stimulus_clustered_bootstrap_ci"]
