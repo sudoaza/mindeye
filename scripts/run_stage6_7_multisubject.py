@@ -579,12 +579,25 @@ def _evaluate_subject_full_and_512(
         pos_single=pos_single, token_geom=token_geom, batch_size=64, device=device, out_dtype=torch.float16,
     )
 
+    # Pre-select first trial per unique image for dev_eval_first_trial so peak RAM stays
+    # O(U=2,977) instead of O(N=12,000) while producing bit-identical first-trial metrics.
+    seen_vm: set[str] = set()
+    vm_first_pos: list[int] = []
+    vm_first_ids: list[str] = []
+    for pos, iid in enumerate(vm_ids):
+        if iid not in seen_vm:
+            seen_vm.add(iid)
+            vm_first_pos.append(pos)
+            vm_first_ids.append(iid)
+    vm_first_pos_t = torch.tensor(vm_first_pos, dtype=torch.long)
+
     # Full-gallery native DINO latent evaluation: recording-disjoint val_holdout + matched dev_eval (2,977)
     latent_eval: dict[str, Any] = {}
     for m_key, m_obj, t_vh, t_vm in (
         ("s66_epoch0", model_s66, tok_s66_vh, tok_s66_vm),
         ("s67_selected", model_s67, tok_s67_vh, tok_s67_vm),
     ):
+        t_vm_first = t_vm.index_select(0, vm_first_pos_t)
         latent_eval[m_key] = {
             "val_holdout_rec_disjoint": s65._evaluate_full_gallery_latent_with_spatial_rank(
                 regime_name=f"{subject}_val_holdout",
@@ -601,8 +614,8 @@ def _evaluate_subject_full_and_512(
             "dev_eval_first_trial": s65._evaluate_full_gallery_latent_with_spatial_rank(
                 regime_name=f"{subject}_dev_eval_1tr",
                 model=m_obj,
-                x_tokens=t_vm,
-                trial_image_ids=vm_ids,
+                x_tokens=t_vm_first,
+                trial_image_ids=vm_first_ids,
                 y_bank=y_bank,
                 average_by_image=False,
                 apply_normalization=True,
@@ -623,6 +636,8 @@ def _evaluate_subject_full_and_512(
                 device=device,
             ),
         }
+        del t_vm_first
+        gc.collect()
 
     # Fixed 512-image decoded evaluation
     # For sub-01, first_trial uses val_holdout (exact Stage 6.6 match); for sub-02..10, dev_eval_vm has all 512/512!
@@ -1550,6 +1565,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         flush=True,
     )
 
+    oracle_pca_12_rgb = oracle_pca_512_rgb[:12].clone()
+    oracle_pca_norm_12_rgb = oracle_pca_norm_512_rgb[:12].clone()
+    oracle_12_rgb = oracle_512_rgb[:12].clone()
+    oracle_extra64_rgb = oracle_512_rgb[12:76].clone()
+    del z_ver_true, z_ver_pca, z_ver_pca_norm, oracle_512_rgb, oracle_pca_512_rgb, oracle_pca_norm_512_rgb
+    gc.collect()
+
     mean_512_rgb = mean_rgb.expand(len(verify_512_ids), -1, -1, -1).contiguous()
     mean_sum, mean_per_img = s63._score_decoded_rgb(
         rgb=mean_512_rgb, target_rgb=ver_target_rgb, mean_rgb=mean_rgb,
@@ -1717,9 +1739,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         ),
         decoded_rgb={
             "original": ver_target_rgb[:12],
-            "oracle_full": oracle_512_rgb[:12],
-            "oracle_pca256": oracle_pca_512_rgb[:12],
-            "oracle_pca256_norm": oracle_pca_norm_512_rgb[:12],
+            "oracle_full": oracle_12_rgb,
+            "oracle_pca256": oracle_pca_12_rgb,
+            "oracle_pca256_norm": oracle_pca_norm_12_rgb,
         },
         row_indices=idx12, row_labels=cohort_12_ids,
         out_png=grids_dir / "oracle_ceilings_cohort12.png",
@@ -1727,7 +1749,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     for rk in ("first_trial", "averaged"):
         # sub-01 comparison grid
-        s1_h = {"original": ver_target_rgb[:12], "oracle": oracle_512_rgb[:12], **per_subject_hist12["sub-01"][rk]}
+        s1_h = {"original": ver_target_rgb[:12], "oracle": oracle_12_rgb, **per_subject_hist12["sub-01"][rk]}
         s63._render_custom_grid(
             columns=(
                 ("original", "Original"),
@@ -1747,7 +1769,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if "s67_selected_extra64" in per_subject_hist12["sub-01"][rk]:
             e64_rgb = {
                 "original": ver_target_rgb[12:76],
-                "oracle": oracle_512_rgb[12:76],
+                "oracle": oracle_extra64_rgb,
                 "s66_epoch0": per_subject_hist12["sub-01"][rk]["s66_epoch0_extra64"],
                 "s67_selected": per_subject_hist12["sub-01"][rk]["s67_selected_extra64"],
             }
@@ -1760,7 +1782,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
         # sub-10 zero-shot grid
         if "sub-10" in per_subject_hist12:
-            s10_h = {"original": ver_target_rgb[:12], "oracle": oracle_512_rgb[:12], **per_subject_hist12["sub-10"][rk]}
+            s10_h = {"original": ver_target_rgb[:12], "oracle": oracle_12_rgb, **per_subject_hist12["sub-10"][rk]}
             s63._render_custom_grid(
                 columns=(
                     ("original", "Original"),
@@ -1778,7 +1800,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         # Multi-subject cohort12 grid
         rep_subjs = [s for s in ("sub-01", "sub-02", "sub-05", "sub-09") if s in per_subject_hist12]
-        ms_h: dict[str, torch.Tensor] = {"original": ver_target_rgb[:12], "oracle": oracle_512_rgb[:12]}
+        ms_h: dict[str, torch.Tensor] = {"original": ver_target_rgb[:12], "oracle": oracle_12_rgb}
         ms_cols: list[tuple[str, str]] = [("original", "Original"), ("oracle", "Oracle")]
         for rs in rep_subjs:
             ms_h[f"{rs}_s67"] = per_subject_hist12[rs][rk]["s67_selected"]
