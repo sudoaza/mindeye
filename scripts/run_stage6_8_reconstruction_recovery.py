@@ -1733,15 +1733,15 @@ def _evaluate_subject_s67_vs_s68(
         }
         per_image_for_macro[rk] = per_map
 
-    del tok_vh, tok_vm, d67_1tr, d67_avg, d68_1tr, d68_avg, d68_rand
+    del tok_vm, d67_1tr, d67_avg, d68_1tr, d68_avg, d68_rand_1tr, d68_rand_avg
     gc.collect()
 
     subj_report = {
         "subject": subject,
         "role": "transfer_unseen" if is_transfer else "train",
         "unseen_policy_s68": pol_68,
-        "n_val_holdout_trials": len(vh_ids),
-        "n_dev_eval_trials": len(vm_ids),
+        "n_val_holdout_trials": len(vh_eval_ids),
+        "n_dev_eval_trials": len(dev_eval_trial_ids),
         "random_ubm_moments": rand_moments,
         "full_gallery_latent": latent_eval,
         "verification_512": verification_512,
@@ -2071,6 +2071,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         device=device,
     )
     set_ubm_lora_trainable(ubm_s67, False)
+    ubm_s67.eval()
     assert_all_frozen(ubm_s67, "frozen_s67_ubm_lora")
     ubm_sha = model_state_dict_sha256(ubm_s67)
     lora_weights_sha = sha256_file(best_s67_dir / "lora_adapter" / "adapter_model.safetensors")
@@ -2147,6 +2148,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             x_live = eeg_store.fetch_rows(subj, "val_multirep_x", src_idxs, dtype=torch.float32).to(device)
             tok_live = reshape_ubm_tokens(ubm_s67.forward_tokens(x_live, pos_b).float(), n_channels, n_times, token_order).cpu()
             tok_cached = token_store.gather_batch(subj, "val_multirep", [0, 1, 2, 3], device="cpu", dtype=torch.float32)
+            if not (torch.isfinite(tok_live).all() and torch.isfinite(tok_cached).all()):
+                raise RuntimeError(f"Nonfinite UBM tokens encountered during live-vs-cache check for {subj}")
             diff_abs = float((tok_live - tok_cached).abs().max().item())
             diff_fp16 = float((tok_live.half().float() - tok_cached).abs().max().item())
             diff_rel = float(((tok_live - tok_cached).abs() / tok_live.abs().clamp_min(1.0)).max().item())
@@ -2160,7 +2163,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "min_cosine_sim": cos_sim,
                 "token_absmax": float(tok_live.abs().max().item()),
             }
-            if diff_rel > 2e-3 or cos_sim < 0.99999:
+            if not (math.isfinite(diff_rel) and math.isfinite(cos_sim)) or diff_rel > 2e-3 or cos_sim < 0.99999:
                 raise RuntimeError(
                     f"Cached vs live UBM token mismatch for {subj}: "
                     f"abs={diff_abs:.4e} fp16={diff_fp16:.4e} rel={diff_rel:.4e} cos={cos_sim:.7f}"
@@ -2187,6 +2190,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             lora_adapter_dir=s66_lora_dir, device=device,
         )
         set_ubm_lora_trainable(ubm_s66, False)
+        ubm_s66.eval()
         s66_ro, _ = load_pca_readout_checkpoint(s66_ro_path, device=device)
         s1_s66_store = DiskStreamingSubjectEEGStore({"sub-01": s1_s66_st})
         s1_vm_rows = [str(r["image_id"]) for r in s1_s66_meta["val_multirep_rows"]]
