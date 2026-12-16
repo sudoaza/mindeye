@@ -1492,3 +1492,23 @@ def test_stage6_7_stimulus_clustered_bootstrap_ci_invariance():
     assert ci_9subj["ci_high"] == pytest.approx(ci_1subj["ci_high"], abs=1e-12)
     assert ci_9subj["se"] == pytest.approx(ci_1subj["se"], abs=1e-12)
 
+
+def test_stage6_7_ci_metrics_summary_key_alignment():
+    import run_stage6_7_multisubject as s67
+
+    # Exact keys returned by s63._score_decoded_rgb plus s67's explicit convnext_2way alias
+    mock_summary = {
+        "pixel_pearson_r": 0.2,
+        "ssim": 0.1,
+        "pixel_residual_pearson_r": 0.09,
+        "edge_4x4_residual_cos": 0.1,
+        "luma_4x4_residual_cos": 0.2,
+        "rgb_4x4_residual_cos": 0.15,
+        "convnext_cos": 0.35,
+        "convnext_pairwise_2way": 0.53,
+    }
+    mock_summary["convnext_2way"] = float(mock_summary["convnext_pairwise_2way"])
+    for mk in s67.CI_METRICS:
+        assert mk in mock_summary
+
+

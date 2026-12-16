@@ -704,6 +704,7 @@ def _evaluate_subject_full_and_512(
                 rgb=rgb_m, target_rgb=ver_target_rgb, mean_rgb=mean_rgb,
                 conv_target=ver_conv_t, conv_target_unit=ver_conv_t_unit, device=device,
             )
+            sum_m["convnext_2way"] = float(sum_m["convnext_pairwise_2way"])
             summary_512[m_name] = sum_m
             per_img_out[reg_key][m_name] = pi_m
             raw_stats_512[m_name] = raw_m
@@ -746,8 +747,10 @@ def _evaluate_subject_full_and_512(
             )
             for mk in CI_METRICS
         }
-        # For sub-01 use exact R1-Raw reference; for sub-02..10 compare against train_mean (0-residual baseline)
-        ref_r1 = r1_raw_per_img_512[reg_key] if (r1_raw_per_img_512 is not None and subject == "sub-01") else mean_per_img_512
+        # For sub-01 use exact Stage 6.2 R1-Raw reference; for sub-02..10 use matched Stage 6.6 Epoch 0 (labeled explicitly)
+        use_r1_raw = r1_raw_per_img_512 is not None and subject == "sub-01"
+        r1_ref_kind = "stage6_2_r1_raw" if use_r1_raw else "stage6_6_epoch0_s66_joint_lora"
+        ref_r1 = r1_raw_per_img_512[reg_key] if use_r1_raw else pi["s66_epoch0"]
         paired_cis["s67_minus_r1_ref"] = {
             mk: paired_image_bootstrap_ci(
                 pi["s67_selected"][mk], ref_r1[mk], n_draws=bootstrap_draws,
@@ -765,8 +768,10 @@ def _evaluate_subject_full_and_512(
             convnext_2way_ci_vs_chance=ci_vs_chance_67,
             candidate_name=f"s67_{subject}_{reg_key}",
         )
+        gates[reg_key]["r1_reference_kind"] = r1_ref_kind
         ver_rep[reg_key] = {
             "first_trial_source": "val_holdout" if use_vh_for_1tr else "dev_eval_all",
+            "r1_reference_kind": r1_ref_kind,
             "summary_512": summary_512,
             "decoder_raw_stats": raw_stats_512,
             "paired_bootstrap_ci": paired_cis,
@@ -1507,11 +1512,50 @@ def main(argv: Sequence[str] | None = None) -> int:
         rgb=oracle_512_rgb, target_rgb=ver_target_rgb, mean_rgb=mean_rgb,
         conv_target=ver_conv_t, conv_target_unit=ver_conv_t_unit, device=device,
     )
+    oracle_sum["convnext_2way"] = float(oracle_sum["convnext_pairwise_2way"])
+
+    # Constrained oracle ceilings on exact 512 verification images (no EEG training):
+    # (1) PCA-256 projected DINO oracle, (2) PCA-256 projected + 0.75 RMS normalized DINO oracle
+    q_256_cpu = model_s67.out_proj.pca_basis.detach().float().cpu()
+    z_ver_pca = project_native_targets_onto_basis(z_ver_true, y_mean_cpu, q_256_cpu)
+    oracle_pca_512_rgb, _ = decode_raw_with_stats(
+        rae, z_ver_pca, batch_size=int(args.decode_batch_size), device=device, reject_nonfinite=True, label="oracle_pca256_512"
+    )
+    assert oracle_pca_512_rgb is not None
+    oracle_pca_sum, _ = s63._score_decoded_rgb(
+        rgb=oracle_pca_512_rgb, target_rgb=ver_target_rgb, mean_rgb=mean_rgb,
+        conv_target=ver_conv_t, conv_target_unit=ver_conv_t_unit, device=device,
+    )
+    oracle_pca_sum["convnext_2way"] = float(oracle_pca_sum["convnext_pairwise_2way"])
+
+    z_ver_pca_norm = normalize_native_delta(
+        z_ver_pca - y_mean_cpu, y_mean_cpu, ref_g, ref_s, scale=float(args.norm_scale)
+    )
+    oracle_pca_norm_512_rgb, _ = decode_raw_with_stats(
+        rae, z_ver_pca_norm, batch_size=int(args.decode_batch_size), device=device, reject_nonfinite=True, label="oracle_pca256_norm075_512"
+    )
+    assert oracle_pca_norm_512_rgb is not None
+    oracle_pca_norm_sum, _ = s63._score_decoded_rgb(
+        rgb=oracle_pca_norm_512_rgb, target_rgb=ver_target_rgb, mean_rgb=mean_rgb,
+        conv_target=ver_conv_t, conv_target_unit=ver_conv_t_unit, device=device,
+    )
+    oracle_pca_norm_sum["convnext_2way"] = float(oracle_pca_norm_sum["convnext_pairwise_2way"])
+    print(
+        f"[S6.7:Oracle512] Full: pix_r={oracle_sum['pixel_pearson_r']:.4f} res_r={oracle_sum['pixel_residual_pearson_r']:+.4f} "
+        f"c2w={oracle_sum['convnext_pairwise_2way']:.4f} | "
+        f"PCA-256: pix_r={oracle_pca_sum['pixel_pearson_r']:.4f} res_r={oracle_pca_sum['pixel_residual_pearson_r']:+.4f} "
+        f"c2w={oracle_pca_sum['convnext_pairwise_2way']:.4f} | "
+        f"PCA-256+Norm0.75: pix_r={oracle_pca_norm_sum['pixel_pearson_r']:.4f} res_r={oracle_pca_norm_sum['pixel_residual_pearson_r']:+.4f} "
+        f"c2w={oracle_pca_norm_sum['convnext_pairwise_2way']:.4f}",
+        flush=True,
+    )
+
     mean_512_rgb = mean_rgb.expand(len(verify_512_ids), -1, -1, -1).contiguous()
     mean_sum, mean_per_img = s63._score_decoded_rgb(
         rgb=mean_512_rgb, target_rgb=ver_target_rgb, mean_rgb=mean_rgb,
         conv_target=ver_conv_t, conv_target_unit=ver_conv_t_unit, device=device, is_constant_mean=True,
     )
+    mean_sum["convnext_2way"] = float(mean_sum["convnext_pairwise_2way"])
 
     # Optional exact R1-Raw per-image reference for sub-01 promotion gate
     r1_raw_per_img: dict[str, dict[str, np.ndarray]] | None = None
@@ -1598,7 +1642,19 @@ def main(argv: Sequence[str] | None = None) -> int:
             macro_sum: dict[str, dict[str, float]] = {}
             for m_key in ("s66_epoch0", "s67_selected", "s67_shuffled", "s67_random", "s67_wrong_position", "s67_global_only"):
                 macro_sum[m_key] = {
-                    mk: float(np.mean([per_subject_reports[s]["verification_512"][rk]["summary_512"][m_key][mk] for s in sub_list]))
+                    mk: float(
+                        np.mean(
+                            [
+                                per_subject_reports[s]["verification_512"][rk]["summary_512"][m_key].get(
+                                    mk,
+                                    per_subject_reports[s]["verification_512"][rk]["summary_512"][m_key].get(
+                                        "convnext_pairwise_2way" if mk == "convnext_2way" else mk
+                                    ),
+                                )
+                                for s in sub_list
+                            ]
+                        )
+                    )
                     for mk in CI_METRICS
                 }
             # Stimulus-clustered paired bootstrap CIs accounting for shared 512 stimulus IDs across subjects
@@ -1651,6 +1707,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     # 7. Render Visual Grids & Write Report
     # ------------------------------------------------------------------
     idx12 = list(range(12))
+    # Constrained oracle ceiling grid (12 historical images)
+    s63._render_custom_grid(
+        columns=(
+            ("original", "Original"),
+            ("oracle_full", "Full DINO"),
+            ("oracle_pca256", "PCA-256"),
+            ("oracle_pca256_norm", "PCA-256+0.75N"),
+        ),
+        decoded_rgb={
+            "original": ver_target_rgb[:12],
+            "oracle_full": oracle_512_rgb[:12],
+            "oracle_pca256": oracle_pca_512_rgb[:12],
+            "oracle_pca256_norm": oracle_pca_norm_512_rgb[:12],
+        },
+        row_indices=idx12, row_labels=cohort_12_ids,
+        out_png=grids_dir / "oracle_ceilings_cohort12.png",
+        out_jpg=grids_dir / "oracle_ceilings_cohort12_preview.jpg", tile=128,
+    )
     for rk in ("first_trial", "averaged"):
         # sub-01 comparison grid
         s1_h = {"original": ver_target_rgb[:12], "oracle": oracle_512_rgb[:12], **per_subject_hist12["sub-01"][rk]}
@@ -1669,6 +1743,21 @@ def main(argv: Sequence[str] | None = None) -> int:
             out_png=grids_dir / f"sub01_cohort12_{rk}.png",
             out_jpg=grids_dir / f"sub01_cohort12_{rk}_preview.jpg", tile=128,
         )
+        # sub-01 extra64 grids (p1 & p2)
+        if "s67_selected_extra64" in per_subject_hist12["sub-01"][rk]:
+            e64_rgb = {
+                "original": ver_target_rgb[12:76],
+                "oracle": oracle_512_rgb[12:76],
+                "s66_epoch0": per_subject_hist12["sub-01"][rk]["s66_epoch0_extra64"],
+                "s67_selected": per_subject_hist12["sub-01"][rk]["s67_selected_extra64"],
+            }
+            for p_idx, (st, sp) in enumerate(((0, 32), (32, 64)), start=1):
+                s63._render_custom_grid(
+                    columns=(("original", "Original"), ("oracle", "Oracle"), ("s66_epoch0", "S6.6-LoRA"), ("s67_selected", "S6.7-Multi")),
+                    decoded_rgb=e64_rgb, row_indices=list(range(st, sp)), row_labels=list(extra_64_ids[st:sp]),
+                    out_png=grids_dir / f"sub01_extra64_{rk}_p{p_idx}.png",
+                    out_jpg=grids_dir / f"sub01_extra64_{rk}_p{p_idx}_preview.jpg", tile=120,
+                )
         # sub-10 zero-shot grid
         if "sub-10" in per_subject_hist12:
             s10_h = {"original": ver_target_rgb[:12], "oracle": oracle_512_rgb[:12], **per_subject_hist12["sub-10"][rk]}
@@ -1752,6 +1841,21 @@ def main(argv: Sequence[str] | None = None) -> int:
             "best_checkpoint_receipt": best_receipt,
         },
         "training_curve": history,
+        "learned_subject_affine": {
+            subj: {
+                "gamma_mean": float(affine_s67.gamma[i].detach().mean().item()),
+                "gamma_std": float(affine_s67.gamma[i].detach().std().item()),
+                "gamma_min": float(affine_s67.gamma[i].detach().min().item()),
+                "gamma_max": float(affine_s67.gamma[i].detach().max().item()),
+                "beta_rms": float(affine_s67.beta[i].detach().square().mean().sqrt().item()),
+            }
+            for i, subj in enumerate(affine_s67.subject_names)
+        },
+        "oracle_ceilings_512": {
+            "full_native_dino": oracle_sum,
+            "pca256_projected": oracle_pca_sum,
+            "pca256_projected_norm075": oracle_pca_norm_sum,
+        },
         "oracle_512": oracle_sum,
         "train_mean_512": mean_sum,
         "per_subject": per_subject_reports,
