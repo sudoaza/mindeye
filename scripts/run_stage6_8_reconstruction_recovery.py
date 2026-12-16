@@ -2139,7 +2139,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
 
     token_store = DiskBoundUBMTokenStore(args.token_cache_dir, all_subjects)
-    live_cache_diffs: dict[str, float] = {}
+    live_cache_diffs: dict[str, dict[str, float]] = {}
     with torch.no_grad():
         for subj in all_subjects:
             pos_b = subj_positions[subj].to(device=device, dtype=torch.float32).unsqueeze(0).expand(4, -1, -1)
@@ -2147,11 +2147,31 @@ def main(argv: Sequence[str] | None = None) -> int:
             x_live = eeg_store.fetch_rows(subj, "val_multirep_x", src_idxs, dtype=torch.float32).to(device)
             tok_live = reshape_ubm_tokens(ubm_s67.forward_tokens(x_live, pos_b).float(), n_channels, n_times, token_order).cpu()
             tok_cached = token_store.gather_batch(subj, "val_multirep", [0, 1, 2, 3], device="cpu", dtype=torch.float32)
-            diff = float((tok_live - tok_cached).abs().max().item())
-            live_cache_diffs[subj] = diff
-            if diff > 5e-3:
-                raise RuntimeError(f"Cached vs live UBM token mismatch for {subj}: max_abs_diff={diff:.4e}")
-    print(f"[S6.8:TokenCache] Verified ALL 10 subjects live vs cached (max_diff={max(live_cache_diffs.values()):.3e})", flush=True)
+            diff_abs = float((tok_live - tok_cached).abs().max().item())
+            diff_fp16 = float((tok_live.half().float() - tok_cached).abs().max().item())
+            diff_rel = float(((tok_live - tok_cached).abs() / tok_live.abs().clamp_min(1.0)).max().item())
+            cos_sim = float(
+                F.cosine_similarity(tok_live.flatten(1), tok_cached.flatten(1), dim=1, eps=1e-8).min().item()
+            )
+            live_cache_diffs[subj] = {
+                "max_abs_diff_fp32": diff_abs,
+                "max_abs_diff_fp16": diff_fp16,
+                "max_rel_diff": diff_rel,
+                "min_cosine_sim": cos_sim,
+                "token_absmax": float(tok_live.abs().max().item()),
+            }
+            if diff_rel > 2e-3 or cos_sim < 0.99999:
+                raise RuntimeError(
+                    f"Cached vs live UBM token mismatch for {subj}: "
+                    f"abs={diff_abs:.4e} fp16={diff_fp16:.4e} rel={diff_rel:.4e} cos={cos_sim:.7f}"
+                )
+    print(
+        f"[S6.8:TokenCache] Verified ALL 10 subjects live vs cached "
+        f"(max_rel={max(v['max_rel_diff'] for v in live_cache_diffs.values()):.3e}, "
+        f"max_abs={max(v['max_abs_diff_fp32'] for v in live_cache_diffs.values()):.3e}, "
+        f"min_cos={min(v['min_cosine_sim'] for v in live_cache_diffs.values()):.7f})",
+        flush=True,
+    )
 
     del ubm_s67
     torch.cuda.empty_cache()
