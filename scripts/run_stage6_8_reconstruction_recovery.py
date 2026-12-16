@@ -841,7 +841,7 @@ def _diagnose_amplitude_and_hybrid_oracles(
     )
     perm_shuf = derange_by_image_id(calib_common, seed=20260608)
     d1_shuf_avg = d1_real_avg.index_select(0, torch.as_tensor(perm_shuf, dtype=torch.long))
-    rand_tok, _ = sample_train_matched_random_tokens(tok_s1_tr, n_samples=len(calib_common), seed=20260608)
+    rand_tok, _ = sample_train_matched_random_tokens(tok_s1_tr, target_n=len(calib_common), seed=20260608)
     with torch.no_grad():
         d1_rand = readout_s67.predict_delta(affine_s67(rand_tok.to(device), 0)).float().cpu()
     del tok_s1_tr
@@ -1365,13 +1365,20 @@ def _save_stage6_8_checkpoint(
     ckpt_dir: Path,
     readout: PCABasisReconstructionReadout,
     subject_affine: SubjectAffineTokenNorm,
+    model_kwargs: Mapping[str, Any],
     metadata: Mapping[str, Any],
     optimizer: torch.optim.Optimizer | None = None,
     scheduler: Any | None = None,
 ) -> dict[str, Any]:
     ckpt_dir = Path(ckpt_dir)
     ckpt_dir.mkdir(parents=True, exist_ok=True)
-    ro_sha = save_pca_readout_checkpoint(ckpt_dir / "readout.safetensors", readout, metadata=metadata)
+    clean_kwargs = {k: v for k, v in dict(model_kwargs).items() if k != "pca_basis_dim"}
+    ro_sha = save_pca_readout_checkpoint(
+        ckpt_dir / "readout.safetensors",
+        readout,
+        model_kwargs=clean_kwargs,
+        metadata=metadata,
+    )
     aff_sha = save_subject_affine_checkpoint(ckpt_dir / "subject_affine.safetensors", subject_affine, metadata=metadata)
     rec = {
         "checkpoint_dir": str(ckpt_dir),
@@ -1552,7 +1559,7 @@ def _evaluate_subject_s67_vs_s68(
 
     tok_ref_rand = token_store.load_split(subject, "train_fit", dtype=torch.float32) if not is_transfer else tok_vm
     rand_tok_512, rand_moments = sample_train_matched_random_tokens(
-        tok_ref_rand, n_samples=len(verify_512_ids), seed=deterministic_seed("s68_rand512", subject, base_seed=33)
+        tok_ref_rand, target_n=len(verify_512_ids), seed=deterministic_seed("s68_rand512", subject, base_seed=33)
     )
     if not is_transfer:
         del tok_ref_rand
@@ -2217,7 +2224,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         torch.manual_seed(int(args.seed))
         np.random.seed(int(args.seed))
 
-        readout_s68, _ = load_pca_readout_checkpoint(best_s67_dir / "readout.safetensors", device=device)
+        readout_s68, s67_ro_meta = load_pca_readout_checkpoint(best_s67_dir / "readout.safetensors", device=device)
+        s68_model_kwargs = {
+            k: v for k, v in json.loads(s67_ro_meta["model_kwargs"]).items() if k != "pca_basis_dim"
+        }
         affine_s68, _ = load_subject_affine_checkpoint(best_s67_dir / "subject_affine.safetensors", device=device)
         if selected_k > int(readout_s68.pca_basis_dim):
             gram_err = readout_s68.expand_pca_basis(selected_q_basis)
@@ -2322,6 +2332,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         run_id = digest({"stage": "6.8", "seed": args.seed, "pca_k": selected_k, "amp_w": amp_w, "ts": int(t0)})
         best_receipt = _save_stage6_8_checkpoint(
             ckpt_dir=best_s68_dir, readout=readout_s68, subject_affine=affine_s68,
+            model_kwargs=s68_model_kwargs,
             metadata={"stage": "6.8", "epoch": 0, "run_id": run_id, "macro_stimulus_score": f"{best_score:.8f}"},
         )
         curve_rows: list[dict[str, Any]] = [
@@ -2408,6 +2419,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 no_imp = 0
                 best_receipt = _save_stage6_8_checkpoint(
                     ckpt_dir=best_s68_dir, readout=readout_s68, subject_affine=affine_s68,
+                    model_kwargs=s68_model_kwargs,
                     metadata={"stage": "6.8", "epoch": epoch, "run_id": run_id, "macro_stimulus_score": f"{cur_stim:.8f}"},
                 )
             else:
@@ -2415,6 +2427,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
             _save_stage6_8_checkpoint(
                 ckpt_dir=last_s68_dir, readout=readout_s68, subject_affine=affine_s68,
+                model_kwargs=s68_model_kwargs,
                 metadata={"stage": "6.8", "epoch": epoch, "run_id": run_id, "macro_stimulus_score": f"{cur_stim:.8f}"},
                 optimizer=optimizer, scheduler=scheduler,
             )

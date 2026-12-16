@@ -453,3 +453,19 @@ def test_cgroup_memory_reader_diversity_stats_and_amplitude_loss(tmp_path: Path)
         verify_official_test_exclusion(
             manifest_path=mpath, dev_image_ids=["stim-test001"], require_bep044_stimuli_table=False
         )
+
+    # _save_stage6_8_checkpoint + load_pca_readout_checkpoint round-trip (including expanded PCA basis)
+    from mindseye.stage6_2_rae import load_pca_readout_checkpoint, sample_train_matched_random_tokens
+
+    ro_ck = _make_tiny_pca_readout(out_dim=16, k=8, grid=4, d_model=16)
+    aff_ck = SubjectAffineTokenNorm(["sub-01", "sub-02"], emb_dim=12)
+    mkw = dict(n_channels=4, n_times=1, in_dim=12, out_dim=16, grid_size=4, d_model=16, n_heads=4, n_layers=1, dropout=0.0, input_noise_std=0.0)
+    ck_dir = tmp_path / "ckpt_rt"
+    rec = s68._save_stage6_8_checkpoint(
+        ckpt_dir=ck_dir, readout=ro_ck, subject_affine=aff_ck, model_kwargs=mkw, metadata={"epoch": 0}
+    )
+    assert rec["pca_basis_dim"] == 8
+    ro_reloaded, _ = load_pca_readout_checkpoint(ck_dir / "readout.safetensors", device="cpu")
+    assert ro_reloaded.pca_basis_dim == 8
+    rtok, _ = sample_train_matched_random_tokens(torch.randn(10, 4, 1, 12), target_n=5, seed=7)
+    assert rtok.shape == (5, 4, 1, 12)
