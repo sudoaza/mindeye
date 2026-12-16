@@ -3121,14 +3121,15 @@ def fit_streaming_ridge_pca_probe(
     hty = torch.zeros((d + 1, k), dtype=torch.float64)
     n_rows = 0
     for h_b, y_b in batch_iter:
-        h = h_b.detach().cpu().to(torch.float64).reshape(-1, d)
-        y = y_b.detach().cpu().to(torch.float64).reshape(-1, k)
+        dev = h_b.device
+        h = h_b.detach().to(device=dev, dtype=torch.float64).reshape(-1, d)
+        y = y_b.detach().to(device=dev, dtype=torch.float64).reshape(-1, k)
         if len(h) != len(y):
             raise ValueError(f"Probe batch length mismatch: {len(h)} vs {len(y)}")
-        ones = torch.ones((len(h), 1), dtype=torch.float64)
+        ones = torch.ones((len(h), 1), device=dev, dtype=torch.float64)
         hb = torch.cat([h, ones], dim=1)
-        hth += hb.T @ hb
-        hty += hb.T @ y
+        hth += (hb.T @ hb).cpu()
+        hty += (hb.T @ y).cpu()
         n_rows += int(len(h))
     if n_rows < 2:
         raise ValueError("Streaming ridge probe received fewer than 2 rows")

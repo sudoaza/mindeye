@@ -1133,20 +1133,20 @@ def _run_phase_b_pca512_decision(
                         u_pos.append(pos)
                         u_ids.append(iid)
                 y_idxs = y_bank.indices_for(u_ids)
-                patch_sub = torch.arange(0, 256, 16, dtype=torch.long, device=device)
+                # Use ALL 256 positions of the full 16x16 patch grid (exact match to training & eval)
                 for st in range(0, len(u_pos), 64):
                     sp = min(st + 64, len(u_pos))
                     pos_b = torch.as_tensor(u_pos[st:sp], dtype=torch.long)
                     xb = t_tr.index_select(0, pos_b).to(device=device, dtype=torch.float32)
                     xb = affine_s67(xb, s_idx)
-                    feats = readout_s67.predict_patch_features(xb)[:, patch_sub, :]
+                    feats = readout_s67.predict_patch_features(xb)
                     yb = y_bank.gather_fp32(y_idxs[st:sp], device=device) - y_mean_dev
-                    yb_flat = yb.flatten(2).transpose(1, 2)[:, patch_sub, :]
+                    yb_flat = yb.flatten(2).transpose(1, 2)
                     c_extra = torch.matmul(yb_flat, q_extra_dev)
                     yield feats.reshape(-1, readout_s67.d_model), c_extra.reshape(-1, 256)
                 del t_tr
 
-    lambdas = (1e2, 1e3, 1e4, 1e5, 1e6)
+    lambdas = (1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8)
     ridge_out = fit_streaming_ridge_pca_probe(
         _probe_batch_iter(), feature_dim=readout_s67.d_model, target_dim=256, lambdas=lambdas
     )
