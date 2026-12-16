@@ -1085,7 +1085,7 @@ def _run_phase_b_pca512_decision(
     else:
         print(f"[S6.8:PhaseB] Fitting compatible Q512 orthogonal complement on {len(train_fit_ids_unique)} train_fit images...", flush=True)
         tr_y_idx = y_bank.indices_for(train_fit_ids_unique)
-        tr_targets_fp16 = y_bank.targets.index_select(0, torch.as_tensor(tr_y_idx, dtype=torch.long))
+        tr_targets_fp16 = y_bank.grids.index_select(0, tr_y_idx)
         pca_fit = build_compatible_pca_basis(
             tr_targets_fp16, y_mean, q256, target_dim=512, batch_size=64, device=device
         )
