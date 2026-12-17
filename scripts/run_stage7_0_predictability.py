@@ -1020,11 +1020,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     }
     ubm_meta_by_backbone: dict[str, Any] = {}
 
-    # Backbone A: Original Pretrained UBM Base v0.1
-    print("[S7.0:UBM] Loading Backbone A: Original Pretrained UBM Base v0.1...", flush=True)
-    from universal_brain import load_encoder as load_ubm_pretrained
+    def _all_pilot_ubm_cached(backbone_name: str, subjects: Sequence[str]) -> bool:
+        for subj in subjects:
+            p = ubm_feat_dir / f"ubm_v2_{backbone_name}_{subj}_k{int(args.k_per_electrode)}.pt"
+            if not p.exists():
+                return False
+        return True
 
-    ubm_pretrained = load_ubm_pretrained("base", device="eeg", revision="v0.1", progress=False).to(device).eval()
+    # Backbone A: Original Pretrained UBM Base v0.1 (skip model load if all pilot v2 caches exist)
+    if _all_pilot_ubm_cached("pretrained_ubm_v01", pilot_subjects):
+        print("[S7.0:UBM] Reusing cached v2 features for Backbone A (pretrained_ubm_v01) across pilot subjects", flush=True)
+        ubm_pretrained = None
+    else:
+        print("[S7.0:UBM] Loading Backbone A: Original Pretrained UBM Base v0.1...", flush=True)
+        from universal_brain import load_encoder as load_ubm_pretrained
+
+        ubm_pretrained = load_ubm_pretrained("base", device="eeg", revision="v0.1", progress=False).to(device).eval()
     for subj in pilot_subjects:
         feats, umeta = _extract_subject_compressed_ubm_features(
             ubm_model=ubm_pretrained,
@@ -1040,21 +1051,26 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         ubm_features["pretrained_ubm_v01"][subj] = feats
         ubm_meta_by_backbone["pretrained_ubm_v01"] = umeta
-    del ubm_pretrained
-    torch.cuda.empty_cache()
-    gc.collect()
+    if ubm_pretrained is not None:
+        del ubm_pretrained
+        torch.cuda.empty_cache()
+        gc.collect()
 
-    # Backbone B: Stage 6.7 trained UBM-LoRA
-    print("[S7.0:UBM] Loading Backbone B: Stage 6.7 trained UBM-LoRA...", flush=True)
-    ubm_s67, _ = load_a0_ubm_for_reconstruction_lora(
-        args.a0_artifact_dir,
-        expected_a0_sha256=args.expected_a0_sha256,
-        lora_adapter_dir=best_s67_dir / "lora_adapter",
-        device=device,
-    )
-    set_ubm_lora_trainable(ubm_s67, False)
-    ubm_s67.eval()
-    assert_all_frozen(ubm_s67, "frozen_s67_ubm_lora")
+    # Backbone B: Stage 6.7 trained UBM-LoRA (lazy load only if pilot caches missing or later needed for all-9)
+    if _all_pilot_ubm_cached("stage6_7_ubm_lora", pilot_subjects):
+        print("[S7.0:UBM] Reusing cached v2 features for Backbone B (stage6_7_ubm_lora) across pilot subjects", flush=True)
+        ubm_s67 = None
+    else:
+        print("[S7.0:UBM] Loading Backbone B: Stage 6.7 trained UBM-LoRA...", flush=True)
+        ubm_s67, _ = load_a0_ubm_for_reconstruction_lora(
+            args.a0_artifact_dir,
+            expected_a0_sha256=args.expected_a0_sha256,
+            lora_adapter_dir=best_s67_dir / "lora_adapter",
+            device=device,
+        )
+        set_ubm_lora_trainable(ubm_s67, False)
+        ubm_s67.eval()
+        assert_all_frozen(ubm_s67, "frozen_s67_ubm_lora")
     for subj in pilot_subjects:
         feats, umeta = _extract_subject_compressed_ubm_features(
             ubm_model=ubm_s67,
@@ -1390,9 +1406,24 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     # Validate winning (win_bb, win_ul, win_dl) vs L24 across ALL 9 training subjects!
     print(f"[S7.0:All9] Validating winning config ({win_bb}, UBM L{win_ul}, DINO L{win_dl} vs L24) across all 9 training subjects...", flush=True)
-    if win_bb == "pretrained_ubm_v01":
+    need_all9_model = not _all_pilot_ubm_cached(win_bb, ALL_TRAIN_SUBJECTS)
+    if not need_all9_model:
+        ubm_win_model = None
+    elif win_bb == "pretrained_ubm_v01":
+        from universal_brain import load_encoder as load_ubm_pretrained
+
         ubm_win_model = load_ubm_pretrained("base", device="eeg", revision="v0.1", progress=False).to(device).eval()
     else:
+        if ubm_s67 is None:
+            ubm_s67, _ = load_a0_ubm_for_reconstruction_lora(
+                args.a0_artifact_dir,
+                expected_a0_sha256=args.expected_a0_sha256,
+                lora_adapter_dir=best_s67_dir / "lora_adapter",
+                device=device,
+            )
+            set_ubm_lora_trainable(ubm_s67, False)
+            ubm_s67.eval()
+            assert_all_frozen(ubm_s67, "frozen_s67_ubm_lora")
         ubm_win_model = ubm_s67
 
     all9_validation: dict[str, dict[str, Any]] = {f"L{dl:02d}": {} for dl in sorted({win_dl, 24})}
@@ -1449,7 +1480,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             del sh
         del des, xv_s, xv_c
     del ubm_s67
-    if win_bb == "pretrained_ubm_v01":
+    if ubm_win_model is not None:
         del ubm_win_model
     torch.cuda.empty_cache()
     gc.collect()

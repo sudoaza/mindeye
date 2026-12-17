@@ -345,3 +345,26 @@ def test_stage7_0_extract_subject_ubm_fetches_train_and_val_sources_separately(t
     )
     assert len(store.calls) == 2
     assert torch.allclose(feats[4]["x_select"], feats2[4]["x_select"])
+
+
+def test_svd_ridge_design_gram_eigh_matches_exact_svd():
+    """Verify fast float64 Gram-eigh SVDRidgeDesign matches direct torch.linalg.svd to <1e-5."""
+    from mindseye.stage7_predictability import SVDRidgeDesign, fit_predict_svd_ridge_multi_alpha
+
+    torch.manual_seed(42)
+    x_tr = torch.randn(300, 64)
+    x_ev = torch.randn(40, 64)
+    y_tr = torch.randn(300, 16)
+
+    des = SVDRidgeDesign.fit(x_tr, device="cpu")
+    preds, _ = fit_predict_svd_ridge_multi_alpha(des, y_tr, des.project_eval(x_ev), alphas=(1.0, 100.0, 1e4))
+
+    # Reference closed-form ridge via direct torch.linalg.svd
+    xm = x_tr.mean(dim=0)
+    ym = y_tr.mean(dim=0)
+    u, s, vt = torch.linalg.svd(x_tr - xm, full_matrices=False)
+    ut_y = u.T @ (y_tr - ym)
+    xv = (x_ev - xm) @ vt.T
+    for a in (1.0, 100.0, 1e4):
+        ref = ym + (xv * (s / (s * s + a)).unsqueeze(0)) @ ut_y
+        assert torch.allclose(preds[a], ref, atol=1e-5), f"Mismatch at alpha={a}"
