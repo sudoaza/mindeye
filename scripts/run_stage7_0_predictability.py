@@ -666,17 +666,14 @@ def _plot_layer_and_continuation_curves(
 
 
 def _resolve_stimulus_path(raw_path: str, things_root: Path) -> str:
-    """Resolve stimulus JPEG path against `things_root` if cached `/tmp/...` path moved across pods."""
-    p = Path(raw_path)
-    if p.exists():
-        return str(p)
+    """Prefer `things_root/stimuli/...` (e.g. fast local NVMe) whenever present, else `raw_path`."""
     marker = "/stimuli/"
     if marker in raw_path:
         rel = raw_path.split(marker, 1)[1]
         cand = Path(things_root) / "stimuli" / rel
         if cand.exists():
             return str(cand)
-    return str(p)
+    return str(Path(raw_path))
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
