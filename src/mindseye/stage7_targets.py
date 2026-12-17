@@ -465,16 +465,23 @@ def extract_ubm_intermediate_tokens(
 # ---------------------------------------------------------------------------
 
 
+def _load_single_rgb(path: str, size: int = 256) -> torch.Tensor:
+    with Image.open(path) as im:
+        im_rgb = im.convert("RGB")
+        if im_rgb.size != (size, size):
+            im_rgb = im_rgb.resize((size, size), Image.BICUBIC)
+        arr = np.asarray(im_rgb, dtype=np.float32) / 255.0
+        return torch.from_numpy(arr).permute(2, 0, 1)
+
+
 def _load_rgb_batch(image_paths: Sequence[str], size: int = 256) -> torch.Tensor:
     """Load RGB uint8 images and resize to [B, 3, size, size] float32 in [0, 1]."""
-    tensors: list[torch.Tensor] = []
-    for p in image_paths:
-        with Image.open(p) as im:
-            im_rgb = im.convert("RGB")
-            if im_rgb.size != (size, size):
-                im_rgb = im_rgb.resize((size, size), Image.BICUBIC)
-            arr = np.asarray(im_rgb, dtype=np.float32) / 255.0
-            tensors.append(torch.from_numpy(arr).permute(2, 0, 1))
+    if len(image_paths) <= 4:
+        return torch.stack([_load_single_rgb(p, size=size) for p in image_paths], dim=0)
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=min(8, len(image_paths))) as ex:
+        tensors = list(ex.map(lambda p: _load_single_rgb(p, size=size), image_paths))
     return torch.stack(tensors, dim=0)
 
 
@@ -495,17 +502,18 @@ def fit_dino_layer_train_statistics(
     hidden_dim = geom["hidden_dim"]
 
     sum_patches = {
-        int(l): torch.zeros((num_patches, hidden_dim), dtype=torch.float64)
+        int(l): torch.zeros((num_patches, hidden_dim), dtype=torch.float64, device=device)
         for l in layers
     }
     sum_special = {
-        int(l): torch.zeros((num_special, hidden_dim), dtype=torch.float64)
+        int(l): torch.zeros((num_special, hidden_dim), dtype=torch.float64, device=device)
         for l in layers
     }
     n_seen = 0
-    for start in range(0, len(train_image_paths), int(batch_size)):
+    total_n = len(train_image_paths)
+    for b_idx, start in enumerate(range(0, total_n, int(batch_size))):
         batch_paths = train_image_paths[start : start + int(batch_size)]
-        rgb = _load_rgb_batch(batch_paths).to(device=device, dtype=torch.float32)
+        rgb = _load_rgb_batch(batch_paths).to(device=device, dtype=torch.float32, non_blocking=True)
         hidden = extract_dino_intermediate_hidden_states(rae_or_model, rgb, layers=layers)
         for lid, h in hidden.items():
             parts = split_dino_hidden_state(
@@ -514,17 +522,19 @@ def fit_dino_layer_train_statistics(
                 num_registers=geom["num_registers"],
                 num_patches=num_patches,
             )
-            sum_patches[lid] += parts["patches"].detach().to(device="cpu", dtype=torch.float64).sum(dim=0)
-            sum_special[lid] += parts["special"].detach().to(device="cpu", dtype=torch.float64).sum(dim=0)
+            sum_patches[lid] += parts["patches"].detach().to(dtype=torch.float64).sum(dim=0)
+            sum_special[lid] += parts["special"].detach().to(dtype=torch.float64).sum(dim=0)
         n_seen += len(batch_paths)
+        if (b_idx + 1) % 30 == 0 or n_seen == total_n:
+            print(f"[S7.0:DINO:Pass1] {n_seen}/{total_n} train_fit images", flush=True)
 
     if n_seen == 0:
         raise ValueError("train_image_paths is empty.")
 
     stats: dict[int, dict[str, torch.Tensor]] = {}
     for lid in layers:
-        pos_mean = (sum_patches[int(lid)] / float(n_seen)).to(dtype=torch.float32)
-        spec_mean = (sum_special[int(lid)] / float(n_seen)).to(dtype=torch.float32)
+        pos_mean = (sum_patches[int(lid)] / float(n_seen)).detach().to(device="cpu", dtype=torch.float32)
+        spec_mean = (sum_special[int(lid)] / float(n_seen)).detach().to(device="cpu", dtype=torch.float32)
         stats[int(lid)] = {
             "train_position_mean": pos_mean,
             "train_special_mean": spec_mean,
@@ -621,15 +631,21 @@ def extract_and_cache_dino_layer_bank(
         device=device,
     )
 
-    # Pass 2: extract ONE batch across all layers, writing compact per-layer memmaps in cache_dir
-    # Wait: allocating 6 layers of [U, 16, 1024] FP16 in RAM simultaneously is only:
-    #   6 * 14415 * (5 + 1 + 4 + 16) * 1024 * 2 B = 4.6 GB total (plus eval_8x8+16x16 ~ 7.5 GB).
-    # To stay strictly below 20% headroom on 57.7 GiB even with large cohorts, allocate via
-    # numpy memmap on disk in cache_dir, fill in one forward pass, then finalize to safetensors!
+    # Pass 2: allocate temporary memmaps on fast local ephemeral disk (/tmp) whenever
+    # >= 20 GiB free (avoiding 1 MB/s network-FS mmap stalls on MooseFS/NFS!), then write
+    # ONLY the 6 sequential safetensors shards to cache_dir and remove tmp_dir immediately.
+    import shutil
+    import tempfile
+
     u_count = len(ordered_ids)
     e_count = len(eval_idx_list)
-    tmp_dir = cache_dir / "_tmp_extract"
-    tmp_dir.mkdir(parents=True, exist_ok=True)
+    tmp_root = Path(tempfile.gettempdir())
+    if shutil.disk_usage(tmp_root).free >= 20 * (1024**3):
+        tmp_dir = Path(tempfile.mkdtemp(prefix="stage7_dino_tmp_", dir=str(tmp_root)))
+    else:
+        tmp_dir = cache_dir / "_tmp_extract"
+        tmp_dir.mkdir(parents=True, exist_ok=True)
+    print(f"[S7.0:DINO:Pass2] Using fast scratch dir {tmp_dir} for {u_count} images ({e_count} eval)", flush=True)
 
     mmaps: dict[int, dict[str, np.memmap]] = {}
     for lid in layer_ids:
@@ -659,10 +675,10 @@ def extract_and_cache_dino_layer_bank(
         for lid in layer_ids
     }
 
-    for start in range(0, u_count, int(batch_size)):
+    for b_idx, start in enumerate(range(0, u_count, int(batch_size))):
         end = min(u_count, start + int(batch_size))
         batch_paths = [image_path_by_id[iid] for iid in ordered_ids[start:end]]
-        rgb = _load_rgb_batch(batch_paths).to(device=device, dtype=torch.float32)
+        rgb = _load_rgb_batch(batch_paths).to(device=device, dtype=torch.float32, non_blocking=True)
         hidden = extract_dino_intermediate_hidden_states(rae_or_model, rgb, layers=layer_ids)
 
         eval_local: list[tuple[int, int]] = []
@@ -699,6 +715,8 @@ def extract_and_cache_dino_layer_bank(
                 for local_i, eval_pos in eval_local:
                     mmaps[lid]["eval_spatial_8x8"][eval_pos] = s8_cpu[local_i]
                     mmaps[lid]["eval_spatial_16x16"][eval_pos] = s16_cpu[local_i]
+        if (b_idx + 1) % 30 == 0 or end == u_count:
+            print(f"[S7.0:DINO:Pass2] {end}/{u_count} images extracted", flush=True)
 
     # Finalize one layer shard at a time into safetensors and delete temporary memmaps immediately.
     shard_records: dict[str, Any] = {}
