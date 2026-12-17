@@ -397,10 +397,11 @@ def evaluate_global_predictions(
     gallery_true_indices: Sequence[int] | None = None,
 ) -> dict[str, float]:
     """Evaluate global centered cosine, R^2, and exact-image retrieval."""
-    p = pred.detach().to(device="cpu", dtype=torch.float32)
-    y = target.detach().to(device="cpu", dtype=torch.float32)
+    dev = pred.device
+    p = pred.detach().to(device=dev, dtype=torch.float32)
+    y = target.detach().to(device=dev, dtype=torch.float32)
     if train_mean is not None:
-        mu = train_mean.detach().to(device="cpu", dtype=torch.float32)
+        mu = train_mean.detach().to(device=dev, dtype=torch.float32)
         pc = p - mu
         yc = y - mu
     else:
@@ -412,19 +413,19 @@ def evaluate_global_predictions(
 
     # Exact-image retrieval (over provided gallery or over the eval batch itself)
     if gallery_targets is not None and gallery_true_indices is not None:
-        gal = gallery_targets.detach().to(device="cpu", dtype=torch.float32)
+        gal = gallery_targets.detach().to(device=dev, dtype=torch.float32)
         if train_mean is not None:
-            gal = gal - train_mean.detach().to(device="cpu", dtype=torch.float32)
-        true_idx = torch.as_tensor(list(gallery_true_indices), dtype=torch.long)
+            gal = gal - train_mean.detach().to(device=dev, dtype=torch.float32)
+        true_idx = torch.as_tensor(list(gallery_true_indices), dtype=torch.long, device=dev)
     else:
         gal = yc
-        true_idx = torch.arange(int(pc.shape[0]), dtype=torch.long)
+        true_idx = torch.arange(int(pc.shape[0]), dtype=torch.long, device=dev)
 
     p_norm = F.normalize(pc, dim=-1, eps=1e-8)
     g_norm = F.normalize(gal, dim=-1, eps=1e-8)
     sims = p_norm @ g_norm.T  # [N, G]
     n_eval, g_size = sims.shape
-    true_sims = sims[torch.arange(n_eval), true_idx]  # [N]
+    true_sims = sims[torch.arange(n_eval, device=dev), true_idx]  # [N]
 
     # Exact 2-way accuracy: fraction of distractors strictly beaten (+0.5 ties)
     gt_count = (true_sims.unsqueeze(1) > sims).to(torch.float32).sum(dim=1)
@@ -459,8 +460,9 @@ def compute_within_image_patch_localization(
     For each image, measures the fraction of spatial positions j != i where
     cos(pred_i, true_i) > cos(pred_i, true_j). Chance = 0.50.
     """
-    p = enforce_zero_spatial_mean(pred_spatial.detach().to(device="cpu", dtype=torch.float32))
-    y = enforce_zero_spatial_mean(true_spatial.detach().to(device="cpu", dtype=torch.float32))
+    dev = pred_spatial.device
+    p = enforce_zero_spatial_mean(pred_spatial.detach().to(device=dev, dtype=torch.float32))
+    y = enforce_zero_spatial_mean(true_spatial.detach().to(device=dev, dtype=torch.float32))
     n, s, _d = p.shape
     if s <= 1:
         return 0.5
@@ -482,8 +484,9 @@ def evaluate_spatial_predictions(
     seed: int = 33,
 ) -> dict[str, float]:
     """Evaluate spatial residual cosine, R^2, localization, and matched-minus-shuffled."""
-    p = enforce_zero_spatial_mean(pred_spatial.detach().to(device="cpu", dtype=torch.float32))
-    y = enforce_zero_spatial_mean(true_spatial.detach().to(device="cpu", dtype=torch.float32))
+    dev = pred_spatial.device
+    p = enforce_zero_spatial_mean(pred_spatial.detach().to(device=dev, dtype=torch.float32))
+    y = enforce_zero_spatial_mean(true_spatial.detach().to(device=dev, dtype=torch.float32))
 
     # Mean cosine over flattened spatial residual tensor per image
     spatial_cos = float(
@@ -500,7 +503,7 @@ def evaluate_spatial_predictions(
         perm = derange_by_image_id([str(i) for i in image_ids], seed=seed)
     else:
         perm = np.roll(np.arange(n, dtype=np.int64), 1)
-    p_shuf = p[torch.from_numpy(perm)]
+    p_shuf = p[torch.from_numpy(perm).to(device=dev)]
     shuf_cos = float(
         F.cosine_similarity(p_shuf.flatten(1), y.flatten(1), dim=-1, eps=1e-8).mean().item()
     )

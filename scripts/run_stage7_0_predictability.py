@@ -394,25 +394,26 @@ def _probe_single_target_cell(
             best_score = score
             best_alpha = af
 
-    best_sel_pred = sel_preds[best_alpha].detach().cpu()
+    best_sel_pred_dev = sel_preds[best_alpha]
     if target_kind == "global":
         best_sel_metrics = evaluate_global_predictions(
-            best_sel_pred,
+            best_sel_pred_dev,
             y_select,
             train_mean=y_tr_mean,
             gallery_targets=select_gallery_targets,
             gallery_true_indices=select_gallery_indices,
         )
     else:
-        best_sel_metrics = evaluate_spatial_predictions(best_sel_pred, y_select)
+        best_sel_metrics = evaluate_spatial_predictions(best_sel_pred_dev, y_select)
+    best_sel_pred = best_sel_pred_dev.detach().cpu()
 
     cal_preds, _ = fit_predict_svd_ridge_multi_alpha(
         design, y_train, x_cal_v, alphas=(best_alpha,)
     )
-    cal_pred = cal_preds[best_alpha].detach().cpu()
+    cal_pred_dev = cal_preds[best_alpha]
     if target_kind == "global":
         cal_metrics = evaluate_global_predictions(
-            cal_pred,
+            cal_pred_dev,
             y_calib,
             train_mean=y_tr_mean,
             gallery_targets=calib_gallery_targets,
@@ -420,8 +421,9 @@ def _probe_single_target_cell(
         )
     else:
         cal_metrics = evaluate_spatial_predictions(
-            cal_pred, y_calib, image_ids=calib_image_ids
+            cal_pred_dev, y_calib, image_ids=calib_image_ids
         )
+    cal_pred = cal_pred_dev.detach().cpu()
     return {
         "best_alpha": best_alpha,
         "dev_select": best_sel_metrics,
