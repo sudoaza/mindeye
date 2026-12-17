@@ -633,7 +633,7 @@ def test_stage7_0_full_orchestration_and_checkpoints_smoke(tmp_path, monkeypatch
                 "train_x": train_x,
                 "val_multirep_x": val_mr_x,
                 "val_holdout_x": val_ho_x,
-                "channel_positions": pos,
+                "channel_positions_mni_m": pos,
             },
             str(st_path),
         )

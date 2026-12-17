@@ -2166,7 +2166,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         si_p = enforce_zero_spatial_mean(fit_predict_svd_ridge_multi_alpha(des_cont, sh_inter["spatial_4x4"][tr_idx_c], cal_grid_xv, alphas=(s4_a_i,))[0][s4_a_i].cpu())
         speci_p = fit_predict_svd_ridge_multi_alpha(des_cont, sh_inter["special_tokens"][tr_idx_c], cal_grid_xv, alphas=(g_a_i,))[0][g_a_i].cpu()
         hi_pred_s = build_coarse_hidden_state(global_vec=gi_p, spatial_4x4=si_p, special_tokens=speci_p, train_position_mean=pos_mu_i)
-        hi_mean_s = build_coarse_hidden_state(global_vec=gi_p, spatial_4x4=si_p, special_tokens=sh_inter["train_special_mean"].unsqueeze(0).expand(12, -1, -1), train_position_mean=pos_mu_i)
+        hi_mean_s = build_coarse_hidden_state(global_vec=gi_p, spatial_4x4=si_p, special_tokens=sh_inter["train_special_mean"].unsqueeze(0).expand(len(cal_grid_ids), -1, -1), train_position_mean=pos_mu_i)
         hi_shuf = hi_pred_s[torch.from_numpy(derange_by_image_id(cal_grid_ids, seed=int(args.seed)))]
         rgb_eeg_inter_ps, _ = decode_raw_with_stats(rae, continuation(hi_pred_s.to(device), best_cont_inter_l).cpu(), batch_size=12, device=device, label="cg_ips")
         rgb_eeg_inter_ms, _ = decode_raw_with_stats(rae, continuation(hi_mean_s.to(device), best_cont_inter_l).cpu(), batch_size=12, device=device, label="cg_ims")
