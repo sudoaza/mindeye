@@ -1,0 +1,197 @@
+{
+  "apply_inverse_subject_loss_weights": true,
+  "cumulative_unique_trials_by_epoch": [
+    {
+      "cumulative_unique_trials_seen": 56458,
+      "epoch": 1,
+      "n_logical_batches": 1769
+    },
+    {
+      "cumulative_unique_trials_seen": 78449,
+      "epoch": 2,
+      "n_logical_batches": 1769
+    },
+    {
+      "cumulative_unique_trials_seen": 82847,
+      "epoch": 3,
+      "n_logical_batches": 1769
+    },
+    {
+      "cumulative_unique_trials_seen": 83209,
+      "epoch": 4,
+      "n_logical_batches": 1769
+    },
+    {
+      "cumulative_unique_trials_seen": 83211,
+      "epoch": 5,
+      "n_logical_batches": 1769
+    },
+    {
+      "cumulative_unique_trials_seen": 83211,
+      "epoch": 6,
+      "n_logical_batches": 1769
+    }
+  ],
+  "max_to_min_batch_share_ratio": 1.2105263157894737,
+  "per_subject_table": [
+    {
+      "inverse_freq_loss_weight": 0.8518509294274185,
+      "mean_repetitions": 1.621617946974847,
+      "optimizer_updates_per_epoch_s68": 230,
+      "pairs_per_epoch": 7355,
+      "session_trial_counts": {
+        "sub-01": 11927
+      },
+      "subject": "sub-01",
+      "training_share_batches": 0.13001695873374788,
+      "training_share_trials": 0.1433344149211042,
+      "trials": 11927,
+      "unique_images": 7355
+    },
+    {
+      "inverse_freq_loss_weight": 1.020446425876595,
+      "mean_repetitions": 1.4519921619856304,
+      "optimizer_updates_per_epoch_s68": 192,
+      "pairs_per_epoch": 6124,
+      "session_trial_counts": {
+        "sub-02": 8892
+      },
+      "subject": "sub-02",
+      "training_share_batches": 0.10853589598643301,
+      "training_share_trials": 0.1068608717597433,
+      "trials": 8892,
+      "unique_images": 6124
+    },
+    {
+      "inverse_freq_loss_weight": 1.004747250093878,
+      "mean_repetitions": 1.4569090033702456,
+      "optimizer_updates_per_epoch_s68": 195,
+      "pairs_per_epoch": 6231,
+      "session_trial_counts": {
+        "sub-03": 9078
+      },
+      "subject": "sub-03",
+      "training_share_batches": 0.11023176936122103,
+      "training_share_trials": 0.10909615315282835,
+      "trials": 9078,
+      "unique_images": 6231
+    },
+    {
+      "inverse_freq_loss_weight": 1.0257890773209752,
+      "mean_repetitions": 1.4484629294755877,
+      "optimizer_updates_per_epoch_s68": 191,
+      "pairs_per_epoch": 6083,
+      "session_trial_counts": {
+        "sub-04": 8811
+      },
+      "subject": "sub-04",
+      "training_share_batches": 0.10797060486150367,
+      "training_share_trials": 0.10588744276598046,
+      "trials": 8811,
+      "unique_images": 6083
+    },
+    {
+      "inverse_freq_loss_weight": 1.020446425876595,
+      "mean_repetitions": 1.4600456621004567,
+      "optimizer_updates_per_epoch_s68": 192,
+      "pairs_per_epoch": 6132,
+      "session_trial_counts": {
+        "sub-05": 8953
+      },
+      "subject": "sub-05",
+      "training_share_batches": 0.10853589598643301,
+      "training_share_trials": 0.10759394791554001,
+      "trials": 8953,
+      "unique_images": 6132
+    },
+    {
+      "inverse_freq_loss_weight": 1.0099263596304446,
+      "mean_repetitions": 1.4383384515920479,
+      "optimizer_updates_per_epoch_s68": 194,
+      "pairs_per_epoch": 6187,
+      "session_trial_counts": {
+        "sub-06": 8899
+      },
+      "subject": "sub-06",
+      "training_share_batches": 0.10966647823629169,
+      "training_share_trials": 0.10694499525303144,
+      "trials": 8899,
+      "unique_images": 6187
+    },
+    {
+      "inverse_freq_loss_weight": 1.0151591386958874,
+      "mean_repetitions": 1.4546786004882017,
+      "optimizer_updates_per_epoch_s68": 193,
+      "pairs_per_epoch": 6145,
+      "session_trial_counts": {
+        "sub-07": 8939
+      },
+      "subject": "sub-07",
+      "training_share_batches": 0.10910118711136235,
+      "training_share_trials": 0.10742570092896372,
+      "trials": 8939,
+      "unique_images": 6145
+    },
+    {
+      "inverse_freq_loss_weight": 1.0311879672016118,
+      "mean_repetitions": 1.4397828232971372,
+      "optimizer_updates_per_epoch_s68": 190,
+      "pairs_per_epoch": 6078,
+      "session_trial_counts": {
+        "sub-08": 8751
+      },
+      "subject": "sub-08",
+      "training_share_batches": 0.10740531373657433,
+      "training_share_trials": 0.10516638425208205,
+      "trials": 8751,
+      "unique_images": 6078
+    },
+    {
+      "inverse_freq_loss_weight": 1.020446425876595,
+      "mean_repetitions": 1.463498285154336,
+      "optimizer_updates_per_epoch_s68": 192,
+      "pairs_per_epoch": 6123,
+      "session_trial_counts": {
+        "sub-09": 8961
+      },
+      "subject": "sub-09",
+      "training_share_batches": 0.10853589598643301,
+      "training_share_trials": 0.10769008905072647,
+      "trials": 8961,
+      "unique_images": 6123
+    }
+  ],
+  "repetitions_per_subject_image_pair": {
+    "1": 34467,
+    "2": 17593,
+    "3": 4036,
+    "4": 360,
+    "5": 2
+  },
+  "subject_loss_weights": {
+    "sub-01": 0.8518509294274185,
+    "sub-02": 1.020446425876595,
+    "sub-03": 1.004747250093878,
+    "sub-04": 1.0257890773209752,
+    "sub-05": 1.020446425876595,
+    "sub-06": 1.0099263596304446,
+    "sub-07": 1.0151591386958874,
+    "sub-08": 1.0311879672016118,
+    "sub-09": 1.020446425876595
+  },
+  "subjects_per_image_distribution": {
+    "1": 6,
+    "2": 39,
+    "3": 233,
+    "4": 814,
+    "5": 1691,
+    "6": 2468,
+    "7": 2318,
+    "8": 1290,
+    "9": 290
+  },
+  "total_logical_batches_per_epoch": 1769,
+  "total_pairs_per_epoch": 56458,
+  "total_trials": 83211,
+  "unique_images_union": 9149
+}

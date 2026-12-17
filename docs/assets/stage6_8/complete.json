@@ -1,0 +1,25 @@
+{
+  "amp_weight": 0.05,
+  "best_checkpoint_receipt": {
+    "checkpoint_dir": "/workspace/things-eeg2/stage6_8_recovery/s68_run/best_s68",
+    "metadata": {
+      "epoch": 3,
+      "macro_stimulus_score": "0.06655536",
+      "run_id": "0111f352323eed46d54db5f8f25f0f50973d0ed5892b26d128be387419599ba7",
+      "stage": "6.8"
+    },
+    "pca_basis_dim": 512,
+    "readout_sha256": "6b603eae62ed05351647f29de4a8637f761c1e3ce5a9de740575e4f586f77778",
+    "subject_affine_sha256": "5003f55aa875b2b80ed88e2357c9cb5b9cb3cb6155fab24111ea18f74ba9d334"
+  },
+  "best_epoch": 3,
+  "best_macro_stimulus_score": 0.06655535901302151,
+  "early_stop_epoch": 6,
+  "early_stopped": true,
+  "epochs_completed": 6,
+  "resumed_from_epoch": 3,
+  "run_id": "0111f352323eed46d54db5f8f25f0f50973d0ed5892b26d128be387419599ba7",
+  "selected_pca_dim": 512,
+  "selected_unseen_policy": "identity"
+}
+

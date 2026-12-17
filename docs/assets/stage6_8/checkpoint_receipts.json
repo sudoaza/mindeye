@@ -1,0 +1,24 @@
+{
+  "frozen_rae_sha256": "9ab871df115533ea1a31f6421b4983131cc11bfc7719ac6b96c7a58f6e6bbb05",
+  "frozen_ubm_lora_sha256": "f80d457cff10e3c0d28252cdc4469d2204e775e992a275697978829da581d5d7",
+  "stage6_7_source": {
+    "geometry_sha256": "348028cedeaea742ce55093f58b7d45ffe277fa87e8c8eea5ae0031bb71cbb2f",
+    "lora_adapter_config_sha256": "567bc1362ec88ff899069bf3e4a5c50074f40503ac78a8a1201983208781b6da",
+    "lora_adapter_model_sha256": "439b9b8ce94c16f6098035fad576997189525b9c1095dae20f809801e64f5006",
+    "readout_sha256": "269364f926aef50160016eabec599e93514dce4a1a79373fece3bed60b06ba10",
+    "subject_affine_sha256": "66615c9e9ca9b4f33083a92dbaa0869064b7bd971927660fca4e5cba10a15144"
+  },
+  "stage6_8_best": {
+    "checkpoint_dir": "/workspace/things-eeg2/stage6_8_recovery/s68_run/best_s68",
+    "metadata": {
+      "epoch": 3,
+      "macro_stimulus_score": "0.06655536",
+      "run_id": "0111f352323eed46d54db5f8f25f0f50973d0ed5892b26d128be387419599ba7",
+      "stage": "6.8"
+    },
+    "pca_basis_dim": 512,
+    "readout_sha256": "6b603eae62ed05351647f29de4a8637f761c1e3ce5a9de740575e4f586f77778",
+    "subject_affine_sha256": "5003f55aa875b2b80ed88e2357c9cb5b9cb3cb6155fab24111ea18f74ba9d334"
+  }
+}
+

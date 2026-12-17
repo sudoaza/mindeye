@@ -1,0 +1,241 @@
+{
+  "amp_weight": 0.05,
+  "per_subject_epoch0": {
+    "sub-01": {
+      "combined_post_clip_norm": 1.0,
+      "combined_pre_clip_norm": 8.767168045043945,
+      "norms_by_loss_and_module": {
+        "affine_reg": {
+          "coeff_proj": 0.0,
+          "cross_attn_blocks": 0.0,
+          "global_to_patches": 0.0,
+          "in_proj": 0.0,
+          "subject_affine": 9.060227966983803e-06,
+          "token_mixer": 0.0,
+          "total": 9.0602270574891e-06
+        },
+        "amplitude": {
+          "coeff_proj": 0.04115431755781174,
+          "cross_attn_blocks": 0.12454333156347275,
+          "global_to_patches": 0.034401170909404755,
+          "in_proj": 0.13622960448265076,
+          "subject_affine": 0.01555703952908516,
+          "token_mixer": 0.07316984981298447,
+          "total": 0.2062583714723587
+        },
+        "global_cos": {
+          "coeff_proj": 0.3480461537837982,
+          "cross_attn_blocks": 0.24800750613212585,
+          "global_to_patches": 0.05620658025145531,
+          "in_proj": 0.3177622854709625,
+          "subject_affine": 0.021954245865345,
+          "token_mixer": 0.18588261306285858,
+          "total": 0.5672832131385803
+        },
+        "global_infonce": {
+          "coeff_proj": 3.4858202934265137,
+          "cross_attn_blocks": 2.7908849716186523,
+          "global_to_patches": 0.587439239025116,
+          "in_proj": 3.866851329803467,
+          "subject_affine": 0.2645872235298157,
+          "token_mixer": 2.307621717453003,
+          "total": 6.374380588531494
+        },
+        "rgb_reconstruction": {
+          "coeff_proj": 0.18777184188365936,
+          "cross_attn_blocks": 0.060231611132621765,
+          "global_to_patches": 0.017838548868894577,
+          "in_proj": 0.08700695633888245,
+          "subject_affine": 0.005518488585948944,
+          "token_mixer": 0.05060461536049843,
+          "total": 0.2221841961145401
+        },
+        "spatial_cos": {
+          "coeff_proj": 0.1028042733669281,
+          "cross_attn_blocks": 0.06173103675246239,
+          "global_to_patches": 0.022202566266059875,
+          "in_proj": 0.16745750606060028,
+          "subject_affine": 0.010629489086568356,
+          "token_mixer": 0.11643064022064209,
+          "total": 0.23787283897399902
+        },
+        "spatial_infonce": {
+          "coeff_proj": 1.315294623374939,
+          "cross_attn_blocks": 0.9926351308822632,
+          "global_to_patches": 0.40438947081565857,
+          "in_proj": 2.6859829425811768,
+          "subject_affine": 0.1744362860918045,
+          "token_mixer": 1.9398624897003174,
+          "total": 3.7265069484710693
+        }
+      },
+      "pairwise_cosine_with_rgb": {
+        "global_cos": 0.012756533512195758,
+        "global_infonce": 0.012253469541111926,
+        "latent_total": -0.005926701514543503,
+        "spatial_cos": -0.041943994945130986,
+        "spatial_infonce": -0.03421393351733168
+      },
+      "would_clip": true
+    },
+    "sub-05": {
+      "combined_post_clip_norm": 1.0,
+      "combined_pre_clip_norm": 11.280763626098633,
+      "norms_by_loss_and_module": {
+        "affine_reg": {
+          "coeff_proj": 0.0,
+          "cross_attn_blocks": 0.0,
+          "global_to_patches": 0.0,
+          "in_proj": 0.0,
+          "subject_affine": 9.633664376451634e-06,
+          "token_mixer": 0.0,
+          "total": 9.633665285946336e-06
+        },
+        "amplitude": {
+          "coeff_proj": 0.03800610452890396,
+          "cross_attn_blocks": 0.15277305245399475,
+          "global_to_patches": 0.03569559380412102,
+          "in_proj": 0.16395196318626404,
+          "subject_affine": 0.01666959747672081,
+          "token_mixer": 0.08251859247684479,
+          "total": 0.2450013905763626
+        },
+        "global_cos": {
+          "coeff_proj": 0.3299106955528259,
+          "cross_attn_blocks": 0.30134695768356323,
+          "global_to_patches": 0.06223933771252632,
+          "in_proj": 0.4853461682796478,
+          "subject_affine": 0.03496692329645157,
+          "token_mixer": 0.27942490577697754,
+          "total": 0.7199907302856445
+        },
+        "global_infonce": {
+          "coeff_proj": 3.5488064289093018,
+          "cross_attn_blocks": 3.358154535293579,
+          "global_to_patches": 0.5770453214645386,
+          "in_proj": 5.46506929397583,
+          "subject_affine": 0.381123423576355,
+          "token_mixer": 3.2814056873321533,
+          "total": 8.061269760131836
+        },
+        "rgb_reconstruction": {
+          "coeff_proj": 0.17087696492671967,
+          "cross_attn_blocks": 0.0628017857670784,
+          "global_to_patches": 0.014506891369819641,
+          "in_proj": 0.08104220032691956,
+          "subject_affine": 0.005289440043270588,
+          "token_mixer": 0.039518002420663834,
+          "total": 0.20374234020709991
+        },
+        "spatial_cos": {
+          "coeff_proj": 0.10666671395301819,
+          "cross_attn_blocks": 0.07819709181785583,
+          "global_to_patches": 0.027697686105966568,
+          "in_proj": 0.17298080027103424,
+          "subject_affine": 0.010709826834499836,
+          "token_mixer": 0.12233618646860123,
+          "total": 0.2515212595462799
+        },
+        "spatial_infonce": {
+          "coeff_proj": 1.4194397926330566,
+          "cross_attn_blocks": 1.1893715858459473,
+          "global_to_patches": 0.41940054297447205,
+          "in_proj": 2.861392021179199,
+          "subject_affine": 0.1835404485464096,
+          "token_mixer": 2.051041841506958,
+          "total": 4.004164695739746
+        }
+      },
+      "pairwise_cosine_with_rgb": {
+        "global_cos": -0.017203672236675776,
+        "global_infonce": -0.008902112968287298,
+        "latent_total": -0.014046330935276019,
+        "spatial_cos": -0.005943532493054298,
+        "spatial_infonce": -0.018184171196516056
+      },
+      "would_clip": true
+    },
+    "sub-08": {
+      "combined_post_clip_norm": 1.0,
+      "combined_pre_clip_norm": 10.128478050231934,
+      "norms_by_loss_and_module": {
+        "affine_reg": {
+          "coeff_proj": 0.0,
+          "cross_attn_blocks": 0.0,
+          "global_to_patches": 0.0,
+          "in_proj": 0.0,
+          "subject_affine": 9.405234777659643e-06,
+          "token_mixer": 0.0,
+          "total": 9.405234777659643e-06
+        },
+        "amplitude": {
+          "coeff_proj": 0.038427725434303284,
+          "cross_attn_blocks": 0.1553158313035965,
+          "global_to_patches": 0.042210038751363754,
+          "in_proj": 0.1581069678068161,
+          "subject_affine": 0.0158331748098135,
+          "token_mixer": 0.08305878192186356,
+          "total": 0.24398492276668549
+        },
+        "global_cos": {
+          "coeff_proj": 0.3424490690231323,
+          "cross_attn_blocks": 0.2937479019165039,
+          "global_to_patches": 0.05908719450235367,
+          "in_proj": 0.3609173595905304,
+          "subject_affine": 0.022308286279439926,
+          "token_mixer": 0.22463670372962952,
+          "total": 0.6231140494346619
+        },
+        "global_infonce": {
+          "coeff_proj": 3.8703341484069824,
+          "cross_attn_blocks": 3.5659706592559814,
+          "global_to_patches": 0.6263546943664551,
+          "in_proj": 4.60187292098999,
+          "subject_affine": 0.2800682783126831,
+          "token_mixer": 3.104752540588379,
+          "total": 7.680046558380127
+        },
+        "rgb_reconstruction": {
+          "coeff_proj": 0.13923279941082,
+          "cross_attn_blocks": 0.04813358187675476,
+          "global_to_patches": 0.013734345324337482,
+          "in_proj": 0.061558838933706284,
+          "subject_affine": 0.0038985174614936113,
+          "token_mixer": 0.03274637460708618,
+          "total": 0.16361010074615479
+        },
+        "spatial_cos": {
+          "coeff_proj": 0.10087110847234726,
+          "cross_attn_blocks": 0.06696924567222595,
+          "global_to_patches": 0.022897308692336082,
+          "in_proj": 0.1347820907831192,
+          "subject_affine": 0.00889620091766119,
+          "token_mixer": 0.09724251180887222,
+          "total": 0.2070884108543396
+        },
+        "spatial_infonce": {
+          "coeff_proj": 1.5204027891159058,
+          "cross_attn_blocks": 1.176084280014038,
+          "global_to_patches": 0.34376299381256104,
+          "in_proj": 2.389075517654419,
+          "subject_affine": 0.1442488729953766,
+          "token_mixer": 1.8110347986221313,
+          "total": 3.5806853771209717
+        }
+      },
+      "pairwise_cosine_with_rgb": {
+        "global_cos": 0.05175305099779024,
+        "global_infonce": 0.0504444347905162,
+        "latent_total": 0.042987395417339334,
+        "spatial_cos": 0.004302853940593189,
+        "spatial_infonce": 0.004552855489199196
+      },
+      "would_clip": true
+    }
+  },
+  "pre_step_equivalence": {
+    "delta_max_abs": 1.0728836059570312e-06,
+    "rgb_max_abs": 6.0498714447021484e-06,
+    "z_max_abs": 6.67572021484375e-06
+  }
+}

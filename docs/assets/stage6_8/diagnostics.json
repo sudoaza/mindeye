@@ -1,0 +1,3679 @@
+{
+  "amplitude_normalization_diagnostic": {
+    "corr_amp_factor_vs_quality_norm075": {
+      "amp_g_vs_convnext_2way": -0.013753564977108359,
+      "amp_g_vs_residual_r": 0.09336580158859088,
+      "amp_s_vs_convnext_2way": -0.011240281550912955,
+      "amp_s_vs_residual_r": 0.1331785220093836
+    },
+    "decoded_normalized_075": {
+      "convnext_2way": 0.5020915354330708,
+      "convnext_2way_per_image_mean": 0.5020915354330708,
+      "convnext_cos": 0.35713024479632055,
+      "convnext_pairwise_2way": 0.5020915354330708,
+      "edge_4x4_residual_cos": 0.1044666422822047,
+      "luma_2x2_residual_cos": 0.16416854751150822,
+      "luma_3x3_corr": 0.2459033418508625,
+      "luma_4x4_residual_cos": 0.1434609698044369,
+      "luma_8x8_residual_cos": 0.11531480121630011,
+      "pixel_mae": 0.21716001769527793,
+      "pixel_pearson_r": 0.2109580655633181,
+      "pixel_residual_normalized_mse": 1.019060019403696,
+      "pixel_residual_pearson_r": 0.09807089957030257,
+      "rgb_2x2_residual_cos": 0.13211222073005047,
+      "rgb_4x4_residual_cos": 0.14430254124454223,
+      "rgb_8x8_residual_cos": 0.1173227872204734,
+      "ssim": 0.38320804690010846
+    },
+    "decoded_normalized_075_diversity": {
+      "channel_mean_avg": [
+        0.5510553121566772,
+        0.4858572483062744,
+        0.40939462184906006
+      ],
+      "channel_mean_std_across_images": [
+        0.06991275399923325,
+        0.07710473984479904,
+        0.09858541935682297
+      ],
+      "channel_var_avg": [
+        0.0013925607781857252,
+        0.0015356069197878242,
+        0.0019281397107988596
+      ],
+      "inter_image_pixel_std": 0.08635526895523071,
+      "mean_cosine_to_mean_image": 0.9962507486343384,
+      "mean_pairwise_rms_diff": 0.10835806280374527,
+      "mean_pearson_r_to_mean_image": 0.8907603025436401,
+      "n_images": 128
+    },
+    "decoded_raw_unnormalized": {
+      "convnext_2way": 0.5016609251968503,
+      "convnext_2way_per_image_mean": 0.5016609251968505,
+      "convnext_cos": 0.35370123413469334,
+      "convnext_pairwise_2way": 0.5016609251968503,
+      "edge_4x4_residual_cos": 0.14030865571112372,
+      "luma_2x2_residual_cos": 0.08330984684289433,
+      "luma_3x3_corr": 0.2204204012414266,
+      "luma_4x4_residual_cos": 0.023189568892121315,
+      "luma_8x8_residual_cos": 0.02269618184072897,
+      "pixel_mae": 0.22167221608106047,
+      "pixel_pearson_r": 0.19564494112637476,
+      "pixel_residual_normalized_mse": 0.9880944793112576,
+      "pixel_residual_pearson_r": 0.044617344516154844,
+      "rgb_2x2_residual_cos": 0.06571160135354148,
+      "rgb_4x4_residual_cos": 0.02909774104045937,
+      "rgb_8x8_residual_cos": 0.027580454036069568,
+      "ssim": 0.37738419888773933
+    },
+    "decoded_raw_unnormalized_diversity": {
+      "channel_mean_avg": [
+        0.49891188740730286,
+        0.4660017490386963,
+        0.4217407703399658
+      ],
+      "channel_mean_std_across_images": [
+        0.022928986698389053,
+        0.023520641028881073,
+        0.02713586576282978
+      ],
+      "channel_var_avg": [
+        0.000736561487428844,
+        0.0007556445780210197,
+        0.0008266624063253403
+      ],
+      "inter_image_pixel_std": 0.026278739795088768,
+      "mean_cosine_to_mean_image": 0.9996765851974487,
+      "mean_pairwise_rms_diff": 0.03277350589632988,
+      "mean_pearson_r_to_mean_image": 0.9706499576568604,
+      "n_images": 128
+    },
+    "ground_truth_global_rms": {
+      "p01": 0.3862362191081047,
+      "p05": 0.4106449320912361,
+      "p25": 0.44221699982881546,
+      "p50": 0.48533862829208374,
+      "p75": 0.5366476774215698,
+      "p95": 0.6590986967086792,
+      "p99": 0.7163221657276154
+    },
+    "ground_truth_spatial_rms": {
+      "p01": 0.7105776500701905,
+      "p05": 0.757575073838234,
+      "p25": 0.8345304578542709,
+      "p50": 0.8696829080581665,
+      "p75": 0.8984631597995758,
+      "p95": 0.9295609831809998,
+      "p99": 0.9518765896558762
+    },
+    "matched_random_tokens": {
+      "amplification_factor_global": {
+        "p01": 1.951277425289154,
+        "p05": 1.985103464126587,
+        "p25": 2.169794738292694,
+        "p50": 2.35126793384552,
+        "p75": 2.6026851534843445,
+        "p95": 3.157787716388702,
+        "p99": 3.9335605716705344
+      },
+      "amplification_factor_spatial": {
+        "p01": 3.596175982952118,
+        "p05": 3.6984270095825194,
+        "p25": 3.8382742404937744,
+        "p50": 4.040653228759766,
+        "p75": 4.178093314170837,
+        "p95": 4.5752887487411495,
+        "p99": 5.251733508110047
+      },
+      "norm_global_rms": {
+        "p01": 0.3589833676815033,
+        "p05": 0.3589833676815033,
+        "p25": 0.3589833974838257,
+        "p50": 0.3589833974838257,
+        "p75": 0.3589833974838257,
+        "p95": 0.35898342728614807,
+        "p99": 0.35898342728614807
+      },
+      "norm_spatial_rms": {
+        "p01": 0.6461381316184998,
+        "p05": 0.6461381316184998,
+        "p25": 0.6461381912231445,
+        "p50": 0.6461381912231445,
+        "p75": 0.6461381912231445,
+        "p95": 0.6461382299661637,
+        "p99": 0.6461382508277893
+      },
+      "pearson_pred_vs_true_global_rms": 0.007896873638396343,
+      "pearson_pred_vs_true_spatial_rms": -0.036052759453792924,
+      "raw_global_rms": {
+        "p01": 0.09167547896504402,
+        "p05": 0.11368495859205723,
+        "p25": 0.13792897388339043,
+        "p50": 0.1526767984032631,
+        "p75": 0.16544579342007637,
+        "p95": 0.18084159716963766,
+        "p99": 0.18397576436400415
+      },
+      "raw_spatial_rms": {
+        "p01": 0.12308439910411835,
+        "p05": 0.1412240281701088,
+        "p25": 0.15465187281370163,
+        "p50": 0.15990933775901794,
+        "p75": 0.16834083944559097,
+        "p95": 0.17470920979976653,
+        "p99": 0.17967872872948648
+      },
+      "spearman_pred_vs_true_global_rms": 0.026139901117011536,
+      "spearman_pred_vs_true_spatial_rms": -0.06791338582677164
+    },
+    "n_calib_images": 128,
+    "real_eeg_averaged": {
+      "amplification_factor_global": {
+        "p01": 3.374034686088562,
+        "p05": 3.758022117614746,
+        "p25": 5.509576678276062,
+        "p50": 6.749986886978149,
+        "p75": 8.402607679367065,
+        "p95": 10.248745822906494,
+        "p99": 11.370644626617432
+      },
+      "amplification_factor_spatial": {
+        "p01": 4.966167979240417,
+        "p05": 5.6320164680480955,
+        "p25": 6.854676246643066,
+        "p50": 8.49600076675415,
+        "p75": 10.162972450256348,
+        "p95": 12.397581195831295,
+        "p99": 13.788129463195803
+      },
+      "norm_global_rms": {
+        "p01": 0.3589833676815033,
+        "p05": 0.3589833676815033,
+        "p25": 0.3589833974838257,
+        "p50": 0.3589833974838257,
+        "p75": 0.3589833974838257,
+        "p95": 0.35898342728614807,
+        "p99": 0.35898342728614807
+      },
+      "norm_spatial_rms": {
+        "p01": 0.6461381316184998,
+        "p05": 0.6461381316184998,
+        "p25": 0.6461381912231445,
+        "p50": 0.6461381912231445,
+        "p75": 0.6461381912231445,
+        "p95": 0.6461382508277893,
+        "p99": 0.6461382508277893
+      },
+      "pearson_pred_vs_true_global_rms": 0.16210857692074515,
+      "pearson_pred_vs_true_spatial_rms": 0.027177297094769712,
+      "raw_global_rms": {
+        "p01": 0.03157106965780258,
+        "p05": 0.035027077235281465,
+        "p25": 0.04272337816655636,
+        "p50": 0.0531832929700613,
+        "p75": 0.06515675038099289,
+        "p95": 0.09552460312843322,
+        "p99": 0.10640321202576161
+      },
+      "raw_spatial_rms": {
+        "p01": 0.04687020540237427,
+        "p05": 0.052129789255559444,
+        "p25": 0.06357773765921593,
+        "p50": 0.07605504989624023,
+        "p75": 0.09426244162023067,
+        "p95": 0.11475384682416913,
+        "p99": 0.13010982632637025
+      },
+      "spearman_pred_vs_true_global_rms": 0.1296980864310566,
+      "spearman_pred_vs_true_spatial_rms": 0.03316127998535067
+    },
+    "real_eeg_first_trial": {
+      "amplification_factor_global": {
+        "p01": 2.356290442943573,
+        "p05": 2.6691943407058716,
+        "p25": 3.5559895038604736,
+        "p50": 4.735566139221191,
+        "p75": 5.4706960916519165,
+        "p95": 6.449569416046143,
+        "p99": 6.605433263778687
+      },
+      "amplification_factor_spatial": {
+        "p01": 3.7720301079750063,
+        "p05": 3.9480491638183595,
+        "p25": 4.915013790130615,
+        "p50": 6.016630411148071,
+        "p75": 6.967896342277527,
+        "p95": 8.44239649772644,
+        "p99": 8.794678020477296
+      },
+      "norm_global_rms": {
+        "p01": 0.3589833676815033,
+        "p05": 0.3589833676815033,
+        "p25": 0.3589833974838257,
+        "p50": 0.3589833974838257,
+        "p75": 0.3589833974838257,
+        "p95": 0.35898342728614807,
+        "p99": 0.35898342728614807
+      },
+      "norm_spatial_rms": {
+        "p01": 0.6461381316184998,
+        "p05": 0.6461381316184998,
+        "p25": 0.6461381912231445,
+        "p50": 0.6461381912231445,
+        "p75": 0.6461381912231445,
+        "p95": 0.6461382508277893,
+        "p99": 0.6461382508277893
+      },
+      "pearson_pred_vs_true_global_rms": -0.027916411716431184,
+      "pearson_pred_vs_true_spatial_rms": 0.1521760000610744,
+      "raw_global_rms": {
+        "p01": 0.054346684589982035,
+        "p05": 0.05566011499613523,
+        "p25": 0.06561941653490067,
+        "p50": 0.07580584287643433,
+        "p75": 0.1009529810398817,
+        "p95": 0.13452384173870083,
+        "p99": 0.15236919686198236
+      },
+      "raw_spatial_rms": {
+        "p01": 0.07347140960395336,
+        "p05": 0.07653679326176643,
+        "p25": 0.09273177944123745,
+        "p50": 0.10739204287528992,
+        "p75": 0.1314629763364792,
+        "p95": 0.1636607639491558,
+        "p99": 0.17131787404417995
+      },
+      "spearman_pred_vs_true_global_rms": 0.014809558688884818,
+      "spearman_pred_vs_true_spatial_rms": 0.11637062809009338
+    },
+    "ref_g": 0.4786445200443268,
+    "ref_s": 0.8615175485610962,
+    "shuffled_eeg_averaged": {
+      "amplification_factor_global": {
+        "p01": 3.374034686088562,
+        "p05": 3.7580218076705934,
+        "p25": 5.509576797485352,
+        "p50": 6.74998664855957,
+        "p75": 8.402607679367065,
+        "p95": 10.248745822906494,
+        "p99": 11.370644626617432
+      },
+      "amplification_factor_spatial": {
+        "p01": 4.966167979240417,
+        "p05": 5.6320164680480955,
+        "p25": 6.854676246643066,
+        "p50": 8.49600076675415,
+        "p75": 10.162972450256348,
+        "p95": 12.397581529617307,
+        "p99": 13.788129463195803
+      },
+      "norm_global_rms": {
+        "p01": 0.3589833676815033,
+        "p05": 0.3589833676815033,
+        "p25": 0.3589833974838257,
+        "p50": 0.3589833974838257,
+        "p75": 0.3589833974838257,
+        "p95": 0.35898342728614807,
+        "p99": 0.35898342728614807
+      },
+      "norm_spatial_rms": {
+        "p01": 0.6461381316184998,
+        "p05": 0.6461381316184998,
+        "p25": 0.6461381912231445,
+        "p50": 0.6461381912231445,
+        "p75": 0.6461381912231445,
+        "p95": 0.6461382508277893,
+        "p99": 0.6461382508277893
+      },
+      "pearson_pred_vs_true_global_rms": -0.0012938246609444696,
+      "pearson_pred_vs_true_spatial_rms": -0.0460664320191415,
+      "raw_global_rms": {
+        "p01": 0.03157106965780258,
+        "p05": 0.035027077235281465,
+        "p25": 0.042723377235233784,
+        "p50": 0.05318329483270645,
+        "p75": 0.06515674851834774,
+        "p95": 0.09552460797131061,
+        "p99": 0.10640321202576161
+      },
+      "raw_spatial_rms": {
+        "p01": 0.04687020540237427,
+        "p05": 0.05212978795170784,
+        "p25": 0.06357773765921593,
+        "p50": 0.07605504989624023,
+        "p75": 0.09426244162023067,
+        "p95": 0.11475384682416913,
+        "p99": 0.13010982632637025
+      },
+      "spearman_pred_vs_true_global_rms": 0.08710629921259842,
+      "spearman_pred_vs_true_spatial_rms": -0.1246394891045596
+    },
+    "target_log_rms_predictability_probe": {
+      "enable_auxiliary_amplitude_loss_005": true,
+      "global_log_rms_r_matched": 0.30491838265362575,
+      "global_log_rms_r_shuffled": 0.012646965865032589,
+      "spatial_log_rms_r_matched": 0.16176195348963518,
+      "spatial_log_rms_r_shuffled": -0.16180256176256858
+    }
+  },
+  "artifact_audit": {
+    "checkpoint_receipt_verified": true,
+    "discrepancy_1_lora": {
+      "actual_adapter_config": {
+        "lora_alpha": 16,
+        "lora_dropout": 0.1,
+        "peft_version": "0.22.0",
+        "rank": 8,
+        "target_modules": [
+          "wk",
+          "wo",
+          "wq",
+          "wv"
+        ]
+      },
+      "actual_weights": {
+        "effective_ranks_from_shapes": [
+          8
+        ],
+        "layer_indices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "n_encoder_layers": 12,
+        "n_tensors": 96,
+        "target_modules_present": [
+          "wk",
+          "wo",
+          "wq",
+          "wv"
+        ],
+        "trainable_param_count": 589824
+      },
+      "documented_in_stage6_7_md": {
+        "alpha": 32,
+        "layers": "last 8 blocks",
+        "rank": 16
+      },
+      "resolution": "Actual Stage 6.7 LoRA checkpoint uses rank=8, alpha=16 across ALL 12 encoder layers (0..11), modules=['wk', 'wo', 'wq', 'wv'], 589,824 trainable parameters. docs/STAGE6_7.md erroneously stated rank 16 / alpha 32 / last 8 blocks."
+    },
+    "discrepancy_2_inventory": {
+      "excluded_from_experiment_pool": 2125,
+      "experiment_partitions": {
+        "dev_calib": 1144,
+        "dev_eval_union": 2977,
+        "dev_select": 1144,
+        "train_fit": 9150
+      },
+      "experiment_total_unique_images": 14415,
+      "resolution": "Experiment-specific inventory is 14,415 images (train_fit=9,150 + dev_select=1,144 + dev_calib=1,144 + dev_eval=2,977). Total THINGS-EEG2 training pool on disk is 16540 images (plus None sealed official test images). The remaining training-pool images were excluded by Stage 6.1/6.2 recording-disjoint and clean-window filtering on sub-01; docs/STAGE6_7.md conflated the full 16,540 dataset pool with the 14,415 experiment-specific images actually hashed by Stage 6.7.",
+      "stage6_7_audit_hashed_count": 14415,
+      "things_eeg2_official_test_jpegs_on_disk": null,
+      "things_eeg2_training_pool_jpegs_on_disk": 16540
+    },
+    "discrepancy_3_steps": {
+      "best_epoch": 5,
+      "epochs_completed": 6,
+      "per_epoch_recorded_steps": [
+        {
+          "epoch": 1,
+          "lr_affine_end": 9.363738011930002e-05,
+          "lr_readout_end": 2.8091214035790006e-05,
+          "n_decoder_steps": 7062,
+          "n_latent_steps": 1769,
+          "n_optimizer_steps_total": 8831
+        },
+        {
+          "epoch": 2,
+          "lr_affine_end": 7.625162601654577e-05,
+          "lr_readout_end": 2.287548780496373e-05,
+          "n_decoder_steps": 7062,
+          "n_latent_steps": 1769,
+          "n_optimizer_steps_total": 8831
+        },
+        {
+          "epoch": 3,
+          "lr_affine_end": 5.250140818770429e-05,
+          "lr_readout_end": 1.5750422456311286e-05,
+          "n_decoder_steps": 7062,
+          "n_latent_steps": 1769,
+          "n_optimizer_steps_total": 8831
+        },
+        {
+          "epoch": 4,
+          "lr_affine_end": 2.8750813022188795e-05,
+          "lr_readout_end": 8.625243906656638e-06,
+          "n_decoder_steps": 7062,
+          "n_latent_steps": 1769,
+          "n_optimizer_steps_total": 8831
+        },
+        {
+          "epoch": 5,
+          "lr_affine_end": 1.1364028020198466e-05,
+          "lr_readout_end": 3.4092084060595398e-06,
+          "n_decoder_steps": 7062,
+          "n_latent_steps": 1769,
+          "n_optimizer_steps_total": 8831
+        },
+        {
+          "epoch": 6,
+          "lr_affine_end": 5e-06,
+          "lr_readout_end": 1.5e-06,
+          "n_decoder_steps": 7062,
+          "n_latent_steps": 1769,
+          "n_optimizer_steps_total": 8831
+        }
+      ],
+      "subject_image_pairs_per_epoch": 56458,
+      "total_train_fit_trials": 83211,
+      "unique_train_fit_images_covered": 9149,
+      "unique_train_fit_partition_total": 9150
+    },
+    "discrepancy_4_x_stats_origin": {
+      "matches_s66_sub01_x_mean_exact": true,
+      "matches_s66_sub01_x_scale_exact": true,
+      "max_abs_diff_vs_s66_x_mean": 0.0,
+      "max_abs_diff_vs_s66_x_scale": 0.0,
+      "origin_verdict": "Inherited bit-identically from Stage 6.6 (originally Stage 6.2/6.5 sub-01 frozen A0 UBM token statistics); NOT refitted on multi-subject or post-LoRA tokens.",
+      "s67_pca_basis_sha256": "5b45fdda0850d75b981ffbb0727bd5985f02bc7644d0211577e4c2036a3c51ea",
+      "s67_ref_g": 0.4786445200443268,
+      "s67_ref_s": 0.8615175485610962,
+      "s67_x_mean_sha256": "16a97212ad37219eb909cdc4df51f7f58cc4233790f081421d6251964fc438d8",
+      "s67_x_scale_sha256": "4150366de562dcc31965321a00a0a3deb805c93d336faabafc2571a03d78a00e",
+      "s67_y_mean_sha256": "6fe62b9e4f4cc5d3e175573bc2f868824ab643cc0b01154dbae4173ce8ec48ac"
+    },
+    "rgb_cache_present": true,
+    "s67_report_config": {
+      "affine_lr": 0.0001,
+      "cosine_min_ratio": 0.05,
+      "decoder_eff_batch_size": 8,
+      "decoder_li_weight": 0.5,
+      "decoder_microbatch": 8,
+      "early_stop_patience": 3,
+      "grad_clip": 1.0,
+      "infonce_temp": 0.07,
+      "latent_batch_size": 32,
+      "lora_lr": 1e-05,
+      "max_epochs": 6,
+      "readout_lr": 3e-05,
+      "seed": 33,
+      "weight_decay": 0.05
+    },
+    "verified_checkpoint_shas": {
+      "geometry_sha256": "348028cedeaea742ce55093f58b7d45ffe277fa87e8c8eea5ae0031bb71cbb2f",
+      "lora_adapter_config_sha256": "567bc1362ec88ff899069bf3e4a5c50074f40503ac78a8a1201983208781b6da",
+      "lora_adapter_model_sha256": "439b9b8ce94c16f6098035fad576997189525b9c1095dae20f809801e64f5006",
+      "readout_sha256": "269364f926aef50160016eabec599e93514dce4a1a79373fece3bed60b06ba10",
+      "subject_affine_sha256": "66615c9e9ca9b4f33083a92dbaa0869064b7bd971927660fca4e5cba10a15144"
+    }
+  },
+  "hybrid_oracle_diagnostic": {
+    "grid_b_preview": "grid_b_hybrid_diagnostics_cohort12_preview.jpg",
+    "n_calib_images": 128,
+    "recovery_deltas_vs_stage6_7": {
+      "hybrid_a_delta_c2w": 0.00891978346456701,
+      "hybrid_a_delta_res_r": 0.010260637580358889,
+      "hybrid_b_delta_c2w": 0.4664124015748031,
+      "hybrid_b_delta_res_r": 0.5566564220716828
+    },
+    "variants_128": {
+      "full_native_oracle": {
+        "diversity": {
+          "channel_mean_avg": [
+            0.5119936466217041,
+            0.47373610734939575,
+            0.42659446597099304
+          ],
+          "channel_mean_std_across_images": [
+            0.1374412626028061,
+            0.11854298412799835,
+            0.14762048423290253
+          ],
+          "channel_var_avg": [
+            0.049160540103912354,
+            0.050946690142154694,
+            0.05015458166599274
+          ],
+          "inter_image_pixel_std": 0.25782766938209534,
+          "mean_cosine_to_mean_image": 0.888713002204895,
+          "mean_pairwise_rms_diff": 0.36009278893470764,
+          "mean_pearson_r_to_mean_image": 0.2253756821155548,
+          "n_images": 128
+        },
+        "metrics": {
+          "convnext_2way": 1.0,
+          "convnext_2way_per_image_mean": 1.0,
+          "convnext_cos": 0.9441803512481901,
+          "convnext_pairwise_2way": 1.0,
+          "edge_4x4_residual_cos": 0.9663978642784059,
+          "luma_2x2_residual_cos": 0.9854002175852656,
+          "luma_3x3_corr": 0.9893599604256451,
+          "luma_4x4_residual_cos": 0.9890240663662553,
+          "luma_8x8_residual_cos": 0.985484120901674,
+          "pixel_mae": 0.07902571950398851,
+          "pixel_pearson_r": 0.8594569265842438,
+          "pixel_residual_normalized_mse": 0.2486421258363407,
+          "pixel_residual_pearson_r": 0.8556962728034705,
+          "rgb_2x2_residual_cos": 0.9856871361844242,
+          "rgb_4x4_residual_cos": 0.9876695019192994,
+          "rgb_8x8_residual_cos": 0.9838622785173357,
+          "ssim": 0.5310864924103953
+        }
+      },
+      "global_only": {
+        "diversity": {
+          "channel_mean_avg": [
+            0.5071860551834106,
+            0.47543537616729736,
+            0.43542906641960144
+          ],
+          "channel_mean_std_across_images": [
+            0.1299038529396057,
+            0.1302168220281601,
+            0.140634685754776
+          ],
+          "channel_var_avg": [
+            0.00176598213147372,
+            0.0017476726789027452,
+            0.0017465301789343357
+          ],
+          "inter_image_pixel_std": 0.13722921907901764,
+          "mean_cosine_to_mean_image": 0.9942866563796997,
+          "mean_pairwise_rms_diff": 0.1668771207332611,
+          "mean_pearson_r_to_mean_image": 0.7537827491760254,
+          "n_images": 128
+        },
+        "metrics": {
+          "convnext_2way": 0.49944635826771655,
+          "convnext_2way_per_image_mean": 0.49944635826771655,
+          "convnext_cos": 0.38360569943852185,
+          "convnext_pairwise_2way": 0.49944635826771655,
+          "edge_4x4_residual_cos": -0.04135330207645893,
+          "luma_2x2_residual_cos": -0.06980431426200084,
+          "luma_3x3_corr": 0.21404570650338428,
+          "luma_4x4_residual_cos": -0.017540388686029473,
+          "luma_8x8_residual_cos": -0.010448939458001405,
+          "pixel_mae": 0.226359308056999,
+          "pixel_pearson_r": 0.15954877565263814,
+          "pixel_residual_normalized_mse": 1.1741460642078891,
+          "pixel_residual_pearson_r": 0.047193682637953316,
+          "rgb_2x2_residual_cos": -0.06591715700051282,
+          "rgb_4x4_residual_cos": -0.01769822448841296,
+          "rgb_8x8_residual_cos": -0.010861256530915853,
+          "ssim": 0.3411502961535007
+        }
+      },
+      "hybrid_a_true_global_pred_spatial": {
+        "diversity": {
+          "channel_mean_avg": [
+            0.5309919714927673,
+            0.47615474462509155,
+            0.4135187864303589
+          ],
+          "channel_mean_std_across_images": [
+            0.1052279844880104,
+            0.09710579365491867,
+            0.10050243139266968
+          ],
+          "channel_var_avg": [
+            0.0012692473828792572,
+            0.0014445960987359285,
+            0.0018922296585515141
+          ],
+          "inter_image_pixel_std": 0.10436228662729263,
+          "mean_cosine_to_mean_image": 0.9960095882415771,
+          "mean_pairwise_rms_diff": 0.12954851984977722,
+          "mean_pearson_r_to_mean_image": 0.846301794052124,
+          "n_images": 128
+        },
+        "metrics": {
+          "convnext_2way": 0.5110113188976378,
+          "convnext_2way_per_image_mean": 0.5110113188976378,
+          "convnext_cos": 0.36207592586879966,
+          "convnext_pairwise_2way": 0.5110113188976378,
+          "edge_4x4_residual_cos": 0.04556332044012379,
+          "luma_2x2_residual_cos": 0.1428199524525553,
+          "luma_3x3_corr": 0.239851098122017,
+          "luma_4x4_residual_cos": 0.12240170274162665,
+          "luma_8x8_residual_cos": 0.09971141816640738,
+          "pixel_mae": 0.21038948185741901,
+          "pixel_pearson_r": 0.21045122437863029,
+          "pixel_residual_normalized_mse": 0.9763519758125767,
+          "pixel_residual_pearson_r": 0.10833153715066146,
+          "rgb_2x2_residual_cos": 0.1290936755394796,
+          "rgb_4x4_residual_cos": 0.1272662959236186,
+          "rgb_8x8_residual_cos": 0.10303578885213938,
+          "ssim": 0.3883428818080574
+        }
+      },
+      "hybrid_b_pred_global_true_spatial": {
+        "diversity": {
+          "channel_mean_avg": [
+            0.5485495328903198,
+            0.48491719365119934,
+            0.39737480878829956
+          ],
+          "channel_mean_std_across_images": [
+            0.11237712949514389,
+            0.11455263942480087,
+            0.16079311072826385
+          ],
+          "channel_var_avg": [
+            0.02750108763575554,
+            0.02717946097254753,
+            0.023801077157258987
+          ],
+          "inter_image_pixel_std": 0.20504911243915558,
+          "mean_cosine_to_mean_image": 0.9361534714698792,
+          "mean_pairwise_rms_diff": 0.2843806743621826,
+          "mean_pearson_r_to_mean_image": 0.3752489387989044,
+          "n_images": 128
+        },
+        "metrics": {
+          "convnext_2way": 0.968503937007874,
+          "convnext_2way_per_image_mean": 0.9685039370078741,
+          "convnext_cos": 0.7463567503444438,
+          "convnext_pairwise_2way": 0.968503937007874,
+          "edge_4x4_residual_cos": 0.8146914873505011,
+          "luma_2x2_residual_cos": 0.88063264999073,
+          "luma_3x3_corr": 0.9041846741456538,
+          "luma_4x4_residual_cos": 0.8982667041709647,
+          "luma_8x8_residual_cos": 0.8866933640092611,
+          "pixel_mae": 0.16191339521901682,
+          "pixel_pearson_r": 0.6739596643019468,
+          "pixel_residual_normalized_mse": 0.7002932988689281,
+          "pixel_residual_pearson_r": 0.6547273216419853,
+          "rgb_2x2_residual_cos": 0.8536902234482113,
+          "rgb_4x4_residual_cos": 0.8766928468830884,
+          "rgb_8x8_residual_cos": 0.8638859610073268,
+          "ssim": 0.3828823895310052
+        }
+      },
+      "pca256_oracle_norm075": {
+        "diversity": {
+          "channel_mean_avg": [
+            0.51136314868927,
+            0.46550795435905457,
+            0.40874725580215454
+          ],
+          "channel_mean_std_across_images": [
+            0.1307717114686966,
+            0.11637618392705917,
+            0.13791413605213165
+          ],
+          "channel_var_avg": [
+            0.02658705785870552,
+            0.02659999579191208,
+            0.024892430752515793
+          ],
+          "inter_image_pixel_std": 0.20299243927001953,
+          "mean_cosine_to_mean_image": 0.9342007040977478,
+          "mean_pairwise_rms_diff": 0.28075888752937317,
+          "mean_pearson_r_to_mean_image": 0.3058278560638428,
+          "n_images": 128
+        },
+        "metrics": {
+          "convnext_2way": 0.9907111220472441,
+          "convnext_2way_per_image_mean": 0.9907111220472441,
+          "convnext_cos": 0.8134916908268589,
+          "convnext_pairwise_2way": 0.9907111220472441,
+          "edge_4x4_residual_cos": 0.8447097151074558,
+          "luma_2x2_residual_cos": 0.8884179585147649,
+          "luma_3x3_corr": 0.9178355608601123,
+          "luma_4x4_residual_cos": 0.91542550874874,
+          "luma_8x8_residual_cos": 0.9066051463596523,
+          "pixel_mae": 0.13827549156849273,
+          "pixel_pearson_r": 0.7162800548831001,
+          "pixel_residual_normalized_mse": 0.5242581684724428,
+          "pixel_residual_pearson_r": 0.7051934052724391,
+          "rgb_2x2_residual_cos": 0.8764566711033694,
+          "rgb_4x4_residual_cos": 0.8982596122659743,
+          "rgb_8x8_residual_cos": 0.8885608424898237,
+          "ssim": 0.4102849664632231
+        }
+      },
+      "pca256_oracle_unnorm": {
+        "diversity": {
+          "channel_mean_avg": [
+            0.5073260068893433,
+            0.46083807945251465,
+            0.4043748080730438
+          ],
+          "channel_mean_std_across_images": [
+            0.13236980140209198,
+            0.11446724086999893,
+            0.13531191647052765
+          ],
+          "channel_var_avg": [
+            0.02449188008904457,
+            0.02458532527089119,
+            0.023074444383382797
+          ],
+          "inter_image_pixel_std": 0.19750958681106567,
+          "mean_cosine_to_mean_image": 0.9374104738235474,
+          "mean_pairwise_rms_diff": 0.2726523280143738,
+          "mean_pearson_r_to_mean_image": 0.3134545087814331,
+          "n_images": 128
+        },
+        "metrics": {
+          "convnext_2way": 0.9882504921259843,
+          "convnext_2way_per_image_mean": 0.9882504921259843,
+          "convnext_cos": 0.7851050931822262,
+          "convnext_pairwise_2way": 0.9882504921259843,
+          "edge_4x4_residual_cos": 0.838580630661454,
+          "luma_2x2_residual_cos": 0.8859096945961937,
+          "luma_3x3_corr": 0.9107728251256049,
+          "luma_4x4_residual_cos": 0.9112073923461139,
+          "luma_8x8_residual_cos": 0.9018956667277962,
+          "pixel_mae": 0.14025334519101307,
+          "pixel_pearson_r": 0.7039300840115175,
+          "pixel_residual_normalized_mse": 0.5320399914635345,
+          "pixel_residual_pearson_r": 0.6930761050898582,
+          "rgb_2x2_residual_cos": 0.8735786112083588,
+          "rgb_4x4_residual_cos": 0.8943873378448188,
+          "rgb_8x8_residual_cos": 0.8841443168930709,
+          "ssim": 0.40287247113883495
+        }
+      },
+      "spatial_only": {
+        "diversity": {
+          "channel_mean_avg": [
+            0.5455282926559448,
+            0.4886862635612488,
+            0.42591843008995056
+          ],
+          "channel_mean_std_across_images": [
+            0.032359570264816284,
+            0.03228779509663582,
+            0.037317369133234024
+          ],
+          "channel_var_avg": [
+            0.0013189972378313541,
+            0.0014301770133897662,
+            0.001887992024421692
+          ],
+          "inter_image_pixel_std": 0.042440593242645264,
+          "mean_cosine_to_mean_image": 0.9982437491416931,
+          "mean_pairwise_rms_diff": 0.05605202913284302,
+          "mean_pearson_r_to_mean_image": 0.9159069061279297,
+          "n_images": 128
+        },
+        "metrics": {
+          "convnext_2way": 0.484128937007874,
+          "convnext_2way_per_image_mean": 0.48412893700787396,
+          "convnext_cos": 0.34710779221281346,
+          "convnext_pairwise_2way": 0.484128937007874,
+          "edge_4x4_residual_cos": 0.04721680365037173,
+          "luma_2x2_residual_cos": 0.18116707641456742,
+          "luma_3x3_corr": 0.24820090257344418,
+          "luma_4x4_residual_cos": 0.13955402477586176,
+          "luma_8x8_residual_cos": 0.11377544663264416,
+          "pixel_mae": 0.22394953097682446,
+          "pixel_pearson_r": 0.2060823390929727,
+          "pixel_residual_normalized_mse": 1.0249951779842377,
+          "pixel_residual_pearson_r": 0.08549595805015997,
+          "rgb_2x2_residual_cos": 0.13747585959208664,
+          "rgb_4x4_residual_cos": 0.1300419510662323,
+          "rgb_8x8_residual_cos": 0.10716779258655151,
+          "ssim": 0.37846423959126696
+        }
+      },
+      "stage6_7_current": {
+        "diversity": {
+          "channel_mean_avg": [
+            0.5510553121566772,
+            0.4858572483062744,
+            0.40939462184906006
+          ],
+          "channel_mean_std_across_images": [
+            0.06991275399923325,
+            0.07710473984479904,
+            0.09858541935682297
+          ],
+          "channel_var_avg": [
+            0.0013925607781857252,
+            0.0015356069197878242,
+            0.0019281397107988596
+          ],
+          "inter_image_pixel_std": 0.08635526895523071,
+          "mean_cosine_to_mean_image": 0.9962507486343384,
+          "mean_pairwise_rms_diff": 0.10835806280374527,
+          "mean_pearson_r_to_mean_image": 0.8907603025436401,
+          "n_images": 128
+        },
+        "metrics": {
+          "convnext_2way": 0.5020915354330708,
+          "convnext_2way_per_image_mean": 0.5020915354330708,
+          "convnext_cos": 0.35713024479632055,
+          "convnext_pairwise_2way": 0.5020915354330708,
+          "edge_4x4_residual_cos": 0.1044666422822047,
+          "luma_2x2_residual_cos": 0.16416854751150822,
+          "luma_3x3_corr": 0.2459033418508625,
+          "luma_4x4_residual_cos": 0.1434609698044369,
+          "luma_8x8_residual_cos": 0.11531480121630011,
+          "pixel_mae": 0.21716001769527793,
+          "pixel_pearson_r": 0.2109580655633181,
+          "pixel_residual_normalized_mse": 1.019060019403696,
+          "pixel_residual_pearson_r": 0.09807089957030257,
+          "rgb_2x2_residual_cos": 0.13211222073005047,
+          "rgb_4x4_residual_cos": 0.14430254124454223,
+          "rgb_8x8_residual_cos": 0.1173227872204734,
+          "ssim": 0.38320804690010846
+        }
+      }
+    }
+  },
+  "memory_status_after_phase_a": {
+    "cgroup_limit_gib": 57.74199676513672,
+    "cgroup_usage_gib": 45.60456085205078,
+    "process_hwm_gib": 42.883853912353516,
+    "process_rss_gib": 35.441741943359375
+  },
+  "stage6_6_and_6_7_complete_retrieval": {
+    "macro": {
+      "new_train_02_09": {
+        "s66_epoch0": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.029509192873795817,
+            "global_effective_rank": 27.48157430005589,
+            "global_participation_ratio": 13.416854289744808,
+            "pred_residual_rms": 0.6461381893636278,
+            "residual_localization_2way": 0.5401285509768151,
+            "residual_patch_cos": 0.008413847544092422,
+            "residual_patch_cos_4x4": 0.016489746518999565,
+            "residual_rms_ratio": 0.7562252822456281,
+            "retrieval": {
+              "median_rank": 1134.5,
+              "mrr": 0.005486053573369701,
+              "pairwise_2way": 0.5794547794290277,
+              "top1": 0.0009657373194491098,
+              "top10": 0.008523681558616056,
+              "top5": 0.0047866980181390665
+            },
+            "spatial_effective_rank_16x16_sample": 12.18921992895078,
+            "spatial_effective_rank_4x4": 8.769778782165446,
+            "spatial_participation_ratio_16x16_sample": 6.566979572918878,
+            "spatial_participation_ratio_4x4": 5.257234479975424,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.02124671818109114,
+            "global_effective_rank": 32.11583118751231,
+            "global_participation_ratio": 16.26847516535225,
+            "pred_residual_rms": 0.6461381890032369,
+            "residual_localization_2way": 0.5289926860890695,
+            "residual_patch_cos": 0.006579563382234632,
+            "residual_patch_cos_4x4": 0.01261284566411935,
+            "residual_rms_ratio": 0.7562252817976423,
+            "retrieval": {
+              "median_rank": 1243.75,
+              "mrr": 0.004932153615624502,
+              "pairwise_2way": 0.5561101876257399,
+              "top1": 0.0009657373194491099,
+              "top10": 0.007096069868995633,
+              "top5": 0.0039049378569029226
+            },
+            "spatial_effective_rank_16x16_sample": 13.193368985371531,
+            "spatial_effective_rank_4x4": 10.161188683606019,
+            "spatial_participation_ratio_16x16_sample": 7.045498111843145,
+            "spatial_participation_ratio_4x4": 5.820409944859904,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.022778015312931235,
+            "global_effective_rank": 31.21009508155454,
+            "global_participation_ratio": 16.319182772147975,
+            "pred_residual_rms": 0.6461381889546912,
+            "residual_localization_2way": 0.5365422744370731,
+            "residual_patch_cos": 0.007449772838190051,
+            "residual_patch_cos_4x4": 0.01430174536949137,
+            "residual_rms_ratio": 0.7558588674207397,
+            "retrieval": {
+              "median_rank": 218.125,
+              "mrr": 0.01687752232417037,
+              "pairwise_2way": 0.5638059164797246,
+              "top1": 0.0020749145853512117,
+              "top10": 0.028207840172770168,
+              "top5": 0.012760549389006677
+            },
+            "spatial_effective_rank_16x16_sample": 13.09270683771796,
+            "spatial_effective_rank_4x4": 10.326040176945156,
+            "spatial_participation_ratio_16x16_sample": 7.0297238124316905,
+            "spatial_participation_ratio_4x4": 5.858074774875869,
+            "target_spatial_rms": 0.8576067661783484
+          }
+        },
+        "s67_selected": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.09599888113800767,
+            "global_effective_rank": 11.657263333938143,
+            "global_participation_ratio": 5.46473417132721,
+            "pred_residual_rms": 0.6461381895438232,
+            "residual_localization_2way": 0.622140483111068,
+            "residual_patch_cos": 0.02751133204764722,
+            "residual_patch_cos_4x4": 0.05263989937585342,
+            "residual_rms_ratio": 0.7562252823982937,
+            "retrieval": {
+              "median_rank": 422.875,
+              "mrr": 0.01736359113364459,
+              "pairwise_2way": 0.7811518291218337,
+              "top1": 0.004072892173328855,
+              "top10": 0.03279308028216325,
+              "top5": 0.01826503191132012
+            },
+            "spatial_effective_rank_16x16_sample": 16.72326576182852,
+            "spatial_effective_rank_4x4": 14.172728796463767,
+            "spatial_participation_ratio_16x16_sample": 9.519929079040278,
+            "spatial_participation_ratio_4x4": 8.930563043261955,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.07018617435741761,
+            "global_effective_rank": 17.256434012324952,
+            "global_participation_ratio": 8.40041978924719,
+            "pred_residual_rms": 0.6461381891158591,
+            "residual_localization_2way": 0.5900918391818193,
+            "residual_patch_cos": 0.021108885114117668,
+            "residual_patch_cos_4x4": 0.039963156354479834,
+            "residual_rms_ratio": 0.7562252818852373,
+            "retrieval": {
+              "median_rank": 643.125,
+              "mrr": 0.01146656148135827,
+              "pairwise_2way": 0.7105521390923604,
+              "top1": 0.002225394692643601,
+              "top10": 0.02032247228753779,
+              "top5": 0.011546859254282834
+            },
+            "spatial_effective_rank_16x16_sample": 17.50155197648734,
+            "spatial_effective_rank_4x4": 15.38078123016886,
+            "spatial_participation_ratio_16x16_sample": 10.20947972015146,
+            "spatial_participation_ratio_4x4": 9.773253207335632,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.06765243993965092,
+            "global_effective_rank": 16.574169142766166,
+            "global_participation_ratio": 8.21648850560077,
+            "pred_residual_rms": 0.6461381886960733,
+            "residual_localization_2way": 0.5884440824375192,
+            "residual_patch_cos": 0.020411348130247364,
+            "residual_patch_cos_4x4": 0.038424365247411135,
+            "residual_rms_ratio": 0.7558588672188113,
+            "retrieval": {
+              "median_rank": 121.0,
+              "mrr": 0.04356603302528102,
+              "pairwise_2way": 0.7047998165788427,
+              "top1": 0.01350791453521812,
+              "top10": 0.08817117204753376,
+              "top5": 0.048387725955510115
+            },
+            "spatial_effective_rank_16x16_sample": 17.115129706178735,
+            "spatial_effective_rank_4x4": 15.107869420303247,
+            "spatial_participation_ratio_16x16_sample": 10.16000582236189,
+            "spatial_participation_ratio_4x4": 9.60568824187035,
+            "target_spatial_rms": 0.8576067661783484
+          }
+        }
+      },
+      "sub_01_anchor": {
+        "s66_epoch0": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.10223308946032592,
+            "global_effective_rank": 25.603177126572046,
+            "global_participation_ratio": 12.490151181583682,
+            "pred_residual_rms": 0.6461381892209731,
+            "residual_localization_2way": 0.6307585072729626,
+            "residual_patch_cos": 0.03141311803623204,
+            "residual_patch_cos_4x4": 0.06000817613705519,
+            "residual_rms_ratio": 0.7562252822481309,
+            "retrieval": {
+              "median_rank": 383.0,
+              "mrr": 0.02101427375099274,
+              "pairwise_2way": 0.7891773760117893,
+              "top1": 0.0053745381256298285,
+              "top10": 0.03795767551226067,
+              "top5": 0.023177695666778637
+            },
+            "spatial_effective_rank_16x16_sample": 14.594565351620973,
+            "spatial_effective_rank_4x4": 11.684226125824253,
+            "spatial_participation_ratio_16x16_sample": 7.957267188525848,
+            "spatial_participation_ratio_4x4": 6.935631074079715,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.06467251611647794,
+            "global_effective_rank": 35.36766205369287,
+            "global_participation_ratio": 18.901768152424072,
+            "pred_residual_rms": 0.6461381899617765,
+            "residual_localization_2way": 0.5903769457574495,
+            "residual_patch_cos": 0.022011099687872016,
+            "residual_patch_cos_4x4": 0.041737840283099126,
+            "residual_rms_ratio": 0.7562252828487823,
+            "retrieval": {
+              "median_rank": 679.0,
+              "mrr": 0.012551759861896921,
+              "pairwise_2way": 0.6926705774738948,
+              "top1": 0.0023513604299630502,
+              "top10": 0.023177695666778637,
+              "top5": 0.013436345314074572
+            },
+            "spatial_effective_rank_16x16_sample": 14.966882158367936,
+            "spatial_effective_rank_4x4": 12.216483121586068,
+            "spatial_participation_ratio_16x16_sample": 8.040207161577607,
+            "spatial_participation_ratio_4x4": 6.9101725449338085,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.06369966413953111,
+            "global_effective_rank": 34.92815004775468,
+            "global_participation_ratio": 18.276081058843317,
+            "pred_residual_rms": 0.6461381898782192,
+            "residual_localization_2way": 0.5891767086075921,
+            "residual_patch_cos": 0.02157177710171359,
+            "residual_patch_cos_4x4": 0.0416072277402362,
+            "residual_rms_ratio": 0.7561457105579539,
+            "retrieval": {
+              "median_rank": 676.0,
+              "mrr": 0.013480681210423374,
+              "pairwise_2way": 0.6900528488079788,
+              "top1": 0.003418803418803419,
+              "top10": 0.022905982905982905,
+              "top5": 0.015384615384615385
+            },
+            "spatial_effective_rank_16x16_sample": 14.989662933559757,
+            "spatial_effective_rank_4x4": 12.251960764039724,
+            "spatial_participation_ratio_16x16_sample": 7.909393637529902,
+            "spatial_participation_ratio_4x4": 6.856072592619982,
+            "target_spatial_rms": 0.8573001969370068
+          }
+        },
+        "s67_selected": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.10409142309361816,
+            "global_effective_rank": 15.662147309934591,
+            "global_participation_ratio": 7.928083205854828,
+            "pred_residual_rms": 0.6461381893811468,
+            "residual_localization_2way": 0.6391374208220788,
+            "residual_patch_cos": 0.033626627967662255,
+            "residual_patch_cos_4x4": 0.06323309547835579,
+            "residual_rms_ratio": 0.7562252823682611,
+            "retrieval": {
+              "median_rank": 386.0,
+              "mrr": 0.02013245044368615,
+              "pairwise_2way": 0.7910869533809385,
+              "top1": 0.0053745381256298285,
+              "top10": 0.03829358414511253,
+              "top5": 0.021834061135371178
+            },
+            "spatial_effective_rank_16x16_sample": 16.117156144153416,
+            "spatial_effective_rank_4x4": 13.782947825573329,
+            "spatial_participation_ratio_16x16_sample": 9.134438252798429,
+            "spatial_participation_ratio_4x4": 8.624252224227531,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.06984865691479662,
+            "global_effective_rank": 20.464230314510786,
+            "global_participation_ratio": 10.567223057393988,
+            "pred_residual_rms": 0.6461381891809296,
+            "residual_localization_2way": 0.5952928793942884,
+            "residual_patch_cos": 0.023871953658310904,
+            "residual_patch_cos_4x4": 0.044784152005358166,
+            "residual_rms_ratio": 0.7562252818276748,
+            "retrieval": {
+              "median_rank": 667.0,
+              "mrr": 0.012139967513880358,
+              "pairwise_2way": 0.7014330972943101,
+              "top1": 0.0016795431642593216,
+              "top10": 0.022505878401074906,
+              "top5": 0.013436345314074572
+            },
+            "spatial_effective_rank_16x16_sample": 15.845425170929623,
+            "spatial_effective_rank_4x4": 13.995954871578881,
+            "spatial_participation_ratio_16x16_sample": 8.929835908381586,
+            "spatial_participation_ratio_4x4": 8.550897807001945,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.06953489759909069,
+            "global_effective_rank": 20.5584947709328,
+            "global_participation_ratio": 10.591294091660947,
+            "pred_residual_rms": 0.6461381893280225,
+            "residual_localization_2way": 0.5954064546130661,
+            "residual_patch_cos": 0.02395445438585459,
+            "residual_patch_cos_4x4": 0.04520427394952848,
+            "residual_rms_ratio": 0.7561457098243582,
+            "retrieval": {
+              "median_rank": 645.0,
+              "mrr": 0.013952965475408936,
+              "pairwise_2way": 0.6983214657359664,
+              "top1": 0.0044444444444444444,
+              "top10": 0.023931623931623933,
+              "top5": 0.012307692307692308
+            },
+            "spatial_effective_rank_16x16_sample": 15.768574634980897,
+            "spatial_effective_rank_4x4": 13.927662011637352,
+            "spatial_participation_ratio_16x16_sample": 8.84970645525506,
+            "spatial_participation_ratio_4x4": 8.384419136443036,
+            "target_spatial_rms": 0.8573001969370068
+          }
+        }
+      },
+      "train_01_09": {
+        "s66_epoch0": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.03758962582785472,
+            "global_effective_rank": 27.272863503002128,
+            "global_participation_ratio": 13.313887277726904,
+            "pred_residual_rms": 0.6461381893477772,
+            "residual_localization_2way": 0.5501985461208315,
+            "residual_patch_cos": 0.010969322043219048,
+            "residual_patch_cos_4x4": 0.021325127587672417,
+            "residual_rms_ratio": 0.7562252822459061,
+            "retrieval": {
+              "median_rank": 1051.0,
+              "mrr": 0.007211411370883371,
+              "pairwise_2way": 0.6027572901604454,
+              "top1": 0.001455604075691412,
+              "top10": 0.011794125331243235,
+              "top5": 0.006830142201321239
+            },
+            "spatial_effective_rank_16x16_sample": 12.456480531469689,
+            "spatial_effective_rank_4x4": 9.093606264794202,
+            "spatial_participation_ratio_16x16_sample": 6.721455974652986,
+            "spatial_participation_ratio_4x4": 5.443722990431457,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.02607180684057856,
+            "global_effective_rank": 32.47714572819904,
+            "global_participation_ratio": 16.561063275026896,
+            "pred_residual_rms": 0.6461381891097413,
+            "residual_localization_2way": 0.5358131593855561,
+            "residual_patch_cos": 0.008294178527305452,
+            "residual_patch_cos_4x4": 0.015848956177339325,
+            "residual_rms_ratio": 0.7562252819144356,
+            "retrieval": {
+              "median_rank": 1181.0,
+              "mrr": 0.005778776531876993,
+              "pairwise_2way": 0.5712835642755351,
+              "top1": 0.0011196954428395476,
+              "top10": 0.008882917179860414,
+              "top5": 0.004963983129921995
+            },
+            "spatial_effective_rank_16x16_sample": 13.390426004593355,
+            "spatial_effective_rank_4x4": 10.389554732270467,
+            "spatial_participation_ratio_16x16_sample": 7.156021339591419,
+            "spatial_participation_ratio_4x4": 5.9414946782014475,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.027324865182553438,
+            "global_effective_rank": 31.623212300021223,
+            "global_participation_ratio": 16.536615915114126,
+            "pred_residual_rms": 0.6461381890573055,
+            "residual_localization_2way": 0.5423905449004641,
+            "residual_patch_cos": 0.009018884423026,
+            "residual_patch_cos_4x4": 0.017335687855129685,
+            "residual_rms_ratio": 0.7558907388804301,
+            "retrieval": {
+              "median_rank": 269.0,
+              "mrr": 0.016500095533754037,
+              "pairwise_2way": 0.5778333534050861,
+              "top1": 0.002224235566845902,
+              "top10": 0.02761874492090492,
+              "top5": 0.013052112277407645
+            },
+            "spatial_effective_rank_16x16_sample": 13.303479737255936,
+            "spatial_effective_rank_4x4": 10.540031353288999,
+            "spatial_participation_ratio_16x16_sample": 7.12746490410927,
+            "spatial_participation_ratio_4x4": 5.968963421291881,
+            "target_spatial_rms": 0.8575727029293105
+          }
+        },
+        "s67_selected": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.09689805246640884,
+            "global_effective_rank": 12.102250442382193,
+            "global_participation_ratio": 5.738439619608057,
+            "pred_residual_rms": 0.646138189525748,
+            "residual_localization_2way": 0.6240290317456247,
+            "residual_patch_cos": 0.028190809372093333,
+            "residual_patch_cos_4x4": 0.05381692116502035,
+            "residual_rms_ratio": 0.7562252823949568,
+            "retrieval": {
+              "median_rank": 418.77777777777777,
+              "mrr": 0.017671242168093654,
+              "pairwise_2way": 0.7822557318172898,
+              "top1": 0.004217519501362296,
+              "top10": 0.03340424737804651,
+              "top5": 0.01866159071399246
+            },
+            "spatial_effective_rank_16x16_sample": 16.655920248753514,
+            "spatial_effective_rank_4x4": 14.129419799698162,
+            "spatial_participation_ratio_16x16_sample": 9.477096765013407,
+            "spatial_participation_ratio_4x4": 8.896528507813686,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.07014867241934862,
+            "global_effective_rank": 17.612855823678938,
+            "global_participation_ratio": 8.641175707930167,
+            "pred_residual_rms": 0.6461381891230892,
+            "residual_localization_2way": 0.5906697325387603,
+            "residual_patch_cos": 0.02141589273013914,
+            "residual_patch_cos_4x4": 0.040498822537910754,
+            "residual_rms_ratio": 0.7562252818788414,
+            "retrieval": {
+              "median_rank": 645.7777777777778,
+              "mrr": 0.011541384373860724,
+              "pairwise_2way": 0.7095389122259105,
+              "top1": 0.0021647445228231256,
+              "top10": 0.02056507296681969,
+              "top5": 0.01175680214981525
+            },
+            "spatial_effective_rank_16x16_sample": 17.31753788698093,
+            "spatial_effective_rank_4x4": 15.226911634769976,
+            "spatial_participation_ratio_16x16_sample": 10.067297074399253,
+            "spatial_participation_ratio_4x4": 9.637435940631887,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.0678616019018109,
+            "global_effective_rank": 17.016871990340235,
+            "global_participation_ratio": 8.480355792940792,
+            "pred_residual_rms": 0.6461381887662899,
+            "residual_localization_2way": 0.5892176793459134,
+            "residual_patch_cos": 0.02080502660309261,
+            "residual_patch_cos_4x4": 0.03917768843653529,
+            "residual_rms_ratio": 0.7558907386194277,
+            "retrieval": {
+              "median_rank": 179.22222222222223,
+              "mrr": 0.04027569218640634,
+              "pairwise_2way": 0.7040799998185232,
+              "top1": 0.012500862302909935,
+              "top10": 0.08103344447909934,
+              "top5": 0.0443788333279748
+            },
+            "spatial_effective_rank_16x16_sample": 16.965512476045642,
+            "spatial_effective_rank_4x4": 14.976735263784812,
+            "spatial_participation_ratio_16x16_sample": 10.014417003794465,
+            "spatial_participation_ratio_4x4": 9.469991674600646,
+            "target_spatial_rms": 0.8575727029293105
+          }
+        }
+      },
+      "zeroshot_sub_10": {
+        "s66_epoch0": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.05195152841836557,
+            "global_effective_rank": 25.47780582518506,
+            "global_participation_ratio": 12.586941281740952,
+            "pred_residual_rms": 0.6461381888205388,
+            "residual_localization_2way": 0.5855508964004474,
+            "residual_patch_cos": 0.017786751827602452,
+            "residual_patch_cos_4x4": 0.034851310054723424,
+            "residual_rms_ratio": 0.7562252814272405,
+            "retrieval": {
+              "median_rank": 838.0,
+              "mrr": 0.010299903404390751,
+              "pairwise_2way": 0.6530816682378522,
+              "top1": 0.0030231776956667787,
+              "top10": 0.01645952300974135,
+              "top5": 0.010413167618407793
+            },
+            "spatial_effective_rank_16x16_sample": 13.817022101261902,
+            "spatial_effective_rank_4x4": 10.834926040388817,
+            "spatial_participation_ratio_16x16_sample": 7.307382467791335,
+            "spatial_participation_ratio_4x4": 6.3914972017306155,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.03305402295052352,
+            "global_effective_rank": 32.476531425098294,
+            "global_participation_ratio": 17.259796387140838,
+            "pred_residual_rms": 0.6461381889606908,
+            "residual_localization_2way": 0.5563954777532589,
+            "residual_patch_cos": 0.012464381881264456,
+            "residual_patch_cos_4x4": 0.024073934290767075,
+            "residual_rms_ratio": 0.7562252818076531,
+            "retrieval": {
+              "median_rank": 1061.0,
+              "mrr": 0.006467010084912874,
+              "pairwise_2way": 0.595129753739241,
+              "top1": 0.002015451797111186,
+              "top10": 0.008397715821296607,
+              "top5": 0.004366812227074236
+            },
+            "spatial_effective_rank_16x16_sample": 14.074054950117574,
+            "spatial_effective_rank_4x4": 11.257499505609944,
+            "spatial_participation_ratio_16x16_sample": 7.477563188477111,
+            "spatial_participation_ratio_4x4": 6.391036294997201,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.03630462642379853,
+            "global_effective_rank": 32.30114202513372,
+            "global_participation_ratio": 17.667086769677674,
+            "pred_residual_rms": 0.6461381885138425,
+            "residual_localization_2way": 0.5548500578398957,
+            "residual_patch_cos": 0.011937349387263759,
+            "residual_patch_cos_4x4": 0.022529849130175233,
+            "residual_rms_ratio": 0.7556420281303652,
+            "retrieval": {
+              "median_rank": 182.5,
+              "mrr": 0.03129942647429187,
+              "pairwise_2way": 0.6025350756138232,
+              "top1": 0.011363636363636364,
+              "top10": 0.054924242424242424,
+              "top5": 0.028409090909090908
+            },
+            "spatial_effective_rank_16x16_sample": 13.743872406486238,
+            "spatial_effective_rank_4x4": 11.24038886220141,
+            "spatial_participation_ratio_16x16_sample": 7.345829998968854,
+            "spatial_participation_ratio_4x4": 6.411390034061806,
+            "target_spatial_rms": 0.8575994655715696
+          }
+        },
+        "s67_selected": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.07898728364107516,
+            "global_effective_rank": 11.664077601141901,
+            "global_participation_ratio": 5.6869728077940875,
+            "pred_residual_rms": 0.6461381880196702,
+            "residual_localization_2way": 0.6136424574959707,
+            "residual_patch_cos": 0.024053676759705746,
+            "residual_patch_cos_4x4": 0.04729256340575714,
+            "residual_rms_ratio": 0.7562252806063502,
+            "retrieval": {
+              "median_rank": 573.0,
+              "mrr": 0.013062255279443866,
+              "pairwise_2way": 0.7276165882879857,
+              "top1": 0.0016795431642593216,
+              "top10": 0.024521330198186093,
+              "top5": 0.013436345314074572
+            },
+            "spatial_effective_rank_16x16_sample": 12.355224784691364,
+            "spatial_effective_rank_4x4": 11.03860842769476,
+            "spatial_participation_ratio_16x16_sample": 6.287339617071811,
+            "spatial_participation_ratio_4x4": 6.421554139072679,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.06437248906746845,
+            "global_effective_rank": 16.63111402092304,
+            "global_participation_ratio": 8.3186509667491,
+            "pred_residual_rms": 0.6461381888205388,
+            "residual_localization_2way": 0.5917304858119847,
+            "residual_patch_cos": 0.020429218727869267,
+            "residual_patch_cos_4x4": 0.03900409930459245,
+            "residual_rms_ratio": 0.7562252814472623,
+            "retrieval": {
+              "median_rank": 687.0,
+              "mrr": 0.009954407391788466,
+              "pairwise_2way": 0.6893494163136014,
+              "top1": 0.0016795431642593216,
+              "top10": 0.01813906617400067,
+              "top5": 0.008733624454148471
+            },
+            "spatial_effective_rank_16x16_sample": 14.697408870796822,
+            "spatial_effective_rank_4x4": 13.150937664181413,
+            "spatial_participation_ratio_16x16_sample": 8.255037391523217,
+            "spatial_participation_ratio_4x4": 8.189057543849609,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.05771058497471544,
+            "global_effective_rank": 16.077992765766734,
+            "global_participation_ratio": 8.179795040356394,
+            "pred_residual_rms": 0.6461381882880673,
+            "residual_localization_2way": 0.5896249085551861,
+            "residual_patch_cos": 0.019373973775807164,
+            "residual_patch_cos_4x4": 0.03759107974342028,
+            "residual_rms_ratio": 0.7556420273401521,
+            "retrieval": {
+              "median_rank": 141.0,
+              "mrr": 0.03951450790036758,
+              "pairwise_2way": 0.6731822494393652,
+              "top1": 0.013257575757575758,
+              "top10": 0.06439393939393939,
+              "top5": 0.043560606060606064
+            },
+            "spatial_effective_rank_16x16_sample": 14.026510859664008,
+            "spatial_effective_rank_4x4": 12.856203729929318,
+            "spatial_participation_ratio_16x16_sample": 7.7287485850404245,
+            "spatial_participation_ratio_4x4": 7.991055683033672,
+            "target_spatial_rms": 0.8575994655715696
+          }
+        }
+      }
+    },
+    "per_subject": {
+      "sub-01": {
+        "s66_epoch0": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.10223308946032592,
+            "global_effective_rank": 25.603177126572046,
+            "global_participation_ratio": 12.490151181583682,
+            "pred_residual_rms": 0.6461381892209731,
+            "residual_localization_2way": 0.6307585072729626,
+            "residual_patch_cos": 0.03141311803623204,
+            "residual_patch_cos_4x4": 0.06000817613705519,
+            "residual_rms_ratio": 0.7562252822481309,
+            "retrieval": {
+              "median_rank": 383.0,
+              "mrr": 0.02101427375099274,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.7891773760117893,
+              "top1": 0.0053745381256298285,
+              "top10": 0.03795767551226067,
+              "top5": 0.023177695666778637
+            },
+            "spatial_effective_rank_16x16_sample": 14.594565351620973,
+            "spatial_effective_rank_4x4": 11.684226125824253,
+            "spatial_participation_ratio_16x16_sample": 7.957267188525848,
+            "spatial_participation_ratio_4x4": 6.935631074079715,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.06467251611647794,
+            "global_effective_rank": 35.36766205369287,
+            "global_participation_ratio": 18.901768152424072,
+            "pred_residual_rms": 0.6461381899617765,
+            "residual_localization_2way": 0.5903769457574495,
+            "residual_patch_cos": 0.022011099687872016,
+            "residual_patch_cos_4x4": 0.041737840283099126,
+            "residual_rms_ratio": 0.7562252828487823,
+            "retrieval": {
+              "median_rank": 679.0,
+              "mrr": 0.012551759861896921,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.6926705774738948,
+              "top1": 0.0023513604299630502,
+              "top10": 0.023177695666778637,
+              "top5": 0.013436345314074572
+            },
+            "spatial_effective_rank_16x16_sample": 14.966882158367936,
+            "spatial_effective_rank_4x4": 12.216483121586068,
+            "spatial_participation_ratio_16x16_sample": 8.040207161577607,
+            "spatial_participation_ratio_4x4": 6.9101725449338085,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.06369966413953111,
+            "global_effective_rank": 34.92815004775468,
+            "global_participation_ratio": 18.276081058843317,
+            "pred_residual_rms": 0.6461381898782192,
+            "residual_localization_2way": 0.5891767086075921,
+            "residual_patch_cos": 0.02157177710171359,
+            "residual_patch_cos_4x4": 0.0416072277402362,
+            "residual_rms_ratio": 0.7561457105579539,
+            "retrieval": {
+              "median_rank": 676.0,
+              "mrr": 0.013480681210423374,
+              "n_gallery": 2925,
+              "n_queries": 2925,
+              "pairwise_2way": 0.6900528488079788,
+              "top1": 0.003418803418803419,
+              "top10": 0.022905982905982905,
+              "top5": 0.015384615384615385
+            },
+            "spatial_effective_rank_16x16_sample": 14.989662933559757,
+            "spatial_effective_rank_4x4": 12.251960764039724,
+            "spatial_participation_ratio_16x16_sample": 7.909393637529902,
+            "spatial_participation_ratio_4x4": 6.856072592619982,
+            "target_spatial_rms": 0.8573001969370068
+          }
+        },
+        "s67_selected": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.10409142309361816,
+            "global_effective_rank": 15.662147309934591,
+            "global_participation_ratio": 7.928083205854828,
+            "pred_residual_rms": 0.6461381893811468,
+            "residual_localization_2way": 0.6391374208220788,
+            "residual_patch_cos": 0.033626627967662255,
+            "residual_patch_cos_4x4": 0.06323309547835579,
+            "residual_rms_ratio": 0.7562252823682611,
+            "retrieval": {
+              "median_rank": 386.0,
+              "mrr": 0.02013245044368615,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.7910869533809385,
+              "top1": 0.0053745381256298285,
+              "top10": 0.03829358414511253,
+              "top5": 0.021834061135371178
+            },
+            "spatial_effective_rank_16x16_sample": 16.117156144153416,
+            "spatial_effective_rank_4x4": 13.782947825573329,
+            "spatial_participation_ratio_16x16_sample": 9.134438252798429,
+            "spatial_participation_ratio_4x4": 8.624252224227531,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.06984865691479662,
+            "global_effective_rank": 20.464230314510786,
+            "global_participation_ratio": 10.567223057393988,
+            "pred_residual_rms": 0.6461381891809296,
+            "residual_localization_2way": 0.5952928793942884,
+            "residual_patch_cos": 0.023871953658310904,
+            "residual_patch_cos_4x4": 0.044784152005358166,
+            "residual_rms_ratio": 0.7562252818276748,
+            "retrieval": {
+              "median_rank": 667.0,
+              "mrr": 0.012139967513880358,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.7014330972943101,
+              "top1": 0.0016795431642593216,
+              "top10": 0.022505878401074906,
+              "top5": 0.013436345314074572
+            },
+            "spatial_effective_rank_16x16_sample": 15.845425170929623,
+            "spatial_effective_rank_4x4": 13.995954871578881,
+            "spatial_participation_ratio_16x16_sample": 8.929835908381586,
+            "spatial_participation_ratio_4x4": 8.550897807001945,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.06953489759909069,
+            "global_effective_rank": 20.5584947709328,
+            "global_participation_ratio": 10.591294091660947,
+            "pred_residual_rms": 0.6461381893280225,
+            "residual_localization_2way": 0.5954064546130661,
+            "residual_patch_cos": 0.02395445438585459,
+            "residual_patch_cos_4x4": 0.04520427394952848,
+            "residual_rms_ratio": 0.7561457098243582,
+            "retrieval": {
+              "median_rank": 645.0,
+              "mrr": 0.013952965475408936,
+              "n_gallery": 2925,
+              "n_queries": 2925,
+              "pairwise_2way": 0.6983214657359664,
+              "top1": 0.0044444444444444444,
+              "top10": 0.023931623931623933,
+              "top5": 0.012307692307692308
+            },
+            "spatial_effective_rank_16x16_sample": 15.768574634980897,
+            "spatial_effective_rank_4x4": 13.927662011637352,
+            "spatial_participation_ratio_16x16_sample": 8.84970645525506,
+            "spatial_participation_ratio_4x4": 8.384419136443036,
+            "target_spatial_rms": 0.8573001969370068
+          }
+        }
+      },
+      "sub-02": {
+        "s66_epoch0": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.021379937839981822,
+            "global_effective_rank": 26.95242953398824,
+            "global_participation_ratio": 13.554767058325973,
+            "pred_residual_rms": 0.6461381891408862,
+            "residual_localization_2way": 0.5060939297835859,
+            "residual_patch_cos": 0.0037807726248578525,
+            "residual_patch_cos_4x4": 0.006796890141564113,
+            "residual_rms_ratio": 0.7562252821280006,
+            "retrieval": {
+              "median_rank": 1240.0,
+              "mrr": 0.003460432184567589,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.5577260565771271,
+              "top1": 0.0003359086328518643,
+              "top10": 0.004366812227074236,
+              "top5": 0.002015451797111186
+            },
+            "spatial_effective_rank_16x16_sample": 10.142016973782903,
+            "spatial_effective_rank_4x4": 6.682130743986064,
+            "spatial_participation_ratio_16x16_sample": 5.50026323836473,
+            "spatial_participation_ratio_4x4": 4.150787766475242,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.015102585722580627,
+            "global_effective_rank": 31.26866264018976,
+            "global_participation_ratio": 16.047428018955173,
+            "pred_residual_rms": 0.6461381894412119,
+            "residual_localization_2way": 0.5044479260948788,
+            "residual_patch_cos": 0.003320266763686292,
+            "residual_patch_cos_4x4": 0.00625008752494944,
+            "residual_rms_ratio": 0.7562252821880657,
+            "retrieval": {
+              "median_rank": 1290.0,
+              "mrr": 0.0030363126087913756,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.5405219135233926,
+              "top1": 0.0,
+              "top10": 0.004030903594222372,
+              "top5": 0.002015451797111186
+            },
+            "spatial_effective_rank_16x16_sample": 12.27856894436109,
+            "spatial_effective_rank_4x4": 8.977985183804911,
+            "spatial_participation_ratio_16x16_sample": 6.751193776408358,
+            "spatial_participation_ratio_4x4": 5.345033566674111,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.02953852219615182,
+            "global_effective_rank": 30.964280125657822,
+            "global_participation_ratio": 16.132067880180575,
+            "pred_residual_rms": 0.6461381882256189,
+            "residual_localization_2way": 0.5227847251198048,
+            "residual_patch_cos": 0.007568624376240988,
+            "residual_patch_cos_4x4": 0.013248864479580933,
+            "residual_rms_ratio": 0.7561148543422411,
+            "retrieval": {
+              "median_rank": 200.0,
+              "mrr": 0.01602847512474012,
+              "n_gallery": 517,
+              "n_queries": 517,
+              "pairwise_2way": 0.5731860914938599,
+              "top1": 0.0,
+              "top10": 0.03481624758220503,
+              "top5": 0.01160541586073501
+            },
+            "spatial_effective_rank_16x16_sample": 12.638610805636198,
+            "spatial_effective_rank_4x4": 9.63113499242357,
+            "spatial_participation_ratio_16x16_sample": 7.009984364542198,
+            "spatial_participation_ratio_4x4": 5.724238653859449,
+            "target_spatial_rms": 0.8569767480892646
+          }
+        },
+        "s67_selected": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.09143972142621734,
+            "global_effective_rank": 10.944041056665258,
+            "global_participation_ratio": 4.85307581773225,
+            "pred_residual_rms": 0.6461381890808211,
+            "residual_localization_2way": 0.6114978160500166,
+            "residual_patch_cos": 0.02481626774802498,
+            "residual_patch_cos_4x4": 0.04720878450270038,
+            "residual_rms_ratio": 0.7562252817876314,
+            "retrieval": {
+              "median_rank": 478.0,
+              "mrr": 0.016031766720114173,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.7676348646071495,
+              "top1": 0.004030903594222372,
+              "top10": 0.03123950285522338,
+              "top5": 0.017803157541148806
+            },
+            "spatial_effective_rank_16x16_sample": 16.44874895735922,
+            "spatial_effective_rank_4x4": 13.928081834815712,
+            "spatial_participation_ratio_16x16_sample": 9.208033080490381,
+            "spatial_participation_ratio_4x4": 8.614007213129401,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.06575140753380991,
+            "global_effective_rank": 16.186187687044423,
+            "global_participation_ratio": 7.3296699210074685,
+            "pred_residual_rms": 0.6461381897215159,
+            "residual_localization_2way": 0.5802095733835748,
+            "residual_patch_cos": 0.018572600934472088,
+            "residual_patch_cos_4x4": 0.03504854970857836,
+            "residual_rms_ratio": 0.7562252821880657,
+            "retrieval": {
+              "median_rank": 692.0,
+              "mrr": 0.01084698605993911,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.6994431546877314,
+              "top1": 0.0023513604299630502,
+              "top10": 0.01645952300974135,
+              "top5": 0.010749076251259657
+            },
+            "spatial_effective_rank_16x16_sample": 17.109284119661833,
+            "spatial_effective_rank_4x4": 14.90366723520388,
+            "spatial_participation_ratio_16x16_sample": 9.812367100269823,
+            "spatial_participation_ratio_4x4": 9.267532464345388,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.07533818775134042,
+            "global_effective_rank": 14.985193782277461,
+            "global_participation_ratio": 6.9577857343500895,
+            "pred_residual_rms": 0.6461381888020661,
+            "residual_localization_2way": 0.5946959756617389,
+            "residual_patch_cos": 0.02302865126195888,
+            "residual_patch_cos_4x4": 0.04179527666451269,
+            "residual_rms_ratio": 0.7561148552645567,
+            "retrieval": {
+              "median_rank": 114.0,
+              "mrr": 0.05134534007218367,
+              "n_gallery": 517,
+              "n_queries": 517,
+              "pairwise_2way": 0.7150600512797445,
+              "top1": 0.017408123791102514,
+              "top10": 0.11411992263056092,
+              "top5": 0.05415860735009671
+            },
+            "spatial_effective_rank_16x16_sample": 16.315238104050202,
+            "spatial_effective_rank_4x4": 14.657887462473273,
+            "spatial_participation_ratio_16x16_sample": 9.505215142167742,
+            "spatial_participation_ratio_4x4": 9.199197758166797,
+            "target_spatial_rms": 0.8569767480892646
+          }
+        }
+      },
+      "sub-03": {
+        "s66_epoch0": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.028621257056454293,
+            "global_effective_rank": 30.532132610484773,
+            "global_participation_ratio": 15.332127186085753,
+            "pred_residual_rms": 0.6461381901219502,
+            "residual_localization_2way": 0.5392107848687423,
+            "residual_patch_cos": 0.008587426948230097,
+            "residual_patch_cos_4x4": 0.01703414970020794,
+            "residual_rms_ratio": 0.7562252828287606,
+            "retrieval": {
+              "median_rank": 1121.0,
+              "mrr": 0.006089674756227595,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.58527056447098,
+              "top1": 0.0016795431642593216,
+              "top10": 0.008733624454148471,
+              "top5": 0.0053745381256298285
+            },
+            "spatial_effective_rank_16x16_sample": 13.969341212946842,
+            "spatial_effective_rank_4x4": 10.44896626113398,
+            "spatial_participation_ratio_16x16_sample": 7.5881359183047445,
+            "spatial_participation_ratio_4x4": 6.238953831037708,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.017049025457247912,
+            "global_effective_rank": 34.0626394204974,
+            "global_participation_ratio": 17.321447537597564,
+            "pred_residual_rms": 0.6461381888205388,
+            "residual_localization_2way": 0.5247251160960891,
+            "residual_patch_cos": 0.006114593790641129,
+            "residual_patch_cos_4x4": 0.011770396477537812,
+            "residual_rms_ratio": 0.7562252814472623,
+            "retrieval": {
+              "median_rank": 1294.0,
+              "mrr": 0.004641091165671849,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.5472415535232481,
+              "top1": 0.001007725898555593,
+              "top10": 0.006382264024185421,
+              "top5": 0.003359086328518643
+            },
+            "spatial_effective_rank_16x16_sample": 13.91129637721848,
+            "spatial_effective_rank_4x4": 10.956940503905168,
+            "spatial_participation_ratio_16x16_sample": 7.497642789879223,
+            "spatial_participation_ratio_4x4": 6.266988648758034,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.017846772149625354,
+            "global_effective_rank": 33.619772214371686,
+            "global_participation_ratio": 17.615550844001955,
+            "pred_residual_rms": 0.6461381887582908,
+            "residual_localization_2way": 0.5316311513122759,
+            "residual_patch_cos": 0.005810828839977538,
+            "residual_patch_cos_4x4": 0.011450808823959468,
+            "residual_rms_ratio": 0.755308938989962,
+            "retrieval": {
+              "median_rank": 219.0,
+              "mrr": 0.012808982653443697,
+              "n_gallery": 532,
+              "n_queries": 532,
+              "pairwise_2way": 0.5608194214349433,
+              "top1": 0.0,
+              "top10": 0.02443609022556391,
+              "top5": 0.009398496240601503
+            },
+            "spatial_effective_rank_16x16_sample": 13.754045426885034,
+            "spatial_effective_rank_4x4": 11.146966211827836,
+            "spatial_participation_ratio_16x16_sample": 7.340244901361523,
+            "spatial_participation_ratio_4x4": 6.143454717493055,
+            "target_spatial_rms": 0.8583478876074454
+          }
+        },
+        "s67_selected": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.09516592825003353,
+            "global_effective_rank": 12.602611992155355,
+            "global_participation_ratio": 5.858754887764587,
+            "pred_residual_rms": 0.6461381895813639,
+            "residual_localization_2way": 0.624924343315835,
+            "residual_patch_cos": 0.02765383467241648,
+            "residual_patch_cos_4x4": 0.05312792762858933,
+            "residual_rms_ratio": 0.7562252824083046,
+            "retrieval": {
+              "median_rank": 426.0,
+              "mrr": 0.015861893264088732,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.7795761004619647,
+              "top1": 0.003359086328518643,
+              "top10": 0.030231776956667785,
+              "top5": 0.014779979845482029
+            },
+            "spatial_effective_rank_16x16_sample": 16.972823605532625,
+            "spatial_effective_rank_4x4": 14.48390646009671,
+            "spatial_participation_ratio_16x16_sample": 9.559625007839102,
+            "spatial_participation_ratio_4x4": 9.14246937268073,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.0668671013565312,
+            "global_effective_rank": 18.485118211063753,
+            "global_participation_ratio": 9.15775264463586,
+            "pred_residual_rms": 0.6461381884601479,
+            "residual_localization_2way": 0.5910353822308897,
+            "residual_patch_cos": 0.021098218718099807,
+            "residual_patch_cos_4x4": 0.039814069642378616,
+            "residual_rms_ratio": 0.7562252815874143,
+            "retrieval": {
+              "median_rank": 673.0,
+              "mrr": 0.010245324046253303,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.7023587648675689,
+              "top1": 0.002015451797111186,
+              "top10": 0.017803157541148806,
+              "top5": 0.008733624454148471
+            },
+            "spatial_effective_rank_16x16_sample": 17.614631596290945,
+            "spatial_effective_rank_4x4": 15.691881684059506,
+            "spatial_participation_ratio_16x16_sample": 10.274561663569228,
+            "spatial_participation_ratio_4x4": 10.044370595100906,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.061973279963958225,
+            "global_effective_rank": 17.331398522838576,
+            "global_participation_ratio": 8.313629728145276,
+            "pred_residual_rms": 0.6461381878619804,
+            "residual_localization_2way": 0.5864562327812489,
+            "residual_patch_cos": 0.01895057242972027,
+            "residual_patch_cos_4x4": 0.036663425361883786,
+            "residual_rms_ratio": 0.755308937197341,
+            "retrieval": {
+              "median_rank": 121.0,
+              "mrr": 0.03737767182893729,
+              "n_gallery": 532,
+              "n_queries": 532,
+              "pairwise_2way": 0.7013720742534302,
+              "top1": 0.005639097744360902,
+              "top10": 0.07518796992481203,
+              "top5": 0.043233082706766915
+            },
+            "spatial_effective_rank_16x16_sample": 17.070796937502898,
+            "spatial_effective_rank_4x4": 14.870297663233266,
+            "spatial_participation_ratio_16x16_sample": 9.761434595391663,
+            "spatial_participation_ratio_4x4": 9.191203983312931,
+            "target_spatial_rms": 0.8583478876074454
+          }
+        }
+      },
+      "sub-04": {
+        "s66_epoch0": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.030729179854089,
+            "global_effective_rank": 25.34012914604465,
+            "global_participation_ratio": 11.61092697540829,
+            "pred_residual_rms": 0.6461381891208645,
+            "residual_localization_2way": 0.5323243853647035,
+            "residual_patch_cos": 0.00744618800831089,
+            "residual_patch_cos_4x4": 0.013679243442802672,
+            "residual_rms_ratio": 0.7562252817876314,
+            "retrieval": {
+              "median_rank": 1114.0,
+              "mrr": 0.006350789497105404,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.5827669390054937,
+              "top1": 0.001007725898555593,
+              "top10": 0.011084984884111521,
+              "top5": 0.006718172657037286
+            },
+            "spatial_effective_rank_16x16_sample": 10.306247055913662,
+            "spatial_effective_rank_4x4": 7.498197160618739,
+            "spatial_participation_ratio_16x16_sample": 5.629085921293043,
+            "spatial_participation_ratio_4x4": 4.834131066266333,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.026202869604245956,
+            "global_effective_rank": 31.57962648610979,
+            "global_participation_ratio": 15.407874532392274,
+            "pred_residual_rms": 0.6461381888205388,
+            "residual_localization_2way": 0.531447634135952,
+            "residual_patch_cos": 0.007360066794077836,
+            "residual_patch_cos_4x4": 0.01362716383979192,
+            "residual_rms_ratio": 0.7562252815874143,
+            "retrieval": {
+              "median_rank": 1165.0,
+              "mrr": 0.006833413292669077,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.5714004500453296,
+              "top1": 0.0023513604299630502,
+              "top10": 0.010077258985555929,
+              "top5": 0.0053745381256298285
+            },
+            "spatial_effective_rank_16x16_sample": 11.6340024053868,
+            "spatial_effective_rank_4x4": 8.907082425666713,
+            "spatial_participation_ratio_16x16_sample": 6.1491573058568845,
+            "spatial_participation_ratio_4x4": 5.203468776351699,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.02269710446794138,
+            "global_effective_rank": 31.36100321888582,
+            "global_participation_ratio": 16.226631238606622,
+            "pred_residual_rms": 0.6461381898985968,
+            "residual_localization_2way": 0.5290166011011159,
+            "residual_patch_cos": 0.00617446572825968,
+            "residual_patch_cos_4x4": 0.011364344605762097,
+            "residual_rms_ratio": 0.7561901474440539,
+            "retrieval": {
+              "median_rank": 214.0,
+              "mrr": 0.017377857182077697,
+              "n_gallery": 540,
+              "n_queries": 540,
+              "pairwise_2way": 0.5684841613413042,
+              "top1": 0.003703703703703704,
+              "top10": 0.024074074074074074,
+              "top5": 0.012962962962962963
+            },
+            "spatial_effective_rank_16x16_sample": 11.29702882064027,
+            "spatial_effective_rank_4x4": 8.759530959159457,
+            "spatial_participation_ratio_16x16_sample": 6.085138899764882,
+            "spatial_participation_ratio_4x4": 5.138033579205963,
+            "target_spatial_rms": 0.8573287737590295
+          }
+        },
+        "s67_selected": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.0986988491912976,
+            "global_effective_rank": 13.92740990041385,
+            "global_participation_ratio": 6.886224574413471,
+            "pred_residual_rms": 0.6461381894412119,
+            "residual_localization_2way": 0.6259876352090102,
+            "residual_patch_cos": 0.02843111834983799,
+            "residual_patch_cos_4x4": 0.05428851258129646,
+            "residual_rms_ratio": 0.7562252822080874,
+            "retrieval": {
+              "median_rank": 393.0,
+              "mrr": 0.018647954854881972,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.7874451213785979,
+              "top1": 0.004030903594222372,
+              "top10": 0.03359086328518643,
+              "top5": 0.019818609338259994
+            },
+            "spatial_effective_rank_16x16_sample": 17.740136040747966,
+            "spatial_effective_rank_4x4": 14.964013457982709,
+            "spatial_participation_ratio_16x16_sample": 10.385239017616101,
+            "spatial_participation_ratio_4x4": 9.619607906872034,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.0712650380844468,
+            "global_effective_rank": 19.298183964483428,
+            "global_participation_ratio": 9.90763493035708,
+            "pred_residual_rms": 0.6461381891208645,
+            "residual_localization_2way": 0.590385304302788,
+            "residual_patch_cos": 0.021575827381307627,
+            "residual_patch_cos_4x4": 0.04050883510892657,
+            "residual_rms_ratio": 0.7562252821079789,
+            "retrieval": {
+              "median_rank": 645.0,
+              "mrr": 0.013598203780933717,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.7113052669028863,
+              "top1": 0.0030231776956667787,
+              "top10": 0.025529056096741685,
+              "top5": 0.0141081625797783
+            },
+            "spatial_effective_rank_16x16_sample": 17.922882349726166,
+            "spatial_effective_rank_4x4": 15.727848763690623,
+            "spatial_participation_ratio_16x16_sample": 10.605415249492054,
+            "spatial_participation_ratio_4x4": 10.092129367595003,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.06853926310410585,
+            "global_effective_rank": 19.569272844045777,
+            "global_participation_ratio": 10.351246564437844,
+            "pred_residual_rms": 0.6461381870287436,
+            "residual_localization_2way": 0.5953506267733044,
+            "residual_patch_cos": 0.021723434748990394,
+            "residual_patch_cos_4x4": 0.03985324340087741,
+            "residual_rms_ratio": 0.7561901445742006,
+            "retrieval": {
+              "median_rank": 117.0,
+              "mrr": 0.038510360831302576,
+              "n_gallery": 540,
+              "n_queries": 540,
+              "pairwise_2way": 0.7036624750910465,
+              "top1": 0.003703703703703704,
+              "top10": 0.09444444444444444,
+              "top5": 0.05
+            },
+            "spatial_effective_rank_16x16_sample": 17.703130984954125,
+            "spatial_effective_rank_4x4": 15.807194637239487,
+            "spatial_participation_ratio_16x16_sample": 10.848845621952362,
+            "spatial_participation_ratio_4x4": 10.365598268504721,
+            "target_spatial_rms": 0.8573287737590295
+          }
+        }
+      },
+      "sub-05": {
+        "s66_epoch0": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.02009120392463732,
+            "global_effective_rank": 27.215473338606863,
+            "global_participation_ratio": 13.211460990747756,
+            "pred_residual_rms": 0.6461381894011685,
+            "residual_localization_2way": 0.5229168701410133,
+            "residual_patch_cos": 0.005621230916847776,
+            "residual_patch_cos_4x4": 0.010669232696086902,
+            "residual_rms_ratio": 0.7562252822881743,
+            "retrieval": {
+              "median_rank": 1269.0,
+              "mrr": 0.003490555132031464,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.5468911972072629,
+              "top1": 0.0,
+              "top10": 0.006046355391333557,
+              "top5": 0.0023513604299630502
+            },
+            "spatial_effective_rank_16x16_sample": 11.047741076587103,
+            "spatial_effective_rank_4x4": 7.733421088037055,
+            "spatial_participation_ratio_16x16_sample": 5.998883245629498,
+            "spatial_participation_ratio_4x4": 4.723717431998729,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.013981863495025334,
+            "global_effective_rank": 29.65784826616239,
+            "global_participation_ratio": 14.259964419071466,
+            "pred_residual_rms": 0.6461381888005171,
+            "residual_localization_2way": 0.5135367012660617,
+            "residual_patch_cos": 0.0038508128037124524,
+            "residual_patch_cos_4x4": 0.0073070267389700825,
+            "residual_rms_ratio": 0.7562252816875228,
+            "retrieval": {
+              "median_rank": 1368.0,
+              "mrr": 0.003468835987836546,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.5308173596136689,
+              "top1": 0.0003359086328518643,
+              "top10": 0.0050386294927779645,
+              "top5": 0.0023513604299630502
+            },
+            "spatial_effective_rank_16x16_sample": 12.397766000418178,
+            "spatial_effective_rank_4x4": 9.266254716338644,
+            "spatial_participation_ratio_16x16_sample": 6.640862675206411,
+            "spatial_participation_ratio_4x4": 5.3985247334520485,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.015721862094657722,
+            "global_effective_rank": 29.720008567288193,
+            "global_participation_ratio": 15.660989053691994,
+            "pred_residual_rms": 0.6461381895079029,
+            "residual_localization_2way": 0.5287522222015927,
+            "residual_patch_cos": 0.0057925537198014795,
+            "residual_patch_cos_4x4": 0.010971341972455396,
+            "residual_rms_ratio": 0.7541721539317275,
+            "retrieval": {
+              "median_rank": 244.5,
+              "mrr": 0.01471616073712286,
+              "n_gallery": 556,
+              "n_queries": 556,
+              "pairwise_2way": 0.5369498995398276,
+              "top1": 0.0035971223021582736,
+              "top10": 0.01618705035971223,
+              "top5": 0.008992805755395683
+            },
+            "spatial_effective_rank_16x16_sample": 12.649049534796307,
+            "spatial_effective_rank_4x4": 10.00151290092702,
+            "spatial_participation_ratio_16x16_sample": 6.477722555217744,
+            "spatial_participation_ratio_4x4": 5.5692490545026585,
+            "target_spatial_rms": 0.8596085543683964
+          }
+        },
+        "s67_selected": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.08611092621137238,
+            "global_effective_rank": 10.608726146904848,
+            "global_participation_ratio": 4.658505455701553,
+            "pred_residual_rms": 0.6461381899017113,
+            "residual_localization_2way": 0.6128947415586522,
+            "residual_patch_cos": 0.02500511999526887,
+            "residual_patch_cos_4x4": 0.048206565202206626,
+            "residual_rms_ratio": 0.7562252828287606,
+            "retrieval": {
+              "median_rank": 496.0,
+              "mrr": 0.014918275135800158,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.7554533231477167,
+              "top1": 0.004366812227074236,
+              "top10": 0.025529056096741685,
+              "top5": 0.013436345314074572
+            },
+            "spatial_effective_rank_16x16_sample": 16.419614469702037,
+            "spatial_effective_rank_4x4": 13.923693830213024,
+            "spatial_participation_ratio_16x16_sample": 9.23092692288062,
+            "spatial_participation_ratio_4x4": 8.675079154660187,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.0611695979395631,
+            "global_effective_rank": 16.46043627199441,
+            "global_participation_ratio": 7.565748802223421,
+            "pred_residual_rms": 0.6461381889406691,
+            "residual_localization_2way": 0.5821438754890284,
+            "residual_patch_cos": 0.01892922398224279,
+            "residual_patch_cos_4x4": 0.03618560679743616,
+            "residual_rms_ratio": 0.7562252815473708,
+            "retrieval": {
+              "median_rank": 734.0,
+              "mrr": 0.008339263937221664,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.6861721676220197,
+              "top1": 0.001007725898555593,
+              "top10": 0.014779979845482029,
+              "top5": 0.007725898555592879
+            },
+            "spatial_effective_rank_16x16_sample": 17.67460468458032,
+            "spatial_effective_rank_4x4": 15.446589248173284,
+            "spatial_participation_ratio_16x16_sample": 10.2064744649336,
+            "spatial_participation_ratio_4x4": 9.770823299544109,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.06076427960094976,
+            "global_effective_rank": 15.264081417600513,
+            "global_participation_ratio": 7.161058260588481,
+            "pred_residual_rms": 0.6461381910087394,
+            "residual_localization_2way": 0.5742537958158863,
+            "residual_patch_cos": 0.016745043648704182,
+            "residual_patch_cos_4x4": 0.03189046474897283,
+            "residual_rms_ratio": 0.7541721555397665,
+            "retrieval": {
+              "median_rank": 135.0,
+              "mrr": 0.03523299285216816,
+              "n_gallery": 556,
+              "n_queries": 556,
+              "pairwise_2way": 0.6918854105904466,
+              "top1": 0.01079136690647482,
+              "top10": 0.06654676258992806,
+              "top5": 0.02877697841726619
+            },
+            "spatial_effective_rank_16x16_sample": 17.25488299010008,
+            "spatial_effective_rank_4x4": 15.123141127489351,
+            "spatial_participation_ratio_16x16_sample": 10.234100187450952,
+            "spatial_participation_ratio_4x4": 9.587278875634176,
+            "target_spatial_rms": 0.8596085543683964
+          }
+        }
+      },
+      "sub-06": {
+        "s66_epoch0": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.030068320295031863,
+            "global_effective_rank": 26.57558746809101,
+            "global_participation_ratio": 13.172079246574759,
+            "pred_residual_rms": 0.6461381896414291,
+            "residual_localization_2way": 0.5655379022553257,
+            "residual_patch_cos": 0.00983770444541375,
+            "residual_patch_cos_4x4": 0.019779381708782115,
+            "residual_rms_ratio": 0.7562252823882829,
+            "retrieval": {
+              "median_rank": 1162.0,
+              "mrr": 0.005495546142999607,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.5707567380382214,
+              "top1": 0.001007725898555593,
+              "top10": 0.008733624454148471,
+              "top5": 0.003694994961370507
+            },
+            "spatial_effective_rank_16x16_sample": 12.71705955910582,
+            "spatial_effective_rank_4x4": 9.473343381107865,
+            "spatial_participation_ratio_16x16_sample": 6.418681162426924,
+            "spatial_participation_ratio_4x4": 5.371285266449219,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.021941014238414852,
+            "global_effective_rank": 31.300834911724618,
+            "global_participation_ratio": 16.197711880968914,
+            "pred_residual_rms": 0.6461381890007342,
+            "residual_localization_2way": 0.5455214805177766,
+            "residual_patch_cos": 0.007183016735680203,
+            "residual_patch_cos_4x4": 0.014475596677207695,
+            "residual_rms_ratio": 0.7562252817876314,
+            "retrieval": {
+              "median_rank": 1281.0,
+              "mrr": 0.005084774410254976,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.5515684088766565,
+              "top1": 0.0006718172657037286,
+              "top10": 0.00705408128988915,
+              "top5": 0.0047027208599261005
+            },
+            "spatial_effective_rank_16x16_sample": 13.977426048813337,
+            "spatial_effective_rank_4x4": 11.05617748651134,
+            "spatial_participation_ratio_16x16_sample": 7.304665155929366,
+            "spatial_participation_ratio_4x4": 6.255952865633804,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.019060302358839716,
+            "global_effective_rank": 29.27166905192759,
+            "global_participation_ratio": 15.668906087962279,
+            "pred_residual_rms": 0.646138188045691,
+            "residual_localization_2way": 0.5497531140332713,
+            "residual_patch_cos": 0.007800933011715054,
+            "residual_patch_cos_4x4": 0.015521187843927798,
+            "residual_rms_ratio": 0.7580760181607569,
+            "retrieval": {
+              "median_rank": 232.5,
+              "mrr": 0.018518985697155984,
+              "n_gallery": 544,
+              "n_queries": 544,
+              "pairwise_2way": 0.5520359386848662,
+              "top1": 0.001838235294117647,
+              "top10": 0.03308823529411765,
+              "top5": 0.02022058823529412
+            },
+            "spatial_effective_rank_16x16_sample": 13.734159086782421,
+            "spatial_effective_rank_4x4": 10.829878908542295,
+            "spatial_participation_ratio_16x16_sample": 7.455795775610731,
+            "spatial_participation_ratio_4x4": 6.23998917122317,
+            "target_spatial_rms": 0.8550423032001537
+          }
+        },
+        "s67_selected": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.09788526633833677,
+            "global_effective_rank": 10.882911987191159,
+            "global_participation_ratio": 5.208392133934509,
+            "pred_residual_rms": 0.6461381897415377,
+            "residual_localization_2way": 0.6220777074002083,
+            "residual_patch_cos": 0.026993587460459753,
+            "residual_patch_cos_4x4": 0.051476514587297864,
+            "residual_rms_ratio": 0.7562252827086303,
+            "retrieval": {
+              "median_rank": 388.0,
+              "mrr": 0.0178651141643726,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.7906876103893289,
+              "top1": 0.003359086328518643,
+              "top10": 0.03426268055089016,
+              "top5": 0.01948270070540813
+            },
+            "spatial_effective_rank_16x16_sample": 16.88292420597677,
+            "spatial_effective_rank_4x4": 14.190488544800177,
+            "spatial_participation_ratio_16x16_sample": 9.493599226432458,
+            "spatial_participation_ratio_4x4": 8.709795144552757,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.07230496718178306,
+            "global_effective_rank": 16.35170331233989,
+            "global_participation_ratio": 8.133106452866668,
+            "pred_residual_rms": 0.6461381889406691,
+            "residual_localization_2way": 0.5915511928331063,
+            "residual_patch_cos": 0.020639862398062307,
+            "residual_patch_cos_4x4": 0.03921087757845168,
+            "residual_rms_ratio": 0.7562252816474794,
+            "retrieval": {
+              "median_rank": 611.0,
+              "mrr": 0.012054754729146069,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.7189513645836719,
+              "top1": 0.0023513604299630502,
+              "top10": 0.01948270070540813,
+              "top5": 0.012764528048370843
+            },
+            "spatial_effective_rank_16x16_sample": 18.159139424146243,
+            "spatial_effective_rank_4x4": 15.83758761605335,
+            "spatial_participation_ratio_16x16_sample": 10.666134894556453,
+            "spatial_participation_ratio_4x4": 10.051555845401372,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.06268921314960393,
+            "global_effective_rank": 15.978091239126455,
+            "global_participation_ratio": 8.393709357150367,
+            "pred_residual_rms": 0.6461381890317973,
+            "residual_localization_2way": 0.5838660210480585,
+            "residual_patch_cos": 0.01908916217780643,
+            "residual_patch_cos_4x4": 0.03558766637904816,
+            "residual_rms_ratio": 0.7580760194755652,
+            "retrieval": {
+              "median_rank": 125.0,
+              "mrr": 0.04528161411894023,
+              "n_gallery": 544,
+              "n_queries": 544,
+              "pairwise_2way": 0.6911053786155346,
+              "top1": 0.01838235294117647,
+              "top10": 0.08823529411764706,
+              "top5": 0.05330882352941176
+            },
+            "spatial_effective_rank_16x16_sample": 18.26302859631132,
+            "spatial_effective_rank_4x4": 15.77667899260241,
+            "spatial_participation_ratio_16x16_sample": 11.322916217155479,
+            "spatial_participation_ratio_4x4": 10.178405848040253,
+            "target_spatial_rms": 0.8550423032001537
+          }
+        }
+      },
+      "sub-07": {
+        "s66_epoch0": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.03762768955368187,
+            "global_effective_rank": 29.386453236339655,
+            "global_participation_ratio": 14.626399157436358,
+            "pred_residual_rms": 0.6461381895212988,
+            "residual_localization_2way": 0.5673010180140247,
+            "residual_patch_cos": 0.01276712529167092,
+            "residual_patch_cos_4x4": 0.026302161260300275,
+            "residual_rms_ratio": 0.7562252825084131,
+            "retrieval": {
+              "median_rank": 966.0,
+              "mrr": 0.0077465032561751185,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.6208657051733542,
+              "top1": 0.0013436345314074571,
+              "top10": 0.014779979845482029,
+              "top5": 0.008061807188444743
+            },
+            "spatial_effective_rank_16x16_sample": 14.972177953402063,
+            "spatial_effective_rank_4x4": 11.070821246250551,
+            "spatial_participation_ratio_16x16_sample": 8.030180179111897,
+            "spatial_participation_ratio_4x4": 6.264879185037333,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.02677429274855783,
+            "global_effective_rank": 35.194388588216725,
+            "global_participation_ratio": 18.83937701246325,
+            "pred_residual_rms": 0.6461381886203216,
+            "residual_localization_2way": 0.5469649124453843,
+            "residual_patch_cos": 0.009601929068495487,
+            "residual_patch_cos_4x4": 0.018883776400861765,
+            "residual_rms_ratio": 0.7562252813671754,
+            "retrieval": {
+              "median_rank": 1113.0,
+              "mrr": 0.005858772235783188,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.5838808779495848,
+              "top1": 0.0013436345314074571,
+              "top10": 0.008061807188444743,
+              "top5": 0.004366812227074236
+            },
+            "spatial_effective_rank_16x16_sample": 14.681540766841387,
+            "spatial_effective_rank_4x4": 11.73437951357327,
+            "spatial_participation_ratio_16x16_sample": 7.779506677617857,
+            "spatial_participation_ratio_4x4": 6.525542160522175,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.022588595454874155,
+            "global_effective_rank": 31.966861983317553,
+            "global_participation_ratio": 16.418273511445083,
+            "pred_residual_rms": 0.6461381889306582,
+            "residual_localization_2way": 0.5471523414541791,
+            "residual_patch_cos": 0.008684841060785656,
+            "residual_patch_cos_4x4": 0.017359370638358317,
+            "residual_rms_ratio": 0.7560006139370111,
+            "retrieval": {
+              "median_rank": 228.0,
+              "mrr": 0.016931093616059198,
+              "n_gallery": 572,
+              "n_queries": 572,
+              "pairwise_2way": 0.5702882931429342,
+              "top1": 0.0017482517482517483,
+              "top10": 0.027972027972027972,
+              "top5": 0.013986013986013986
+            },
+            "spatial_effective_rank_16x16_sample": 14.455937196598082,
+            "spatial_effective_rank_4x4": 11.524152662193517,
+            "spatial_participation_ratio_16x16_sample": 7.762708647601066,
+            "spatial_participation_ratio_4x4": 6.476259656150323,
+            "target_spatial_rms": 0.8576450108231365
+          }
+        },
+        "s67_selected": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.10105594778327076,
+            "global_effective_rank": 11.081193634723434,
+            "global_participation_ratio": 5.355682869800239,
+            "pred_residual_rms": 0.6461381902420805,
+            "residual_localization_2way": 0.6303770104470091,
+            "residual_patch_cos": 0.03040117015138678,
+            "residual_patch_cos_4x4": 0.05806285919066532,
+            "residual_rms_ratio": 0.75622528328926,
+            "retrieval": {
+              "median_rank": 392.0,
+              "mrr": 0.017880614710636046,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.7928583747801243,
+              "top1": 0.003694994961370507,
+              "top10": 0.03392677191803829,
+              "top5": 0.018810883439704402
+            },
+            "spatial_effective_rank_16x16_sample": 16.04669159774188,
+            "spatial_effective_rank_4x4": 13.687340137593548,
+            "spatial_participation_ratio_16x16_sample": 9.200984211700106,
+            "spatial_participation_ratio_4x4": 8.729558415519845,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.07869328236157937,
+            "global_effective_rank": 16.857465526043825,
+            "global_participation_ratio": 8.413426292761795,
+            "pred_residual_rms": 0.6461381892209731,
+            "residual_localization_2way": 0.600006102394409,
+            "residual_patch_cos": 0.02423921381784628,
+            "residual_patch_cos_4x4": 0.04587879611439202,
+            "residual_rms_ratio": 0.7562252819478051,
+            "retrieval": {
+              "median_rank": 566.0,
+              "mrr": 0.013382019424656045,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.7321571113302343,
+              "top1": 0.0030231776956667787,
+              "top10": 0.02418542156533423,
+              "top5": 0.015451797111185758
+            },
+            "spatial_effective_rank_16x16_sample": 16.661230066286016,
+            "spatial_effective_rank_4x4": 14.751969818939521,
+            "spatial_participation_ratio_16x16_sample": 9.736342191330408,
+            "spatial_participation_ratio_4x4": 9.442041411910786,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.06867104748889179,
+            "global_effective_rank": 15.729610990324868,
+            "global_participation_ratio": 7.734353166003223,
+            "pred_residual_rms": 0.6461381884096385,
+            "residual_localization_2way": 0.5926920509525946,
+            "residual_patch_cos": 0.02149114047072932,
+            "residual_patch_cos_4x4": 0.04124658538978645,
+            "residual_rms_ratio": 0.7560006135201954,
+            "retrieval": {
+              "median_rank": 130.5,
+              "mrr": 0.046854925262082535,
+              "n_gallery": 572,
+              "n_queries": 572,
+              "pairwise_2way": 0.7113302634318396,
+              "top1": 0.015734265734265736,
+              "top10": 0.09265734265734266,
+              "top5": 0.055944055944055944
+            },
+            "spatial_effective_rank_16x16_sample": 16.598523952254055,
+            "spatial_effective_rank_4x4": 14.671591563958062,
+            "spatial_participation_ratio_16x16_sample": 9.593352968571912,
+            "spatial_participation_ratio_4x4": 9.254103576612724,
+            "target_spatial_rms": 0.8576450108231365
+          }
+        }
+      },
+      "sub-08": {
+        "s66_epoch0": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.033563244331260185,
+            "global_effective_rank": 24.78639397775188,
+            "global_participation_ratio": 11.67313225632382,
+            "pred_residual_rms": 0.6461381889606908,
+            "residual_localization_2way": 0.5393044952281898,
+            "residual_patch_cos": 0.009729292106979,
+            "residual_patch_cos_4x4": 0.018296401674139227,
+            "residual_rms_ratio": 0.7562252819878486,
+            "retrieval": {
+              "median_rank": 1093.0,
+              "mrr": 0.005815806078782227,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.5852902042902395,
+              "top1": 0.001007725898555593,
+              "top10": 0.008397715821296607,
+              "top5": 0.006046355391333557
+            },
+            "spatial_effective_rank_16x16_sample": 11.006710372097182,
+            "spatial_effective_rank_4x4": 7.932100473983013,
+            "spatial_participation_ratio_16x16_sample": 6.167175915672876,
+            "spatial_participation_ratio_4x4": 4.998786605082391,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.026095512340913334,
+            "global_effective_rank": 30.88452279485489,
+            "global_participation_ratio": 15.349732867612973,
+            "pred_residual_rms": 0.6461381894812553,
+            "residual_localization_2way": 0.5328667429036489,
+            "residual_patch_cos": 0.008163236712919658,
+            "residual_patch_cos_4x4": 0.015168064639925581,
+            "residual_rms_ratio": 0.7562252822281091,
+            "retrieval": {
+              "median_rank": 1191.0,
+              "mrr": 0.005994284521072745,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.5668646676491091,
+              "top1": 0.0016795431642593216,
+              "top10": 0.008061807188444743,
+              "top5": 0.0050386294927779645
+            },
+            "spatial_effective_rank_16x16_sample": 12.34428741185347,
+            "spatial_effective_rank_4x4": 9.417813124365718,
+            "spatial_participation_ratio_16x16_sample": 6.5971695089480376,
+            "spatial_participation_ratio_4x4": 5.360740155182695,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.03087964021521059,
+            "global_effective_rank": 31.102208631650242,
+            "global_participation_ratio": 16.500002051392013,
+            "pred_residual_rms": 0.6461381905273704,
+            "residual_localization_2way": 0.5449943405065091,
+            "residual_patch_cos": 0.009351347279458593,
+            "residual_patch_cos_4x4": 0.01856458215923991,
+            "residual_rms_ratio": 0.7563748636830178,
+            "retrieval": {
+              "median_rank": 202.0,
+              "mrr": 0.019841733679591415,
+              "n_gallery": 514,
+              "n_queries": 514,
+              "pairwise_2way": 0.5831645694434964,
+              "top1": 0.0019455252918287938,
+              "top10": 0.033073929961089495,
+              "top5": 0.013618677042801557
+            },
+            "spatial_effective_rank_16x16_sample": 11.98826265655577,
+            "spatial_effective_rank_4x4": 10.140490864180066,
+            "spatial_participation_ratio_16x16_sample": 6.2127637142848755,
+            "spatial_participation_ratio_4x4": 5.5954297187655895,
+            "target_spatial_rms": 0.8568595768412728
+          }
+        },
+        "s67_selected": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.10591901802294566,
+            "global_effective_rank": 11.604320702053123,
+            "global_participation_ratio": 5.690895005365055,
+            "pred_residual_rms": 0.6461381893611251,
+            "residual_localization_2way": 0.6295885407898624,
+            "residual_patch_cos": 0.03091325591143745,
+            "residual_patch_cos_4x4": 0.05856095965516678,
+            "residual_rms_ratio": 0.7562252821079789,
+            "retrieval": {
+              "median_rank": 359.0,
+              "mrr": 0.020055652225031844,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.802319462654545,
+              "top1": 0.0053745381256298285,
+              "top10": 0.038629492777964396,
+              "top5": 0.021834061135371178
+            },
+            "spatial_effective_rank_16x16_sample": 16.27005634770239,
+            "spatial_effective_rank_4x4": 13.962513141981319,
+            "spatial_participation_ratio_16x16_sample": 9.520335111993115,
+            "spatial_participation_ratio_4x4": 9.089683106969467,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.0814318861277398,
+            "global_effective_rank": 17.23288811905616,
+            "global_participation_ratio": 8.639562915010293,
+            "pred_residual_rms": 0.6461381899417548,
+            "residual_localization_2way": 0.5980053368053622,
+            "residual_patch_cos": 0.024218953248059585,
+            "residual_patch_cos_4x4": 0.04569012468328326,
+            "residual_rms_ratio": 0.7562252828487823,
+            "retrieval": {
+              "median_rank": 523.0,
+              "mrr": 0.013107795232946756,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.7395521805165769,
+              "top1": 0.0016795431642593216,
+              "top10": 0.02888814242526033,
+              "top5": 0.013772253946926436
+            },
+            "spatial_effective_rank_16x16_sample": 17.19188165712065,
+            "spatial_effective_rank_4x4": 15.187470401678167,
+            "spatial_participation_ratio_16x16_sample": 10.135866342859156,
+            "spatial_participation_ratio_4x4": 9.73274506932127,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.08065385749320779,
+            "global_effective_rank": 16.843688962318932,
+            "global_participation_ratio": 8.424491522994735,
+            "pred_residual_rms": 0.6461381886719729,
+            "residual_localization_2way": 0.5982562240923425,
+            "residual_patch_cos": 0.02316623906313794,
+            "residual_patch_cos_4x4": 0.04459154155016569,
+            "residual_rms_ratio": 0.7563748622914697,
+            "retrieval": {
+              "median_rank": 91.5,
+              "mrr": 0.05066129667408688,
+              "n_gallery": 514,
+              "n_queries": 514,
+              "pairwise_2way": 0.732279791567115,
+              "top1": 0.019455252918287938,
+              "top10": 0.08754863813229571,
+              "top5": 0.058365758754863814
+            },
+            "spatial_effective_rank_16x16_sample": 16.253868833307152,
+            "spatial_effective_rank_4x4": 14.502238155630062,
+            "spatial_participation_ratio_16x16_sample": 9.50511467020356,
+            "spatial_participation_ratio_4x4": 9.206392773541348,
+            "target_spatial_rms": 0.8568595768412728
+          }
+        }
+      },
+      "sub-09": {
+        "s66_epoch0": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.033992710135230184,
+            "global_effective_rank": 29.06399508914003,
+            "global_participation_ratio": 14.153941447055749,
+            "pred_residual_rms": 0.6461381890007342,
+            "residual_localization_2way": 0.5483390221589357,
+            "residual_patch_cos": 0.009541040010429085,
+            "residual_patch_cos_4x4": 0.019360511528113297,
+            "residual_rms_ratio": 0.7562252820479137,
+            "retrieval": {
+              "median_rank": 1111.0,
+              "mrr": 0.005439121539068602,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.5860708306695418,
+              "top1": 0.0013436345314074571,
+              "top10": 0.006046355391333557,
+              "top5": 0.004030903594222372
+            },
+            "spatial_effective_rank_16x16_sample": 13.352465227770658,
+            "spatial_effective_rank_4x4": 9.319249902206298,
+            "spatial_participation_ratio_16x16_sample": 7.203431002547311,
+            "spatial_participation_ratio_4x4": 5.475334687456438,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.022826581841743267,
+            "global_effective_rank": 32.97812639234293,
+            "global_participation_ratio": 16.724265053756387,
+            "pred_residual_rms": 0.6461381890407776,
+            "residual_localization_2way": 0.5324309752527643,
+            "residual_patch_cos": 0.007042584388663995,
+            "residual_patch_cos_4x4": 0.01342065301371052,
+            "residual_rms_ratio": 0.7562252820879571,
+            "retrieval": {
+              "median_rank": 1248.0,
+              "mrr": 0.00453974470291626,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.5565862698249302,
+              "top1": 0.0003359086328518643,
+              "top10": 0.008061807188444743,
+              "top5": 0.004030903594222372
+            },
+            "spatial_effective_rank_16x16_sample": 14.32206392807952,
+            "spatial_effective_rank_4x4": 10.972876514682387,
+            "spatial_participation_ratio_16x16_sample": 7.643787004899023,
+            "spatial_participation_ratio_4x4": 6.207028652304658,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.023891323566149127,
+            "global_effective_rank": 31.674956859337417,
+            "global_participation_ratio": 16.331041509903304,
+            "pred_residual_rms": 0.6461381877434007,
+            "residual_localization_2way": 0.5382536997678365,
+            "residual_patch_cos": 0.008414588689281414,
+            "residual_patch_cos_4x4": 0.015933462432647042,
+            "residual_rms_ratio": 0.7546333488771471,
+            "retrieval": {
+              "median_rank": 205.0,
+              "mrr": 0.018796889903171993,
+              "n_gallery": 531,
+              "n_queries": 531,
+              "pairwise_2way": 0.5655189567565647,
+              "top1": 0.003766478342749529,
+              "top10": 0.032015065913371,
+              "top5": 0.011299435028248588
+            },
+            "spatial_effective_rank_16x16_sample": 14.2245611738496,
+            "spatial_effective_rank_4x4": 10.574653916307492,
+            "spatial_participation_ratio_16x16_sample": 7.893431641070505,
+            "spatial_participation_ratio_4x4": 5.977943647806738,
+            "target_spatial_rms": 0.8590452747380891
+          }
+        },
+        "s67_selected": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.09171539188058735,
+            "global_effective_rank": 11.606891251398123,
+            "global_participation_ratio": 5.2063426259060215,
+            "pred_residual_rms": 0.6461381890007342,
+            "residual_localization_2way": 0.6197760701179504,
+            "residual_patch_cos": 0.025876302092345427,
+            "residual_patch_cos_4x4": 0.05018707165890459,
+            "residual_rms_ratio": 0.7562252818476966,
+            "retrieval": {
+              "median_rank": 451.0,
+              "mrr": 0.017647457994231203,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.7732397755552425,
+              "top1": 0.004366812227074236,
+              "top10": 0.034934497816593885,
+              "top5": 0.020154517971111858
+            },
+            "spatial_effective_rank_16x16_sample": 17.005130869865297,
+            "spatial_effective_rank_4x4": 14.241792964226928,
+            "spatial_participation_ratio_16x16_sample": 9.56069005337035,
+            "spatial_participation_ratio_4x4": 8.86430403171123,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.06400611427388767,
+            "global_effective_rank": 17.179489006573746,
+            "global_participation_ratio": 8.056456355114934,
+            "pred_residual_rms": 0.6461381885802782,
+            "residual_localization_2way": 0.5873979460153957,
+            "residual_patch_cos": 0.01959718043285087,
+            "residual_patch_cos_4x4": 0.03736839120239201,
+            "residual_rms_ratio": 0.7562252812070017,
+            "retrieval": {
+              "median_rank": 701.0,
+              "mrr": 0.0101581446397695,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.6944771022281939,
+              "top1": 0.0023513604299630502,
+              "top10": 0.015451797111185758,
+              "top5": 0.009069533087000335
+            },
+            "spatial_effective_rank_16x16_sample": 17.67876191408657,
+            "spatial_effective_rank_4x4": 15.49923507355256,
+            "spatial_participation_ratio_16x16_sample": 10.23867585420096,
+            "spatial_participation_ratio_4x4": 9.784827605466214,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.0625903909651496,
+            "global_effective_rank": 16.892015383596732,
+            "global_participation_ratio": 8.395633711136151,
+            "pred_residual_rms": 0.6461381887536489,
+            "residual_localization_2way": 0.5819817323749797,
+            "residual_patch_cos": 0.01909654124093149,
+            "residual_patch_cos_4x4": 0.03576671848404212,
+            "residual_rms_ratio": 0.7546333498873953,
+            "retrieval": {
+              "median_rank": 134.0,
+              "mrr": 0.043264062562546786,
+              "n_gallery": 531,
+              "n_queries": 531,
+              "pairwise_2way": 0.6917030878015847,
+              "top1": 0.01694915254237288,
+              "top10": 0.08662900188323917,
+              "top5": 0.04331450094161959
+            },
+            "spatial_effective_rank_16x16_sample": 17.46156725095005,
+            "spatial_effective_rank_4x4": 15.453925759800065,
+            "spatial_participation_ratio_16x16_sample": 10.509067176001455,
+            "spatial_participation_ratio_4x4": 9.863324851149846,
+            "target_spatial_rms": 0.8590452747380891
+          }
+        }
+      },
+      "sub-10": {
+        "s66_epoch0": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.05195152841836557,
+            "global_effective_rank": 25.47780582518506,
+            "global_participation_ratio": 12.586941281740952,
+            "pred_residual_rms": 0.6461381888205388,
+            "residual_localization_2way": 0.5855508964004474,
+            "residual_patch_cos": 0.017786751827602452,
+            "residual_patch_cos_4x4": 0.034851310054723424,
+            "residual_rms_ratio": 0.7562252814272405,
+            "retrieval": {
+              "median_rank": 838.0,
+              "mrr": 0.010299903404390751,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.6530816682378522,
+              "top1": 0.0030231776956667787,
+              "top10": 0.01645952300974135,
+              "top5": 0.010413167618407793
+            },
+            "spatial_effective_rank_16x16_sample": 13.817022101261902,
+            "spatial_effective_rank_4x4": 10.834926040388817,
+            "spatial_participation_ratio_16x16_sample": 7.307382467791335,
+            "spatial_participation_ratio_4x4": 6.3914972017306155,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.03305402295052352,
+            "global_effective_rank": 32.476531425098294,
+            "global_participation_ratio": 17.259796387140838,
+            "pred_residual_rms": 0.6461381889606908,
+            "residual_localization_2way": 0.5563954777532589,
+            "residual_patch_cos": 0.012464381881264456,
+            "residual_patch_cos_4x4": 0.024073934290767075,
+            "residual_rms_ratio": 0.7562252818076531,
+            "retrieval": {
+              "median_rank": 1061.0,
+              "mrr": 0.006467010084912874,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.595129753739241,
+              "top1": 0.002015451797111186,
+              "top10": 0.008397715821296607,
+              "top5": 0.004366812227074236
+            },
+            "spatial_effective_rank_16x16_sample": 14.074054950117574,
+            "spatial_effective_rank_4x4": 11.257499505609944,
+            "spatial_participation_ratio_16x16_sample": 7.477563188477111,
+            "spatial_participation_ratio_4x4": 6.391036294997201,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.03630462642379853,
+            "global_effective_rank": 32.30114202513372,
+            "global_participation_ratio": 17.667086769677674,
+            "pred_residual_rms": 0.6461381885138425,
+            "residual_localization_2way": 0.5548500578398957,
+            "residual_patch_cos": 0.011937349387263759,
+            "residual_patch_cos_4x4": 0.022529849130175233,
+            "residual_rms_ratio": 0.7556420281303652,
+            "retrieval": {
+              "median_rank": 182.5,
+              "mrr": 0.03129942647429187,
+              "n_gallery": 528,
+              "n_queries": 528,
+              "pairwise_2way": 0.6025350756138232,
+              "top1": 0.011363636363636364,
+              "top10": 0.054924242424242424,
+              "top5": 0.028409090909090908
+            },
+            "spatial_effective_rank_16x16_sample": 13.743872406486238,
+            "spatial_effective_rank_4x4": 11.24038886220141,
+            "spatial_participation_ratio_16x16_sample": 7.345829998968854,
+            "spatial_participation_ratio_4x4": 6.411390034061806,
+            "target_spatial_rms": 0.8575994655715696
+          }
+        },
+        "s67_selected": {
+          "dev_eval_averaged": {
+            "global_centered_cos": 0.07898728364107516,
+            "global_effective_rank": 11.664077601141901,
+            "global_participation_ratio": 5.6869728077940875,
+            "pred_residual_rms": 0.6461381880196702,
+            "residual_localization_2way": 0.6136424574959707,
+            "residual_patch_cos": 0.024053676759705746,
+            "residual_patch_cos_4x4": 0.04729256340575714,
+            "residual_rms_ratio": 0.7562252806063502,
+            "retrieval": {
+              "median_rank": 573.0,
+              "mrr": 0.013062255279443866,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.7276165882879857,
+              "top1": 0.0016795431642593216,
+              "top10": 0.024521330198186093,
+              "top5": 0.013436345314074572
+            },
+            "spatial_effective_rank_16x16_sample": 12.355224784691364,
+            "spatial_effective_rank_4x4": 11.03860842769476,
+            "spatial_participation_ratio_16x16_sample": 6.287339617071811,
+            "spatial_participation_ratio_4x4": 6.421554139072679,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "dev_eval_first_trial": {
+            "global_centered_cos": 0.06437248906746845,
+            "global_effective_rank": 16.63111402092304,
+            "global_participation_ratio": 8.3186509667491,
+            "pred_residual_rms": 0.6461381888205388,
+            "residual_localization_2way": 0.5917304858119847,
+            "residual_patch_cos": 0.020429218727869267,
+            "residual_patch_cos_4x4": 0.03900409930459245,
+            "residual_rms_ratio": 0.7562252814472623,
+            "retrieval": {
+              "median_rank": 687.0,
+              "mrr": 0.009954407391788466,
+              "n_gallery": 2977,
+              "n_queries": 2977,
+              "pairwise_2way": 0.6893494163136014,
+              "top1": 0.0016795431642593216,
+              "top10": 0.01813906617400067,
+              "top5": 0.008733624454148471
+            },
+            "spatial_effective_rank_16x16_sample": 14.697408870796822,
+            "spatial_effective_rank_4x4": 13.150937664181413,
+            "spatial_participation_ratio_16x16_sample": 8.255037391523217,
+            "spatial_participation_ratio_4x4": 8.189057543849609,
+            "target_spatial_rms": 0.8571978789229581
+          },
+          "val_holdout_rec_disjoint": {
+            "global_centered_cos": 0.05771058497471544,
+            "global_effective_rank": 16.077992765766734,
+            "global_participation_ratio": 8.179795040356394,
+            "pred_residual_rms": 0.6461381882880673,
+            "residual_localization_2way": 0.5896249085551861,
+            "residual_patch_cos": 0.019373973775807164,
+            "residual_patch_cos_4x4": 0.03759107974342028,
+            "residual_rms_ratio": 0.7556420273401521,
+            "retrieval": {
+              "median_rank": 141.0,
+              "mrr": 0.03951450790036758,
+              "n_gallery": 528,
+              "n_queries": 528,
+              "pairwise_2way": 0.6731822494393652,
+              "top1": 0.013257575757575758,
+              "top10": 0.06439393939393939,
+              "top5": 0.043560606060606064
+            },
+            "spatial_effective_rank_16x16_sample": 14.026510859664008,
+            "spatial_effective_rank_4x4": 12.856203729929318,
+            "spatial_participation_ratio_16x16_sample": 7.7287485850404245,
+            "spatial_participation_ratio_4x4": 7.991055683033672,
+            "target_spatial_rms": 0.8575994655715696
+          }
+        }
+      }
+    }
+  },
+  "subject_affine_decay_audit": {
+    "best_epoch_5_expected_gamma": 0.8728988522308736,
+    "best_epoch_5_per_subject": {
+      "sub-01": {
+        "observed_beta_rms": 0.031330570578575134,
+        "observed_gamma_mean": 0.8829421997070312,
+        "observed_gamma_std": 0.032834604382514954
+      },
+      "sub-02": {
+        "observed_beta_rms": 0.027347100898623466,
+        "observed_gamma_mean": 0.8747901916503906,
+        "observed_gamma_std": 0.030335912480950356
+      },
+      "sub-03": {
+        "observed_beta_rms": 0.026628585532307625,
+        "observed_gamma_mean": 0.8730270862579346,
+        "observed_gamma_std": 0.029482850804924965
+      },
+      "sub-04": {
+        "observed_beta_rms": 0.024023858830332756,
+        "observed_gamma_mean": 0.8747996687889099,
+        "observed_gamma_std": 0.030765699222683907
+      },
+      "sub-05": {
+        "observed_beta_rms": 0.024732371792197227,
+        "observed_gamma_mean": 0.8726708292961121,
+        "observed_gamma_std": 0.031558457762002945
+      },
+      "sub-06": {
+        "observed_beta_rms": 0.026045318692922592,
+        "observed_gamma_mean": 0.8730316758155823,
+        "observed_gamma_std": 0.03221580758690834
+      },
+      "sub-07": {
+        "observed_beta_rms": 0.03647657483816147,
+        "observed_gamma_mean": 0.8723359107971191,
+        "observed_gamma_std": 0.0382864885032177
+      },
+      "sub-08": {
+        "observed_beta_rms": 0.01849815435707569,
+        "observed_gamma_mean": 0.8747188448905945,
+        "observed_gamma_std": 0.030784819275140762
+      },
+      "sub-09": {
+        "observed_beta_rms": 0.023186102509498596,
+        "observed_gamma_mean": 0.8758297562599182,
+        "observed_gamma_std": 0.02871592715382576
+      }
+    },
+    "expected_vs_observed_by_epoch": [
+      {
+        "abs_diff_expected_vs_observed": 8.48370328755399e-05,
+        "cumulative_steps": 8831,
+        "epoch": 1,
+        "expected_gamma_pure_wd": 0.9577103060945659,
+        "observed_beta_rms_curve": 0.018746383488178253,
+        "observed_gamma_mean_curve": 0.9577951431274414,
+        "observed_gamma_std_curve": 0.017528947442770004,
+        "optimizer_steps_in_epoch": 8831
+      },
+      {
+        "abs_diff_expected_vs_observed": 0.0004708726435478372,
+        "cumulative_steps": 17662,
+        "epoch": 2,
+        "expected_gamma_pure_wd": 0.9221444766492073,
+        "observed_beta_rms_curve": 0.024246107786893845,
+        "observed_gamma_mean_curve": 0.9226153492927551,
+        "observed_gamma_std_curve": 0.02529282681643963,
+        "optimizer_steps_in_epoch": 8831
+      },
+      {
+        "abs_diff_expected_vs_observed": 0.0010994775187952444,
+        "cumulative_steps": 26493,
+        "epoch": 3,
+        "expected_gamma_pure_wd": 0.8961912291157262,
+        "observed_beta_rms_curve": 0.026026414707303047,
+        "observed_gamma_mean_curve": 0.8972907066345215,
+        "observed_gamma_std_curve": 0.029315916821360588,
+        "optimizer_steps_in_epoch": 8831
+      },
+      {
+        "abs_diff_expected_vs_observed": 0.0016862925690421804,
+        "cumulative_steps": 35324,
+        "epoch": 4,
+        "expected_gamma_pure_wd": 0.880367201884388,
+        "observed_beta_rms_curve": 0.026782741770148277,
+        "observed_gamma_mean_curve": 0.8820534944534302,
+        "observed_gamma_std_curve": 0.031152788549661636,
+        "optimizer_steps_in_epoch": 8831
+      },
+      {
+        "abs_diff_expected_vs_observed": 0.0020062571746439772,
+        "cumulative_steps": 44155,
+        "epoch": 5,
+        "expected_gamma_pure_wd": 0.8728988522308736,
+        "observed_beta_rms_curve": 0.02690737508237362,
+        "observed_gamma_mean_curve": 0.8749051094055176,
+        "observed_gamma_std_curve": 0.03190217167139053,
+        "optimizer_steps_in_epoch": 8831
+      },
+      {
+        "abs_diff_expected_vs_observed": 0.0021880594872147885,
+        "cumulative_steps": 52986,
+        "epoch": 6,
+        "expected_gamma_pure_wd": 0.8701510103560774,
+        "observed_beta_rms_curve": 0.02700508013367653,
+        "observed_gamma_mean_curve": 0.8723390698432922,
+        "observed_gamma_std_curve": 0.03211933746933937,
+        "optimizer_steps_in_epoch": 8831
+      }
+    ],
+    "shared_tensor_inactive_row_after_1_step": 0.9999951124191284,
+    "shared_tensor_inactive_row_decayed": true,
+    "stage6_7_affine_peak_lr": 0.0001,
+    "stage6_7_weight_decay": 0.05,
+    "total_planned_optimizer_steps": 52986,
+    "verdict": "Confirmed: Stage 6.7 AdamW applied decoupled weight decay `gamma *= (1 - lr * 0.05)` to the ENTIRE shared gamma tensor on every single latent + decoder step (including inactive subject rows!), predicting gamma=0.8729 at epoch 5 vs observed 0.872-0.883."
+  },
+  "token_cache_live_vs_cached_max_abs_diff": {
+    "sub-01": {
+      "max_abs_diff_fp16": 0.0224609375,
+      "max_abs_diff_fp32": 0.02294456958770752,
+      "max_rel_diff": 0.02119561657309532,
+      "mean_abs_diff_fp32": 0.002443940844386816,
+      "min_cosine_sim": 0.9999914765357971,
+      "token_absmax": 7.451192378997803
+    },
+    "sub-02": {
+      "max_abs_diff_fp16": 0.0302734375,
+      "max_abs_diff_fp32": 0.02983224391937256,
+      "max_rel_diff": 0.027313008904457092,
+      "mean_abs_diff_fp32": 0.0024430674966424704,
+      "min_cosine_sim": 0.9999908804893494,
+      "token_absmax": 8.14354133605957
+    },
+    "sub-03": {
+      "max_abs_diff_fp16": 0.027099609375,
+      "max_abs_diff_fp32": 0.02699953317642212,
+      "max_rel_diff": 0.02699953317642212,
+      "mean_abs_diff_fp32": 0.002335779834538698,
+      "min_cosine_sim": 0.9999922513961792,
+      "token_absmax": 7.58613920211792
+    },
+    "sub-04": {
+      "max_abs_diff_fp16": 0.024169921875,
+      "max_abs_diff_fp32": 0.02427363395690918,
+      "max_rel_diff": 0.02427363395690918,
+      "mean_abs_diff_fp32": 0.002204247284680605,
+      "min_cosine_sim": 0.9999923706054688,
+      "token_absmax": 7.3686699867248535
+    },
+    "sub-05": {
+      "max_abs_diff_fp16": 0.017578125,
+      "max_abs_diff_fp32": 0.017808198928833008,
+      "max_rel_diff": 0.017808198928833008,
+      "mean_abs_diff_fp32": 0.0019362641032785177,
+      "min_cosine_sim": 0.9999938011169434,
+      "token_absmax": 7.506056308746338
+    },
+    "sub-06": {
+      "max_abs_diff_fp16": 0.02099609375,
+      "max_abs_diff_fp32": 0.02106994390487671,
+      "max_rel_diff": 0.02106994390487671,
+      "mean_abs_diff_fp32": 0.002109273336827755,
+      "min_cosine_sim": 0.9999927878379822,
+      "token_absmax": 7.164731025695801
+    },
+    "sub-07": {
+      "max_abs_diff_fp16": 0.02734375,
+      "max_abs_diff_fp32": 0.026855945587158203,
+      "max_rel_diff": 0.022614896297454834,
+      "mean_abs_diff_fp32": 0.0024269949644804,
+      "min_cosine_sim": 0.9999922513961792,
+      "token_absmax": 7.486339092254639
+    },
+    "sub-08": {
+      "max_abs_diff_fp16": 0.0244140625,
+      "max_abs_diff_fp32": 0.024062514305114746,
+      "max_rel_diff": 0.02145269513130188,
+      "mean_abs_diff_fp32": 0.002131042070686817,
+      "min_cosine_sim": 0.9999933242797852,
+      "token_absmax": 7.7298054695129395
+    },
+    "sub-09": {
+      "max_abs_diff_fp16": 0.02392578125,
+      "max_abs_diff_fp32": 0.02385568618774414,
+      "max_rel_diff": 0.02385568618774414,
+      "mean_abs_diff_fp32": 0.0019975428003817797,
+      "min_cosine_sim": 0.9999937415122986,
+      "token_absmax": 7.609304428100586
+    },
+    "sub-10": {
+      "max_abs_diff_fp16": 0.0234375,
+      "max_abs_diff_fp32": 0.022446155548095703,
+      "max_rel_diff": 0.022092342376708984,
+      "mean_abs_diff_fp32": 0.0022743032313883305,
+      "min_cosine_sim": 0.9999918341636658,
+      "token_absmax": 7.946512699127197
+    }
+  },
+  "unseen_subject_normalization": {
+    "identity_dev_score": 0.5874729334338398,
+    "loo_population_mean_dev_score": 0.5890946861306116,
+    "n_calib_images": 128,
+    "policies": {
+      "identity": {
+        "macro": {
+          "decoded_convnext_2way": 0.5091863517060368,
+          "decoded_pixel_r": 0.2035340227909425,
+          "decoded_residual_r": 0.07828658172780302,
+          "latent_global_cos": 0.09128407802846697,
+          "latent_spatial_cos": 0.026643258209029835,
+          "post_ln_std": 0.8769334289762709,
+          "post_std_mean": 0.01153207684142722,
+          "post_std_std": 1.0987844069798787,
+          "rms_post_affine": 0.883136510848999,
+          "rms_pre_affine": 0.883136510848999
+        },
+        "per_subject": {
+          "sub-01": {
+            "decoded_convnext_2way": 0.491572342519685,
+            "decoded_pixel_r": 0.2069028515034006,
+            "decoded_residual_r": 0.09191644355314565,
+            "latent_global_cos": 0.10411674529314041,
+            "latent_spatial_cos": 0.03288441151380539,
+            "post_ln_std": 0.8795115947723389,
+            "post_std_mean": 0.007869582623243332,
+            "post_std_std": 1.0446974039077759,
+            "rms_post_affine": 0.8837210536003113,
+            "rms_pre_affine": 0.8837210536003113
+          },
+          "sub-02": {
+            "decoded_convnext_2way": 0.5179625984251969,
+            "decoded_pixel_r": 0.20387261320865946,
+            "decoded_residual_r": 0.07566499694075901,
+            "latent_global_cos": 0.08568838983774185,
+            "latent_spatial_cos": 0.024089351296424866,
+            "post_ln_std": 0.8770205974578857,
+            "post_std_mean": 0.010933606885373592,
+            "post_std_std": 1.0995733737945557,
+            "rms_post_affine": 0.8833748698234558,
+            "rms_pre_affine": 0.8833748698234558
+          },
+          "sub-03": {
+            "decoded_convnext_2way": 0.5091658464566929,
+            "decoded_pixel_r": 0.20518335770157137,
+            "decoded_residual_r": 0.06979799620057747,
+            "latent_global_cos": 0.09024442732334137,
+            "latent_spatial_cos": 0.026947082951664925,
+            "post_ln_std": 0.8772608041763306,
+            "post_std_mean": 0.015492848120629787,
+            "post_std_std": 1.0858078002929688,
+            "rms_post_affine": 0.8829864859580994,
+            "rms_pre_affine": 0.8829864859580994
+          },
+          "sub-04": {
+            "decoded_convnext_2way": 0.5116879921259843,
+            "decoded_pixel_r": 0.19762191568952403,
+            "decoded_residual_r": 0.08514519557320455,
+            "latent_global_cos": 0.10401606559753418,
+            "latent_spatial_cos": 0.029381107538938522,
+            "post_ln_std": 0.8765459656715393,
+            "post_std_mean": 0.008687485009431839,
+            "post_std_std": 1.0798189640045166,
+            "rms_post_affine": 0.8834256529808044,
+            "rms_pre_affine": 0.8834256529808044
+          },
+          "sub-05": {
+            "decoded_convnext_2way": 0.516117125984252,
+            "decoded_pixel_r": 0.20101964690547902,
+            "decoded_residual_r": 0.07833994607608474,
+            "latent_global_cos": 0.07577615976333618,
+            "latent_spatial_cos": 0.021128902211785316,
+            "post_ln_std": 0.8754689693450928,
+            "post_std_mean": 0.012811366468667984,
+            "post_std_std": 1.1241120100021362,
+            "rms_post_affine": 0.8828619122505188,
+            "rms_pre_affine": 0.8828619122505188
+          },
+          "sub-06": {
+            "decoded_convnext_2way": 0.5169168307086615,
+            "decoded_pixel_r": 0.20052485826454358,
+            "decoded_residual_r": 0.06411344438311062,
+            "latent_global_cos": 0.08509179204702377,
+            "latent_spatial_cos": 0.024985382333397865,
+            "post_ln_std": 0.8740158677101135,
+            "post_std_mean": 0.023447798565030098,
+            "post_std_std": 1.1740479469299316,
+            "rms_post_affine": 0.8830324411392212,
+            "rms_pre_affine": 0.8830324411392212
+          },
+          "sub-07": {
+            "decoded_convnext_2way": 0.5166707677165354,
+            "decoded_pixel_r": 0.19762700674800726,
+            "decoded_residual_r": 0.07001511076850875,
+            "latent_global_cos": 0.0818338692188263,
+            "latent_spatial_cos": 0.0249441210180521,
+            "post_ln_std": 0.8782386183738708,
+            "post_std_mean": 0.007759915664792061,
+            "post_std_std": 1.0602352619171143,
+            "rms_post_affine": 0.8832625150680542,
+            "rms_pre_affine": 0.8832625150680542
+          },
+          "sub-08": {
+            "decoded_convnext_2way": 0.49760088582677164,
+            "decoded_pixel_r": 0.21685435551353294,
+            "decoded_residual_r": 0.0966840554888222,
+            "latent_global_cos": 0.11197603493928909,
+            "latent_spatial_cos": 0.031060542911291122,
+            "post_ln_std": 0.8767092227935791,
+            "post_std_mean": 0.010851685889065266,
+            "post_std_std": 1.093975305557251,
+            "rms_post_affine": 0.8831189870834351,
+            "rms_pre_affine": 0.8831189870834351
+          },
+          "sub-09": {
+            "decoded_convnext_2way": 0.5049827755905512,
+            "decoded_pixel_r": 0.2021995995837642,
+            "decoded_residual_r": 0.07290204656601418,
+            "latent_global_cos": 0.08281321823596954,
+            "latent_spatial_cos": 0.024368422105908394,
+            "post_ln_std": 0.8776292204856873,
+            "post_std_mean": 0.005934402346611023,
+            "post_std_std": 1.1267915964126587,
+            "rms_post_affine": 0.8824446797370911,
+            "rms_pre_affine": 0.8824446797370911
+          }
+        }
+      },
+      "loo_population_mean": {
+        "macro": {
+          "decoded_convnext_2way": 0.5119613954505686,
+          "decoded_pixel_r": 0.2033762717482609,
+          "decoded_residual_r": 0.07713329068004289,
+          "latent_global_cos": 0.08946401874224345,
+          "latent_spatial_cos": 0.02613492144478692,
+          "post_ln_std": 0.8770785927772522,
+          "post_std_mean": 0.008050811839186482,
+          "post_std_std": 0.9817238317595588,
+          "rms_post_affine": 0.7729234099388123,
+          "rms_pre_affine": 0.883136510848999
+        },
+        "per_subject": {
+          "sub-01": {
+            "decoded_convnext_2way": 0.5015378937007874,
+            "decoded_pixel_r": 0.20676920397090726,
+            "decoded_residual_r": 0.09115624946934986,
+            "latent_global_cos": 0.09754360467195511,
+            "latent_spatial_cos": 0.03169675171375275,
+            "post_ln_std": 0.8795574903488159,
+            "post_std_mean": 0.0049294945783913136,
+            "post_std_std": 0.9285398125648499,
+            "rms_post_affine": 0.7727155685424805,
+            "rms_pre_affine": 0.8837210536003113
+          },
+          "sub-02": {
+            "decoded_convnext_2way": 0.5142101377952756,
+            "decoded_pixel_r": 0.2070649639790645,
+            "decoded_residual_r": 0.07741913786503574,
+            "latent_global_cos": 0.08244765549898148,
+            "latent_spatial_cos": 0.022591261193156242,
+            "post_ln_std": 0.8771383762359619,
+            "post_std_mean": 0.007480268832296133,
+            "post_std_std": 0.9821411967277527,
+            "rms_post_affine": 0.7735458612442017,
+            "rms_pre_affine": 0.8833748698234558
+          },
+          "sub-03": {
+            "decoded_convnext_2way": 0.5060900590551181,
+            "decoded_pixel_r": 0.20357712366421765,
+            "decoded_residual_r": 0.06685091412055044,
+            "latent_global_cos": 0.08836422860622406,
+            "latent_spatial_cos": 0.02654339000582695,
+            "post_ln_std": 0.8774675726890564,
+            "post_std_mean": 0.011552877724170685,
+            "post_std_std": 0.9692202210426331,
+            "rms_post_affine": 0.7731069326400757,
+            "rms_pre_affine": 0.8829864859580994
+          },
+          "sub-04": {
+            "decoded_convnext_2way": 0.5264517716535433,
+            "decoded_pixel_r": 0.19590293750661658,
+            "decoded_residual_r": 0.08167402182334627,
+            "latent_global_cos": 0.10503261536359787,
+            "latent_spatial_cos": 0.029437214136123657,
+            "post_ln_std": 0.8767473697662354,
+            "post_std_mean": 0.005561063531786203,
+            "post_std_std": 0.963372528553009,
+            "rms_post_affine": 0.7731049060821533,
+            "rms_pre_affine": 0.8834256529808044
+          },
+          "sub-05": {
+            "decoded_convnext_2way": 0.5224532480314961,
+            "decoded_pixel_r": 0.20216720037569758,
+            "decoded_residual_r": 0.0787310066189093,
+            "latent_global_cos": 0.07620315998792648,
+            "latent_spatial_cos": 0.021170085296034813,
+            "post_ln_std": 0.8756880760192871,
+            "post_std_mean": 0.00915257167071104,
+            "post_std_std": 1.0069658756256104,
+            "rms_post_affine": 0.7730345726013184,
+            "rms_pre_affine": 0.8828619122505188
+          },
+          "sub-06": {
+            "decoded_convnext_2way": 0.515501968503937,
+            "decoded_pixel_r": 0.1984519243851537,
+            "decoded_residual_r": 0.0614423745937529,
+            "latent_global_cos": 0.08383209258317947,
+            "latent_spatial_cos": 0.024663127958774567,
+            "post_ln_std": 0.8741819262504578,
+            "post_std_mean": 0.018396887928247452,
+            "post_std_std": 1.054509162902832,
+            "rms_post_affine": 0.7724438309669495,
+            "rms_pre_affine": 0.8830324411392212
+          },
+          "sub-07": {
+            "decoded_convnext_2way": 0.522945374015748,
+            "decoded_pixel_r": 0.19682022350616535,
+            "decoded_residual_r": 0.06829766394366743,
+            "latent_global_cos": 0.07883269339799881,
+            "latent_spatial_cos": 0.024363500997424126,
+            "post_ln_std": 0.8782970905303955,
+            "post_std_mean": 0.004843804053962231,
+            "post_std_std": 0.9440825581550598,
+            "rms_post_affine": 0.7733925580978394,
+            "rms_pre_affine": 0.8832625150680542
+          },
+          "sub-08": {
+            "decoded_convnext_2way": 0.4939099409448819,
+            "decoded_pixel_r": 0.2171128059271723,
+            "decoded_residual_r": 0.09557754027991905,
+            "latent_global_cos": 0.11064299941062927,
+            "latent_spatial_cos": 0.030743258073925972,
+            "post_ln_std": 0.8769239783287048,
+            "post_std_mean": 0.007375149987637997,
+            "post_std_std": 0.9773654937744141,
+            "rms_post_affine": 0.7728031277656555,
+            "rms_pre_affine": 0.8831189870834351
+          },
+          "sub-09": {
+            "decoded_convnext_2way": 0.5045521653543307,
+            "decoded_pixel_r": 0.20252006241935305,
+            "decoded_residual_r": 0.07305070740585506,
+            "latent_global_cos": 0.08227711915969849,
+            "latent_spatial_cos": 0.024005703628063202,
+            "post_ln_std": 0.877705454826355,
+            "post_std_mean": 0.003165188245475292,
+            "post_std_std": 1.0093176364898682,
+            "rms_post_affine": 0.7721633315086365,
+            "rms_pre_affine": 0.8824446797370911
+          }
+        }
+      },
+      "subject_specific": {
+        "macro": {
+          "decoded_convnext_2way": 0.5112573818897638,
+          "decoded_pixel_r": 0.20563247203002297,
+          "decoded_residual_r": 0.08035050962972592,
+          "latent_global_cos": 0.09466307361920674,
+          "latent_spatial_cos": 0.027340416899985738,
+          "post_ln_std": 0.877062009440528,
+          "post_std_mean": 0.007871055846206017,
+          "post_std_std": 0.9841538270314535,
+          "rms_post_affine": 0.773924363984002,
+          "rms_pre_affine": 0.883136510848999
+        },
+        "per_subject": {
+          "sub-01": {
+            "decoded_convnext_2way": 0.5020915354330708,
+            "decoded_pixel_r": 0.2109580655633181,
+            "decoded_residual_r": 0.09807089957030257,
+            "latent_global_cos": 0.10578683763742447,
+            "latent_spatial_cos": 0.03299037367105484,
+            "post_ln_std": 0.8799569606781006,
+            "post_std_mean": 0.0043680621311068535,
+            "post_std_std": 0.9375784993171692,
+            "rms_post_affine": 0.7842724919319153,
+            "rms_pre_affine": 0.8837210536003113
+          },
+          "sub-02": {
+            "decoded_convnext_2way": 0.5116264763779528,
+            "decoded_pixel_r": 0.20733302482403815,
+            "decoded_residual_r": 0.08264830104508292,
+            "latent_global_cos": 0.09262101352214813,
+            "latent_spatial_cos": 0.025594530627131462,
+            "post_ln_std": 0.876868486404419,
+            "post_std_mean": 0.0077087488025426865,
+            "post_std_std": 0.9834035634994507,
+            "rms_post_affine": 0.7708550691604614,
+            "rms_pre_affine": 0.8833748698234558
+          },
+          "sub-03": {
+            "decoded_convnext_2way": 0.5107037401574803,
+            "decoded_pixel_r": 0.21095781271469605,
+            "decoded_residual_r": 0.07899228811766079,
+            "latent_global_cos": 0.09307227283716202,
+            "latent_spatial_cos": 0.0276617631316185,
+            "post_ln_std": 0.8768820762634277,
+            "post_std_mean": 0.011175906285643578,
+            "post_std_std": 0.9702306389808655,
+            "rms_post_affine": 0.7717980742454529,
+            "rms_pre_affine": 0.8829864859580994
+          },
+          "sub-04": {
+            "decoded_convnext_2way": 0.5115649606299213,
+            "decoded_pixel_r": 0.197566590642964,
+            "decoded_residual_r": 0.08139676842256449,
+            "latent_global_cos": 0.10483302175998688,
+            "latent_spatial_cos": 0.029858579859137535,
+            "post_ln_std": 0.8762686252593994,
+            "post_std_mean": 0.0049601211212575436,
+            "post_std_std": 0.9635559320449829,
+            "rms_post_affine": 0.7740736603736877,
+            "rms_pre_affine": 0.8834256529808044
+          },
+          "sub-05": {
+            "decoded_convnext_2way": 0.5183932086614174,
+            "decoded_pixel_r": 0.2023658244543185,
+            "decoded_residual_r": 0.07815626302681267,
+            "latent_global_cos": 0.07990756630897522,
+            "latent_spatial_cos": 0.02314683422446251,
+            "post_ln_std": 0.875625491142273,
+            "post_std_mean": 0.008491981774568558,
+            "post_std_std": 1.0061492919921875,
+            "rms_post_affine": 0.7685009837150574,
+            "rms_pre_affine": 0.8828619122505188
+          },
+          "sub-06": {
+            "decoded_convnext_2way": 0.523191437007874,
+            "decoded_pixel_r": 0.2016215882904362,
+            "decoded_residual_r": 0.07221757247225469,
+            "latent_global_cos": 0.08914177119731903,
+            "latent_spatial_cos": 0.025027552619576454,
+            "post_ln_std": 0.87440425157547,
+            "post_std_mean": 0.018726859241724014,
+            "post_std_std": 1.0567563772201538,
+            "rms_post_affine": 0.7736301422119141,
+            "rms_pre_affine": 0.8830324411392212
+          },
+          "sub-07": {
+            "decoded_convnext_2way": 0.515871062992126,
+            "decoded_pixel_r": 0.2044385887129465,
+            "decoded_residual_r": 0.07304585265683272,
+            "latent_global_cos": 0.09177642315626144,
+            "latent_spatial_cos": 0.026933953166007996,
+            "post_ln_std": 0.8788822889328003,
+            "post_std_mean": 0.004799062851816416,
+            "post_std_std": 0.9489476680755615,
+            "rms_post_affine": 0.7738958597183228,
+            "rms_pre_affine": 0.8832625150680542
+          },
+          "sub-08": {
+            "decoded_convnext_2way": 0.5016609251968503,
+            "decoded_pixel_r": 0.21635079467887408,
+            "decoded_residual_r": 0.09357807366450288,
+            "latent_global_cos": 0.11168619245290756,
+            "latent_spatial_cos": 0.031205929815769196,
+            "post_ln_std": 0.8766928911209106,
+            "post_std_mean": 0.00790364295244217,
+            "post_std_std": 0.9781030416488647,
+            "rms_post_affine": 0.7735069990158081,
+            "rms_pre_affine": 0.8831189870834351
+          },
+          "sub-09": {
+            "decoded_convnext_2way": 0.5062130905511811,
+            "decoded_pixel_r": 0.19909995838861505,
+            "decoded_residual_r": 0.06504856769151957,
+            "latent_global_cos": 0.08314256370067596,
+            "latent_spatial_cos": 0.023644234985113144,
+            "post_ln_std": 0.8779770135879517,
+            "post_std_mean": 0.002705117454752326,
+            "post_std_std": 1.0126594305038452,
+            "rms_post_affine": 0.7747859954833984,
+            "rms_pre_affine": 0.8824446797370911
+          }
+        }
+      }
+    },
+    "selected_unseen_policy": "identity",
+    "token_distribution_shift_post_s67_lora": {
+      "sub-01": {
+        "post_in_norm_std": 0.8795115947723389,
+        "post_x_standardize_mean": 0.007869582623243332,
+        "post_x_standardize_std": 1.0446974039077759,
+        "pre_affine_mean": 0.010950541123747826,
+        "pre_affine_rms": 0.8837210536003113,
+        "pre_affine_std": 0.8836532831192017
+      },
+      "sub-02": {
+        "post_in_norm_std": 0.8770205974578857,
+        "post_x_standardize_mean": 0.010933606885373592,
+        "post_x_standardize_std": 1.0995733737945557,
+        "pre_affine_mean": 0.011738189496099949,
+        "pre_affine_rms": 0.8833748698234558,
+        "pre_affine_std": 0.8832969069480896
+      },
+      "sub-03": {
+        "post_in_norm_std": 0.8772608041763306,
+        "post_x_standardize_mean": 0.015492848120629787,
+        "post_x_standardize_std": 1.0858078002929688,
+        "pre_affine_mean": 0.014602722600102425,
+        "pre_affine_rms": 0.8829864859580994,
+        "pre_affine_std": 0.8828657865524292
+      },
+      "sub-04": {
+        "post_in_norm_std": 0.8765459656715393,
+        "post_x_standardize_mean": 0.008687485009431839,
+        "post_x_standardize_std": 1.0798189640045166,
+        "pre_affine_mean": 0.011579591780900955,
+        "pre_affine_rms": 0.8834256529808044,
+        "pre_affine_std": 0.8833497762680054
+      },
+      "sub-05": {
+        "post_in_norm_std": 0.8754689693450928,
+        "post_x_standardize_mean": 0.012811366468667984,
+        "post_x_standardize_std": 1.1241120100021362,
+        "pre_affine_mean": 0.013672420755028725,
+        "pre_affine_rms": 0.8828619122505188,
+        "pre_affine_std": 0.8827561140060425
+      },
+      "sub-06": {
+        "post_in_norm_std": 0.8740158677101135,
+        "post_x_standardize_mean": 0.023447798565030098,
+        "post_x_standardize_std": 1.1740479469299316,
+        "pre_affine_mean": 0.018800457939505577,
+        "pre_affine_rms": 0.8830324411392212,
+        "pre_affine_std": 0.8828323483467102
+      },
+      "sub-07": {
+        "post_in_norm_std": 0.8782386183738708,
+        "post_x_standardize_mean": 0.007759915664792061,
+        "post_x_standardize_std": 1.0602352619171143,
+        "pre_affine_mean": 0.010508245788514614,
+        "pre_affine_rms": 0.8832625150680542,
+        "pre_affine_std": 0.8832000494003296
+      },
+      "sub-08": {
+        "post_in_norm_std": 0.8767092227935791,
+        "post_x_standardize_mean": 0.010851685889065266,
+        "post_x_standardize_std": 1.093975305557251,
+        "pre_affine_mean": 0.011854666285216808,
+        "pre_affine_rms": 0.8831189870834351,
+        "pre_affine_std": 0.8830394744873047
+      },
+      "sub-09": {
+        "post_in_norm_std": 0.8776292204856873,
+        "post_x_standardize_mean": 0.005934402346611023,
+        "post_x_standardize_std": 1.1267915964126587,
+        "pre_affine_mean": 0.008456791751086712,
+        "pre_affine_rms": 0.8824446797370911,
+        "pre_affine_std": 0.8824042081832886
+      }
+    }
+  }
+}
+
