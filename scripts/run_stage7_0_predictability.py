@@ -24,7 +24,9 @@ Strict data hygiene:
 from __future__ import annotations
 
 import argparse
+import functools
 import gc
+import hashlib
 import json
 import resource
 import shutil
@@ -445,29 +447,36 @@ def _stream_highres_spatial_probes(
     batch_size: int = 64,
     device: torch.device,
     ckpt_path: Path | None = None,
+    config_digest: str | None = None,
 ) -> dict[int, dict[str, dict[str, Any]]]:
     """Stream train_fit images per DINO layer to probe 8x8 and 16x16 spatial residuals
     without storing 4.8 GB/layer train_fit 16x16 shards on disk. Supports atomic per-layer
-    checkpointing and resume via `ckpt_path`."""
+    checkpointing and resume via `ckpt_path`, bound to `config_digest`."""
     geom = inspect_dino_encoder_geometry(rae_model)
     num_patches = geom["num_patches"]
     hidden_dim = geom["hidden_dim"]
     subj_list = list(designs_by_subject.keys())
 
-    # Resume completed layers from atomic checkpoint if available
+    # Resume completed layers from atomic checkpoint ONLY when schema, subjects, AND config_digest match
     results: dict[int, dict[str, dict[str, Any]]] = {}
     if ckpt_path is not None and ckpt_path.exists():
         loaded = json.loads(ckpt_path.read_text(encoding="utf-8"))
-        if loaded.get("schema") == "v2_val_multirep" and loaded.get("subjects") == subj_list:
+        digest_ok = (config_digest is None) or (loaded.get("config_digest") == config_digest)
+        if loaded.get("schema") == "v2_val_multirep" and loaded.get("subjects") == subj_list and digest_ok:
             for k, v in loaded.get("results", {}).items():
                 lid_k = int(k)
                 if all(s in v for s in subj_list):
                     results[lid_k] = v
             if results:
                 print(
-                    f"[S7.0:HighRes] Resumed {ckpt_path.name} with completed DINO layers={sorted(results.keys())}",
+                    f"[S7.0:HighRes] Resumed {ckpt_path.name} (digest={config_digest}) with completed DINO layers={sorted(results.keys())}",
                     flush=True,
                 )
+        else:
+            print(
+                f"[S7.0:HighRes] Ignoring stale {ckpt_path.name} (saved_digest={loaded.get('config_digest')}, expected={config_digest})",
+                flush=True,
+            )
 
     pending_layers = [int(l) for l in layers if int(l) not in results]
     if not pending_layers:
@@ -666,6 +675,7 @@ def _stream_highres_spatial_probes(
                 {
                     "schema": "v2_val_multirep",
                     "subjects": subj_list,
+                    "config_digest": config_digest,
                     "results": {str(k): v for k, v in results.items()},
                 },
             )
@@ -821,15 +831,21 @@ def _plot_layer_and_continuation_curves(
     plt.close(fig)
 
 
-def _resolve_stimulus_path(raw_path: str, things_root: Path) -> str:
-    """Prefer `things_root/stimuli/...` (e.g. fast local NVMe) whenever present, else `raw_path`."""
+@functools.lru_cache(maxsize=None)
+def _resolve_stimulus_path_cached(raw_path: str, things_root_str: str) -> str:
+    """Memoized stimulus path resolution preferring `things_root/stimuli/...` (e.g. NVMe)."""
     marker = "/stimuli/"
     if marker in raw_path:
         rel = raw_path.split(marker, 1)[1]
-        cand = Path(things_root) / "stimuli" / rel
+        cand = Path(things_root_str) / "stimuli" / rel
         if cand.exists():
             return str(cand)
     return str(Path(raw_path))
+
+
+def _resolve_stimulus_path(raw_path: str, things_root: Path) -> str:
+    """Prefer `things_root/stimuli/...` (e.g. fast local NVMe) whenever present, else `raw_path`."""
+    return _resolve_stimulus_path_cached(str(raw_path), str(things_root))
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -927,33 +943,52 @@ def main(argv: Sequence[str] | None = None) -> int:
     subject_st_paths: dict[str, Path] = {}
     image_map: dict[str, str] = {}
     audit_receipt_path = out_dir / "audit_receipt.json"
+    stim_manifest_path = out_dir / "stimulus_paths_manifest.json"
+    cached_stim_paths: dict[str, str] = {}
+    if stim_manifest_path.exists():
+        sm_data = json.loads(stim_manifest_path.read_text(encoding="utf-8"))
+        if sm_data.get("things_root") == str(args.things_root) and isinstance(sm_data.get("image_map"), dict):
+            cached_stim_paths = {str(k): str(v) for k, v in sm_data["image_map"].items()}
+            print(
+                f"[S7.0:Stim] Loaded {len(cached_stim_paths)} verified stimulus paths from {stim_manifest_path.name} "
+                f"(things_root={args.things_root})",
+                flush=True,
+            )
+
+    def _populate_subject_meta(subj: str, *, verify_sha: bool) -> None:
+        print(f"[S7.0:Audit] Loading subject metadata: {subj}...", flush=True)
+        t_json = time.time()
+        mp = args.neuro_cache_dir / f"{subj}{args.cache_tag}.json"
+        sp = args.neuro_cache_dir / f"{subj}{args.cache_tag}.safetensors"
+        meta = json.loads(mp.read_text(encoding="utf-8"))
+        if verify_sha:
+            verify_tensor_cache_sha256(sp, meta.get("tensor_sha256"), label=f"neuro cache ({subj})")
+        dt_json = time.time() - t_json
+        t_res = time.time()
+        subject_metas[subj] = meta
+        subject_st_paths[subj] = sp
+        for k in ("train_rows", "val_holdout_rows", "val_multirep_rows"):
+            for r in meta[k]:
+                iid = str(r["image_id"])
+                resolved_p = cached_stim_paths.get(iid) or image_map.get(iid)
+                if resolved_p is None:
+                    resolved_p = _resolve_stimulus_path(str(r["stimulus_path"]), args.things_root)
+                r["stimulus_path"] = resolved_p
+                image_map.setdefault(iid, resolved_p)
+        dt_res = time.time() - t_res
+        print(
+            f"[S7.0:Audit] Loaded {subj} | json={dt_json:.2f}s path_resolve={dt_res:.2f}s unique_imgs={len(image_map)}",
+            flush=True,
+        )
+
     if audit_receipt_path.exists():
         multisubj_audit = json.loads(audit_receipt_path.read_text(encoding="utf-8"))
         for subj in all_subjects:
-            mp = args.neuro_cache_dir / f"{subj}{args.cache_tag}.json"
-            sp = args.neuro_cache_dir / f"{subj}{args.cache_tag}.safetensors"
-            meta = json.loads(mp.read_text(encoding="utf-8"))
-            subject_metas[subj] = meta
-            subject_st_paths[subj] = sp
-            for k in ("train_rows", "val_holdout_rows", "val_multirep_rows"):
-                for r in meta[k]:
-                    resolved_p = _resolve_stimulus_path(str(r["stimulus_path"]), args.things_root)
-                    r["stimulus_path"] = resolved_p
-                    image_map.setdefault(str(r["image_id"]), resolved_p)
+            _populate_subject_meta(subj, verify_sha=False)
         print(f"[S7.0:Audit] Loaded verified audit receipt from {audit_receipt_path}", flush=True)
     else:
         for subj in all_subjects:
-            mp = args.neuro_cache_dir / f"{subj}{args.cache_tag}.json"
-            sp = args.neuro_cache_dir / f"{subj}{args.cache_tag}.safetensors"
-            meta = json.loads(mp.read_text(encoding="utf-8"))
-            verify_tensor_cache_sha256(sp, meta.get("tensor_sha256"), label=f"neuro cache ({subj})")
-            subject_metas[subj] = meta
-            subject_st_paths[subj] = sp
-            for k in ("train_rows", "val_holdout_rows", "val_multirep_rows"):
-                for r in meta[k]:
-                    resolved_p = _resolve_stimulus_path(str(r["stimulus_path"]), args.things_root)
-                    r["stimulus_path"] = resolved_p
-                    image_map.setdefault(str(r["image_id"]), resolved_p)
+            _populate_subject_meta(subj, verify_sha=True)
 
         source_hashes = {iid: sha256_file(image_map[iid]) for iid in dev_all_ids}
         verify_official_test_exclusion(
@@ -973,6 +1008,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             source_hashes=source_hashes,
         )
         write_json(audit_receipt_path, multisubj_audit)
+
+    if len(image_map) > len(cached_stim_paths):
+        write_json(
+            stim_manifest_path,
+            {"things_root": str(args.things_root), "count": len(image_map), "image_map": image_map},
+        )
     print(
         f"[S7.0:Audit] CLEAN | train_fit={len(train_fit_ids)} dev_select={len(dev_select_ids)} "
         f"dev_calib={len(dev_calib_ids)} dev_eval={len(dev_eval_ids)} (NEVER used for selection)",
@@ -1434,6 +1475,23 @@ def main(argv: Sequence[str] | None = None) -> int:
     win_designs_pilot = {subj: svd_cache[(win_bb, win_ul, subj)] for subj in pilot_subjects}
     highres_results: dict[int, dict[str, dict[str, Any]]] = {}
     if not args.skip_highres:
+        highres_cfg_payload = json.dumps(
+            {
+                "win_bb": win_bb,
+                "win_ul": int(win_ul),
+                "k_per_electrode": int(args.k_per_electrode),
+                "split_seed": int(args.split_seed),
+                "pilot_subjects": list(pilot_subjects),
+                "train_fit_n": len(train_fit_ids),
+                "dev_select_n": len(dev_select_ids),
+                "dev_calib_n": len(dev_calib_ids),
+                "ubm_feature_shapes": {
+                    s: list(ubm_features[win_bb][s][win_ul]["x_train"].shape) for s in pilot_subjects
+                },
+            },
+            sort_keys=True,
+        )
+        highres_config_digest = hashlib.sha256(highres_cfg_payload.encode("utf-8")).hexdigest()[:16]
         highres_results = _stream_highres_spatial_probes(
             rae_model=rae_inner,
             dino_store=dino_store,
@@ -1444,6 +1502,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             batch_size=int(args.dino_batch_size),
             device=device,
             ckpt_path=out_dir / "highres_ckpt.json",
+            config_digest=highres_config_digest,
         )
         for dl in DINO_CANDIDATE_LAYERS:
             s8_c = float(np.mean([highres_results[dl][s]["spatial_8x8"]["dev_calib"]["spatial_cos"] for s in pilot_subjects]))

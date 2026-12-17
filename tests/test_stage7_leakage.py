@@ -526,14 +526,16 @@ def test_stream_highres_per_layer_checkpoint_and_resume(tmp_path, monkeypatch):
         batch_size=12,
         device=torch.device("cpu"),
         ckpt_path=ckpt,
+        config_digest="digest_v1",
     )
     assert ckpt.exists()
     saved = json.loads(ckpt.read_text(encoding="utf-8"))
     assert saved["schema"] == "v2_val_multirep"
+    assert saved["config_digest"] == "digest_v1"
     assert set(saved["results"].keys()) == {"4", "8"}
     assert set(layer_calls) == {4, 8}
 
-    # Partial resume: delete layer "8" from checkpoint, ensure ONLY layer 8 is re-run!
+    # Partial resume with matching digest: delete layer "8", ensure ONLY layer 8 is re-run!
     del saved["results"]["8"]
     ckpt.write_text(json.dumps(saved), encoding="utf-8")
     layer_calls.clear()
@@ -547,10 +549,27 @@ def test_stream_highres_per_layer_checkpoint_and_resume(tmp_path, monkeypatch):
         batch_size=12,
         device=torch.device("cpu"),
         ckpt_path=ckpt,
+        config_digest="digest_v1",
     )
     assert layer_calls and set(layer_calls) == {8}
     assert res2[4]["sub-01"]["spatial_16x16"]["dev_calib"]["spatial_cos"] == res1[4]["sub-01"]["spatial_16x16"]["dev_calib"]["spatial_cos"]
     assert abs(res2[8]["sub-05"]["spatial_8x8"]["dev_calib"]["spatial_cos"] - res1[8]["sub-05"]["spatial_8x8"]["dev_calib"]["spatial_cos"]) < 1e-6
+
+    # Mismatched config_digest MUST NOT silently reuse stale results (recomputes BOTH layers)!
+    layer_calls.clear()
+    mod._stream_highres_spatial_probes(
+        rae_model=torch.nn.Identity(),
+        dino_store=_FakeDinoStore(),
+        image_path_by_id=image_map,
+        train_fit_unique_ids=train_ids,
+        designs_by_subject=designs,
+        layers=(4, 8),
+        batch_size=12,
+        device=torch.device("cpu"),
+        ckpt_path=ckpt,
+        config_digest="digest_v2_different_backbone",
+    )
+    assert set(layer_calls) == {4, 8}
 
 
 def test_stage7_0_full_orchestration_and_checkpoints_smoke(tmp_path, monkeypatch):
