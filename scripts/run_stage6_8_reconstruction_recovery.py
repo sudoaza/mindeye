@@ -1497,6 +1497,34 @@ def _evaluate_selection_256_all_train_subjects(
     }
 
 
+def _stage6_8_selection_is_best(
+    *,
+    ep_eval: Mapping[str, Any],
+    best_stim_score: float,
+    ep0_matched_c2w: float,
+    min_improvement: float = 0.001,
+    max_c2w_regression: float = 0.005,
+    min_matched_res_r: float = 0.02,
+) -> tuple[bool, bool]:
+    """Return `(is_best, matched_ok)` for Stage 6.8 checkpoint selection.
+
+    Uses stimulus-specific score `(matched_c2w - shuf_c2w) + (matched_res_r - shuf_res_r)`
+    with a bias-free anti-degradation guard: matched `ConvNeXt 2-way` (whose shuffled baseline
+    is always ~0.500 and free of center-vignette bias) must not regress by more than
+    `max_c2w_regression` below Epoch 0, and matched `residual_r` must remain strictly positive
+    (`>= min_matched_res_r`). Reducing image-independent `shuffled_res_r` bias is NOT penalized.
+    """
+    cur_stim = float(ep_eval["macro_stimulus_selection_score"])
+    cur_matched_c2w = 0.5 * (float(ep_eval["macro_first_trial_c2w"]) + float(ep_eval["macro_averaged_c2w"]))
+    cur_matched_rr = 0.5 * (float(ep_eval["macro_first_trial_res_r"]) + float(ep_eval["macro_averaged_res_r"]))
+    matched_ok = bool(
+        (cur_matched_c2w >= float(ep0_matched_c2w) - float(max_c2w_regression))
+        and (cur_matched_rr >= float(min_matched_res_r))
+    )
+    is_best = bool((cur_stim >= float(best_stim_score) + float(min_improvement)) and matched_ok)
+    return is_best, matched_ok
+
+
 @torch.no_grad()
 def _evaluate_subject_s67_vs_s68(
     *,
@@ -1868,6 +1896,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--cohort-json", type=Path, default=ROOT / "docs/assets/audit/reconstruction_audit.json")
     ap.add_argument("--phase", choices=("all", "a_b", "eval_only"), default="all")
     ap.add_argument("--eval-saved", action="store_true", help="Strict evaluation-only mode; fails if best_s68 is missing")
+    ap.add_argument(
+        "--resume-from-last",
+        action="store_true",
+        help="Resume Phase C from s68_run/last_resumable (reusing completed Phase A/B JSONs if present)",
+    )
     ap.add_argument("--split-seed", type=int, default=20260501)
     ap.add_argument("--max-epochs", type=int, default=12)
     ap.add_argument("--patience", type=int, default=3)
@@ -2251,67 +2284,90 @@ def main(argv: Sequence[str] | None = None) -> int:
     # ------------------------------------------------------------------
     # PHASE A.4.3, A.6, A.7 — Unseen policy, Amplitude diag, Hybrid oracles (Grid B)
     # ------------------------------------------------------------------
-    unseen_policy_summary, amplitude_diag, hybrid_diag = _diagnose_amplitude_and_hybrid_oracles(
-        readout_s67=readout_s67,
-        affine_s67=affine_s67,
-        token_store=token_store,
-        y_bank=y_bank,
-        rae=rae,
-        dev_calib_ids=dev_calib_ids,
-        cohort_12_ids=cohort_12_ids,
-        mean_rgb=mean_rgb,
-        image_map=image_map,
-        train_subjects=train_subjects,
-        grids_dir=grids_dir,
-        decode_batch_size=args.decode_batch_size,
-        device=device,
-    )
-    selected_unseen_policy = unseen_policy_summary["selected_unseen_policy"]
-    enable_amp_loss = bool(amplitude_diag["target_log_rms_predictability_probe"]["enable_auxiliary_amplitude_loss_005"])
-    print(
-        f"[S6.8:PhaseA] Unseen policy -> {selected_unseen_policy} | "
-        f"Hybrid A d_c2w={hybrid_diag['recovery_deltas_vs_stage6_7']['hybrid_a_delta_c2w']:+.4f} "
-        f"d_rr={hybrid_diag['recovery_deltas_vs_stage6_7']['hybrid_a_delta_res_r']:+.4f} | "
-        f"Hybrid B d_c2w={hybrid_diag['recovery_deltas_vs_stage6_7']['hybrid_b_delta_c2w']:+.4f} "
-        f"d_rr={hybrid_diag['recovery_deltas_vs_stage6_7']['hybrid_b_delta_res_r']:+.4f} | "
-        f"enable_amp_loss={enable_amp_loss}",
-        flush=True,
-    )
+    diag_json_path = out_dir / "diagnostics.json"
+    pca_json_path = out_dir / "pca_predictability.json"
+    if (args.resume_from_last or eval_only) and diag_json_path.exists() and pca_json_path.exists():
+        cached_diag = json.loads(diag_json_path.read_text())
+        cached_pca = json.loads(pca_json_path.read_text())
+        unseen_policy_summary = cached_diag["unseen_subject_normalization"]
+        amplitude_diag = cached_diag["amplitude_normalization_diagnostic"]
+        hybrid_diag = cached_diag["hybrid_oracle_diagnostic"]
+        selected_unseen_policy = str(unseen_policy_summary["selected_unseen_policy"])
+        enable_amp_loss = bool(amplitude_diag["target_log_rms_predictability_probe"]["enable_auxiliary_amplitude_loss_005"])
+        pca_report = cached_pca
+        selected_k = int(pca_report["decision"]["selected_pca_dim"])
+        selected_q_basis = (
+            load_safetensors(str(out_dir / "compatible_pca512_basis.safetensors"))["pca_basis"].float().cpu()
+            if selected_k > int(readout_s67.pca_basis_dim)
+            else readout_s67.pca_basis.detach().float().cpu()
+        )
+        print(
+            f"[S6.8:PhaseA/B] Reused verified Phase A/B artifacts from disk | unseen={selected_unseen_policy} "
+            f"| pca_k={selected_k} | enable_amp_loss={enable_amp_loss}",
+            flush=True,
+        )
+    else:
+        unseen_policy_summary, amplitude_diag, hybrid_diag = _diagnose_amplitude_and_hybrid_oracles(
+            readout_s67=readout_s67,
+            affine_s67=affine_s67,
+            token_store=token_store,
+            y_bank=y_bank,
+            rae=rae,
+            dev_calib_ids=dev_calib_ids,
+            cohort_12_ids=cohort_12_ids,
+            mean_rgb=mean_rgb,
+            image_map=image_map,
+            train_subjects=train_subjects,
+            grids_dir=grids_dir,
+            decode_batch_size=args.decode_batch_size,
+            device=device,
+        )
+        selected_unseen_policy = unseen_policy_summary["selected_unseen_policy"]
+        enable_amp_loss = bool(amplitude_diag["target_log_rms_predictability_probe"]["enable_auxiliary_amplitude_loss_005"])
+        print(
+            f"[S6.8:PhaseA] Unseen policy -> {selected_unseen_policy} | "
+            f"Hybrid A d_c2w={hybrid_diag['recovery_deltas_vs_stage6_7']['hybrid_a_delta_c2w']:+.4f} "
+            f"d_rr={hybrid_diag['recovery_deltas_vs_stage6_7']['hybrid_a_delta_res_r']:+.4f} | "
+            f"Hybrid B d_c2w={hybrid_diag['recovery_deltas_vs_stage6_7']['hybrid_b_delta_c2w']:+.4f} "
+            f"d_rr={hybrid_diag['recovery_deltas_vs_stage6_7']['hybrid_b_delta_res_r']:+.4f} | "
+            f"enable_amp_loss={enable_amp_loss}",
+            flush=True,
+        )
 
-    write_json(out_dir / "diagnostics.json", {
-        "artifact_audit": artifact_audit,
-        "stage6_6_and_6_7_complete_retrieval": complete_s67_retrieval,
-        "subject_affine_decay_audit": affine_decay_audit,
-        "unseen_subject_normalization": unseen_policy_summary,
-        "amplitude_normalization_diagnostic": amplitude_diag,
-        "hybrid_oracle_diagnostic": hybrid_diag,
-        "token_cache_live_vs_cached_max_abs_diff": live_cache_diffs,
-        "memory_status_after_phase_a": read_cgroup_memory_status(),
-    })
+        write_json(diag_json_path, {
+            "artifact_audit": artifact_audit,
+            "stage6_6_and_6_7_complete_retrieval": complete_s67_retrieval,
+            "subject_affine_decay_audit": affine_decay_audit,
+            "unseen_subject_normalization": unseen_policy_summary,
+            "amplitude_normalization_diagnostic": amplitude_diag,
+            "hybrid_oracle_diagnostic": hybrid_diag,
+            "token_cache_live_vs_cached_max_abs_diff": live_cache_diffs,
+            "memory_status_after_phase_a": read_cgroup_memory_status(),
+        })
 
-    # ------------------------------------------------------------------
-    # PHASE B — Compatible PCA-512 basis + predictability probe + Grid A
-    # ------------------------------------------------------------------
-    pca_report, selected_q_basis = _run_phase_b_pca512_decision(
-        readout_s67=readout_s67,
-        affine_s67=affine_s67,
-        token_store=token_store,
-        y_bank=y_bank,
-        train_fit_ids_unique=train_fit_ids,
-        dev_select_ids=dev_select_ids,
-        dev_calib_ids=dev_calib_ids,
-        cohort_12_ids=cohort_12_ids,
-        train_subjects=train_subjects,
-        mean_rgb=mean_rgb,
-        image_map=image_map,
-        rae=rae,
-        grids_dir=grids_dir,
-        pca512_cache_path=out_dir / "compatible_pca512_basis.safetensors",
-        decode_batch_size=args.decode_batch_size,
-        device=device,
-    )
-    write_json(out_dir / "pca_predictability.json", pca_report)
-    selected_k = int(pca_report["decision"]["selected_pca_dim"])
+        # ------------------------------------------------------------------
+        # PHASE B — Compatible PCA-512 basis + predictability probe + Grid A
+        # ------------------------------------------------------------------
+        pca_report, selected_q_basis = _run_phase_b_pca512_decision(
+            readout_s67=readout_s67,
+            affine_s67=affine_s67,
+            token_store=token_store,
+            y_bank=y_bank,
+            train_fit_ids_unique=train_fit_ids,
+            dev_select_ids=dev_select_ids,
+            dev_calib_ids=dev_calib_ids,
+            cohort_12_ids=cohort_12_ids,
+            train_subjects=train_subjects,
+            mean_rgb=mean_rgb,
+            image_map=image_map,
+            rae=rae,
+            grids_dir=grids_dir,
+            pca512_cache_path=out_dir / "compatible_pca512_basis.safetensors",
+            decode_batch_size=args.decode_batch_size,
+            device=device,
+        )
+        write_json(pca_json_path, pca_report)
+        selected_k = int(pca_report["decision"]["selected_pca_dim"])
 
     if args.phase == "a_b":
         print(f"[S6.8] Phase A & B complete in {time.time() - t0:.1f}s.", flush=True)
@@ -2323,91 +2379,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not eval_only:
         torch.manual_seed(int(args.seed))
         np.random.seed(int(args.seed))
-
-        readout_s68, s67_ro_meta = load_pca_readout_checkpoint(best_s67_dir / "readout.safetensors", device=device)
-        s68_model_kwargs = {
-            k: v for k, v in json.loads(s67_ro_meta["model_kwargs"]).items() if k != "pca_basis_dim"
-        }
-        affine_s68, _ = load_subject_affine_checkpoint(best_s67_dir / "subject_affine.safetensors", device=device)
-        if selected_k > int(readout_s68.pca_basis_dim):
-            gram_err = readout_s68.expand_pca_basis(selected_q_basis)
-            print(f"[S6.8:PhaseC] Expanded readout coeff_proj 256 -> {selected_k} (max_gram_err={gram_err:.2e})", flush=True)
-
-        # Verify exact pre-step numerical equivalence vs best_s67
-        probe_tok = token_store.gather_batch("sub-01", "val_multirep", [0, 1, 2, 3], device=device, dtype=torch.float32)
-        with torch.no_grad():
-            d67_p = readout_s67.predict_delta(affine_s67(probe_tok, 0))
-            d68_p = readout_s68.predict_delta(affine_s68(probe_tok, 0))
-            delta_eq_err = float((d67_p - d68_p).abs().max().item())
-            z67_p = readout_s67.normalize_delta(d67_p, scale=0.75)
-            z68_p = readout_s68.normalize_delta(d68_p, scale=0.75)
-            z_eq_err = float((z67_p - z68_p).abs().max().item())
-            rgb67_p = rae.decode_raw(z67_p)
-            rgb68_p = rae.decode_raw(z68_p)
-            rgb_eq_err = float((rgb67_p - rgb68_p).abs().max().item())
-        if delta_eq_err > 1e-5 or z_eq_err > 1e-5 or rgb_eq_err > 1e-4:
-            raise RuntimeError(
-                f"Pre-step equivalence check FAILED: delta={delta_eq_err:.2e} z={z_eq_err:.2e} rgb={rgb_eq_err:.2e}"
-            )
-        print(f"[S6.8:PhaseC] Pre-step equivalence VERIFIED: delta={delta_eq_err:.2e} z={z_eq_err:.2e} rgb={rgb_eq_err:.2e}", flush=True)
-
-        # Phase C.12: Gradient balance probe across multiple subjects (sub-01, sub-05, sub-08)
         amp_w = 0.05 if enable_amp_loss else 0.0
-        grad_diag_per_subj: dict[str, Any] = {}
-        for g_subj in ("sub-01", "sub-05", "sub-08"):
-            g_sidx = affine_s68.index_for_subject(g_subj)
-            seen_g: set[str] = set()
-            g_pos, g_u_ids = [], []
-            for p_i, iid in enumerate(token_store.image_ids(g_subj, "train_fit")):
-                if iid not in seen_g:
-                    seen_g.add(iid)
-                    g_pos.append(p_i)
-                    g_u_ids.append(iid)
-                    if len(g_pos) == args.batch_size:
-                        break
-            g_tok = token_store.gather_batch(g_subj, "train_fit", g_pos, device=device, dtype=torch.float32)
-            g_y = y_bank.gather_fp32(y_bank.indices_for(g_u_ids), device=device)
-            g_rgb_idx = torch.as_tensor([rgb_id_to_pos[i] for i in g_u_ids], dtype=torch.long)
-            g_rgb = train_fit_rgb_u8.index_select(0, g_rgb_idx).to(device=device, dtype=torch.float32) / 255.0
-            grad_diag_per_subj[g_subj] = measure_stage6_8_gradient_balance(
-                subject_affine=affine_s68,
-                readout=readout_s68,
-                frozen_rae=rae,
-                tokens=g_tok,
-                active_subject_idx=int(g_sidx),
-                target_native=g_y,
-                target_rgb=g_rgb,
-                decoder_microbatch=args.decoder_microbatch,
-                rgb_weight=0.5,
-                affine_weight=1e-3,
-                amp_weight=amp_w,
-                infonce_temp=0.07,
-                norm_scale=0.75,
-                grad_clip=1.0,
-            )
-        write_json(out_dir / "gradient_diagnostics.json", {
-            "pre_step_equivalence": {"delta_max_abs": delta_eq_err, "z_max_abs": z_eq_err, "rgb_max_abs": rgb_eq_err},
-            "amp_weight": amp_w,
-            "per_subject_epoch0": grad_diag_per_subj,
-        })
-        print(
-            f"[S6.8:GradDiag] sub-01 pre_clip={grad_diag_per_subj['sub-01']['combined_pre_clip_norm']:.4f} "
-            f"| rgb_vs_latent_cos={grad_diag_per_subj['sub-01']['pairwise_cosine_with_rgb']['latent_total']:+.4f} "
-            f"| rgb_norm={grad_diag_per_subj['sub-01']['norms_by_loss_and_module']['rgb_reconstruction']['total']:.4f}",
-            flush=True,
-        )
-
-        # Build optimizer & recalculated cosine schedule for EXACT Stage 6.8 step count
         steps_per_epoch = int(balance_audit["total_logical_batches_per_epoch"])
         total_steps = steps_per_epoch * int(args.max_epochs)
         warmup_steps = max(1, int(round(0.05 * total_steps)))
-        optimizer, trainable_params = _build_stage6_8_optimizer(
-            readout=readout_s68,
-            subject_affine=affine_s68,
-            readout_lr=args.readout_lr,
-            affine_lr=args.affine_lr,
-            weight_decay=args.weight_decay,
-        )
 
         def _lr_lambda(step: int) -> float:
             if step < warmup_steps:
@@ -2416,46 +2391,193 @@ def main(argv: Sequence[str] | None = None) -> int:
             prog = min(max(prog, 0.0), 1.0)
             return 0.05 + 0.5 * 0.95 * (1.0 + math.cos(math.pi * prog))
 
-        scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=_lr_lambda)
-
         sel_target_rgb, sel_conv_t, _ = s63._load_target_rgb_and_convnext(sel_256_ids, image_map, device)
-        ep0_eval = _evaluate_selection_256_all_train_subjects(
-            readout=readout_s68, affine=affine_s68, token_store=token_store,
-            train_subjects=train_subjects, sel_256_ids=sel_256_ids,
-            sel_target_rgb=sel_target_rgb, sel_conv_t=sel_conv_t,
-            mean_rgb=mean_rgb, rae=rae, decode_batch_size=args.decode_batch_size, device=device,
-        )
-        best_score = float(ep0_eval["macro_stimulus_selection_score"])
-        best_matched_hist = float(ep0_eval["macro_historical_selection_score"])
-        best_epoch = 0
-        no_imp = 0
-        run_id = digest({"stage": "6.8", "seed": args.seed, "pca_k": selected_k, "amp_w": amp_w, "ts": int(t0)})
-        best_receipt = _save_stage6_8_checkpoint(
-            ckpt_dir=best_s68_dir, readout=readout_s68, subject_affine=affine_s68,
-            model_kwargs=s68_model_kwargs,
-            metadata={"stage": "6.8", "epoch": 0, "run_id": run_id, "macro_stimulus_score": f"{best_score:.8f}"},
-        )
-        curve_rows: list[dict[str, Any]] = [
-            {
-                "epoch": 0,
-                "elapsed_s": 0.0,
-                "selection": {k: v for k, v in ep0_eval.items() if k != "per_subject"},
-                "is_best": True,
-                "memory": read_cgroup_memory_status(),
+        resumed_from_epoch: int | None = None
+
+        if args.resume_from_last:
+            for req in (
+                last_s68_dir / "readout.safetensors",
+                last_s68_dir / "subject_affine.safetensors",
+                last_s68_dir / "trainer_state.pt",
+                run_dir / "curve.json",
+            ):
+                if not req.exists():
+                    raise FileNotFoundError(f"--resume-from-last missing required file: {req}")
+            readout_s68, last_ro_meta = load_pca_readout_checkpoint(last_s68_dir / "readout.safetensors", device=device)
+            s68_model_kwargs = {
+                k: v for k, v in json.loads(last_ro_meta["model_kwargs"]).items() if k != "pca_basis_dim"
             }
-        ]
-        write_json(run_dir / "curve.json", curve_rows)
-        print(
-            f"[S6.8:Ep 00] stim_sel256={best_score:+.4f} hist={best_matched_hist:.4f} "
-            f"| 1tr c2w={ep0_eval['macro_first_trial_c2w']:.4f} rr={ep0_eval['macro_first_trial_res_r']:+.4f} "
-            f"| avg c2w={ep0_eval['macro_averaged_c2w']:.4f} rr={ep0_eval['macro_averaged_res_r']:+.4f}",
-            flush=True,
-        )
+            affine_s68, _ = load_subject_affine_checkpoint(last_s68_dir / "subject_affine.safetensors", device=device)
+            optimizer, trainable_params = _build_stage6_8_optimizer(
+                readout=readout_s68,
+                subject_affine=affine_s68,
+                readout_lr=args.readout_lr,
+                affine_lr=args.affine_lr,
+                weight_decay=args.weight_decay,
+            )
+            scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=_lr_lambda)
+            tr_state = torch.load(last_s68_dir / "trainer_state.pt", map_location="cpu", weights_only=False)
+            optimizer.load_state_dict(tr_state["optimizer"])
+            scheduler.load_state_dict(tr_state["scheduler"])
+            curve_rows = json.loads((run_dir / "curve.json").read_text())
+            ep0_sel = curve_rows[0]["selection"]
+            ep0_matched_c2w = 0.5 * (float(ep0_sel["macro_first_trial_c2w"]) + float(ep0_sel["macro_averaged_c2w"]))
+            last_row = curve_rows[-1]
+            resumed_from_epoch = int(last_row["epoch"])
+            run_id = str(tr_state.get("metadata", {}).get("run_id", digest({"stage": "6.8", "seed": args.seed, "pca_k": selected_k})))
+            # Seed best checkpoint from the resumed Epoch N if it passes the bias-free guard over Epoch 0
+            ep0_stim = float(ep0_sel["macro_stimulus_selection_score"])
+            last_is_best, _ = _stage6_8_selection_is_best(
+                ep_eval=last_row["selection"],
+                best_stim_score=ep0_stim,
+                ep0_matched_c2w=ep0_matched_c2w,
+                min_improvement=float(args.min_improvement),
+            )
+            if last_is_best:
+                best_score = float(last_row["selection"]["macro_stimulus_selection_score"])
+                best_epoch = resumed_from_epoch
+                no_imp = 0
+                best_receipt = _save_stage6_8_checkpoint(
+                    ckpt_dir=best_s68_dir, readout=readout_s68, subject_affine=affine_s68,
+                    model_kwargs=s68_model_kwargs,
+                    metadata={"stage": "6.8", "epoch": best_epoch, "run_id": run_id, "macro_stimulus_score": f"{best_score:.8f}"},
+                )
+                last_row["is_best"] = True
+                last_row["no_imp_count"] = 0
+                write_json(run_dir / "curve.json", curve_rows)
+            else:
+                best_score = ep0_stim
+                best_epoch = 0
+                no_imp = 0
+                best_receipt = json.loads((best_s68_dir / "checkpoint_receipt.json").read_text())
+            start_epoch = resumed_from_epoch + 1
+            print(
+                f"[S6.8:Resume] Resumed from epoch {resumed_from_epoch} -> starting epoch {start_epoch} "
+                f"| best_epoch={best_epoch} best_stim={best_score:+.4f} ep0_c2w={ep0_matched_c2w:.4f} "
+                f"| lr_ro={optimizer.param_groups[0]['lr']:.2e} lr_aff={optimizer.param_groups[2]['lr']:.2e}",
+                flush=True,
+            )
+        else:
+            readout_s68, s67_ro_meta = load_pca_readout_checkpoint(best_s67_dir / "readout.safetensors", device=device)
+            s68_model_kwargs = {
+                k: v for k, v in json.loads(s67_ro_meta["model_kwargs"]).items() if k != "pca_basis_dim"
+            }
+            affine_s68, _ = load_subject_affine_checkpoint(best_s67_dir / "subject_affine.safetensors", device=device)
+            if selected_k > int(readout_s68.pca_basis_dim):
+                gram_err = readout_s68.expand_pca_basis(selected_q_basis)
+                print(f"[S6.8:PhaseC] Expanded readout coeff_proj 256 -> {selected_k} (max_gram_err={gram_err:.2e})", flush=True)
+
+            # Verify exact pre-step numerical equivalence vs best_s67
+            probe_tok = token_store.gather_batch("sub-01", "val_multirep", [0, 1, 2, 3], device=device, dtype=torch.float32)
+            with torch.no_grad():
+                d67_p = readout_s67.predict_delta(affine_s67(probe_tok, 0))
+                d68_p = readout_s68.predict_delta(affine_s68(probe_tok, 0))
+                delta_eq_err = float((d67_p - d68_p).abs().max().item())
+                z67_p = readout_s67.normalize_delta(d67_p, scale=0.75)
+                z68_p = readout_s68.normalize_delta(d68_p, scale=0.75)
+                z_eq_err = float((z67_p - z68_p).abs().max().item())
+                rgb67_p = rae.decode_raw(z67_p)
+                rgb68_p = rae.decode_raw(z68_p)
+                rgb_eq_err = float((rgb67_p - rgb68_p).abs().max().item())
+            if delta_eq_err > 1e-5 or z_eq_err > 1e-5 or rgb_eq_err > 1e-4:
+                raise RuntimeError(
+                    f"Pre-step equivalence check FAILED: delta={delta_eq_err:.2e} z={z_eq_err:.2e} rgb={rgb_eq_err:.2e}"
+                )
+            print(f"[S6.8:PhaseC] Pre-step equivalence VERIFIED: delta={delta_eq_err:.2e} z={z_eq_err:.2e} rgb={rgb_eq_err:.2e}", flush=True)
+
+            # Phase C.12: Gradient balance probe across multiple subjects (sub-01, sub-05, sub-08)
+            grad_diag_per_subj: dict[str, Any] = {}
+            for g_subj in ("sub-01", "sub-05", "sub-08"):
+                g_sidx = affine_s68.index_for_subject(g_subj)
+                seen_g: set[str] = set()
+                g_pos, g_u_ids = [], []
+                for p_i, iid in enumerate(token_store.image_ids(g_subj, "train_fit")):
+                    if iid not in seen_g:
+                        seen_g.add(iid)
+                        g_pos.append(p_i)
+                        g_u_ids.append(iid)
+                        if len(g_pos) == args.batch_size:
+                            break
+                g_tok = token_store.gather_batch(g_subj, "train_fit", g_pos, device=device, dtype=torch.float32)
+                g_y = y_bank.gather_fp32(y_bank.indices_for(g_u_ids), device=device)
+                g_rgb_idx = torch.as_tensor([rgb_id_to_pos[i] for i in g_u_ids], dtype=torch.long)
+                g_rgb = train_fit_rgb_u8.index_select(0, g_rgb_idx).to(device=device, dtype=torch.float32) / 255.0
+                grad_diag_per_subj[g_subj] = measure_stage6_8_gradient_balance(
+                    subject_affine=affine_s68,
+                    readout=readout_s68,
+                    frozen_rae=rae,
+                    tokens=g_tok,
+                    active_subject_idx=int(g_sidx),
+                    target_native=g_y,
+                    target_rgb=g_rgb,
+                    decoder_microbatch=args.decoder_microbatch,
+                    rgb_weight=0.5,
+                    affine_weight=1e-3,
+                    amp_weight=amp_w,
+                    infonce_temp=0.07,
+                    norm_scale=0.75,
+                    grad_clip=1.0,
+                )
+            write_json(out_dir / "gradient_diagnostics.json", {
+                "pre_step_equivalence": {"delta_max_abs": delta_eq_err, "z_max_abs": z_eq_err, "rgb_max_abs": rgb_eq_err},
+                "amp_weight": amp_w,
+                "per_subject_epoch0": grad_diag_per_subj,
+            })
+            print(
+                f"[S6.8:GradDiag] sub-01 pre_clip={grad_diag_per_subj['sub-01']['combined_pre_clip_norm']:.4f} "
+                f"| rgb_vs_latent_cos={grad_diag_per_subj['sub-01']['pairwise_cosine_with_rgb']['latent_total']:+.4f} "
+                f"| rgb_norm={grad_diag_per_subj['sub-01']['norms_by_loss_and_module']['rgb_reconstruction']['total']:.4f}",
+                flush=True,
+            )
+
+            # Build optimizer & recalculated cosine schedule for EXACT Stage 6.8 step count
+            optimizer, trainable_params = _build_stage6_8_optimizer(
+                readout=readout_s68,
+                subject_affine=affine_s68,
+                readout_lr=args.readout_lr,
+                affine_lr=args.affine_lr,
+                weight_decay=args.weight_decay,
+            )
+            scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=_lr_lambda)
+
+            ep0_eval = _evaluate_selection_256_all_train_subjects(
+                readout=readout_s68, affine=affine_s68, token_store=token_store,
+                train_subjects=train_subjects, sel_256_ids=sel_256_ids,
+                sel_target_rgb=sel_target_rgb, sel_conv_t=sel_conv_t,
+                mean_rgb=mean_rgb, rae=rae, decode_batch_size=args.decode_batch_size, device=device,
+            )
+            best_score = float(ep0_eval["macro_stimulus_selection_score"])
+            ep0_matched_c2w = 0.5 * (float(ep0_eval["macro_first_trial_c2w"]) + float(ep0_eval["macro_averaged_c2w"]))
+            best_epoch = 0
+            no_imp = 0
+            run_id = digest({"stage": "6.8", "seed": args.seed, "pca_k": selected_k, "amp_w": amp_w, "ts": int(t0)})
+            best_receipt = _save_stage6_8_checkpoint(
+                ckpt_dir=best_s68_dir, readout=readout_s68, subject_affine=affine_s68,
+                model_kwargs=s68_model_kwargs,
+                metadata={"stage": "6.8", "epoch": 0, "run_id": run_id, "macro_stimulus_score": f"{best_score:.8f}"},
+            )
+            curve_rows = [
+                {
+                    "epoch": 0,
+                    "elapsed_s": 0.0,
+                    "selection": {k: v for k, v in ep0_eval.items() if k != "per_subject"},
+                    "is_best": True,
+                    "memory": read_cgroup_memory_status(),
+                }
+            ]
+            write_json(run_dir / "curve.json", curve_rows)
+            print(
+                f"[S6.8:Ep 00] stim_sel256={best_score:+.4f} hist={float(ep0_eval['macro_historical_selection_score']):.4f} "
+                f"| 1tr c2w={ep0_eval['macro_first_trial_c2w']:.4f} rr={ep0_eval['macro_first_trial_res_r']:+.4f} "
+                f"| avg c2w={ep0_eval['macro_averaged_c2w']:.4f} rr={ep0_eval['macro_averaged_res_r']:+.4f}",
+                flush=True,
+            )
+            start_epoch = 1
 
         subj_weights = balance_audit["subject_loss_weights"]
         subj_img_to_local = balance_audit["subject_img_to_local_trials"]
         early_stop_epoch = None
-        for epoch in range(1, int(args.max_epochs) + 1):
+        for epoch in range(start_epoch, int(args.max_epochs) + 1):
             ep_t0 = time.time()
             readout_s68.train()
             affine_s68.train()
@@ -2510,11 +2632,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             cur_stim = float(ep_eval["macro_stimulus_selection_score"])
             cur_hist = float(ep_eval["macro_historical_selection_score"])
-            matched_ok = cur_hist >= (best_matched_hist - 0.005)
-            is_best = bool((cur_stim >= best_score + float(args.min_improvement)) and matched_ok)
+            is_best, matched_ok = _stage6_8_selection_is_best(
+                ep_eval=ep_eval,
+                best_stim_score=best_score,
+                ep0_matched_c2w=ep0_matched_c2w,
+                min_improvement=float(args.min_improvement),
+            )
             if is_best:
                 best_score = cur_stim
-                best_matched_hist = max(best_matched_hist, cur_hist)
                 best_epoch = epoch
                 no_imp = 0
                 best_receipt = _save_stage6_8_checkpoint(
@@ -2571,6 +2696,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "selected_unseen_policy": selected_unseen_policy,
             "amp_weight": amp_w,
             "epochs_completed": len(curve_rows) - 1,
+            "resumed_from_epoch": resumed_from_epoch,
             "best_epoch": best_epoch,
             "best_macro_stimulus_score": best_score,
             "early_stopped": early_stop_epoch is not None,

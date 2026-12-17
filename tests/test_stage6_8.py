@@ -515,3 +515,44 @@ def test_cgroup_memory_reader_diversity_stats_and_amplitude_loss(tmp_path: Path)
         per_subject_per_img=fake_pm, train_mean_per_m=fake_tm,
     )
     assert "s68_minus_s67" in macro_out["regimes"]["averaged"]["stimulus_clustered_bootstrap_ci"]
+
+    # Bias-free anti-degradation selection guard: shedding shuffled_res_r bias while improving
+    # stimulus score and matched_c2w MUST be accepted; collapsing matched_c2w or res_r MUST be rejected.
+    ok_ep, m_ok = s68._stage6_8_selection_is_best(
+        ep_eval={
+            "macro_stimulus_selection_score": 0.0668,
+            "macro_first_trial_c2w": 0.5261,
+            "macro_averaged_c2w": 0.5394,
+            "macro_first_trial_res_r": 0.0730,
+            "macro_averaged_res_r": 0.0887,
+        },
+        best_stim_score=0.0601,
+        ep0_matched_c2w=0.5230,
+    )
+    assert ok_ep is True and m_ok is True
+
+    bad_c2w, m_bad_c2w = s68._stage6_8_selection_is_best(
+        ep_eval={
+            "macro_stimulus_selection_score": 0.0700,
+            "macro_first_trial_c2w": 0.5100,
+            "macro_averaged_c2w": 0.5120,
+            "macro_first_trial_res_r": 0.0800,
+            "macro_averaged_res_r": 0.0900,
+        },
+        best_stim_score=0.0601,
+        ep0_matched_c2w=0.5230,
+    )
+    assert bad_c2w is False and m_bad_c2w is False
+
+    bad_rr, m_bad_rr = s68._stage6_8_selection_is_best(
+        ep_eval={
+            "macro_stimulus_selection_score": 0.0700,
+            "macro_first_trial_c2w": 0.5300,
+            "macro_averaged_c2w": 0.5400,
+            "macro_first_trial_res_r": 0.0050,
+            "macro_averaged_res_r": 0.0100,
+        },
+        best_stim_score=0.0601,
+        ep0_matched_c2w=0.5230,
+    )
+    assert bad_rr is False and m_bad_rr is False
