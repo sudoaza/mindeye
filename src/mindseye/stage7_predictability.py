@@ -152,8 +152,10 @@ class ElectrodePreservingPCA:
         *,
         k_per_electrode: int = 32,
         eps: float = 1e-6,
+        device: torch.device | str | None = None,
     ) -> "ElectrodePreservingPCA":
         """Fit per-electrode PCA exclusively on train_fit tokens [N, C, (1,) D]."""
+        dev = torch.device(device) if device is not None else torch.device("cpu")
         x = _squeeze_ubm_tokens(tokens_train).to(dtype=torch.float32, device="cpu")
         n, c, d = x.shape
         k = min(int(k_per_electrode), d, max(1, n - 1))
@@ -162,7 +164,7 @@ class ElectrodePreservingPCA:
         proj_chunks: list[torch.Tensor] = []
 
         for ch in range(c):
-            xc = x[:, ch, :]  # [N, D]
+            xc = x[:, ch, :].to(device=dev, dtype=torch.float32)  # [N, D]
             mu = xc.mean(dim=0)
             xc_centered = xc - mu
             # Thin SVD on [N, D] (or covariance eigendecomp if N >> D for speed)
@@ -174,9 +176,9 @@ class ElectrodePreservingPCA:
             else:
                 _u, _s, vh = torch.linalg.svd(xc_centered.to(dtype=torch.float64), full_matrices=False)
                 basis = vh[:k, :].T.to(dtype=torch.float32)
-            means[ch] = mu
-            comps[ch] = basis
-            proj_chunks.append(xc_centered @ basis)
+            means[ch] = mu.detach().cpu()
+            comps[ch] = basis.detach().cpu()
+            proj_chunks.append((xc_centered @ basis).detach().cpu())
 
         z = torch.cat(proj_chunks, dim=1)  # [N, C * k]
         feat_mean = z.mean(dim=0)

@@ -314,12 +314,18 @@ def _extract_subject_compressed_ubm_features(
         tok_tr = tok[:n_tr]
         tok_sel = tok[n_tr : n_tr + n_sel]
         tok_cal = tok[n_tr + n_sel :]
-        epca = ElectrodePreservingPCA.fit(tok_tr, k_per_electrode=k_per_electrode)
+        epca = ElectrodePreservingPCA.fit(tok_tr, k_per_electrode=k_per_electrode, device=device)
         features_by_layer[int(lid)] = {
             "x_train": epca.transform(tok_tr).to(dtype=torch.float32),
             "x_select": epca.transform(tok_sel).to(dtype=torch.float32),
             "x_calib": epca.transform(tok_cal).to(dtype=torch.float32),
         }
+    print(
+        f"[S7.0:UBM] Extracted & compressed {backbone_name} {subject}: "
+        f"layers={sorted(features_by_layer.keys())} tr={n_tr} sel={n_sel} cal={n_cal} "
+        f"final_eq_diff={ubm_meta.get('final_layer_max_abs_diff')}",
+        flush=True,
+    )
     del tokens_by_layer
     gc.collect()
 
