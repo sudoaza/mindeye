@@ -561,11 +561,9 @@ def test_stage7_0_full_orchestration_and_checkpoints_smoke(tmp_path, monkeypatch
     from pathlib import Path
     from types import SimpleNamespace
     from safetensors.torch import save_file as st_save
-    from mindseye.stage7_targets import (
-        DINO_GRID_SIZE,
-        DINO_NUM_PATCHES,
-        DINO_NUM_SPECIAL_TOKENS,
-    )
+    from mindseye.stage7_targets import DINO_GRID_SIZE, DINO_NUM_PATCHES
+
+    n_special = 5  # 1 CLS + 4 registers
 
     script_path = Path(__file__).resolve().parents[1] / "scripts" / "run_stage7_0_predictability.py"
     spec = importlib.util.spec_from_file_location("run_stage7_0_predictability", script_path)
@@ -662,7 +660,7 @@ def test_stage7_0_full_orchestration_and_checkpoints_smoke(tmp_path, monkeypatch
 
         def __call__(self, h, start_layer):
             b = int(h.shape[0])
-            p = h[:, DINO_NUM_SPECIAL_TOKENS :, :]  # [B, 256, D]
+            p = h[:, n_special :, :]  # [B, 256, D]
             return p.transpose(1, 2).reshape(b, hidden_dim, DINO_GRID_SIZE, DINO_GRID_SIZE)
 
     class _FakeDinoStore:
@@ -678,9 +676,9 @@ def test_stage7_0_full_orchestration_and_checkpoints_smoke(tmp_path, monkeypatch
                     "global_target": torch.randn((n_all, hidden_dim), generator=g),
                     "spatial_2x2": enforce_zero_spatial_mean(torch.randn((n_all, 4, hidden_dim), generator=g)),
                     "spatial_4x4": enforce_zero_spatial_mean(torch.randn((n_all, 16, hidden_dim), generator=g)),
-                    "special_tokens": torch.randn((n_all, DINO_NUM_SPECIAL_TOKENS, hidden_dim), generator=g),
+                    "special_tokens": torch.randn((n_all, n_special, hidden_dim), generator=g),
                     "train_position_mean": torch.randn((DINO_NUM_PATCHES, hidden_dim), generator=g),
-                    "train_special_mean": torch.randn((DINO_NUM_SPECIAL_TOKENS, hidden_dim), generator=g),
+                    "train_special_mean": torch.randn((n_special, hidden_dim), generator=g),
                     "eval_spatial_8x8": enforce_zero_spatial_mean(torch.randn((n_ev, 64, hidden_dim), generator=g)),
                     "eval_spatial_16x16": enforce_zero_spatial_mean(torch.randn((n_ev, DINO_NUM_PATCHES, hidden_dim), generator=g)),
                 }
@@ -714,7 +712,7 @@ def test_stage7_0_full_orchestration_and_checkpoints_smoke(tmp_path, monkeypatch
     def _fake_extract_dino_hidden(_m, rgb, layers):
         b = int(rgb.shape[0])
         return {
-            int(l): torch.randn((b, DINO_NUM_SPECIAL_TOKENS + DINO_NUM_PATCHES, hidden_dim), device=rgb.device)
+            int(l): torch.randn((b, n_special + DINO_NUM_PATCHES, hidden_dim), device=rgb.device)
             for l in layers
         }
 
@@ -725,7 +723,7 @@ def test_stage7_0_full_orchestration_and_checkpoints_smoke(tmp_path, monkeypatch
     monkeypatch.setattr(mod, "RIDGE_ALPHAS", (1.0, 100.0))
     monkeypatch.setattr(mod, "SUBSPACE_CONFIGS", (("pca", 4), ("rrr", 4)))
     monkeypatch.setattr(mod.f3, "_decoder", lambda _dev: _FakeRAEWrapper())
-    monkeypatch.setattr(mod, "inspect_dino_encoder_geometry", lambda _m: {"num_patches": DINO_NUM_PATCHES, "hidden_dim": hidden_dim, "grid_size": DINO_GRID_SIZE, "num_special_tokens": DINO_NUM_SPECIAL_TOKENS})
+    monkeypatch.setattr(mod, "inspect_dino_encoder_geometry", lambda _m: {"num_patches": DINO_NUM_PATCHES, "hidden_dim": hidden_dim, "grid_size": DINO_GRID_SIZE, "num_special_tokens": n_special})
     monkeypatch.setattr(mod, "verify_frozen_continuation_equivalence", lambda _m, _rgb, layers, atol=1e-4: {int(l): {"passed": True, "max_abs_diff": 0.0} for l in layers})
     monkeypatch.setattr(mod, "extract_and_cache_dino_layer_bank", _fake_extract_dino_bank)
     monkeypatch.setattr(mod, "DiskIntermediateDINOStore", lambda _d: dino_store_holder["store"])
