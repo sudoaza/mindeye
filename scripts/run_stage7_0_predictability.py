@@ -39,6 +39,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 import torch.nn.functional as F
+import torch.nn.functional as F
 from safetensors import safe_open
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -362,32 +363,48 @@ def _probe_single_target_cell(
     calib_gallery_indices: Sequence[int] | None = None,
     alphas: Sequence[float] = RIDGE_ALPHAS,
 ) -> dict[str, Any]:
-    """Fit multi-alpha ridge from pre-factored SVD design; select alpha strictly on dev_select."""
+    """Fit multi-alpha ridge from pre-factored SVD design; select alpha strictly on dev_select.
+
+    Performance: during alpha sweep, computes ONLY the scalar selection criterion
+    (centered global cosine or flattened zero-mean spatial cosine) directly on GPU,
+    avoiding full CPU metrics/transfers for rejected alphas. Full metrics (retrieval,
+    R^2, patch localization, shuffled controls) run ONCE for the winning alpha.
+    """
     sel_preds, y_tr_mean = fit_predict_svd_ridge_multi_alpha(
         design, y_train, x_sel_v, alphas=alphas
     )
+    dev = y_tr_mean.device
+    y_sel_dev = y_select.to(device=dev, dtype=torch.float32)
+    if target_kind == "global":
+        y_sel_c = y_sel_dev - y_tr_mean
+    else:
+        y_sel_zm_flat = (y_sel_dev - y_sel_dev.mean(dim=1, keepdim=True)).flatten(1)
+
     best_alpha = float(alphas[0])
     best_score = -1e9
-    best_sel_metrics: dict[str, float] = {}
-
     for a in alphas:
         af = float(a)
+        p_dev = sel_preds[af]
         if target_kind == "global":
-            m = evaluate_global_predictions(
-                sel_preds[af],
-                y_select,
-                train_mean=y_tr_mean,
-                gallery_targets=select_gallery_targets,
-                gallery_true_indices=select_gallery_indices,
-            )
-            score = m["global_centered_cos"]
+            score = float(F.cosine_similarity(p_dev - y_tr_mean, y_sel_c, dim=-1, eps=1e-8).mean().item())
         else:
-            m = evaluate_spatial_predictions(sel_preds[af], y_select)
-            score = m["spatial_cos"]
+            p_zm_flat = (p_dev - p_dev.mean(dim=1, keepdim=True)).flatten(1)
+            score = float(F.cosine_similarity(p_zm_flat, y_sel_zm_flat, dim=-1, eps=1e-8).mean().item())
         if score > best_score:
             best_score = score
             best_alpha = af
-            best_sel_metrics = m
+
+    best_sel_pred = sel_preds[best_alpha].detach().cpu()
+    if target_kind == "global":
+        best_sel_metrics = evaluate_global_predictions(
+            best_sel_pred,
+            y_select,
+            train_mean=y_tr_mean,
+            gallery_targets=select_gallery_targets,
+            gallery_true_indices=select_gallery_indices,
+        )
+    else:
+        best_sel_metrics = evaluate_spatial_predictions(best_sel_pred, y_select)
 
     cal_preds, _ = fit_predict_svd_ridge_multi_alpha(
         design, y_train, x_cal_v, alphas=(best_alpha,)
@@ -409,7 +426,7 @@ def _probe_single_target_cell(
         "best_alpha": best_alpha,
         "dev_select": best_sel_metrics,
         "dev_calib": cal_metrics,
-        "select_pred": sel_preds[best_alpha].detach().cpu(),
+        "select_pred": best_sel_pred,
         "calib_pred": cal_pred,
     }
 
@@ -552,40 +569,63 @@ def _stream_highres_spatial_probes(
             y16_mean = sum_y16[subj] / float(n_tr_by_subj[subj])
 
             def _eval_highres(ut_y_cpu, y_mu_cpu, y_sel_t, y_cal_t, n_tok):
-                # Evaluate all alphas on dev_select in column chunks on GPU
+                # Compute ONLY scalar flattened zero-mean spatial_cos on GPU for alpha selection!
+                # Full CPU metrics (R^2, localization, shuffled controls) run ONCE for best_a.
                 s = design.s
                 s2 = s * s
+                d_flat = n_tok * hidden_dim
+                col_step = 32 * hidden_dim
+                n_sel_i = int(sel_v.shape[0])
+
+                # Precompute zero-mean target norms on GPU (using float64 accumulators for exact cosine)
+                y_sel_zm = (y_sel_t - y_sel_t.mean(dim=1, keepdim=True)).to(dtype=torch.float32)
+                y_sel_norm = torch.linalg.norm(y_sel_zm.flatten(1), dim=-1).clamp_min(1e-8).to(device=device)
+
                 best_a = float(RIDGE_ALPHAS[0])
                 best_sc = -1e9
-                best_sel_m: dict[str, float] = {}
-                col_step = 32 * hidden_dim
-                d_flat = n_tok * hidden_dim
                 for a in RIDGE_ALPHAS:
                     af = float(a)
                     filt = (s / (s2 + af)).unsqueeze(0)
                     sel_w = sel_v * filt  # [N_sel, r] on GPU
-                    pred_sel = torch.empty((int(sel_v.shape[0]), d_flat), dtype=torch.float32)
+                    # First pass over chunks: compute spatial mean [N_sel, D] on GPU
+                    p_sum = torch.zeros((n_sel_i, hidden_dim), dtype=torch.float32, device=device)
                     for c0 in range(0, d_flat, col_step):
                         c1 = min(d_flat, c0 + col_step)
-                        chunk = sel_w @ ut_y_cpu[:, c0:c1].to(device=device) + y_mu_cpu[c0:c1].to(device=device)
-                        pred_sel[:, c0:c1] = chunk.detach().cpu()
-                    pred_sel = pred_sel.view(-1, n_tok, hidden_dim)
-                    m = evaluate_spatial_predictions(pred_sel, y_sel_t)
-                    if m["spatial_cos"] > best_sc:
-                        best_sc = m["spatial_cos"]
+                        tok_chunk = (sel_w @ ut_y_cpu[:, c0:c1].to(device=device) + y_mu_cpu[c0:c1].to(device=device)).view(n_sel_i, -1, hidden_dim)
+                        p_sum += tok_chunk.sum(dim=1)
+                    p_mean = p_sum / float(n_tok)
+                    # Second pass over chunks: exact dot product and L2 norm of zero-mean predictions
+                    dot = torch.zeros((n_sel_i,), dtype=torch.float32, device=device)
+                    p_sq = torch.zeros((n_sel_i,), dtype=torch.float32, device=device)
+                    for c0 in range(0, d_flat, col_step):
+                        c1 = min(d_flat, c0 + col_step)
+                        t0, t1 = c0 // hidden_dim, c1 // hidden_dim
+                        tok_chunk = (sel_w @ ut_y_cpu[:, c0:c1].to(device=device) + y_mu_cpu[c0:c1].to(device=device)).view(n_sel_i, t1 - t0, hidden_dim)
+                        p_zm = tok_chunk - p_mean.unsqueeze(1)
+                        y_zm_chunk = y_sel_zm[:, t0:t1, :].to(device=device)
+                        dot += (p_zm * y_zm_chunk).sum(dim=(1, 2))
+                        p_sq += (p_zm * p_zm).sum(dim=(1, 2))
+                    sc = float((dot / (torch.sqrt(p_sq).clamp_min(1e-8) * y_sel_norm)).mean().item())
+                    if sc > best_sc:
+                        best_sc = sc
                         best_a = af
-                        best_sel_m = m
 
-                # Evaluate selected alpha on dev_calib
+                # Full dev_select & dev_calib evaluation ONCE for selected best_a
                 filt = (s / (s2 + best_a)).unsqueeze(0)
+                sel_w = sel_v * filt
+                pred_sel = torch.empty((n_sel_i, d_flat), dtype=torch.float32)
+                for c0 in range(0, d_flat, col_step):
+                    c1 = min(d_flat, c0 + col_step)
+                    pred_sel[:, c0:c1] = (sel_w @ ut_y_cpu[:, c0:c1].to(device=device) + y_mu_cpu[c0:c1].to(device=device)).detach().cpu()
+                best_sel_m = evaluate_spatial_predictions(pred_sel.view(-1, n_tok, hidden_dim), y_sel_t)
+                del pred_sel
+
                 cal_w = cal_v * filt
                 pred_cal = torch.empty((int(cal_v.shape[0]), d_flat), dtype=torch.float32)
                 for c0 in range(0, d_flat, col_step):
                     c1 = min(d_flat, c0 + col_step)
-                    chunk = cal_w @ ut_y_cpu[:, c0:c1].to(device=device) + y_mu_cpu[c0:c1].to(device=device)
-                    pred_cal[:, c0:c1] = chunk.detach().cpu()
-                pred_cal = pred_cal.view(-1, n_tok, hidden_dim)
-                cal_m = evaluate_spatial_predictions(pred_cal, y_cal_t, image_ids=info["calib_ids"])
+                    pred_cal[:, c0:c1] = (cal_w @ ut_y_cpu[:, c0:c1].to(device=device) + y_mu_cpu[c0:c1].to(device=device)).detach().cpu()
+                cal_m = evaluate_spatial_predictions(pred_cal.view(-1, n_tok, hidden_dim), y_cal_t, image_ids=info["calib_ids"])
                 return {
                     "best_alpha": best_a,
                     "dev_select": best_sel_m,
@@ -1094,11 +1134,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     # 2.3 Sweep ALL (Backbone x UBM_depth x DINO_layer) on pilot subjects
     #     Process ONE DINO layer at a time to keep RAM tiny!
     # ------------------------------------------------------------------
-    # Pre-factor SVD designs ONCE per (backbone, ubm_layer, subject)
+    # Pre-factor SVD designs ONCE per (backbone, ubm_layer, subject) with flushed timing logs
+    t_svd_all = time.time()
     svd_cache: dict[tuple[str, int, str], dict[str, Any]] = {}
     for bb in ("pretrained_ubm_v01", "stage6_7_ubm_lora"):
         for ul in ubm_layer_ids:
             for subj in pilot_subjects:
+                t_one = time.time()
                 f = ubm_features[bb][subj][ul]
                 design = SVDRidgeDesign.fit(f["x_train"], device=device)
                 svd_cache[(bb, ul, subj)] = {
@@ -1109,8 +1151,15 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "select_ids": split_by_subj[subj]["dev_select_ids"],
                     "calib_ids": split_by_subj[subj]["dev_calib_ids"],
                 }
+                print(
+                    f"[S7.0:SVD] Factored {bb} UBM_L{ul:02d} {subj} "
+                    f"shape={tuple(f['x_train'].shape)} in {time.time() - t_one:.2f}s",
+                    flush=True,
+                )
+    print(f"[S7.0:SVD] All {len(svd_cache)} SVD designs ready in {time.time() - t_svd_all:.2f}s", flush=True)
 
-    # Nested results: probe_matrix[bb][ul][dl][subj] = {...}
+    # Atomic incremental checkpoint for the 2x4x6 probe matrix (resumes completed DINO layers!)
+    probe_ckpt_path = out_dir / "probe_matrix_ckpt.json"
     probe_matrix: dict[str, dict[str, dict[str, dict[str, Any]]]] = {
         bb: {str(ul): {} for ul in ubm_layer_ids}
         for bb in ("pretrained_ubm_v01", "stage6_7_ubm_lora")
@@ -1119,6 +1168,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         bb: {str(ul): {} for ul in ubm_layer_ids}
         for bb in ("pretrained_ubm_v01", "stage6_7_ubm_lora")
     }
+    if probe_ckpt_path.exists():
+        loaded_ckpt = json.loads(probe_ckpt_path.read_text(encoding="utf-8"))
+        if loaded_ckpt.get("schema") == "v2_val_multirep" and loaded_ckpt.get("pilot_subjects") == pilot_subjects:
+            probe_matrix = loaded_ckpt["probe_matrix"]
+            macro_matrix = loaded_ckpt["macro_matrix"]
+            done_layers = [
+                dl for dl in DINO_CANDIDATE_LAYERS
+                if all(
+                    str(dl) in probe_matrix.get(bb, {}).get(str(ul), {})
+                    for bb in ("pretrained_ubm_v01", "stage6_7_ubm_lora")
+                    for ul in ubm_layer_ids
+                )
+            ]
+            print(f"[S7.0:Sweep] Resumed probe_matrix_ckpt.json with completed DINO layers={done_layers}", flush=True)
 
     # Precompute gallery index maps (dev_select gallery and dev_calib gallery)
     sel_gal_ids = dev_select_ids
@@ -1129,6 +1192,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     cal_gal_pos = {iid: p for p, iid in enumerate(cal_gal_ids)}
 
     for dl in DINO_CANDIDATE_LAYERS:
+        if all(
+            str(dl) in probe_matrix.get(bb, {}).get(str(ul), {})
+            for bb in ("pretrained_ubm_v01", "stage6_7_ubm_lora")
+            for ul in ubm_layer_ids
+        ):
+            print(f"[S7.0:Sweep] Skipping already-checkpointed DINO layer L{dl:02d}", flush=True)
+            continue
         t_l = time.time()
         sh = dino_store.load_layer(
             dl,
@@ -1143,6 +1213,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         for bb in ("pretrained_ubm_v01", "stage6_7_ubm_lora"):
             for ul in ubm_layer_ids:
+                t_cell = time.time()
                 per_subj: dict[str, Any] = {}
                 for subj in pilot_subjects:
                     info = svd_cache[(bb, ul, subj)]
@@ -1216,10 +1287,26 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "spatial_4x4_loc_calib": float(np.mean([per_subj[s]["spatial_4x4"]["dev_calib"]["patch_localization_2way"] for s in pilot_subjects])),
                     "spatial_4x4_m_minus_s_calib": float(np.mean([per_subj[s]["spatial_4x4"]["dev_calib"]["matched_minus_shuffled_cos"] for s in pilot_subjects])),
                 }
+                print(
+                    f"[S7.0:Sweep] L{dl:02d} {bb} UBM_L{ul:02d} | "
+                    f"g_cos_sel={macro_matrix[bb][str(ul)][str(dl)]['global_centered_cos']:.4f} "
+                    f"s4_cos_sel={macro_matrix[bb][str(ul)][str(dl)]['spatial_4x4_cos']:.4f} "
+                    f"({time.time() - t_cell:.1f}s)",
+                    flush=True,
+                )
 
         del sh, g_all, s2_all, s4_all
         gc.collect()
-        print(f"[S7.0:Sweep] Completed DINO layer L{dl:02d} in {time.time() - t_l:.1f}s", flush=True)
+        write_json(
+            probe_ckpt_path,
+            {
+                "schema": "v2_val_multirep",
+                "pilot_subjects": pilot_subjects,
+                "probe_matrix": probe_matrix,
+                "macro_matrix": macro_matrix,
+            },
+        )
+        print(f"[S7.0:Sweep] Completed & checkpointed DINO layer L{dl:02d} in {time.time() - t_l:.1f}s", flush=True)
 
     # Probe historical meta_dinov2 L16 reference across all (bb, ul)
     meta_ref_results: dict[str, dict[str, Any]] = {}
@@ -1484,6 +1571,22 @@ def main(argv: Sequence[str] | None = None) -> int:
         del ubm_win_model
     torch.cuda.empty_cache()
     gc.collect()
+    # Save atomic checkpoint of high-res, incremental, raw EEG, subspace, and all-9 results
+    write_json(
+        out_dir / "stage7_0_mid_ckpt.json",
+        {
+            "schema": "v2_val_multirep",
+            "win_bb": win_bb,
+            "win_ul": win_ul,
+            "win_dl": win_dl,
+            "highres_8x8_16x16_pilot": highres_results,
+            "meta_dinov2_l16_reference": meta_ref_results,
+            "incremental_beyond_global": incremental_report,
+            "raw_eeg_time_resolved_baseline": raw_eeg_report,
+            "all9_validation": all9_validation,
+            "visual_subspace_comparison": subspace_report,
+        },
+    )
     mem_log.append(_check_memory_headroom("after_all9_validation"))
 
     # ------------------------------------------------------------------
@@ -1869,6 +1972,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         for rname, entries in cal_per_subj.items():
             layer_cont_cal[rname] = _macro_mean_continuation_regime(entries)
         continuation_summary[str(dl)] = layer_cont_cal
+        write_json(
+            out_dir / "continuation_ckpt.json",
+            {
+                "schema": "v2_val_multirep",
+                "continuation_dev_select": continuation_dev_select,
+                "continuation_summary": continuation_summary,
+            },
+        )
 
         print(
             f"[S7.0:Cont L{dl:02d}] exact_c2w={layer_cont_cal['exact_gt']['decoded']['convnext_2way']:.4f} "

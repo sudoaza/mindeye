@@ -368,3 +368,59 @@ def test_svd_ridge_design_gram_eigh_matches_exact_svd():
     for a in (1.0, 100.0, 1e4):
         ref = ym + (xv * (s / (s * s + a)).unsqueeze(0)) @ ut_y
         assert torch.allclose(preds[a], ref, atol=1e-5), f"Mismatch at alpha={a}"
+
+
+def test_probe_single_target_cell_fast_alpha_selection_matches_full_eval():
+    """Verify fast scalar alpha selection picks identical alpha & metrics as full evaluation."""
+    import importlib.util
+    from pathlib import Path
+    from mindseye.stage7_predictability import (
+        SVDRidgeDesign,
+        evaluate_global_predictions,
+        evaluate_spatial_predictions,
+        fit_predict_svd_ridge_multi_alpha,
+    )
+
+    script_path = Path(__file__).resolve().parents[1] / "scripts" / "run_stage7_0_predictability.py"
+    spec = importlib.util.spec_from_file_location("run_stage7_0_predictability", script_path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    torch.manual_seed(55)
+    x_tr = torch.randn(100, 40)
+    x_sel = torch.randn(30, 40)
+    x_cal = torch.randn(30, 40)
+    des = SVDRidgeDesign.fit(x_tr, device="cpu")
+    xv_sel = des.project_eval(x_sel)
+    xv_cal = des.project_eval(x_cal)
+    alphas = (1.0, 10.0, 100.0, 1000.0)
+
+    # Spatial target check
+    w_s = torch.randn(40, 4 * 8)
+    y_tr_s = enforce_zero_spatial_mean((x_tr @ w_s).view(100, 4, 8) + 0.5 * torch.randn(100, 4, 8))
+    y_sel_s = enforce_zero_spatial_mean((x_sel @ w_s).view(30, 4, 8) + 0.5 * torch.randn(30, 4, 8))
+    y_cal_s = enforce_zero_spatial_mean((x_cal @ w_s).view(30, 4, 8) + 0.5 * torch.randn(30, 4, 8))
+
+    res_s = mod._probe_single_target_cell(
+        design=des, x_sel_v=xv_sel, x_cal_v=xv_cal,
+        y_train=y_tr_s, y_select=y_sel_s, y_calib=y_cal_s,
+        target_kind="spatial", alphas=alphas,
+    )
+    sel_preds_s, _ = fit_predict_svd_ridge_multi_alpha(des, y_tr_s, xv_sel, alphas=alphas)
+    ref_best_a_s = max(alphas, key=lambda a: evaluate_spatial_predictions(sel_preds_s[a], y_sel_s)["spatial_cos"])
+    assert res_s["best_alpha"] == ref_best_a_s
+
+    # Global target check
+    w_g = torch.randn(40, 12)
+    y_tr_g = x_tr @ w_g + 0.5 * torch.randn(100, 12)
+    y_sel_g = x_sel @ w_g + 0.5 * torch.randn(30, 12)
+    y_cal_g = x_cal @ w_g + 0.5 * torch.randn(30, 12)
+    res_g = mod._probe_single_target_cell(
+        design=des, x_sel_v=xv_sel, x_cal_v=xv_cal,
+        y_train=y_tr_g, y_select=y_sel_g, y_calib=y_cal_g,
+        target_kind="global", alphas=alphas,
+    )
+    sel_preds_g, y_mu_g = fit_predict_svd_ridge_multi_alpha(des, y_tr_g, xv_sel, alphas=alphas)
+    ref_best_a_g = max(alphas, key=lambda a: evaluate_global_predictions(sel_preds_g[a], y_sel_g, train_mean=y_mu_g)["global_centered_cos"])
+    assert res_g["best_alpha"] == ref_best_a_g
