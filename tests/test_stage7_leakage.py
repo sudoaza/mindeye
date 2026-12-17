@@ -595,12 +595,39 @@ def test_stage7_0_full_orchestration_and_checkpoints_smoke(tmp_path, monkeypatch
     ch_names = [f"CH{i}" for i in range(n_channels)]
     pos = torch.randn(n_channels, 3)
 
+    # Separate sub01_s66 reference JSON (matching production s66 vs s67 schema):
+    #   s66 defines train_pool (50 ids) vs dev_eval (10 ids), while s67 subject caches
+    #   hold train_rows=train_fit and val_multirep_rows=dev_select+dev_calib.
+    s66_st = tmp_path / "sub-01_s66_ref.safetensors"
+    st_save({"train_x": torch.zeros((1, n_channels, n_time))}, str(s66_st))
+    s66_json = tmp_path / "sub-01_s66_ref.json"
+    s66_json.write_text(
+        json.dumps(
+            {
+                "tensor_sha256": mod.sha256_file(s66_st),
+                "train_rows": [
+                    {"image_id": iid, "stimulus_path": str(stim_dir / f"{iid}.jpg")} for iid in train_pool_ids
+                ],
+                "val_holdout_rows": [
+                    {"image_id": iid, "stimulus_path": str(stim_dir / f"{iid}.jpg")} for iid in eval_pool_ids
+                ],
+                "val_multirep_rows": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    ref_splits = mod.partition_development_images_disjoint(
+        train_pool_ids, select_fraction=0.10, calib_fraction=0.10, seed=20260501, forbidden_eval_ids=eval_pool_ids
+    )
+    s67_train_ids = sorted(ref_splits["train_fit_image_ids"])
+    s67_val_ids = sorted(list(ref_splits["dev_select_image_ids"]) + list(ref_splits["dev_calib_image_ids"]))
+
     for s_idx, subj in enumerate(all_subjects):
         g = torch.Generator().manual_seed(500 + s_idx)
-        train_x = torch.randn((n_train_pool, n_channels, n_time), generator=g)
-        val_mr_x = torch.randn((n_train_pool, n_channels, n_time), generator=g)
+        train_x = torch.randn((len(s67_train_ids), n_channels, n_time), generator=g)
+        val_mr_x = torch.randn((len(s67_val_ids), n_channels, n_time), generator=g)
         val_ho_x = torch.randn((n_holdout, n_channels, n_time), generator=g)
-        st_path = neuro_dir / f"{subj}_s66.safetensors"
+        st_path = neuro_dir / f"{subj}_s67.safetensors"
         st_save(
             {
                 "train_x": train_x,
@@ -614,16 +641,16 @@ def test_stage7_0_full_orchestration_and_checkpoints_smoke(tmp_path, monkeypatch
             "tensor_sha256": mod.sha256_file(st_path),
             "channels": ch_names,
             "train_rows": [
-                {"image_id": iid, "stimulus_path": str(stim_dir / f"{iid}.jpg")} for iid in train_pool_ids
+                {"image_id": iid, "stimulus_path": str(stim_dir / f"{iid}.jpg")} for iid in s67_train_ids
             ],
             "val_multirep_rows": [
-                {"image_id": iid, "stimulus_path": str(stim_dir / f"{iid}.jpg")} for iid in train_pool_ids
+                {"image_id": iid, "stimulus_path": str(stim_dir / f"{iid}.jpg")} for iid in s67_val_ids
             ],
             "val_holdout_rows": [
                 {"image_id": iid, "stimulus_path": str(stim_dir / f"{iid}.jpg")} for iid in eval_pool_ids
             ],
         }
-        (neuro_dir / f"{subj}_s66.json").write_text(json.dumps(meta), encoding="utf-8")
+        (neuro_dir / f"{subj}_s67.json").write_text(json.dumps(meta), encoding="utf-8")
 
     # Cohort-12 JSON (use 4 train_pool ids so everything is present)
     cohort_json = tmp_path / "cohort.json"
@@ -784,9 +811,9 @@ def test_stage7_0_full_orchestration_and_checkpoints_smoke(tmp_path, monkeypatch
             "--neuro-cache-dir",
             str(neuro_dir),
             "--cache-tag",
-            "_s66",
+            "_s67",
             "--sub01-s66-neuro-cache-json",
-            str(neuro_dir / "sub-01_s66.json"),
+            str(s66_json),
             "--things-root",
             str(tmp_path / "things"),
             "--cohort-json",
