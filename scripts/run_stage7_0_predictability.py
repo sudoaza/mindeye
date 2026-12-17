@@ -665,6 +665,20 @@ def _plot_layer_and_continuation_curves(
     plt.close(fig)
 
 
+def _resolve_stimulus_path(raw_path: str, things_root: Path) -> str:
+    """Resolve stimulus JPEG path against `things_root` if cached `/tmp/...` path moved across pods."""
+    p = Path(raw_path)
+    if p.exists():
+        return str(p)
+    marker = "/stimuli/"
+    if marker in raw_path:
+        rel = raw_path.split(marker, 1)[1]
+        cand = Path(things_root) / "stimuli" / rel
+        if cand.exists():
+            return str(cand)
+    return str(p)
+
+
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description="Stage 7.0 — Representation Predictability Audit")
     ap.add_argument("--s67-dir", type=Path, default=Path("/workspace/things-eeg2/stage6_7_multisubject"))
@@ -768,7 +782,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         subject_st_paths[subj] = sp
         for k in ("train_rows", "val_holdout_rows", "val_multirep_rows"):
             for r in meta[k]:
-                image_map.setdefault(str(r["image_id"]), str(r["stimulus_path"]))
+                resolved_p = _resolve_stimulus_path(str(r["stimulus_path"]), args.things_root)
+                r["stimulus_path"] = resolved_p
+                image_map.setdefault(str(r["image_id"]), resolved_p)
 
     source_hashes = {iid: sha256_file(image_map[iid]) for iid in dev_all_ids}
     verify_official_test_exclusion(
