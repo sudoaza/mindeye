@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 import torch
 
@@ -424,3 +426,415 @@ def test_probe_single_target_cell_fast_alpha_selection_matches_full_eval():
     sel_preds_g, y_mu_g = fit_predict_svd_ridge_multi_alpha(des, y_tr_g, xv_sel, alphas=alphas)
     ref_best_a_g = max(alphas, key=lambda a: evaluate_global_predictions(sel_preds_g[a], y_sel_g, train_mean=y_mu_g)["global_centered_cos"])
     assert res_g["best_alpha"] == ref_best_a_g
+
+
+def test_stream_highres_per_layer_checkpoint_and_resume(tmp_path, monkeypatch):
+    """Verify _stream_highres_spatial_probes checkpoints atomically per layer and resumes cleanly."""
+    import importlib.util
+    import json
+    from pathlib import Path
+    from mindseye.stage7_predictability import SVDRidgeDesign
+
+    script_path = Path(__file__).resolve().parents[1] / "scripts" / "run_stage7_0_predictability.py"
+    spec = importlib.util.spec_from_file_location("run_stage7_0_predictability", script_path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    torch.manual_seed(7)
+    hidden_dim = 8
+    num_patches = 256  # 16x16
+    train_ids = [f"img_{i:03d}" for i in range(24)]
+    sel_ids = [f"sel_{i:03d}" for i in range(8)]
+    cal_ids = [f"cal_{i:03d}" for i in range(8)]
+    eval_ids = sel_ids + cal_ids
+    image_map = {iid: f"/fake/{iid}.jpg" for iid in train_ids + eval_ids}
+
+    # Deterministic synthetic DINO hidden states per image path + layer
+    layer_calls: list[int] = []
+    pos_mu = {4: torch.randn(num_patches, hidden_dim), 8: torch.randn(num_patches, hidden_dim)}
+    eval_s8 = {
+        4: enforce_zero_spatial_mean(torch.randn(len(eval_ids), 64, hidden_dim)),
+        8: enforce_zero_spatial_mean(torch.randn(len(eval_ids), 64, hidden_dim)),
+    }
+    eval_s16 = {
+        4: enforce_zero_spatial_mean(torch.randn(len(eval_ids), num_patches, hidden_dim)),
+        8: enforce_zero_spatial_mean(torch.randn(len(eval_ids), num_patches, hidden_dim)),
+    }
+
+    class _FakeDinoStore:
+        def __init__(self):
+            self.eval_id_to_pos = {iid: i for i, iid in enumerate(eval_ids)}
+
+        def load_layer(self, lid, keys, dtype=torch.float32):
+            out = {}
+            for k in keys:
+                if k == "train_position_mean":
+                    out[k] = pos_mu[int(lid)].to(dtype)
+                elif k == "eval_spatial_8x8":
+                    out[k] = eval_s8[int(lid)].to(dtype)
+                elif k == "eval_spatial_16x16":
+                    out[k] = eval_s16[int(lid)].to(dtype)
+            return out
+
+    monkeypatch.setattr(
+        mod,
+        "inspect_dino_encoder_geometry",
+        lambda _m: {"num_patches": num_patches, "hidden_dim": hidden_dim, "grid_size": 16, "num_special_tokens": 5},
+    )
+    monkeypatch.setattr(
+        mod,
+        "_load_rgb_batch",
+        lambda paths: torch.zeros((len(paths), 3, 16, 16), dtype=torch.float32),
+    )
+
+    def _fake_extract(_m, rgb, layers):
+        out = {}
+        for lid in layers:
+            layer_calls.append(int(lid))
+            g = torch.Generator().manual_seed(1000 + int(lid))
+            out[int(lid)] = torch.randn((int(rgb.shape[0]), 5 + num_patches, hidden_dim), generator=g)
+        return out
+
+    monkeypatch.setattr(mod, "extract_dino_intermediate_hidden_states", _fake_extract)
+    monkeypatch.setattr(mod, "RIDGE_ALPHAS", (1.0, 100.0))
+
+    designs = {}
+    for s_idx, subj in enumerate(("sub-01", "sub-05")):
+        g = torch.Generator().manual_seed(200 + s_idx)
+        x_tr = torch.randn((len(train_ids), 12), generator=g)
+        x_sel = torch.randn((len(sel_ids), 12), generator=g)
+        x_cal = torch.randn((len(cal_ids), 12), generator=g)
+        des = SVDRidgeDesign.fit(x_tr, device="cpu")
+        designs[subj] = {
+            "design": des,
+            "x_sel_v": des.project_eval(x_sel),
+            "x_cal_v": des.project_eval(x_cal),
+            "train_ids": list(train_ids),
+            "select_ids": list(sel_ids),
+            "calib_ids": list(cal_ids),
+        }
+
+    ckpt = tmp_path / "highres_ckpt.json"
+    res1 = mod._stream_highres_spatial_probes(
+        rae_model=torch.nn.Identity(),
+        dino_store=_FakeDinoStore(),
+        image_path_by_id=image_map,
+        train_fit_unique_ids=train_ids,
+        designs_by_subject=designs,
+        layers=(4, 8),
+        batch_size=12,
+        device=torch.device("cpu"),
+        ckpt_path=ckpt,
+    )
+    assert ckpt.exists()
+    saved = json.loads(ckpt.read_text(encoding="utf-8"))
+    assert saved["schema"] == "v2_val_multirep"
+    assert set(saved["results"].keys()) == {"4", "8"}
+    assert set(layer_calls) == {4, 8}
+
+    # Partial resume: delete layer "8" from checkpoint, ensure ONLY layer 8 is re-run!
+    del saved["results"]["8"]
+    ckpt.write_text(json.dumps(saved), encoding="utf-8")
+    layer_calls.clear()
+    res2 = mod._stream_highres_spatial_probes(
+        rae_model=torch.nn.Identity(),
+        dino_store=_FakeDinoStore(),
+        image_path_by_id=image_map,
+        train_fit_unique_ids=train_ids,
+        designs_by_subject=designs,
+        layers=(4, 8),
+        batch_size=12,
+        device=torch.device("cpu"),
+        ckpt_path=ckpt,
+    )
+    assert layer_calls and set(layer_calls) == {8}
+    assert res2[4]["sub-01"]["spatial_16x16"]["dev_calib"]["spatial_cos"] == res1[4]["sub-01"]["spatial_16x16"]["dev_calib"]["spatial_cos"]
+    assert abs(res2[8]["sub-05"]["spatial_8x8"]["dev_calib"]["spatial_cos"] - res1[8]["sub-05"]["spatial_8x8"]["dev_calib"]["spatial_cos"]) < 1e-6
+
+
+def test_stage7_0_full_orchestration_and_checkpoints_smoke(tmp_path, monkeypatch):
+    """End-to-end smoke test of run_stage7_0_predictability.main() covering every section,
+    intermediate checkpoint serialization (guarding against UnboundLocalError), plots, and report."""
+    import importlib.util
+    import json
+    from pathlib import Path
+    from types import SimpleNamespace
+    from safetensors.torch import save_file as st_save
+    from mindseye.stage7_targets import (
+        DINO_GRID_SIZE,
+        DINO_NUM_PATCHES,
+        DINO_NUM_SPECIAL_TOKENS,
+    )
+
+    script_path = Path(__file__).resolve().parents[1] / "scripts" / "run_stage7_0_predictability.py"
+    spec = importlib.util.spec_from_file_location("run_stage7_0_predictability", script_path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    torch.manual_seed(123)
+    hidden_dim = 16
+    n_channels = 4
+    n_time = 20
+    n_train_pool = 50
+    n_holdout = 10
+    train_pool_ids = [f"tr_{i:04d}" for i in range(n_train_pool)]
+    eval_pool_ids = [f"ev_{i:04d}" for i in range(n_holdout)]
+    all_ids = train_pool_ids + eval_pool_ids
+
+    # Build tiny valid neuro cache files + audit receipt for 2 train subjects + 1 transfer subject
+    neuro_dir = tmp_path / "neuro"
+    neuro_dir.mkdir()
+    stim_dir = tmp_path / "things" / "stimuli"
+    stim_dir.mkdir(parents=True)
+    for iid in all_ids:
+        (stim_dir / f"{iid}.jpg").write_bytes(b"fake")
+
+    train_subjects = ("sub-01", "sub-05")
+    transfer_subjects = ("sub-10",)
+    all_subjects = train_subjects + transfer_subjects
+    ch_names = [f"CH{i}" for i in range(n_channels)]
+    pos = torch.randn(n_channels, 3)
+
+    for s_idx, subj in enumerate(all_subjects):
+        g = torch.Generator().manual_seed(500 + s_idx)
+        train_x = torch.randn((n_train_pool, n_channels, n_time), generator=g)
+        val_mr_x = torch.randn((n_train_pool, n_channels, n_time), generator=g)
+        val_ho_x = torch.randn((n_holdout, n_channels, n_time), generator=g)
+        st_path = neuro_dir / f"{subj}_s66.safetensors"
+        st_save(
+            {
+                "train_x": train_x,
+                "val_multirep_x": val_mr_x,
+                "val_holdout_x": val_ho_x,
+                "channel_positions": pos,
+            },
+            str(st_path),
+        )
+        meta = {
+            "tensor_sha256": mod.sha256_file(st_path),
+            "channels": ch_names,
+            "train_rows": [
+                {"image_id": iid, "stimulus_path": str(stim_dir / f"{iid}.jpg")} for iid in train_pool_ids
+            ],
+            "val_multirep_rows": [
+                {"image_id": iid, "stimulus_path": str(stim_dir / f"{iid}.jpg")} for iid in train_pool_ids
+            ],
+            "val_holdout_rows": [
+                {"image_id": iid, "stimulus_path": str(stim_dir / f"{iid}.jpg")} for iid in eval_pool_ids
+            ],
+        }
+        (neuro_dir / f"{subj}_s66.json").write_text(json.dumps(meta), encoding="utf-8")
+
+    # Cohort-12 JSON (use 4 train_pool ids so everything is present)
+    cohort_json = tmp_path / "cohort.json"
+    cohort_json.write_text(json.dumps({"cohort_image_ids": train_pool_ids[:4]}), encoding="utf-8")
+
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    # Pre-seed audit receipt so verify_official_test_exclusion doesn't need real manifest CSV
+    (out_dir / "audit_receipt.json").write_text(
+        json.dumps({"global_reserved_count": 0, "status": "ok"}), encoding="utf-8"
+    )
+
+    # Tiny fake RAE / DINOv2 module
+    class _FakeRAEInner(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.dummy = torch.nn.Parameter(torch.zeros(1), requires_grad=False)
+
+        def encode(self, rgb):
+            b = int(rgb.shape[0])
+            z = torch.randn((b, hidden_dim, DINO_GRID_SIZE, DINO_GRID_SIZE), device=rgb.device)
+            return SimpleNamespace(latent=z)
+
+    class _FakeRAEWrapper:
+        def __init__(self):
+            self.model = _FakeRAEInner()
+
+        def load(self):
+            return self
+
+    class _FakeCont:
+        def __init__(self, _inner):
+            pass
+
+        def __call__(self, h, start_layer):
+            b = int(h.shape[0])
+            p = h[:, DINO_NUM_SPECIAL_TOKENS :, :]  # [B, 256, D]
+            return p.transpose(1, 2).reshape(b, hidden_dim, DINO_GRID_SIZE, DINO_GRID_SIZE)
+
+    class _FakeDinoStore:
+        def __init__(self, ordered_ids, eval_ids):
+            self.image_id_to_idx = {iid: i for i, iid in enumerate(ordered_ids)}
+            self.eval_id_to_pos = {iid: i for i, iid in enumerate(eval_ids)}
+            n_all = len(ordered_ids)
+            n_ev = len(eval_ids)
+            self._layers = {}
+            for lid in (4, 24):
+                g = torch.Generator().manual_seed(700 + lid)
+                self._layers[lid] = {
+                    "global_target": torch.randn((n_all, hidden_dim), generator=g),
+                    "spatial_2x2": enforce_zero_spatial_mean(torch.randn((n_all, 4, hidden_dim), generator=g)),
+                    "spatial_4x4": enforce_zero_spatial_mean(torch.randn((n_all, 16, hidden_dim), generator=g)),
+                    "special_tokens": torch.randn((n_all, DINO_NUM_SPECIAL_TOKENS, hidden_dim), generator=g),
+                    "train_position_mean": torch.randn((DINO_NUM_PATCHES, hidden_dim), generator=g),
+                    "train_special_mean": torch.randn((DINO_NUM_SPECIAL_TOKENS, hidden_dim), generator=g),
+                    "eval_spatial_8x8": enforce_zero_spatial_mean(torch.randn((n_ev, 64, hidden_dim), generator=g)),
+                    "eval_spatial_16x16": enforce_zero_spatial_mean(torch.randn((n_ev, DINO_NUM_PATCHES, hidden_dim), generator=g)),
+                }
+
+        def load_layer(self, lid, keys, dtype=torch.float32):
+            return {k: self._layers[int(lid)][k].to(dtype) for k in keys}
+
+    dino_store_holder: dict[str, Any] = {}
+
+    def _fake_extract_dino_bank(_rae, *, ordered_image_ids, eval_image_ids, **_kw):
+        dino_store_holder["store"] = _FakeDinoStore(ordered_image_ids, eval_image_ids)
+        return {"layers": [4, 24]}
+
+    def _fake_extract_meta_dino(*, image_ids, **_kw):
+        feats = {iid: np.random.RandomState(i).randn(hidden_dim).astype(np.float32) for i, iid in enumerate(image_ids)}
+        s4 = {iid: np.random.RandomState(1000 + i).randn(16, hidden_dim).astype(np.float32) for i, iid in enumerate(image_ids)}
+        return feats, {"_spatial_4x4": s4}
+
+    def _fake_extract_ubm(*, backbone_name, subject, split_info, **_kw):
+        g = torch.Generator().manual_seed(900 + hash((backbone_name, subject)) % 1000)
+        d_feat = n_channels * 3
+        feats = {}
+        for ul in (3, 12):
+            feats[ul] = {
+                "x_train": torch.randn((len(split_info["train_fit_rows"]), d_feat), generator=g),
+                "x_select": torch.randn((len(split_info["dev_select_rows"]), d_feat), generator=g),
+                "x_calib": torch.randn((len(split_info["dev_calib_rows"]), d_feat), generator=g),
+            }
+        return feats, {"layer_ids": [3, 12], "final_eq_diff": 0.0}
+
+    def _fake_extract_dino_hidden(_m, rgb, layers):
+        b = int(rgb.shape[0])
+        return {
+            int(l): torch.randn((b, DINO_NUM_SPECIAL_TOKENS + DINO_NUM_PATCHES, hidden_dim), device=rgb.device)
+            for l in layers
+        }
+
+    # Patch module globals & external loaders
+    monkeypatch.setattr(mod, "ALL_TRAIN_SUBJECTS", train_subjects)
+    monkeypatch.setattr(mod, "TRANSFER_SUBJECTS", transfer_subjects)
+    monkeypatch.setattr(mod, "DINO_CANDIDATE_LAYERS", (4, 24))
+    monkeypatch.setattr(mod, "RIDGE_ALPHAS", (1.0, 100.0))
+    monkeypatch.setattr(mod, "SUBSPACE_CONFIGS", (("pca", 4), ("rrr", 4)))
+    monkeypatch.setattr(mod.f3, "_decoder", lambda _dev: _FakeRAEWrapper())
+    monkeypatch.setattr(mod, "inspect_dino_encoder_geometry", lambda _m: {"num_patches": DINO_NUM_PATCHES, "hidden_dim": hidden_dim, "grid_size": DINO_GRID_SIZE, "num_special_tokens": DINO_NUM_SPECIAL_TOKENS})
+    monkeypatch.setattr(mod, "verify_frozen_continuation_equivalence", lambda _m, _rgb, layers, atol=1e-4: {int(l): {"passed": True, "max_abs_diff": 0.0} for l in layers})
+    monkeypatch.setattr(mod, "extract_and_cache_dino_layer_bank", _fake_extract_dino_bank)
+    monkeypatch.setattr(mod, "DiskIntermediateDINOStore", lambda _d: dino_store_holder["store"])
+    monkeypatch.setattr(mod, "extract_meta_dinov2_targets", _fake_extract_meta_dino)
+    monkeypatch.setattr(mod, "_extract_subject_compressed_ubm_features", _fake_extract_ubm)
+    monkeypatch.setattr(mod, "_all_pilot_ubm_cached", lambda *_a, **_k: True, raising=False)
+    monkeypatch.setattr(mod, "load_a0_ubm_for_reconstruction_lora", lambda *_a, **_k: (torch.nn.Identity(), {}))
+    monkeypatch.setattr(mod, "set_ubm_lora_trainable", lambda *_a, **_k: None)
+    monkeypatch.setattr(mod, "assert_all_frozen", lambda *_a, **_k: None)
+    monkeypatch.setattr(mod, "extract_dino_intermediate_hidden_states", _fake_extract_dino_hidden)
+    monkeypatch.setattr(mod, "FrozenDINOContinuation", _FakeCont)
+    monkeypatch.setattr(mod, "_load_rgb_batch", lambda paths: torch.rand((len(paths), 3, 16, 16)))
+    monkeypatch.setattr(mod.s62, "_load_image_rgb_256", lambda _p: (None, torch.rand((3, 16, 16))))
+    monkeypatch.setattr(
+        mod.s63,
+        "_load_target_rgb_and_convnext",
+        lambda ids, _m, _d: (
+            torch.rand((len(ids), 3, 16, 16)),
+            np.random.randn(len(ids), 8).astype(np.float32),
+            np.random.randn(len(ids), 8).astype(np.float32),
+        ),
+    )
+    monkeypatch.setattr(
+        mod,
+        "decode_raw_with_stats",
+        lambda _rae, z, **_k: (torch.rand((int(z.shape[0]), 3, 16, 16)), {"finite": True}),
+    )
+    monkeypatch.setattr(
+        mod.s63,
+        "_score_decoded_rgb",
+        lambda **_k: (
+            {
+                "convnext_pairwise_2way": 0.62,
+                "convnext_cos": 0.25,
+                "pixel_pearson_r": 0.15,
+                "pixel_residual_pearson_r": 0.10,
+                "ssim": 0.35,
+            },
+            {},
+        ),
+    )
+
+    def _fake_render_grid(*, out_png, out_jpg, **_k):
+        Path(out_png).write_bytes(b"PNG")
+        Path(out_jpg).write_bytes(b"JPG")
+
+    monkeypatch.setattr(mod.s63, "_render_custom_grid", _fake_render_grid)
+
+    # Pre-create dummy ubm cache filenames so lazy UBM model loading is skipped cleanly
+    ubm_dir = out_dir / "ubm_features"
+    ubm_dir.mkdir(parents=True, exist_ok=True)
+    for bb in ("pretrained_ubm_v01", "stage6_7_ubm_lora"):
+        for subj in train_subjects:
+            (ubm_dir / f"ubm_v2_{bb}_{subj}_k3.pt").write_bytes(b"dummy")
+
+    rc = mod.main(
+        [
+            "--neuro-cache-dir",
+            str(neuro_dir),
+            "--cache-tag",
+            "_s66",
+            "--sub01-s66-neuro-cache-json",
+            str(neuro_dir / "sub-01_s66.json"),
+            "--things-root",
+            str(tmp_path / "things"),
+            "--cohort-json",
+            str(cohort_json),
+            "--output-dir",
+            str(out_dir),
+            "--pilot-subjects",
+            *train_subjects,
+            "--k-per-electrode",
+            "3",
+            "--dino-batch-size",
+            "16",
+            "--calib-decode-count",
+            "4",
+        ]
+    )
+    assert rc == 0
+
+    # Every intermediate checkpoint AND the final report must exist and be valid JSON!
+    for fname in (
+        "probe_matrix_ckpt.json",
+        "highres_ckpt.json",
+        "stage7_0_mid_ckpt.json",
+        "stage7_0_subspace_ckpt.json",
+        "continuation_ckpt.json",
+        "stage7_0_report.json",
+    ):
+        fpath = out_dir / fname
+        assert fpath.exists(), f"Missing expected artifact: {fname}"
+        data = json.loads(fpath.read_text(encoding="utf-8"))
+        assert isinstance(data, dict)
+
+    mid = json.loads((out_dir / "stage7_0_mid_ckpt.json").read_text(encoding="utf-8"))
+    assert "visual_subspace_comparison" not in mid
+    assert "highres_8x8_16x16_pilot" in mid and "all9_validation" in mid
+
+    sub_ckpt = json.loads((out_dir / "stage7_0_subspace_ckpt.json").read_text(encoding="utf-8"))
+    assert "visual_subspace_comparison" in sub_ckpt
+
+    rep = json.loads((out_dir / "stage7_0_report.json").read_text(encoding="utf-8"))
+    assert rep["selection_summary"]["auto_launch_stage7_1"] is False
+    assert set(rep["highres_8x8_16x16_pilot"].keys()) == {"4", "24"}
+    assert "visual_subspace_comparison" in rep
+    assert "frozen_continuation_dev_select" in rep
+    assert "frozen_continuation_feasibility" in rep
+
+    for fig_rel in rep["figures"]:
+        assert (out_dir / fig_rel).exists(), f"Missing rendered figure: {fig_rel}"
+

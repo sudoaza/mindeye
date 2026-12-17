@@ -444,12 +444,35 @@ def _stream_highres_spatial_probes(
     layers: Sequence[int] = DINO_CANDIDATE_LAYERS,
     batch_size: int = 64,
     device: torch.device,
+    ckpt_path: Path | None = None,
 ) -> dict[int, dict[str, dict[str, Any]]]:
-    """Stream train_fit images ONCE across all 6 DINO layers to probe 8x8 and 16x16 spatial
-    residuals without storing 4.8 GB/layer train_fit 16x16 shards on disk!"""
+    """Stream train_fit images per DINO layer to probe 8x8 and 16x16 spatial residuals
+    without storing 4.8 GB/layer train_fit 16x16 shards on disk. Supports atomic per-layer
+    checkpointing and resume via `ckpt_path`."""
     geom = inspect_dino_encoder_geometry(rae_model)
     num_patches = geom["num_patches"]
     hidden_dim = geom["hidden_dim"]
+    subj_list = list(designs_by_subject.keys())
+
+    # Resume completed layers from atomic checkpoint if available
+    results: dict[int, dict[str, dict[str, Any]]] = {}
+    if ckpt_path is not None and ckpt_path.exists():
+        loaded = json.loads(ckpt_path.read_text(encoding="utf-8"))
+        if loaded.get("schema") == "v2_val_multirep" and loaded.get("subjects") == subj_list:
+            for k, v in loaded.get("results", {}).items():
+                lid_k = int(k)
+                if all(s in v for s in subj_list):
+                    results[lid_k] = v
+            if results:
+                print(
+                    f"[S7.0:HighRes] Resumed {ckpt_path.name} with completed DINO layers={sorted(results.keys())}",
+                    flush=True,
+                )
+
+    pending_layers = [int(l) for l in layers if int(l) not in results]
+    if not pending_layers:
+        print("[S7.0:HighRes] All requested DINO layers already checkpointed; skipping streaming.", flush=True)
+        return {int(l): results[int(l)] for l in layers}
 
     # Map unique train_fit image_id -> position in train_fit_unique_ids
     uniq_ids = list(train_fit_unique_ids)
@@ -474,37 +497,15 @@ def _stream_highres_spatial_probes(
         subj_u_grouped[subj] = u_g.to(device=device)  # [U_tr, r]
         subj_counts[subj] = cnt.to(device=device)  # [U_tr]
 
-    # Load train_position_mean per layer
+    # Load train_position_mean per pending layer
     pos_means: dict[int, torch.Tensor] = {}
-    for lid in layers:
+    for lid in pending_layers:
         sh = dino_store.load_layer(lid, keys=("train_position_mean",), dtype=torch.float32)
         pos_means[int(lid)] = sh["train_position_mean"].to(device=device)
 
-    # Accumulators on CPU (float32) to stay well below VRAM & RAM limits:
-    # For each (layer, subj): ut_y_8x8 [r, 64, 1024] (~256 MB? Wait: r~1024 -> 1024*64*1024*4B = 268 MB)
-    # Process ONE subject at a time inside the layer loop OR accumulate 8x8 & 16x16 in chunks of 64 patches!
-    # Wait: even cleaner — iterate layers OUTSIDE? No, 1 forward pass gives all 6 layers in ~50s!
-    # Check total memory for 3 subjects × 1 layer:
-    #   8x8: 3 * 2016 * 64 * 1024 * 4B = 1.5 GB (fine!)
-    #   16x16: 3 * 2016 * 256 * 1024 * 4B = 6.2 GB per layer -> 6 layers would be 37 GB!
-    # So do 16x16 with reduced spatial rank OR run 1 layer at a time for 16x16!
-    #Wait: running `extract_dino_intermediate_hidden_states` for 1 layer (stopping at layer L)
-    # or running 6 layers with ONLY 8x8 (9 GB total) and 16x16 ONE layer at a time?
-    # Even better: remember `r <= 512` (top-512 singular vectors of X_tr capture >97% of ridge signal
-    # for alpha >= 100!). Wait — let's check: with exact full `r` (~2016), doing ONE layer at a time
-    # for 16x16 only allocates 6.2 GB for that single layer, solves ridge, evaluates, and frees!
-    # Running all 6 layers one-at-a-time on RTX 4090 takes only 6 * 35s = 3.5 minutes total AND
-    # gives EXACT full-rank ridge solutions for BOTH 8x8 and 16x16 at EVERY layer!
-    results: dict[int, dict[str, dict[str, Any]]] = {int(l): {} for l in layers}
-
-    for lid in layers:
-        lid = int(lid)
+    for lid in pending_layers:
+        t_layer = time.time()
         print(f"[S7.0:HighRes] Streaming 8x8 & 16x16 train_fit ridge for DINO layer {lid} (GPU-accumulated)...", flush=True)
-        # Accumulate U^T Y directly on GPU (eliminating per-batch GPU->CPU transfers!).
-        # For 3 subjects x r<=2016: 8x8 is ~0.5 GB/subj (~1.5 GB total), and 16x16 is
-        # accumulated on GPU in two 128-patch halves (~1.0 GB/subj -> ~3 GB total),
-        # transferring completed matrices to CPU ONCE per layer!
-        subj_list = list(designs_by_subject.keys())
         ut_y8_gpu: dict[str, torch.Tensor] = {}
         ut_y16_gpu: dict[str, torch.Tensor] = {}
         sum_y8_gpu: dict[str, torch.Tensor] = {}
@@ -528,8 +529,8 @@ def _stream_highres_spatial_probes(
             parts = split_dino_hidden_state(h, num_patches=num_patches)
             _g, s16 = decompose_dino_patches(parts["patches"], pos_mu)
             s8 = pool_spatial_residuals(s16, resolutions=(8,))[8]
-            y8_b = s8.reshape(end - start, -1)  # [B, 64*1024] on GPU
-            y16_b = s16.reshape(end - start, -1)  # [B, 256*1024] on GPU
+            y8_b = s8.reshape(end - start, -1)  # [B, 64*D] on GPU
+            y16_b = s16.reshape(end - start, -1)  # [B, 256*D] on GPU
 
             for subj in subj_list:
                 ug_b = subj_u_grouped[subj][start:end]  # [B, r]
@@ -539,6 +540,7 @@ def _stream_highres_spatial_probes(
                 ut_y16_gpu[subj].addmm_(ug_b.T, y16_b)
                 sum_y16_gpu[subj].addmv_(y16_b.T, cnt_b)
 
+        t_stream = time.time() - t_layer
         # Single final transfer to CPU (143x less PCIe traffic than per-batch transfer)
         ut_y8 = {s: t.detach().cpu() for s, t in ut_y8_gpu.items()}
         ut_y16 = {s: t.detach().cpu() for s, t in ut_y16_gpu.items()}
@@ -555,6 +557,7 @@ def _stream_highres_spatial_probes(
         ev_s8_all = sh["eval_spatial_8x8"]
         ev_s16_all = sh["eval_spatial_16x16"]
 
+        layer_res: dict[str, dict[str, Any]] = {}
         for subj, info in designs_by_subject.items():
             design: SVDRidgeDesign = info["design"]
             sel_v = info["x_sel_v"]
@@ -571,63 +574,75 @@ def _stream_highres_spatial_probes(
             y16_mean = sum_y16[subj] / float(n_tr_by_subj[subj])
 
             def _eval_highres(ut_y_cpu, y_mu_cpu, y_sel_t, y_cal_t, n_tok):
-                # Compute ONLY scalar flattened zero-mean spatial_cos on GPU for alpha selection!
-                # Full CPU metrics (R^2, localization, shuffled controls) run ONCE for best_a.
+                # Single-pass chunk-outer GPU alpha selection: loads each column chunk ONCE
+                # across all alphas (18x less PCIe traffic), then runs full spatial metrics
+                # ONCE on GPU for the winning alpha!
                 s = design.s
                 s2 = s * s
+                r_dim_i = int(ut_y_cpu.shape[0])
                 d_flat = n_tok * hidden_dim
                 col_step = 32 * hidden_dim
                 n_sel_i = int(sel_v.shape[0])
+                n_cal_i = int(cal_v.shape[0])
+                alphas_f = [float(a) for a in RIDGE_ALPHAS]
+                sel_w_all = [sel_v * (s / (s2 + af)).unsqueeze(0) for af in alphas_f]
 
-                # Precompute zero-mean target norms on GPU (using float64 accumulators for exact cosine)
+                # Exact per-alpha spatial mean [N_sel, D] via linearity (zero extra chunk pass)
+                ut_y_tok_mean = ut_y_cpu.view(r_dim_i, n_tok, hidden_dim).mean(dim=1).to(device=device)
+                y_mu_tok_mean = y_mu_cpu.view(n_tok, hidden_dim).mean(dim=0).to(device=device)
+                p_mean_all = [sw @ ut_y_tok_mean + y_mu_tok_mean for sw in sel_w_all]
+
                 y_sel_zm = (y_sel_t - y_sel_t.mean(dim=1, keepdim=True)).to(dtype=torch.float32)
                 y_sel_norm = torch.linalg.norm(y_sel_zm.flatten(1), dim=-1).clamp_min(1e-8).to(device=device)
+                dots = [torch.zeros((n_sel_i,), dtype=torch.float32, device=device) for _ in alphas_f]
+                p_sqs = [torch.zeros((n_sel_i,), dtype=torch.float32, device=device) for _ in alphas_f]
 
-                best_a = float(RIDGE_ALPHAS[0])
+                for c0 in range(0, d_flat, col_step):
+                    c1 = min(d_flat, c0 + col_step)
+                    t0, t1 = c0 // hidden_dim, c1 // hidden_dim
+                    ut_chunk = ut_y_cpu[:, c0:c1].to(device=device)
+                    mu_chunk = y_mu_cpu[c0:c1].to(device=device)
+                    y_zm_chunk = y_sel_zm[:, t0:t1, :].to(device=device)
+                    for ai, sw in enumerate(sel_w_all):
+                        tok_chunk = (sw @ ut_chunk + mu_chunk).view(n_sel_i, t1 - t0, hidden_dim)
+                        p_zm = tok_chunk - p_mean_all[ai].unsqueeze(1)
+                        dots[ai] += (p_zm * y_zm_chunk).sum(dim=(1, 2))
+                        p_sqs[ai] += (p_zm * p_zm).sum(dim=(1, 2))
+                    del ut_chunk, mu_chunk, y_zm_chunk
+
+                best_idx = 0
                 best_sc = -1e9
-                for a in RIDGE_ALPHAS:
-                    af = float(a)
-                    filt = (s / (s2 + af)).unsqueeze(0)
-                    sel_w = sel_v * filt  # [N_sel, r] on GPU
-                    # First pass over chunks: compute spatial mean [N_sel, D] on GPU
-                    p_sum = torch.zeros((n_sel_i, hidden_dim), dtype=torch.float32, device=device)
-                    for c0 in range(0, d_flat, col_step):
-                        c1 = min(d_flat, c0 + col_step)
-                        tok_chunk = (sel_w @ ut_y_cpu[:, c0:c1].to(device=device) + y_mu_cpu[c0:c1].to(device=device)).view(n_sel_i, -1, hidden_dim)
-                        p_sum += tok_chunk.sum(dim=1)
-                    p_mean = p_sum / float(n_tok)
-                    # Second pass over chunks: exact dot product and L2 norm of zero-mean predictions
-                    dot = torch.zeros((n_sel_i,), dtype=torch.float32, device=device)
-                    p_sq = torch.zeros((n_sel_i,), dtype=torch.float32, device=device)
-                    for c0 in range(0, d_flat, col_step):
-                        c1 = min(d_flat, c0 + col_step)
-                        t0, t1 = c0 // hidden_dim, c1 // hidden_dim
-                        tok_chunk = (sel_w @ ut_y_cpu[:, c0:c1].to(device=device) + y_mu_cpu[c0:c1].to(device=device)).view(n_sel_i, t1 - t0, hidden_dim)
-                        p_zm = tok_chunk - p_mean.unsqueeze(1)
-                        y_zm_chunk = y_sel_zm[:, t0:t1, :].to(device=device)
-                        dot += (p_zm * y_zm_chunk).sum(dim=(1, 2))
-                        p_sq += (p_zm * p_zm).sum(dim=(1, 2))
-                    sc = float((dot / (torch.sqrt(p_sq).clamp_min(1e-8) * y_sel_norm)).mean().item())
+                for ai in range(len(alphas_f)):
+                    sc = float((dots[ai] / (torch.sqrt(p_sqs[ai]).clamp_min(1e-8) * y_sel_norm)).mean().item())
                     if sc > best_sc:
                         best_sc = sc
-                        best_a = af
+                        best_idx = ai
+                best_a = alphas_f[best_idx]
+                del ut_y_tok_mean, y_mu_tok_mean, p_mean_all, y_sel_zm, y_sel_norm, dots, p_sqs
 
-                # Full dev_select & dev_calib evaluation ONCE for selected best_a
+                # Full dev_select & dev_calib evaluation ONCE on GPU for selected best_a
                 filt = (s / (s2 + best_a)).unsqueeze(0)
                 sel_w = sel_v * filt
-                pred_sel = torch.empty((n_sel_i, d_flat), dtype=torch.float32)
+                pred_sel_gpu = torch.empty((n_sel_i, d_flat), dtype=torch.float32, device=device)
                 for c0 in range(0, d_flat, col_step):
                     c1 = min(d_flat, c0 + col_step)
-                    pred_sel[:, c0:c1] = (sel_w @ ut_y_cpu[:, c0:c1].to(device=device) + y_mu_cpu[c0:c1].to(device=device)).detach().cpu()
-                best_sel_m = evaluate_spatial_predictions(pred_sel.view(-1, n_tok, hidden_dim), y_sel_t)
-                del pred_sel
+                    pred_sel_gpu[:, c0:c1] = sel_w @ ut_y_cpu[:, c0:c1].to(device=device) + y_mu_cpu[c0:c1].to(device=device)
+                best_sel_m = evaluate_spatial_predictions(
+                    pred_sel_gpu.view(-1, n_tok, hidden_dim), y_sel_t.to(device=device)
+                )
+                del pred_sel_gpu
 
                 cal_w = cal_v * filt
-                pred_cal = torch.empty((int(cal_v.shape[0]), d_flat), dtype=torch.float32)
+                pred_cal_gpu = torch.empty((n_cal_i, d_flat), dtype=torch.float32, device=device)
                 for c0 in range(0, d_flat, col_step):
                     c1 = min(d_flat, c0 + col_step)
-                    pred_cal[:, c0:c1] = (cal_w @ ut_y_cpu[:, c0:c1].to(device=device) + y_mu_cpu[c0:c1].to(device=device)).detach().cpu()
-                cal_m = evaluate_spatial_predictions(pred_cal.view(-1, n_tok, hidden_dim), y_cal_t, image_ids=info["calib_ids"])
+                    pred_cal_gpu[:, c0:c1] = cal_w @ ut_y_cpu[:, c0:c1].to(device=device) + y_mu_cpu[c0:c1].to(device=device)
+                cal_m = evaluate_spatial_predictions(
+                    pred_cal_gpu.view(-1, n_tok, hidden_dim),
+                    y_cal_t.to(device=device),
+                    image_ids=info["calib_ids"],
+                )
+                del pred_cal_gpu
                 return {
                     "best_alpha": best_a,
                     "dev_select": best_sel_m,
@@ -636,14 +651,33 @@ def _stream_highres_spatial_probes(
 
             res_8 = _eval_highres(ut_y8[subj], y8_mean, y8_sel, y8_cal, 64)
             res_16 = _eval_highres(ut_y16[subj], y16_mean, y16_sel, y16_cal, num_patches)
-            results[lid][subj] = {"spatial_8x8": res_8, "spatial_16x16": res_16}
+            layer_res[subj] = {"spatial_8x8": res_8, "spatial_16x16": res_16}
 
+        results[lid] = layer_res
         del ut_y8, ut_y16, sum_y8, sum_y16, ev_s8_all, ev_s16_all, sh
         gc.collect()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
 
-    return results
+        # Atomic per-layer checkpoint immediately after each completed DINO layer
+        if ckpt_path is not None:
+            write_json(
+                ckpt_path,
+                {
+                    "schema": "v2_val_multirep",
+                    "subjects": subj_list,
+                    "results": {str(k): v for k, v in results.items()},
+                },
+            )
+        s8_m = float(np.mean([layer_res[s]["spatial_8x8"]["dev_calib"]["spatial_cos"] for s in subj_list]))
+        s16_m = float(np.mean([layer_res[s]["spatial_16x16"]["dev_calib"]["spatial_cos"] for s in subj_list]))
+        print(
+            f"[S7.0:HighRes] Completed & checkpointed DINO layer L{lid:02d} in {time.time() - t_layer:.1f}s "
+            f"(stream={t_stream:.1f}s) | 8x8_cal={s8_m:.4f} 16x16_cal={s16_m:.4f}",
+            flush=True,
+        )
+
+    return {int(l): results[int(l)] for l in layers}
 
 
 def _plot_ubm_x_dino_heatmaps(
@@ -1409,6 +1443,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             layers=DINO_CANDIDATE_LAYERS,
             batch_size=int(args.dino_batch_size),
             device=device,
+            ckpt_path=out_dir / "highres_ckpt.json",
         )
         for dl in DINO_CANDIDATE_LAYERS:
             s8_c = float(np.mean([highres_results[dl][s]["spatial_8x8"]["dev_calib"]["spatial_cos"] for s in pilot_subjects]))
@@ -1573,7 +1608,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         del ubm_win_model
     torch.cuda.empty_cache()
     gc.collect()
-    # Save atomic checkpoint of high-res, incremental, raw EEG, subspace, and all-9 results
+    # Save atomic checkpoint of high-res, incremental, raw EEG, and all-9 results
+    # (visual_subspace_comparison is saved separately right after Section 2.4 completes)
     write_json(
         out_dir / "stage7_0_mid_ckpt.json",
         {
@@ -1581,12 +1617,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             "win_bb": win_bb,
             "win_ul": win_ul,
             "win_dl": win_dl,
-            "highres_8x8_16x16_pilot": highres_results,
+            "highres_8x8_16x16_pilot": {str(k): v for k, v in highres_results.items()},
             "meta_dinov2_l16_reference": meta_ref_results,
             "incremental_beyond_global": incremental_report,
             "raw_eeg_time_resolved_baseline": raw_eeg_report,
             "all9_validation": all9_validation,
-            "visual_subspace_comparison": subspace_report,
         },
     )
     mem_log.append(_check_memory_headroom("after_all9_validation"))
@@ -1643,7 +1678,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     # Native train_position_mean (from Layer 24 latent normalized space on train_fit sample)
     with torch.no_grad():
-        nat_sum = torch.zeros((1024, 16, 16), dtype=torch.float64)
+        nat_sum = torch.zeros(
+            (int(dino_geom["hidden_dim"]), int(dino_geom["grid_size"]), int(dino_geom["grid_size"])),
+            dtype=torch.float64,
+        )
         for s0 in range(0, len(mean_sample_ids), 64):
             rb = _load_rgb_batch([image_map[i] for i in mean_sample_ids[s0 : s0 + 64]]).to(device=device)
             nat_sum += rae_inner.encode(rb).latent.detach().cpu().to(torch.float64).sum(dim=0)
@@ -1750,6 +1788,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             "cross_fit_rrr128_oof_train": oof_rrr_m,
         }
         del sh, s4_all
+    write_json(
+        out_dir / "stage7_0_subspace_ckpt.json",
+        {
+            "schema": "v2_val_multirep",
+            "visual_subspace_comparison": subspace_report,
+        },
+    )
 
     # ------------------------------------------------------------------
     # 2.5 Mandatory Frozen DINO Continuation Feasibility across ALL 6 layers
@@ -1801,10 +1846,22 @@ def main(argv: Sequence[str] | None = None) -> int:
             "per_subject": dict(per_subj_entries),
         }
 
+    cont_ckpt_path = out_dir / "continuation_ckpt.json"
     continuation_dev_select: dict[str, Any] = {}
     continuation_summary: dict[str, Any] = {}
+    if cont_ckpt_path.exists():
+        loaded_cont = json.loads(cont_ckpt_path.read_text(encoding="utf-8"))
+        if loaded_cont.get("schema") == "v2_val_multirep":
+            continuation_dev_select = dict(loaded_cont.get("continuation_dev_select", {}))
+            continuation_summary = dict(loaded_cont.get("continuation_summary", {}))
+            done_c = [dl for dl in DINO_CANDIDATE_LAYERS if str(dl) in continuation_summary and str(dl) in continuation_dev_select]
+            if done_c:
+                print(f"[S7.0:Continuation] Resumed continuation_ckpt.json with completed layers={done_c}", flush=True)
 
     for dl in DINO_CANDIDATE_LAYERS:
+        if str(dl) in continuation_summary and str(dl) in continuation_dev_select:
+            print(f"[S7.0:Continuation] Skipping already-checkpointed DINO layer L{dl:02d}", flush=True)
+            continue
         sh = dino_store.load_layer(
             dl,
             keys=("train_position_mean", "train_special_mean", "special_tokens", "global_target", "spatial_4x4"),
@@ -2229,7 +2286,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         },
         "ubm_x_dino_macro_matrix": macro_matrix,
         "ubm_x_dino_per_subject": probe_matrix,
-        "highres_8x8_16x16_pilot": highres_results,
+        "highres_8x8_16x16_pilot": {str(k): v for k, v in highres_results.items()},
         "meta_dinov2_l16_reference": meta_ref_results,
         "incremental_beyond_global": incremental_report,
         "raw_eeg_time_resolved_baseline": raw_eeg_report,
