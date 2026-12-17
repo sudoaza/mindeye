@@ -144,3 +144,204 @@ def test_incremental_spatial_predictability_detects_direct_spatial_signal():
     )
     assert inc["direct_eeg"]["spatial_cos"] > 0.7
     assert inc["delta_direct_minus_global_cos"] > 0.5
+
+
+def test_stage7_0_split_subject_trials_realistic_stage6_7_schema():
+    """Regression test for P0 bug: realistic Stage 6.7 cache schema puts train_fit ONLY in
+    train_rows (`train_x`) and dev_select/dev_calib/dev_eval ONLY in val_multirep_rows
+    (`val_multirep_x`).
+    """
+    import importlib.util
+    from pathlib import Path
+    import pytest
+
+    script_path = Path(__file__).resolve().parents[1] / "scripts" / "run_stage7_0_predictability.py"
+    spec = importlib.util.spec_from_file_location("run_stage7_0_predictability", script_path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    train_fit_ids = [f"tr_{i:03d}" for i in range(10)]
+    dev_select_ids = [f"sel_{i:03d}" for i in range(4)]
+    dev_calib_ids = [f"cal_{i:03d}" for i in range(4)]
+    dev_eval_ids = [f"eval_{i:03d}" for i in range(6)]
+
+    # Realistic Stage 6.7 subject metadata: train_rows has ONLY train_fit (with repeats);
+    # val_multirep_rows has dev_select + dev_calib + dev_eval (with repeats).
+    meta = {
+        "train_rows": (
+            [{"image_id": iid} for iid in train_fit_ids]
+            + [{"image_id": train_fit_ids[0]}, {"image_id": train_fit_ids[1]}]
+        ),
+        "val_multirep_rows": (
+            [{"image_id": iid} for iid in dev_select_ids]
+            + [{"image_id": iid} for iid in dev_calib_ids]
+            + [{"image_id": iid} for iid in dev_eval_ids]
+            + [{"image_id": dev_select_ids[0]}]
+        ),
+    }
+
+    split = mod._split_subject_trials(
+        meta=meta,
+        train_fit_set=set(train_fit_ids),
+        dev_select_set=set(dev_select_ids),
+        dev_calib_set=set(dev_calib_ids),
+        dev_eval_set=set(dev_eval_ids),
+        subject="sub-01",
+    )
+    assert split["train_fit_source"] == "train_x"
+    assert split["dev_select_source"] == "val_multirep_x"
+    assert split["dev_calib_source"] == "val_multirep_x"
+    # train_rows preserves all matching trials (10 unique + 2 repeats = 12)
+    assert len(split["train_fit_rows"]) == 12
+    assert set(split["train_fit_ids"]) == set(train_fit_ids)
+    # dev_select and dev_calib use first_trial_only=True by default (matching Stage 6.7/6.8)
+    assert len(split["dev_select_rows"]) == len(dev_select_ids)
+    assert len(split["dev_calib_rows"]) == len(dev_calib_ids)
+    assert set(split["dev_select_ids"]) == set(dev_select_ids)
+    assert set(split["dev_calib_ids"]) == set(dev_calib_ids)
+    assert set(split["dev_select_ids"]).isdisjoint(split["dev_calib_ids"])
+    assert set(split["dev_select_ids"]).isdisjoint(dev_eval_ids)
+    assert set(split["dev_calib_ids"]).isdisjoint(dev_eval_ids)
+    # Indices point into their respective source arrays (not out of bounds or mixed!)
+    for idx, iid in zip(split["train_fit_rows"], split["train_fit_ids"]):
+        assert meta["train_rows"][idx]["image_id"] == iid
+    for idx, iid in zip(split["dev_select_rows"], split["dev_select_ids"]):
+        assert meta["val_multirep_rows"][idx]["image_id"] == iid
+    for idx, iid in zip(split["dev_calib_rows"], split["dev_calib_ids"]):
+        assert meta["val_multirep_rows"][idx]["image_id"] == iid
+
+    # Leakage guard: if a reserved image appears in train_rows, MUST raise immediately!
+    leaked_meta = {
+        "train_rows": list(meta["train_rows"]) + [{"image_id": dev_select_ids[0]}],
+        "val_multirep_rows": list(meta["val_multirep_rows"]),
+    }
+    with pytest.raises(ValueError, match="Split leakage"):
+        mod._split_subject_trials(
+            meta=leaked_meta,
+            train_fit_set=set(train_fit_ids),
+            dev_select_set=set(dev_select_ids),
+            dev_calib_set=set(dev_calib_ids),
+            dev_eval_set=set(dev_eval_ids),
+            subject="sub-01",
+        )
+
+    # Empty/incomplete val_multirep_rows guard: MUST raise immediately!
+    empty_val_meta = {"train_rows": list(meta["train_rows"]), "val_multirep_rows": []}
+    with pytest.raises(ValueError, match="dev_select split is empty"):
+        mod._split_subject_trials(
+            meta=empty_val_meta,
+            train_fit_set=set(train_fit_ids),
+            dev_select_set=set(dev_select_ids),
+            dev_calib_set=set(dev_calib_ids),
+            dev_eval_set=set(dev_eval_ids),
+            subject="sub-01",
+        )
+
+
+def test_stage7_0_extract_subject_ubm_fetches_train_and_val_sources_separately(tmp_path):
+    """End-to-end regression test verifying UBM extraction pulls train_fit from train_x
+    and dev_select/dev_calib from val_multirep_x without mixing or dropping validation rows."""
+    import importlib.util
+    from pathlib import Path
+    from types import SimpleNamespace
+    import torch.nn as nn
+
+    script_path = Path(__file__).resolve().parents[1] / "scripts" / "run_stage7_0_predictability.py"
+    spec = importlib.util.spec_from_file_location("run_stage7_0_predictability", script_path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    class _MiniUBM(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.proj = nn.Linear(8, 12)
+            self.reg = nn.Parameter(torch.zeros(1, 2, 12))
+            self.backbone = nn.Module()
+            self.backbone.model = nn.Module()
+            self.backbone.model.config = SimpleNamespace(n_register_tokens=2)
+            self.backbone.model.encoder = nn.Module()
+            self.backbone.model.encoder.layers = nn.ModuleDict(
+                {str(i): nn.Identity() for i in range(4)}
+            )
+            self.backbone.model.encoder.norm = nn.Identity()
+
+        def forward_tokens(self, x: torch.Tensor, channel_positions: torch.Tensor) -> torch.Tensor:
+            b, c, _t = x.shape
+            ch = self.proj(x)
+            seq = torch.cat([ch, self.reg.expand(b, -1, -1)], dim=1)
+            packed = seq.reshape(1, b * (c + 2), 12)
+            for i in range(4):
+                packed = self.backbone.model.encoder.layers[str(i)](packed)
+            packed = self.backbone.model.encoder.norm(packed)
+            return packed[0].view(b, c + 2, 12)[:, :-2, :].unsqueeze(2)
+
+    class _FakeEEGStore:
+        def __init__(self) -> None:
+            torch.manual_seed(77)
+            self.tensors = {
+                ("sub-01", "train_x"): torch.randn(10, 5, 8) - 5.0,
+                ("sub-01", "val_multirep_x"): torch.randn(14, 5, 8) + 5.0,
+            }
+            self.calls: list[tuple[str, str, int]] = []
+
+        def fetch_rows(self, subject: str, key: str, indices, *, dtype=torch.float32) -> torch.Tensor:
+            idx_list = list(indices)
+            self.calls.append((subject, key, len(idx_list)))
+            return self.tensors[(subject, key)][idx_list].to(dtype=dtype)
+
+    train_fit_ids = [f"tr_{i:02d}" for i in range(10)]
+    dev_select_ids = [f"sel_{i:02d}" for i in range(4)]
+    dev_calib_ids = [f"cal_{i:02d}" for i in range(4)]
+    dev_eval_ids = [f"eval_{i:02d}" for i in range(6)]
+    meta = {
+        "train_rows": [{"image_id": iid} for iid in train_fit_ids],
+        "val_multirep_rows": (
+            [{"image_id": iid} for iid in dev_select_ids]
+            + [{"image_id": iid} for iid in dev_calib_ids]
+            + [{"image_id": iid} for iid in dev_eval_ids]
+        ),
+    }
+    split = mod._split_subject_trials(
+        meta=meta,
+        train_fit_set=set(train_fit_ids),
+        dev_select_set=set(dev_select_ids),
+        dev_calib_set=set(dev_calib_ids),
+        dev_eval_set=set(dev_eval_ids),
+        subject="sub-01",
+    )
+    store = _FakeEEGStore()
+    feats, umeta = mod._extract_subject_compressed_ubm_features(
+        ubm_model=_MiniUBM().eval(),
+        backbone_name="test_bb",
+        subject="sub-01",
+        eeg_store=store,
+        channel_positions=torch.randn(5, 3),
+        split_info=split,
+        cache_dir=tmp_path,
+        k_per_electrode=3,
+        ubm_batch_size=8,
+        device=torch.device("cpu"),
+    )
+    # Must have fetched train_x (10 rows) and val_multirep_x (4+4=8 rows) separately!
+    assert store.calls == [("sub-01", "train_x", 10), ("sub-01", "val_multirep_x", 8)]
+    assert 4 in feats
+    assert feats[4]["x_train"].shape == (10, 5 * 3)
+    assert feats[4]["x_select"].shape == (4, 5 * 3)
+    assert feats[4]["x_calib"].shape == (4, 5 * 3)
+    # Reload from versioned v2 cache must hit cache (no extra store.fetch calls)
+    feats2, _ = mod._extract_subject_compressed_ubm_features(
+        ubm_model=_MiniUBM().eval(),
+        backbone_name="test_bb",
+        subject="sub-01",
+        eeg_store=store,
+        channel_positions=torch.randn(5, 3),
+        split_info=split,
+        cache_dir=tmp_path,
+        k_per_electrode=3,
+        ubm_batch_size=8,
+        device=torch.device("cpu"),
+    )
+    assert len(store.calls) == 2
+    assert torch.allclose(feats[4]["x_select"], feats2[4]["x_select"])

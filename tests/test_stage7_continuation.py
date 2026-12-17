@@ -165,15 +165,16 @@ def test_empirical_corruption_and_continuation_regime_metrics():
     h3 = extract_dino_intermediate_hidden_states(rae, rgb, layers=(3,))[3]
 
     pos_mu = torch.zeros(16, 32)
-    g_noise = EmpiricalResidualNoiseModel.fit(torch.randn(50, 32) * 0.25)
-    s_noise = EmpiricalResidualNoiseModel.fit(torch.randn(50, 16, 32) * 0.15)
-    spec_noise = EmpiricalResidualNoiseModel.fit(torch.randn(50, 5, 32) * 0.10)
+    g_noise = EmpiricalResidualNoiseModel.fit(torch.randn(50, 32) * 0.25, joint_event_dims=True)
+    # 4x4 grid has 16 tokens in this mini model
+    s4_noise = EmpiricalResidualNoiseModel.fit(torch.randn(50, 16, 32) * 0.15, joint_event_dims=True)
+    spec_noise = EmpiricalResidualNoiseModel.fit(torch.randn(50, 5, 32) * 0.10, joint_event_dims=True)
 
     h3_corrupt = corrupt_hidden_states_empirically(
         h3,
         train_position_mean=pos_mu,
         global_noise_model=g_noise,
-        spatial_noise_model=s_noise,
+        spatial_4x4_noise_model=s4_noise,
         special_noise_model=spec_noise,
         seed=33,
     )
@@ -191,3 +192,37 @@ def test_empirical_corruption_and_continuation_regime_metrics():
     assert ev["input_rel_error"] > 0.0
     assert ev["error_amplification_ratio"] > 0.0
     assert -1.0 <= ev["native_spatial_16x16"]["spatial_cos"] <= 1.0
+
+
+def test_empirical_corruption_starts_from_coarse_4x4_without_retaining_fine_16x16_gt():
+    """Verify empirical corruption removes fine 16x16 GT details even with zero added noise."""
+    torch.manual_seed(14)
+    # Build a synthetic 16x16 hidden state [B=2, 1+4+256, D=16] whose patches have strong
+    # high-frequency checkerboard structure that cancels out under 4x4 average pooling!
+    b, d = 2, 16
+    cls_reg = torch.randn(b, 5, d)
+    grid = torch.zeros(b, 16, 16, d)
+    for y in range(16):
+        for x in range(16):
+            sign = 1.0 if ((x + y) % 2 == 0) else -1.0
+            grid[:, y, x, :] = sign * 3.0  # pure high-frequency detail; 4x4 block mean == 0!
+    patches = grid.view(b, 256, d)
+    h = torch.cat([cls_reg, patches], dim=1)
+    pos_mu = torch.zeros(256, d)
+
+    zero_g = EmpiricalResidualNoiseModel.fit(torch.zeros(20, d), joint_event_dims=True)
+    zero_s4 = EmpiricalResidualNoiseModel.fit(torch.zeros(20, 16, d), joint_event_dims=True)
+
+    h_corrupt = corrupt_hidden_states_empirically(
+        h,
+        train_position_mean=pos_mu,
+        global_noise_model=zero_g,
+        spatial_4x4_noise_model=zero_s4,
+        seed=99,
+    )
+    out_patches = h_corrupt[:, 5:, :]
+    # Because corruption starts at coarse 4x4 and expands, the pure fine-grained 16x16 checkerboard
+    # MUST NOT survive in the corrupted representation!
+    assert float(out_patches.abs().max().item()) < 1e-4, (
+        "Fine 16x16 GT structure leaked through coarse-4x4 empirical corruption!"
+    )

@@ -389,6 +389,7 @@ def extract_ubm_intermediate_tokens(
                 pb = pos_base[start:end]
 
             batch_buf: dict[int, list[torch.Tensor]] = {lid: [] for lid in layer_ids}
+            batch_final_fp32: list[torch.Tensor] = []
             handles = []
 
             def _make_hook(layer_id: int):
@@ -405,6 +406,8 @@ def extract_ubm_intermediate_tokens(
                         n_channels=n_channels,
                         n_register_tokens=n_registers,
                     )
+                    if is_final and verify_final_layer and start == 0:
+                        batch_final_fp32.append(unpacked.detach().to(device="cpu", dtype=torch.float32))
                     batch_buf[layer_id].append(unpacked.detach().to(device="cpu", dtype=output_dtype))
 
                 return _hook
@@ -431,12 +434,12 @@ def extract_ubm_intermediate_tokens(
                 ref = canonical_out.detach().cpu().to(dtype=torch.float32)
                 if ref.ndim == 3:
                     ref = ref.unsqueeze(2)
-                hooked_final = all_chunks[num_layers][0].to(dtype=torch.float32)
+                hooked_final = torch.cat(batch_final_fp32, dim=0)
                 diff = float((hooked_final - ref).abs().max().item())
                 final_max_diff = diff
                 if diff > float(final_atol):
                     raise RuntimeError(
-                        f"UBM final layer hook mismatch vs canonical forward_tokens: "
+                        f"UBM final layer hook mismatch vs canonical forward_tokens (FP32): "
                         f"max_abs_diff={diff:.6e} > {final_atol}"
                     )
     finally:

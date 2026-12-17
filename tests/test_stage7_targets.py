@@ -228,3 +228,36 @@ def test_ubm_intermediate_depth_extraction_and_packed_unpacking():
     epca = ElectrodePreservingPCA.fit(tokens_by_layer[9], k_per_electrode=4)
     z = epca.transform(tokens_by_layer[9])
     assert z.shape == (7, 11 * 4)
+
+
+def test_ubm_fp32_hook_equivalence_before_fp16_storage_cast():
+    """Verify FP32 equivalence check runs BEFORE casting stored tokens to FP16.
+
+    When token magnitudes are ~50, FP16 quantization error is ~0.015 >> final_atol=1e-3,
+    so comparing after FP16 casting would cause a false failure. Comparing in FP32 must pass!
+    """
+    torch.manual_seed(4)
+    ubm = _DummyUBMWrapper(num_layers=12, dim=24, n_reg=4).eval()
+    # Scale weights so post-norm/unpacked outputs have magnitude ~50 (where FP16 ulp = 0.03125 > 1e-3)
+    with torch.no_grad():
+        ubm.backbone.model.encoder.norm.weight.fill_(50.0)
+    x = torch.randn(6, 11, 10) * 5.0
+    pos = torch.randn(11, 3)
+
+    tokens_fp16, meta = extract_ubm_intermediate_tokens(
+        ubm,
+        x,
+        pos,
+        relative_depths=(0.5, 1.0),
+        batch_size=4,
+        device="cpu",
+        output_dtype=torch.float16,
+        verify_final_layer=True,
+        final_atol=1e-3,
+    )
+    assert tokens_fp16[12].dtype == torch.float16
+    assert meta["final_layer_max_abs_diff"] < 1e-5
+    # Confirm FP16 rounding itself genuinely exceeds 1e-3 at this scale (proving test validity)
+    canonical = ubm.forward_tokens(x[:4], pos).float()
+    fp16_err = float((tokens_fp16[12][:4].float() - canonical).abs().max().item())
+    assert fp16_err > 1e-3

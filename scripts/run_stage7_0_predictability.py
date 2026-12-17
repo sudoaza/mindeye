@@ -161,55 +161,94 @@ def _split_subject_trials(
     train_fit_set: set[str],
     dev_select_set: set[str],
     dev_calib_set: set[str],
+    dev_eval_set: set[str] | None = None,
     first_trial_only: bool = True,
+    subject: str = "",
+    require_full_val_coverage: bool = True,
 ) -> dict[str, Any]:
     """Build exact trial row indices and image IDs for train_fit, dev_select, dev_calib.
 
-    All train/select/calib stimuli live inside `train_rows` (`train_x`) of the Stage 6.7
-    neuro cache (disjoint from `val_holdout_rows` and `val_multirep_rows` which form `dev_eval`).
-    Keeps first-trial preselection when `first_trial_only=True` (matching Stage 6.7/6.8).
+    Exact Stage 6.7 / 6.8 multisubject cache schema:
+    - `train_fit` lives strictly in `meta["train_rows"]` (`train_x`).
+    - `dev_select` and `dev_calib` live strictly in `meta["val_multirep_rows"]` (`val_multirep_x`),
+      disjoint from `dev_eval` (which also resides in `val_multirep_rows` / `val_holdout_rows` and
+      is NEVER selected here).
+    - Keeps first-trial preselection when `first_trial_only=True` (matching Stage 6.7/6.8).
     """
-    rows = meta["train_rows"]
-    splits: dict[str, tuple[list[int], list[str]]] = {
-        "train_fit": ([], []),
-        "dev_select": ([], []),
-        "dev_calib": ([], []),
-    }
-    seen_first: dict[str, set[str]] = {k: set() for k in splits}
+    train_rows = meta["train_rows"]
+    val_rows = meta["val_multirep_rows"]
+    eval_forbidden = set(dev_eval_set) if dev_eval_set is not None else set()
 
-    for idx, r in enumerate(rows):
+    tr_indices: list[int] = []
+    tr_ids: list[str] = []
+    for idx, r in enumerate(train_rows):
         iid = str(r["image_id"])
+        if iid in dev_select_set or iid in dev_calib_set or iid in eval_forbidden:
+            raise ValueError(
+                f"Split leakage in {subject or 'subject'}: reserved image '{iid}' found in train_rows!"
+            )
         if iid in train_fit_set:
-            bucket = "train_fit"
-        elif iid in dev_select_set:
-            bucket = "dev_select"
-        elif iid in dev_calib_set:
-            bucket = "dev_calib"
-        else:
-            continue
-        if first_trial_only and bucket in ("dev_select", "dev_calib"):
-            if iid in seen_first[bucket]:
-                continue
-            seen_first[bucket].add(iid)
-        splits[bucket][0].append(int(idx))
-        splits[bucket][1].append(iid)
+            tr_indices.append(int(idx))
+            tr_ids.append(iid)
 
-    # Also build trial-averaged index lists for dev_select / dev_calib for secondary reporting
+    sel_indices: list[int] = []
+    sel_ids: list[str] = []
+    cal_indices: list[int] = []
+    cal_ids: list[str] = []
+    seen_sel: set[str] = set()
+    seen_cal: set[str] = set()
     grouped: dict[str, dict[str, list[int]]] = {"dev_select": {}, "dev_calib": {}}
-    for idx, r in enumerate(rows):
+
+    for idx, r in enumerate(val_rows):
         iid = str(r["image_id"])
         if iid in dev_select_set:
             grouped["dev_select"].setdefault(iid, []).append(int(idx))
+            if (not first_trial_only) or (iid not in seen_sel):
+                seen_sel.add(iid)
+                sel_indices.append(int(idx))
+                sel_ids.append(iid)
         elif iid in dev_calib_set:
             grouped["dev_calib"].setdefault(iid, []).append(int(idx))
+            if (not first_trial_only) or (iid not in seen_cal):
+                seen_cal.add(iid)
+                cal_indices.append(int(idx))
+                cal_ids.append(iid)
+
+    # Mandatory non-emptiness, disjointness, and coverage assertions
+    if not tr_indices:
+        raise ValueError(f"{subject or 'subject'}: train_fit split is empty!")
+    if not sel_indices:
+        raise ValueError(f"{subject or 'subject'}: dev_select split is empty (checked val_multirep_rows)!")
+    if not cal_indices:
+        raise ValueError(f"{subject or 'subject'}: dev_calib split is empty (checked val_multirep_rows)!")
+
+    tr_id_set, sel_id_set, cal_id_set = set(tr_ids), set(sel_ids), set(cal_ids)
+    if not tr_id_set.isdisjoint(sel_id_set) or not tr_id_set.isdisjoint(cal_id_set) or not sel_id_set.isdisjoint(cal_id_set):
+        raise ValueError(f"{subject or 'subject'}: overlap detected across train_fit / dev_select / dev_calib!")
+    if eval_forbidden and (not sel_id_set.isdisjoint(eval_forbidden) or not cal_id_set.isdisjoint(eval_forbidden)):
+        raise ValueError(f"{subject or 'subject'}: dev_eval IDs leaked into dev_select or dev_calib!")
+    if require_full_val_coverage:
+        if sel_id_set != dev_select_set:
+            raise ValueError(
+                f"{subject or 'subject'}: dev_select coverage mismatch "
+                f"({len(sel_id_set)}/{len(dev_select_set)} expected images in val_multirep_rows)"
+            )
+        if cal_id_set != dev_calib_set:
+            raise ValueError(
+                f"{subject or 'subject'}: dev_calib coverage mismatch "
+                f"({len(cal_id_set)}/{len(dev_calib_set)} expected images in val_multirep_rows)"
+            )
 
     return {
-        "train_fit_rows": splits["train_fit"][0],
-        "train_fit_ids": splits["train_fit"][1],
-        "dev_select_rows": splits["dev_select"][0],
-        "dev_select_ids": splits["dev_select"][1],
-        "dev_calib_rows": splits["dev_calib"][0],
-        "dev_calib_ids": splits["dev_calib"][1],
+        "train_fit_source": "train_x",
+        "dev_select_source": "val_multirep_x",
+        "dev_calib_source": "val_multirep_x",
+        "train_fit_rows": tr_indices,
+        "train_fit_ids": tr_ids,
+        "dev_select_rows": sel_indices,
+        "dev_select_ids": sel_ids,
+        "dev_calib_rows": cal_indices,
+        "dev_calib_ids": cal_ids,
         "dev_select_all_rows_by_id": grouped["dev_select"],
         "dev_calib_all_rows_by_id": grouped["dev_calib"],
     }
@@ -230,18 +269,34 @@ def _extract_subject_compressed_ubm_features(
 ) -> tuple[dict[int, dict[str, torch.Tensor]], dict[str, Any]]:
     """Extract UBM intermediate tokens for one (backbone, subject), compress with train-only
     ElectrodePreservingPCA, cache compact float32 features, and free raw FP16 tokens."""
-    feat_path = cache_dir / f"ubm_{backbone_name}_{subject}_k{k_per_electrode}.pt"
-    if feat_path.exists():
-        loaded = torch.load(feat_path, map_location="cpu", weights_only=False)
-        return loaded["features"], loaded["meta"]
-
     tr_rows = split_info["train_fit_rows"]
     sel_rows = split_info["dev_select_rows"]
     cal_rows = split_info["dev_calib_rows"]
-    all_rows = tr_rows + sel_rows + cal_rows
+    n_tr = len(tr_rows)
+    n_sel = len(sel_rows)
+    n_cal = len(cal_rows)
+    assert n_tr > 0 and n_sel > 0 and n_cal > 0, (
+        f"Empty EEG splits for {subject}: train={n_tr}, select={n_sel}, calib={n_cal}"
+    )
 
-    # Fetch raw EEG in a single slice pass (only ~11k trials * 63 * 100 * 4 B = 280 MB)
-    x_all = eeg_store.fetch_rows(subject, "train_x", all_rows, dtype=torch.float32)
+    feat_path = cache_dir / f"ubm_v2_{backbone_name}_{subject}_k{k_per_electrode}.pt"
+    if feat_path.exists():
+        loaded = torch.load(feat_path, map_location="cpu", weights_only=False)
+        sig = loaded.get("split_signature", {})
+        if (
+            sig.get("schema") == "v2_val_multirep"
+            and sig.get("n_train") == n_tr
+            and sig.get("n_select") == n_sel
+            and sig.get("n_calib") == n_cal
+        ):
+            return loaded["features"], loaded["meta"]
+
+    # Fetch training EEG from train_x and selection/calibration EEG from val_multirep_x separately
+    x_tr = eeg_store.fetch_rows(subject, "train_x", tr_rows, dtype=torch.float32)
+    x_val = eeg_store.fetch_rows(subject, "val_multirep_x", sel_rows + cal_rows, dtype=torch.float32)
+    x_all = torch.cat([x_tr, x_val], dim=0)
+    del x_tr, x_val
+
     tokens_by_layer, ubm_meta = extract_ubm_intermediate_tokens(
         ubm_model,
         x_all,
@@ -254,8 +309,6 @@ def _extract_subject_compressed_ubm_features(
     )
     del x_all
 
-    n_tr = len(tr_rows)
-    n_sel = len(sel_rows)
     features_by_layer: dict[int, dict[str, torch.Tensor]] = {}
     for lid, tok in tokens_by_layer.items():
         tok_tr = tok[:n_tr]
@@ -271,7 +324,19 @@ def _extract_subject_compressed_ubm_features(
     gc.collect()
 
     cache_dir.mkdir(parents=True, exist_ok=True)
-    torch.save({"features": features_by_layer, "meta": ubm_meta}, feat_path)
+    torch.save(
+        {
+            "split_signature": {
+                "schema": "v2_val_multirep",
+                "n_train": n_tr,
+                "n_select": n_sel,
+                "n_calib": n_cal,
+            },
+            "features": features_by_layer,
+            "meta": ubm_meta,
+        },
+        feat_path,
+    )
     return features_by_layer, ubm_meta
 
 
@@ -409,27 +474,31 @@ def _stream_highres_spatial_probes(
 
     for lid in layers:
         lid = int(lid)
-        print(f"[S7.0:HighRes] Streaming 8x8 & 16x16 train_fit ridge for DINO layer {lid}...", flush=True)
-        # Allocate accumulators for THIS layer only (freed right after evaluating this layer!)
-        ut_y8: dict[str, torch.Tensor] = {}
-        ut_y16: dict[str, torch.Tensor] = {}
-        sum_y8: dict[str, torch.Tensor] = {}
-        sum_y16: dict[str, torch.Tensor] = {}
+        print(f"[S7.0:HighRes] Streaming 8x8 & 16x16 train_fit ridge for DINO layer {lid} (GPU-accumulated)...", flush=True)
+        # Accumulate U^T Y directly on GPU (eliminating per-batch GPU->CPU transfers!).
+        # For 3 subjects x r<=2016: 8x8 is ~0.5 GB/subj (~1.5 GB total), and 16x16 is
+        # accumulated on GPU in two 128-patch halves (~1.0 GB/subj -> ~3 GB total),
+        # transferring completed matrices to CPU ONCE per layer!
+        subj_list = list(designs_by_subject.keys())
+        ut_y8_gpu: dict[str, torch.Tensor] = {}
+        ut_y16_gpu: dict[str, torch.Tensor] = {}
+        sum_y8_gpu: dict[str, torch.Tensor] = {}
+        sum_y16_gpu: dict[str, torch.Tensor] = {}
         n_tr_by_subj: dict[str, int] = {}
-        for subj, info in designs_by_subject.items():
+        for subj in subj_list:
+            info = designs_by_subject[subj]
             r_dim = int(info["design"].u.shape[1])
             n_tr_by_subj[subj] = int(info["design"].n_samples)
-            ut_y8[subj] = torch.zeros((r_dim, 64 * hidden_dim), dtype=torch.float32, device="cpu")
-            ut_y16[subj] = torch.zeros((r_dim, num_patches * hidden_dim), dtype=torch.float32, device="cpu")
-            sum_y8[subj] = torch.zeros((64 * hidden_dim,), dtype=torch.float32, device="cpu")
-            sum_y16[subj] = torch.zeros((num_patches * hidden_dim,), dtype=torch.float32, device="cpu")
+            ut_y8_gpu[subj] = torch.zeros((r_dim, 64 * hidden_dim), dtype=torch.float32, device=device)
+            ut_y16_gpu[subj] = torch.zeros((r_dim, num_patches * hidden_dim), dtype=torch.float32, device=device)
+            sum_y8_gpu[subj] = torch.zeros((64 * hidden_dim,), dtype=torch.float32, device=device)
+            sum_y16_gpu[subj] = torch.zeros((num_patches * hidden_dim,), dtype=torch.float32, device=device)
 
         pos_mu = pos_means[lid]
         for start in range(0, n_uniq, int(batch_size)):
             end = min(n_uniq, start + int(batch_size))
             batch_paths = [image_path_by_id[iid] for iid in uniq_ids[start:end]]
             rgb = _load_rgb_batch(batch_paths).to(device=device, dtype=torch.float32)
-            # Only hook this single layer
             h = extract_dino_intermediate_hidden_states(rae_model, rgb, layers=(lid,))[lid]
             parts = split_dino_hidden_state(h, num_patches=num_patches)
             _g, s16 = decompose_dino_patches(parts["patches"], pos_mu)
@@ -437,17 +506,22 @@ def _stream_highres_spatial_probes(
             y8_b = s8.reshape(end - start, -1)  # [B, 64*1024] on GPU
             y16_b = s16.reshape(end - start, -1)  # [B, 256*1024] on GPU
 
-            for subj in designs_by_subject:
+            for subj in subj_list:
                 ug_b = subj_u_grouped[subj][start:end]  # [B, r]
                 cnt_b = subj_counts[subj][start:end]  # [B]
-                ut_y8[subj].add_((ug_b.T @ y8_b).detach().cpu())
-                sum_y8[subj].add_((cnt_b @ y8_b).detach().cpu())
-                # Chunk 16x16 matmul along columns (4 chunks of 64 patches) to keep VRAM tiny
-                col_step = 64 * hidden_dim
-                for c0 in range(0, num_patches * hidden_dim, col_step):
-                    c1 = min(num_patches * hidden_dim, c0 + col_step)
-                    ut_y16[subj][:, c0:c1].add_((ug_b.T @ y16_b[:, c0:c1]).detach().cpu())
-                    sum_y16[subj][c0:c1].add_((cnt_b @ y16_b[:, c0:c1]).detach().cpu())
+                ut_y8_gpu[subj].addmm_(ug_b.T, y8_b)
+                sum_y8_gpu[subj].addmv_(y8_b.T, cnt_b)
+                ut_y16_gpu[subj].addmm_(ug_b.T, y16_b)
+                sum_y16_gpu[subj].addmv_(y16_b.T, cnt_b)
+
+        # Single final transfer to CPU (143x less PCIe traffic than per-batch transfer)
+        ut_y8 = {s: t.detach().cpu() for s, t in ut_y8_gpu.items()}
+        ut_y16 = {s: t.detach().cpu() for s, t in ut_y16_gpu.items()}
+        sum_y8 = {s: t.detach().cpu() for s, t in sum_y8_gpu.items()}
+        sum_y16 = {s: t.detach().cpu() for s, t in sum_y16_gpu.items()}
+        del ut_y8_gpu, ut_y16_gpu, sum_y8_gpu, sum_y16_gpu
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
 
         # Load eval 8x8 & 16x16 for this single layer
         sh = dino_store.load_layer(
@@ -917,10 +991,21 @@ def main(argv: Sequence[str] | None = None) -> int:
             train_fit_set=train_fit_set,
             dev_select_set=dev_select_set,
             dev_calib_set=dev_calib_set,
+            dev_eval_set=dev_eval_set,
             first_trial_only=True,
+            subject=subj,
+            require_full_val_coverage=True,
         )
         for subj in ALL_TRAIN_SUBJECTS
     }
+    print(
+        "[S7.0:Splits] Verified non-empty disjoint EEG splits across all 9 train subjects "
+        + ", ".join(
+            f"{s}:tr={len(split_by_subj[s]['train_fit_rows'])}/sel={len(split_by_subj[s]['dev_select_rows'])}/cal={len(split_by_subj[s]['dev_calib_rows'])}"
+            for s in pilot_subjects
+        ),
+        flush=True,
+    )
 
     best_s67_dir = args.s67_dir / "s67_run" / "best_s67"
     ubm_features: dict[str, dict[str, dict[int, dict[str, torch.Tensor]]]] = {
@@ -1275,8 +1360,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     for subj in pilot_subjects:
         si = split_by_subj[subj]
         x_tr_raw = eeg_store.fetch_rows(subj, "train_x", si["train_fit_rows"], dtype=torch.float32)
-        x_sel_raw = eeg_store.fetch_rows(subj, "train_x", si["dev_select_rows"], dtype=torch.float32)
-        x_cal_raw = eeg_store.fetch_rows(subj, "train_x", si["dev_calib_rows"], dtype=torch.float32)
+        x_sel_raw = eeg_store.fetch_rows(subj, "val_multirep_x", si["dev_select_rows"], dtype=torch.float32)
+        x_cal_raw = eeg_store.fetch_rows(subj, "val_multirep_x", si["dev_calib_rows"], dtype=torch.float32)
         tr_i = [dino_store.image_id_to_idx[i] for i in si["train_fit_ids"]]
         sel_i = [dino_store.image_id_to_idx[i] for i in si["dev_select_ids"]]
         cal_i = [dino_store.image_id_to_idx[i] for i in si["dev_calib_ids"]]
@@ -1365,8 +1450,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     mem_log.append(_check_memory_headroom("after_all9_validation"))
 
     # ------------------------------------------------------------------
-    # Prepare dev_calib 128-image decoded benchmark (RGB + ConvNeXt targets + mean RGB)
+    # Prepare BOTH dev_select 128-image (for continuation layer selection) AND
+    # dev_calib 128-image (for locked, unbiased evaluation) decoded benchmarks
     # ------------------------------------------------------------------
+    rng_sel128 = np.random.default_rng(deterministic_seed("stage7_0_select_128", base_seed=int(args.split_seed)))
+    sel_eval_n = min(int(args.calib_decode_count), len(dev_select_ids))
+    select_128_ids = [
+        dev_select_ids[i]
+        for i in sorted(rng_sel128.choice(len(dev_select_ids), size=sel_eval_n, replace=False).tolist())
+    ]
+    sel128_target_rgb, sel128_conv_t, sel128_conv_t_unit = s63._load_target_rgb_and_convnext(
+        select_128_ids, image_map, device
+    )
+
     rng_cal = np.random.default_rng(deterministic_seed("stage7_0_calib_128", base_seed=int(args.split_seed)))
     cal_eval_n = min(int(args.calib_decode_count), len(dev_calib_ids))
     calib_128_ids = [
@@ -1384,21 +1480,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     ]
     mean_rgb = torch.stack([s62._load_image_rgb_256(image_map[i])[1] for i in mean_sample_ids], dim=0).mean(dim=0, keepdim=True)
 
-    # Exact native RAE latents & intermediate hidden states on calib_128_ids and cohort_12_ids
+    # Exact native RAE latents & intermediate hidden states on select_128_ids and calib_128_ids
     continuation = FrozenDINOContinuation(rae_inner)
-    cal128_rgb_dev = cal128_target_rgb.to(device=device, dtype=torch.float32)
-    with torch.no_grad():
-        gt_native_cal128_chunks: list[torch.Tensor] = []
-        gt_hidden_cal128_by_layer: dict[int, list[torch.Tensor]] = {l: [] for l in DINO_CANDIDATE_LAYERS}
-        for s0 in range(0, len(calib_128_ids), 32):
-            rb = cal128_rgb_dev[s0 : s0 + 32]
-            z_gt = rae_inner.encode(rb).latent.detach().cpu().float()
-            gt_native_cal128_chunks.append(z_gt)
+
+    @torch.no_grad()
+    def _extract_gt_hidden_and_native(target_rgb_cpu: torch.Tensor):
+        rgb_dev = target_rgb_cpu.to(device=device, dtype=torch.float32)
+        nat_chunks: list[torch.Tensor] = []
+        hid_by_l: dict[int, list[torch.Tensor]] = {l: [] for l in DINO_CANDIDATE_LAYERS}
+        for s0 in range(0, int(rgb_dev.shape[0]), 32):
+            rb = rgb_dev[s0 : s0 + 32]
+            nat_chunks.append(rae_inner.encode(rb).latent.detach().cpu().float())
             h_dict = extract_dino_intermediate_hidden_states(rae_inner, rb, layers=DINO_CANDIDATE_LAYERS)
             for l, h in h_dict.items():
-                gt_hidden_cal128_by_layer[l].append(h.detach().cpu().float())
-        gt_native_cal128 = torch.cat(gt_native_cal128_chunks, dim=0)
-        gt_hidden_cal128 = {l: torch.cat(v, dim=0) for l, v in gt_hidden_cal128_by_layer.items()}
+                hid_by_l[l].append(h.detach().cpu().float())
+        return torch.cat(nat_chunks, dim=0), {l: torch.cat(v, dim=0) for l, v in hid_by_l.items()}
+
+    gt_native_sel128, gt_hidden_sel128 = _extract_gt_hidden_and_native(sel128_target_rgb)
+    gt_native_cal128, gt_hidden_cal128 = _extract_gt_hidden_and_native(cal128_target_rgb)
 
     # Native train_position_mean (from Layer 24 latent normalized space on train_fit sample)
     with torch.no_grad():
@@ -1408,17 +1507,24 @@ def main(argv: Sequence[str] | None = None) -> int:
             nat_sum += rae_inner.encode(rb).latent.detach().cpu().to(torch.float64).sum(dim=0)
         train_native_pos_mean = (nat_sum / float(len(mean_sample_ids))).to(dtype=torch.float32)
 
-    def _score_latents_decoded(z_native: torch.Tensor, tag: str) -> dict[str, Any]:
+    def _score_latents_decoded(
+        z_native: torch.Tensor,
+        tag: str,
+        *,
+        target_rgb: torch.Tensor = cal128_target_rgb,
+        conv_target: np.ndarray = cal128_conv_t,
+        conv_target_unit: np.ndarray = cal128_conv_t_unit,
+    ) -> dict[str, Any]:
         rgb, raw_stats = decode_raw_with_stats(
             rae, z_native, batch_size=int(args.decode_batch_size), device=device, reject_nonfinite=True, label=tag
         )
         assert rgb is not None
         sm, _pm = s63._score_decoded_rgb(
             rgb=rgb,
-            target_rgb=cal128_target_rgb,
+            target_rgb=target_rgb,
             mean_rgb=mean_rgb,
-            conv_target=cal128_conv_t,
-            conv_target_unit=cal128_conv_t_unit,
+            conv_target=conv_target,
+            conv_target_unit=conv_target_unit,
             device=device,
         )
         sm["convnext_2way"] = float(sm["convnext_pairwise_2way"])
@@ -1504,21 +1610,58 @@ def main(argv: Sequence[str] | None = None) -> int:
         del sh, s4_all
 
     # ------------------------------------------------------------------
-    # 2.5 Mandatory Frozen DINO Continuation Feasibility across ALL 6 layers!
+    # 2.5 Mandatory Frozen DINO Continuation Feasibility across ALL 6 layers
+    #     Evaluated across ALL pilot subjects (sub-01, sub-05, sub-08):
+    #       - Continuation candidate layer is selected STRICTLY on `dev_select`
+    #       - Locked candidate & all 6 layers are evaluated unbiased on `dev_calib`
+    #       - Synthetic corruption starts at coarse 4x4 (preserving empirical spatial
+    #         correlations, NEVER retaining fine 16x16 ground truth!)
+    #       - Actual EEG ridge predictions (pilot macro avg) are the primary gate
     # ------------------------------------------------------------------
-    print("[S7.0:Continuation] Running 5-regime frozen continuation feasibility across all 6 DINO layers...", flush=True)
-    s_cont = "sub-08" if "sub-08" in pilot_subjects else pilot_subjects[0]
-    si_cont = split_by_subj[s_cont]
-    f_cont = ubm_features[win_bb][s_cont][win_ul]
-    des_cont = SVDRidgeDesign.fit(f_cont["x_train"], device=device)
-    cal_id_to_row = {iid: idx for idx, iid in enumerate(si_cont["dev_calib_ids"])}
-    cal128_present = [iid for iid in calib_128_ids if iid in cal_id_to_row]
-    # Note: dev_calib is identical across all subjects -> all 128 are present!
-    cal128_x = f_cont["x_calib"][[cal_id_to_row[i] for i in cal128_present]]
-    cal128_xv = des_cont.project_eval(cal128_x)
-    cal128_pos_mask = [calib_128_ids.index(i) for i in cal128_present]
+    print(
+        f"[S7.0:Continuation] Running 5-regime frozen continuation feasibility across all 6 DINO layers "
+        f"for pilot subjects {pilot_subjects} (select on dev_select, report on dev_calib)...",
+        flush=True,
+    )
+    pilot_designs_cont: dict[str, dict[str, Any]] = {}
+    for subj in pilot_subjects:
+        si_s = split_by_subj[subj]
+        f_s = ubm_features[win_bb][subj][win_ul]
+        des_s = SVDRidgeDesign.fit(f_s["x_train"], device=device)
+        sel_map = {iid: idx for idx, iid in enumerate(si_s["dev_select_ids"])}
+        cal_map = {iid: idx for idx, iid in enumerate(si_s["dev_calib_ids"])}
+        sel_rows_128 = [sel_map[i] for i in select_128_ids]
+        cal_rows_128 = [cal_map[i] for i in calib_128_ids]
+        pilot_designs_cont[subj] = {
+            "split": si_s,
+            "features": f_s,
+            "design": des_s,
+            "sel128_xv": des_s.project_eval(f_s["x_select"][sel_rows_128]),
+            "cal128_xv": des_s.project_eval(f_s["x_calib"][cal_rows_128]),
+        }
 
+    def _macro_mean_continuation_regime(per_subj_entries: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
+        subjs = list(per_subj_entries.keys())
+        return {
+            "error_amplification_ratio": float(np.mean([per_subj_entries[s]["error_amplification_ratio"] for s in subjs])),
+            "input_rel_error": float(np.mean([per_subj_entries[s]["input_rel_error"] for s in subjs])),
+            "output_rel_error": float(np.mean([per_subj_entries[s]["output_rel_error"] for s in subjs])),
+            "native_latent_cos": float(np.mean([per_subj_entries[s]["native_latent_cos"] for s in subjs])),
+            "native_spatial_16x16_cos": float(np.mean([per_subj_entries[s]["native_spatial_16x16"]["spatial_cos"] for s in subjs])),
+            "native_spatial_4x4_cos": float(np.mean([per_subj_entries[s]["native_spatial_4x4"]["spatial_cos"] for s in subjs])),
+            "decoded": {
+                "convnext_2way": float(np.mean([per_subj_entries[s]["decoded"]["convnext_2way"] for s in subjs])),
+                "convnext_cos": float(np.mean([per_subj_entries[s]["decoded"]["convnext_cos"] for s in subjs])),
+                "pixel_pearson_r": float(np.mean([per_subj_entries[s]["decoded"]["pixel_pearson_r"] for s in subjs])),
+                "pixel_residual_pearson_r": float(np.mean([per_subj_entries[s]["decoded"]["pixel_residual_pearson_r"] for s in subjs])),
+                "ssim": float(np.mean([per_subj_entries[s]["decoded"]["ssim"] for s in subjs])),
+            },
+            "per_subject": dict(per_subj_entries),
+        }
+
+    continuation_dev_select: dict[str, Any] = {}
     continuation_summary: dict[str, Any] = {}
+
     for dl in DINO_CANDIDATE_LAYERS:
         sh = dino_store.load_layer(
             dl,
@@ -1527,127 +1670,209 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         pos_mu = sh["train_position_mean"]
         spec_mu = sh["train_special_mean"]  # [5, 1024]
-        h_gt = gt_hidden_cal128[dl][cal128_pos_mask]
-        z_gt = gt_native_cal128[cal128_pos_mask]
-        parts_gt = split_dino_hidden_state(h_gt)
-        g_gt, sp16_gt = decompose_dino_patches(parts_gt["patches"], pos_mu)
-        sp4_gt = pool_spatial_residuals(sp16_gt, resolutions=(4,))[4]
-        mean_spec_b = spec_mu.unsqueeze(0).expand(int(h_gt.shape[0]), -1, -1).contiguous()
 
-        tr_idx = [dino_store.image_id_to_idx[i] for i in si_cont["train_fit_ids"]]
-        sel_idx = [dino_store.image_id_to_idx[i] for i in si_cont["dev_select_ids"]]
+        # ---- Image-only continuation regimes on dev_calib (independent of subject) ----
+        h_gt_cal = gt_hidden_cal128[dl]
+        z_gt_cal = gt_native_cal128
+        parts_cal = split_dino_hidden_state(h_gt_cal)
+        g_gt_cal, sp16_gt_cal = decompose_dino_patches(parts_cal["patches"], pos_mu)
+        sp4_gt_cal = pool_spatial_residuals(sp16_gt_cal, resolutions=(4,))[4]
+        mean_spec_cal = spec_mu.unsqueeze(0).expand(int(h_gt_cal.shape[0]), -1, -1).contiguous()
 
-        # Fit train-only PCA-256 and PCA-512 on spatial 4x4 (or 16x16 proxy) for Regime 2
-        pca256 = fit_visual_subspace("pca", sh["spatial_4x4"][tr_idx], n_components=256)
-        pca512 = fit_visual_subspace("pca", sh["spatial_4x4"][tr_idx], n_components=512)
+        tr_uniq_idx = [dino_store.image_id_to_idx[i] for i in train_fit_ids]
+        pca256 = fit_visual_subspace("pca", sh["spatial_4x4"][tr_uniq_idx], n_components=256)
+        pca512 = fit_visual_subspace("pca", sh["spatial_4x4"][tr_uniq_idx], n_components=512)
         h_pca256 = assemble_dino_hidden_state(
-            parts_gt["cls"], parts_gt["registers"],
-            recompose_dino_patches(g_gt, enforce_zero_spatial_mean(pca256.inverse_transform(pca256.project(sp16_gt))), pos_mu),
+            parts_cal["cls"], parts_cal["registers"],
+            recompose_dino_patches(g_gt_cal, enforce_zero_spatial_mean(pca256.inverse_transform(pca256.project(sp16_gt_cal))), pos_mu),
         )
         h_pca512 = assemble_dino_hidden_state(
-            parts_gt["cls"], parts_gt["registers"],
-            recompose_dino_patches(g_gt, enforce_zero_spatial_mean(pca512.inverse_transform(pca512.project(sp16_gt))), pos_mu),
+            parts_cal["cls"], parts_cal["registers"],
+            recompose_dino_patches(g_gt_cal, enforce_zero_spatial_mean(pca512.inverse_transform(pca512.project(sp16_gt_cal))), pos_mu),
         )
-
-        # Regime 3: GT global + 4x4 coarse spatial (both GT special & train-mean special)
         h_coarse_gt_spec = build_coarse_hidden_state(
-            global_vec=g_gt, spatial_4x4=sp4_gt, special_tokens=parts_gt["special"], train_position_mean=pos_mu
+            global_vec=g_gt_cal, spatial_4x4=sp4_gt_cal, special_tokens=parts_cal["special"], train_position_mean=pos_mu
         )
         h_coarse_mean_spec = build_coarse_hidden_state(
-            global_vec=g_gt, spatial_4x4=sp4_gt, special_tokens=mean_spec_b, train_position_mean=pos_mu
+            global_vec=g_gt_cal, spatial_4x4=sp4_gt_cal, special_tokens=mean_spec_cal, train_position_mean=pos_mu
         )
 
-        # Regime 4: Empirically corrupted tokens from OOF train_fit EEG residuals
-        g_alpha = float(probe_matrix[win_bb][str(win_ul)][str(dl)][s_cont]["global"]["best_alpha"])
-        s4_alpha = float(probe_matrix[win_bb][str(win_ul)][str(dl)][s_cont]["spatial_4x4"]["best_alpha"])
-        oof_g = cross_fit_oof_ridge(f_cont["x_train"], sh["global_target"][tr_idx], si_cont["train_fit_ids"], alpha=g_alpha, n_folds=5, seed=int(args.seed), device=device)
-        oof_s4 = cross_fit_oof_ridge(f_cont["x_train"], sh["spatial_4x4"][tr_idx], si_cont["train_fit_ids"], alpha=s4_alpha, n_folds=5, seed=int(args.seed), device=device)
-        oof_spec = cross_fit_oof_ridge(f_cont["x_train"], sh["special_tokens"][tr_idx], si_cont["train_fit_ids"], alpha=g_alpha, n_folds=5, seed=int(args.seed), device=device)
-
-        g_noise = EmpiricalResidualNoiseModel.fit(oof_g - sh["global_target"][tr_idx])
-        s_noise = EmpiricalResidualNoiseModel.fit(oof_s4 - sh["spatial_4x4"][tr_idx])
-        spec_noise = EmpiricalResidualNoiseModel.fit(oof_spec - sh["special_tokens"][tr_idx])
-        h_corrupted = corrupt_hidden_states_empirically(
-            h_gt,
-            train_position_mean=pos_mu,
-            global_noise_model=g_noise,
-            spatial_noise_model=s_noise,
-            special_noise_model=spec_noise,
-            seed=int(args.seed) + dl,
-        )
-
-        # Regime 5: Actual EEG ridge-predicted intermediate tokens (NEVER ground-truth special tokens!)
-        g_pred_cal = fit_predict_svd_ridge_multi_alpha(des_cont, sh["global_target"][tr_idx], cal128_xv, alphas=(g_alpha,))[0][g_alpha].cpu()
-        s4_pred_cal = enforce_zero_spatial_mean(
-            fit_predict_svd_ridge_multi_alpha(des_cont, sh["spatial_4x4"][tr_idx], cal128_xv, alphas=(s4_alpha,))[0][s4_alpha].cpu()
-        )
-        spec_pred_cal = fit_predict_svd_ridge_multi_alpha(des_cont, sh["special_tokens"][tr_idx], cal128_xv, alphas=(g_alpha,))[0][g_alpha].cpu()
-
-        h_ridge_pred_spec = build_coarse_hidden_state(
-            global_vec=g_pred_cal, spatial_4x4=s4_pred_cal, special_tokens=spec_pred_cal, train_position_mean=pos_mu
-        )
-        h_ridge_mean_spec = build_coarse_hidden_state(
-            global_vec=g_pred_cal, spatial_4x4=s4_pred_cal, special_tokens=mean_spec_b, train_position_mean=pos_mu
-        )
-        # Shuffled EEG control
-        shuf_perm = derange_by_image_id(cal128_present, seed=int(args.seed))
-        h_ridge_shuffled = h_ridge_pred_spec[torch.from_numpy(shuf_perm)]
-
-        regimes = {
-            "exact_gt": h_gt,
-            "pca_256": h_pca256,
-            "pca_512": h_pca512,
-            "gt_global_coarse_4x4_gt_spec": h_coarse_gt_spec,
-            "gt_global_coarse_4x4_mean_spec": h_coarse_mean_spec,
-            "empirically_corrupted": h_corrupted,
-            "ridge_pred_special": h_ridge_pred_spec,
-            "ridge_mean_special": h_ridge_mean_spec,
-            "ridge_shuffled_eeg": h_ridge_shuffled,
-        }
-        layer_cont: dict[str, Any] = {}
-        for rname, h_in in regimes.items():
+        layer_cont_cal: dict[str, Any] = {}
+        for rname, h_in in (
+            ("exact_gt", h_gt_cal),
+            ("pca_256", h_pca256),
+            ("pca_512", h_pca512),
+            ("gt_global_coarse_4x4_gt_spec", h_coarse_gt_spec),
+            ("gt_global_coarse_4x4_mean_spec", h_coarse_mean_spec),
+        ):
             ev = evaluate_continuation_regime(
                 continuation,
                 input_hidden_states=h_in,
-                gt_hidden_states=h_gt,
-                gt_native_latents=z_gt,
+                gt_hidden_states=h_gt_cal,
+                gt_native_latents=z_gt_cal,
                 train_native_pos_mean=train_native_pos_mean,
                 start_layer=dl,
-                image_ids=cal128_present,
+                image_ids=calib_128_ids,
                 device=device,
             )
-            dec = _score_latents_decoded(ev["predicted_latents"], f"cont_L{dl}_{rname}")
+            dec = _score_latents_decoded(ev["predicted_latents"], f"cont_cal_L{dl}_{rname}")
             ev_clean = {k: v for k, v in ev.items() if k != "predicted_latents"}
             ev_clean["decoded"] = dec
-            layer_cont[rname] = ev_clean
-        continuation_summary[str(dl)] = layer_cont
+            layer_cont_cal[rname] = ev_clean
+
+        # ---- EEG-dependent regimes across ALL pilot subjects (dev_select for selection, dev_calib for reporting) ----
+        h_gt_sel = gt_hidden_sel128[dl]
+        z_gt_sel = gt_native_sel128
+        mean_spec_sel = spec_mu.unsqueeze(0).expand(int(h_gt_sel.shape[0]), -1, -1).contiguous()
+
+        sel_per_subj: dict[str, dict[str, Any]] = {
+            "ridge_pred_special": {},
+            "ridge_mean_special": {},
+        }
+        cal_per_subj: dict[str, dict[str, Any]] = {
+            "empirically_corrupted": {},
+            "ridge_pred_special": {},
+            "ridge_mean_special": {},
+            "ridge_shuffled_eeg": {},
+        }
+
+        for subj in pilot_subjects:
+            pinfo = pilot_designs_cont[subj]
+            si_s = pinfo["split"]
+            f_s = pinfo["features"]
+            des_s = pinfo["design"]
+            tr_idx = [dino_store.image_id_to_idx[i] for i in si_s["train_fit_ids"]]
+            g_alpha = float(probe_matrix[win_bb][str(win_ul)][str(dl)][subj]["global"]["best_alpha"])
+            s4_alpha = float(probe_matrix[win_bb][str(win_ul)][str(dl)][subj]["spatial_4x4"]["best_alpha"])
+
+            # dev_select actual EEG ridge continuation (used ONLY for selecting best_cont_inter_l!)
+            g_sel_p = fit_predict_svd_ridge_multi_alpha(des_s, sh["global_target"][tr_idx], pinfo["sel128_xv"], alphas=(g_alpha,))[0][g_alpha].cpu()
+            s4_sel_p = enforce_zero_spatial_mean(
+                fit_predict_svd_ridge_multi_alpha(des_s, sh["spatial_4x4"][tr_idx], pinfo["sel128_xv"], alphas=(s4_alpha,))[0][s4_alpha].cpu()
+            )
+            spec_sel_p = fit_predict_svd_ridge_multi_alpha(des_s, sh["special_tokens"][tr_idx], pinfo["sel128_xv"], alphas=(g_alpha,))[0][g_alpha].cpu()
+            for rname, h_in in (
+                ("ridge_pred_special", build_coarse_hidden_state(global_vec=g_sel_p, spatial_4x4=s4_sel_p, special_tokens=spec_sel_p, train_position_mean=pos_mu)),
+                ("ridge_mean_special", build_coarse_hidden_state(global_vec=g_sel_p, spatial_4x4=s4_sel_p, special_tokens=mean_spec_sel, train_position_mean=pos_mu)),
+            ):
+                ev = evaluate_continuation_regime(
+                    continuation,
+                    input_hidden_states=h_in,
+                    gt_hidden_states=h_gt_sel,
+                    gt_native_latents=z_gt_sel,
+                    train_native_pos_mean=train_native_pos_mean,
+                    start_layer=dl,
+                    image_ids=select_128_ids,
+                    device=device,
+                )
+                dec = _score_latents_decoded(
+                    ev["predicted_latents"],
+                    f"cont_sel_L{dl}_{subj}_{rname}",
+                    target_rgb=sel128_target_rgb,
+                    conv_target=sel128_conv_t,
+                    conv_target_unit=sel128_conv_t_unit,
+                )
+                ev_clean = {k: v for k, v in ev.items() if k != "predicted_latents"}
+                ev_clean["decoded"] = dec
+                sel_per_subj[rname][subj] = ev_clean
+
+            # dev_calib OOF empirical coarse-4x4 corruption (preserving empirical 4x4 spatial correlations, NO fine 16x16 GT!)
+            oof_g = cross_fit_oof_ridge(f_s["x_train"], sh["global_target"][tr_idx], si_s["train_fit_ids"], alpha=g_alpha, n_folds=5, seed=int(args.seed), device=device)
+            oof_s4 = cross_fit_oof_ridge(f_s["x_train"], sh["spatial_4x4"][tr_idx], si_s["train_fit_ids"], alpha=s4_alpha, n_folds=5, seed=int(args.seed), device=device)
+            oof_spec = cross_fit_oof_ridge(f_s["x_train"], sh["special_tokens"][tr_idx], si_s["train_fit_ids"], alpha=g_alpha, n_folds=5, seed=int(args.seed), device=device)
+
+            g_noise = EmpiricalResidualNoiseModel.fit(oof_g - sh["global_target"][tr_idx], joint_event_dims=True)
+            s4_noise = EmpiricalResidualNoiseModel.fit(oof_s4 - sh["spatial_4x4"][tr_idx], joint_event_dims=True)
+            spec_noise = EmpiricalResidualNoiseModel.fit(oof_spec - sh["special_tokens"][tr_idx], joint_event_dims=True)
+            h_corrupt = corrupt_hidden_states_empirically(
+                h_gt_cal,
+                train_position_mean=pos_mu,
+                global_noise_model=g_noise,
+                spatial_4x4_noise_model=s4_noise,
+                special_noise_model=spec_noise,
+                seed=int(args.seed) + dl + pilot_subjects.index(subj) * 1000,
+            )
+
+            # dev_calib actual EEG ridge continuation (NEVER ground-truth special tokens!)
+            g_cal_p = fit_predict_svd_ridge_multi_alpha(des_s, sh["global_target"][tr_idx], pinfo["cal128_xv"], alphas=(g_alpha,))[0][g_alpha].cpu()
+            s4_cal_p = enforce_zero_spatial_mean(
+                fit_predict_svd_ridge_multi_alpha(des_s, sh["spatial_4x4"][tr_idx], pinfo["cal128_xv"], alphas=(s4_alpha,))[0][s4_alpha].cpu()
+            )
+            spec_cal_p = fit_predict_svd_ridge_multi_alpha(des_s, sh["special_tokens"][tr_idx], pinfo["cal128_xv"], alphas=(g_alpha,))[0][g_alpha].cpu()
+
+            h_r_pred = build_coarse_hidden_state(global_vec=g_cal_p, spatial_4x4=s4_cal_p, special_tokens=spec_cal_p, train_position_mean=pos_mu)
+            h_r_mean = build_coarse_hidden_state(global_vec=g_cal_p, spatial_4x4=s4_cal_p, special_tokens=mean_spec_cal, train_position_mean=pos_mu)
+            shuf_perm = derange_by_image_id(calib_128_ids, seed=int(args.seed))
+            h_r_shuf = h_r_pred[torch.from_numpy(shuf_perm)]
+
+            for rname, h_in in (
+                ("empirically_corrupted", h_corrupt),
+                ("ridge_pred_special", h_r_pred),
+                ("ridge_mean_special", h_r_mean),
+                ("ridge_shuffled_eeg", h_r_shuf),
+            ):
+                ev = evaluate_continuation_regime(
+                    continuation,
+                    input_hidden_states=h_in,
+                    gt_hidden_states=h_gt_cal,
+                    gt_native_latents=z_gt_cal,
+                    train_native_pos_mean=train_native_pos_mean,
+                    start_layer=dl,
+                    image_ids=calib_128_ids,
+                    device=device,
+                )
+                dec = _score_latents_decoded(ev["predicted_latents"], f"cont_cal_L{dl}_{subj}_{rname}")
+                ev_clean = {k: v for k, v in ev.items() if k != "predicted_latents"}
+                ev_clean["decoded"] = dec
+                cal_per_subj[rname][subj] = ev_clean
+
+        continuation_dev_select[str(dl)] = {
+            rname: _macro_mean_continuation_regime(entries) for rname, entries in sel_per_subj.items()
+        }
+        for rname, entries in cal_per_subj.items():
+            layer_cont_cal[rname] = _macro_mean_continuation_regime(entries)
+        continuation_summary[str(dl)] = layer_cont_cal
+
         print(
-            f"[S7.0:Cont L{dl:02d}] exact_c2w={layer_cont['exact_gt']['decoded']['convnext_2way']:.4f} "
-            f"coarse_c2w={layer_cont['gt_global_coarse_4x4_mean_spec']['decoded']['convnext_2way']:.4f} "
-            f"corrupt_amp={layer_cont['empirically_corrupted']['error_amplification_ratio']:.2f}x "
-            f"ridge_pred_c2w={layer_cont['ridge_pred_special']['decoded']['convnext_2way']:.4f} "
-            f"ridge_mean_c2w={layer_cont['ridge_mean_special']['decoded']['convnext_2way']:.4f} "
-            f"shuf_c2w={layer_cont['ridge_shuffled_eeg']['decoded']['convnext_2way']:.4f}",
+            f"[S7.0:Cont L{dl:02d}] exact_c2w={layer_cont_cal['exact_gt']['decoded']['convnext_2way']:.4f} "
+            f"coarse_c2w={layer_cont_cal['gt_global_coarse_4x4_mean_spec']['decoded']['convnext_2way']:.4f} "
+            f"corrupt4x4_amp={layer_cont_cal['empirically_corrupted']['error_amplification_ratio']:.2f}x "
+            f"corrupt4x4_c2w={layer_cont_cal['empirically_corrupted']['decoded']['convnext_2way']:.4f} "
+            f"sel_ridge_c2w={continuation_dev_select[str(dl)]['ridge_pred_special']['decoded']['convnext_2way']:.4f} "
+            f"cal_ridge_pred_c2w={layer_cont_cal['ridge_pred_special']['decoded']['convnext_2way']:.4f} "
+            f"cal_ridge_mean_c2w={layer_cont_cal['ridge_mean_special']['decoded']['convnext_2way']:.4f} "
+            f"cal_shuf_c2w={layer_cont_cal['ridge_shuffled_eeg']['decoded']['convnext_2way']:.4f}",
             flush=True,
         )
         del sh
         gc.collect()
 
     # ------------------------------------------------------------------
-    # Render Oracle & Actual EEG-Predicted Cohort-12 Visual Grids + Heatmaps + Curves
+    # Select continuation intermediate layer STRICTLY on `dev_select` (pilot macro avg)!
     # ------------------------------------------------------------------
-    # Select best continuation layer on dev_calib among intermediate layers (<24) vs L24
     best_cont_inter_l = max(
         (l for l in DINO_CANDIDATE_LAYERS if l < 24),
-        key=lambda l: continuation_summary[str(l)]["ridge_pred_special"]["decoded"]["convnext_2way"],
+        key=lambda l: continuation_dev_select[str(l)]["ridge_pred_special"]["decoded"]["convnext_2way"],
     )
+    print(
+        f"[S7.0:ContSelect] Selected intermediate continuation layer on dev_select (3-subject macro): L{best_cont_inter_l}",
+        flush=True,
+    )
+
+    # Render Oracle & Actual EEG-Predicted Cohort-12 Visual Grids (for reference subject sub-08)
+    s_grid = "sub-08" if "sub-08" in pilot_subjects else pilot_subjects[0]
+    pinfo_grid = pilot_designs_cont[s_grid]
+    si_cont = pinfo_grid["split"]
+    f_cont = pinfo_grid["features"]
+    des_cont = pinfo_grid["design"]
+    cal128_xv_grid = pinfo_grid["cal128_xv"]
+
     c12_orig_rgb = torch.stack([s62._load_image_rgb_256(image_map[i])[1] for i in cohort_12_ids], dim=0)
     with torch.no_grad():
         c12_dev = c12_orig_rgb.to(device=device, dtype=torch.float32)
         c12_z_nat = rae_inner.encode(c12_dev).latent.detach().cpu().float()
         c12_h = extract_dino_intermediate_hidden_states(rae_inner, c12_dev, layers=(best_cont_inter_l, 24))
         c12_h_inter = c12_h[best_cont_inter_l].detach().cpu().float()
-        c12_h_24 = c12_h[24].detach().cpu().float()
 
     sh_inter = dino_store.load_layer(
         best_cont_inter_l,
@@ -1659,7 +1884,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         keys=("train_position_mean", "train_special_mean", "special_tokens", "global_target", "spatial_4x4"),
         dtype=torch.float32,
     )
-    # Build Oracle Cohort-12 Grid
     pos_mu_i = sh_inter["train_position_mean"]
     spec_mu_i = sh_inter["train_special_mean"].unsqueeze(0).expand(len(cohort_12_ids), -1, -1)
     p_c12 = split_dino_hidden_state(c12_h_inter)
@@ -1674,16 +1898,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     h_c12_coarse = build_coarse_hidden_state(
         global_vec=g_c12, spatial_4x4=sp4_c12, special_tokens=spec_mu_i, train_position_mean=pos_mu_i
     )
-    # Corrupted Cohort-12 using OOF noise
-    g_a_i = float(probe_matrix[win_bb][str(win_ul)][str(best_cont_inter_l)][s_cont]["global"]["best_alpha"])
-    s4_a_i = float(probe_matrix[win_bb][str(win_ul)][str(best_cont_inter_l)][s_cont]["spatial_4x4"]["best_alpha"])
+    g_a_i = float(probe_matrix[win_bb][str(win_ul)][str(best_cont_inter_l)][s_grid]["global"]["best_alpha"])
+    s4_a_i = float(probe_matrix[win_bb][str(win_ul)][str(best_cont_inter_l)][s_grid]["spatial_4x4"]["best_alpha"])
     oof_g_i = cross_fit_oof_ridge(f_cont["x_train"], sh_inter["global_target"][tr_idx_c], si_cont["train_fit_ids"], alpha=g_a_i, n_folds=5, seed=int(args.seed), device=device)
     oof_s4_i = cross_fit_oof_ridge(f_cont["x_train"], sh_inter["spatial_4x4"][tr_idx_c], si_cont["train_fit_ids"], alpha=s4_a_i, n_folds=5, seed=int(args.seed), device=device)
     h_c12_corrupt = corrupt_hidden_states_empirically(
         c12_h_inter,
         train_position_mean=pos_mu_i,
-        global_noise_model=EmpiricalResidualNoiseModel.fit(oof_g_i - sh_inter["global_target"][tr_idx_c]),
-        spatial_noise_model=EmpiricalResidualNoiseModel.fit(oof_s4_i - sh_inter["spatial_4x4"][tr_idx_c]),
+        global_noise_model=EmpiricalResidualNoiseModel.fit(oof_g_i - sh_inter["global_target"][tr_idx_c], joint_event_dims=True),
+        spatial_4x4_noise_model=EmpiricalResidualNoiseModel.fit(oof_s4_i - sh_inter["spatial_4x4"][tr_idx_c], joint_event_dims=True),
         seed=int(args.seed) + 77,
     )
 
@@ -1701,7 +1924,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             ("inter_exact", f"L{best_cont_inter_l} Exact Cont."),
             ("inter_pca", f"L{best_cont_inter_l} PCA-512 Oracle"),
             ("inter_coarse", f"L{best_cont_inter_l} GT Global+4x4"),
-            ("inter_corrupt", f"L{best_cont_inter_l} OOF Corrupted"),
+            ("inter_corrupt", f"L{best_cont_inter_l} OOF 4x4 Corrupt"),
         ),
         decoded_rgb={
             "orig": c12_orig_rgb,
@@ -1718,22 +1941,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         tile=128,
     )
 
-    # Build Actual EEG-Predicted Cohort-12 Grid (first 12 images of dev_calib so EEG is 100% held out!)
-    cal_grid_ids = cal128_present[:12]
+    # Actual EEG-Predicted Grid (first 12 images of dev_calib — 100% held out!)
+    cal_grid_ids = calib_128_ids[:12]
     cal_grid_orig = cal128_target_rgb[:12]
-    cal_grid_xv = cal128_xv[:12]
+    cal_grid_xv = cal128_xv_grid[:12]
     with torch.no_grad():
         cal_grid_nat_o, _ = decode_raw_with_stats(rae, gt_native_cal128[:12], batch_size=12, device=device, label="cg_nat")
-        # Direct L24 Ridge EEG
-        g_a_24 = float(probe_matrix[win_bb][str(win_ul)]["24"][s_cont]["global"]["best_alpha"])
-        s4_a_24 = float(probe_matrix[win_bb][str(win_ul)]["24"][s_cont]["spatial_4x4"]["best_alpha"])
+        g_a_24 = float(probe_matrix[win_bb][str(win_ul)]["24"][s_grid]["global"]["best_alpha"])
+        s4_a_24 = float(probe_matrix[win_bb][str(win_ul)]["24"][s_grid]["spatial_4x4"]["best_alpha"])
         g24_p = fit_predict_svd_ridge_multi_alpha(des_cont, sh_24["global_target"][tr_idx_c], cal_grid_xv, alphas=(g_a_24,))[0][g_a_24].cpu()
         s24_p = enforce_zero_spatial_mean(fit_predict_svd_ridge_multi_alpha(des_cont, sh_24["spatial_4x4"][tr_idx_c], cal_grid_xv, alphas=(s4_a_24,))[0][s4_a_24].cpu())
         spec24_p = fit_predict_svd_ridge_multi_alpha(des_cont, sh_24["special_tokens"][tr_idx_c], cal_grid_xv, alphas=(g_a_24,))[0][g_a_24].cpu()
         h24_eeg = build_coarse_hidden_state(global_vec=g24_p, spatial_4x4=s24_p, special_tokens=spec24_p, train_position_mean=sh_24["train_position_mean"])
         rgb_eeg_l24, _ = decode_raw_with_stats(rae, continuation(h24_eeg.to(device), 24).cpu(), batch_size=12, device=device, label="cg_l24")
 
-        # Best Intermediate Layer Ridge EEG + Frozen Continuation (Pred Special vs Mean Special vs Shuffled)
         gi_p = fit_predict_svd_ridge_multi_alpha(des_cont, sh_inter["global_target"][tr_idx_c], cal_grid_xv, alphas=(g_a_i,))[0][g_a_i].cpu()
         si_p = enforce_zero_spatial_mean(fit_predict_svd_ridge_multi_alpha(des_cont, sh_inter["spatial_4x4"][tr_idx_c], cal_grid_xv, alphas=(s4_a_i,))[0][s4_a_i].cpu())
         speci_p = fit_predict_svd_ridge_multi_alpha(des_cont, sh_inter["special_tokens"][tr_idx_c], cal_grid_xv, alphas=(g_a_i,))[0][g_a_i].cpu()
@@ -1784,47 +2005,57 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
 
     # ------------------------------------------------------------------
-    # Data-driven Stage 7.1 Architecture Decision Summary
+    # Same-layer consistent, multi-subject Stage 7.1 recommendation (review before launch!)
     # ------------------------------------------------------------------
+    win_dl_global = int(best_global_tuple[3])
+    win_dl_spatial = int(win_dl)
     l24_s4 = macro_matrix[win_bb][str(win_ul)]["24"]["spatial_4x4_cos_calib"]
-    win_s4 = macro_matrix[win_bb][str(win_ul)][str(win_dl)]["spatial_4x4_cos_calib"]
     l24_g = macro_matrix[win_bb][str(win_ul)]["24"]["global_centered_cos_calib"]
-    win_g = macro_matrix[win_bb][str(win_ul)][str(win_dl)]["global_centered_cos_calib"]
-
     l24_ridge_c2w = continuation_summary["24"]["ridge_pred_special"]["decoded"]["convnext_2way"]
-    inter_ridge_c2w = continuation_summary[str(best_cont_inter_l)]["ridge_pred_special"]["decoded"]["convnext_2way"]
-    inter_amp = continuation_summary[str(best_cont_inter_l)]["empirically_corrupted"]["error_amplification_ratio"]
-    inter_corrupt_c2w = continuation_summary[str(best_cont_inter_l)]["empirically_corrupted"]["decoded"]["convnext_2way"]
 
-    continuation_viable = bool(
-        (inter_amp < 2.5)
-        and (inter_ridge_c2w >= l24_ridge_c2w + 0.005)
-        and (inter_corrupt_c2w > 0.55)
+    # Evaluate spatial improvement AND continuation viability on the EXACT SAME layer `cand_l`!
+    cand_l = int(best_cont_inter_l)
+    cand_s4 = macro_matrix[win_bb][str(win_ul)][str(cand_l)]["spatial_4x4_cos_calib"]
+    cand_g = macro_matrix[win_bb][str(win_ul)][str(cand_l)]["global_centered_cos_calib"]
+    cand_ridge_c2w = continuation_summary[str(cand_l)]["ridge_pred_special"]["decoded"]["convnext_2way"]
+    cand_shuf_c2w = continuation_summary[str(cand_l)]["ridge_shuffled_eeg"]["decoded"]["convnext_2way"]
+    cand_amp = continuation_summary[str(cand_l)]["empirically_corrupted"]["error_amplification_ratio"]
+    cand_corrupt_c2w = continuation_summary[str(cand_l)]["empirically_corrupted"]["decoded"]["convnext_2way"]
+
+    # Also check spatial winner's own predictability delta vs L24
+    sp_win_s4 = macro_matrix[win_bb][str(win_ul)][str(win_dl_spatial)]["spatial_4x4_cos_calib"]
+    sp_win_g = macro_matrix[win_bb][str(win_ul)][str(win_dl_spatial)]["global_centered_cos_calib"]
+
+    same_layer_spatial_gain = bool(cand_s4 >= l24_s4 + 0.005)
+    # Primary continuation viability gate uses ACTUAL EEG ridge predictions (3-subject pilot macro avg)!
+    same_layer_cont_viable = bool(
+        (cand_ridge_c2w >= l24_ridge_c2w + 0.005)
+        and (cand_ridge_c2w > cand_shuf_c2w + 0.01)
+        and (cand_amp < 2.5)
     )
-    if win_dl < 24 and continuation_viable:
+    if same_layer_spatial_gain and same_layer_cont_viable:
         recommended_mode = "direct_frozen_dino_continuation"
         rationale = (
-            f"Intermediate DINO L{best_cont_inter_l} improves spatial predictability "
-            f"(4x4 cos {l24_s4:.4f} -> {win_s4:.4f}) AND frozen continuation beats direct L24 "
-            f"(ridge ConvNeXt 2-way {l24_ridge_c2w:.4f} -> {inter_ridge_c2w:.4f}, "
-            f"corrupt amplification={inter_amp:.2f}x)."
+            f"Same layer L{cand_l} (selected on dev_select, 3-subject pilot macro avg) improves both "
+            f"4x4 spatial predictability (L24={l24_s4:.4f} -> L{cand_l}={cand_s4:.4f}) AND actual EEG ridge "
+            f"continuation decoding (L24 c2w={l24_ridge_c2w:.4f} -> L{cand_l} c2w={cand_ridge_c2w:.4f}, "
+            f"shuffled={cand_shuf_c2w:.4f}, 4x4-corrupt amp={cand_amp:.2f}x, c2w={cand_corrupt_c2w:.4f})."
         )
-    elif win_dl < 24 and (win_s4 > l24_s4 + 0.005 or win_g > l24_g + 0.005):
+    elif win_dl_spatial < 24 and (sp_win_s4 >= l24_s4 + 0.005 or sp_win_g >= l24_g + 0.005):
         recommended_mode = "intermediate_aux_supervision_with_native_decoder"
         rationale = (
-            f"Intermediate DINO L{win_dl} is more predictable from EEG "
-            f"(4x4 cos {l24_s4:.4f} -> {win_s4:.4f}, global {l24_g:.4f} -> {win_g:.4f}), "
-            f"but frozen continuation does not cleanly outperform L24 "
-            f"(inter ridge c2w={inter_ridge_c2w:.4f} vs L24={l24_ridge_c2w:.4f}, "
-            f"amp={inter_amp:.2f}x). Use L{win_dl} as auxiliary alignment supervision while "
-            f"reconstructing native L24 coordinates directly."
+            f"Spatial winner L{win_dl_spatial} improves intermediate predictability vs L24 "
+            f"(4x4 cos L24={l24_s4:.4f} -> L{win_dl_spatial}={sp_win_s4:.4f}, global L24={l24_g:.4f} -> {sp_win_g:.4f}), "
+            f"but same-layer continuation at L{cand_l} does not satisfy both spatial gain and actual-EEG continuation "
+            f"viability (L{cand_l} 4x4={cand_s4:.4f}, ridge c2w={cand_ridge_c2w:.4f} vs L24={l24_ridge_c2w:.4f}, "
+            f"4x4-corrupt amp={cand_amp:.2f}x). Use L{win_dl_spatial} as auxiliary supervision with native L24 decoding."
         )
     else:
         recommended_mode = "native_l24_with_stage7_1_decoupled_heads"
         rationale = (
-            f"Intermediate layers do not substantially outperform native L24 on spatial/global "
-            f"predictability (L{win_dl} 4x4={win_s4:.4f} vs L24={l24_s4:.4f}; "
-            f"continuation ridge c2w={inter_ridge_c2w:.4f} vs L24={l24_ridge_c2w:.4f})."
+            f"No intermediate DINO layer substantially improves both spatial predictability and continuation "
+            f"over native L24 across the 3 pilot subjects (spatial winner L{win_dl_spatial}: 4x4={sp_win_s4:.4f} vs "
+            f"L24={l24_s4:.4f}; continuation candidate L{cand_l}: ridge c2w={cand_ridge_c2w:.4f} vs L24={l24_ridge_c2w:.4f})."
         )
 
     mem_log.append(_check_memory_headroom("end"))
@@ -1854,15 +2085,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         "raw_eeg_time_resolved_baseline": raw_eeg_report,
         "all9_validation": all9_validation,
         "visual_subspace_comparison": subspace_report,
+        "frozen_continuation_dev_select": continuation_dev_select,
         "frozen_continuation_feasibility": continuation_summary,
         "selection_summary": {
             "selected_backbone": win_bb,
             "selected_ubm_layer": win_ul,
-            "selected_dino_layer_spatial": win_dl,
-            "selected_dino_layer_global": int(best_global_tuple[3]),
-            "best_continuation_intermediate_layer": int(best_cont_inter_l),
+            "selected_dino_layer_spatial": win_dl_spatial,
+            "selected_dino_layer_global": win_dl_global,
+            "selected_continuation_layer_dev_select": cand_l,
+            "same_layer_spatial_gain": same_layer_spatial_gain,
+            "same_layer_continuation_viable": same_layer_cont_viable,
             "recommended_stage7_1_mode": recommended_mode,
             "rationale": rationale,
+            "auto_launch_stage7_1": False,
         },
         "memory_telemetry": mem_log,
         "figures": [

@@ -996,10 +996,17 @@ def compare_visual_subspaces(
 
 @dataclass
 class EmpiricalResidualNoiseModel:
-    """Covariance-preserving empirical residual sampler estimated from OOF train_fit errors."""
+    """Covariance-preserving empirical residual sampler estimated from OOF train_fit errors.
 
-    mean: torch.Tensor  # [D]
-    cov_factor: torch.Tensor  # [D, r] such that z ~ N(0, I_r) -> mean + z @ cov_factor.T
+    Preserves full cross-position and cross-feature covariance when fit on flattened
+    sample residuals `[N, F]` (e.g. `[N, 16 * 1024]` for spatially correlated 4x4 errors)
+    using economy SVD of the centered residual matrix (exact covariance factor without
+    forming an intractable `F x F` matrix).
+    """
+
+    mean: torch.Tensor  # [F]
+    cov_factor: torch.Tensor  # [F, r] such that z ~ N(0, I_r) -> mean + z @ cov_factor.T
+    event_shape: tuple[int, ...]
     target_rms: float
 
     @classmethod
@@ -1008,34 +1015,62 @@ class EmpiricalResidualNoiseModel:
         residuals: torch.Tensor,
         *,
         max_rank: int = 256,
+        joint_event_dims: bool = True,
     ) -> "EmpiricalResidualNoiseModel":
-        """Fit mean, covariance factor, and RMS from OOF residuals [N, (...,) D]."""
-        r = residuals.detach().to(device="cpu", dtype=torch.float64)
-        d = int(r.shape[-1])
-        r2d = r.reshape(-1, d)
-        n = int(r2d.shape[0])
+        """Fit mean, covariance factor, and RMS from OOF residuals [N, *event_shape].
+
+        When `joint_event_dims=True`, treats all trailing dimensions jointly so cross-cell
+        spatial correlations (e.g. across the 4x4 grid) and cross-channel correlations are
+        preserved accurately.
+        """
+        r = residuals.detach().to(device="cpu", dtype=torch.float32)
+        if r.ndim < 2:
+            raise ValueError(f"Expected residuals with batch dim 0, got {tuple(r.shape)}")
+        if joint_event_dims:
+            event_shape = tuple(int(s) for s in r.shape[1:])
+            r2d = r.reshape(int(r.shape[0]), -1)
+        else:
+            event_shape = (int(r.shape[-1]),)
+            r2d = r.reshape(-1, int(r.shape[-1]))
+
+        n, feat = int(r2d.shape[0]), int(r2d.shape[1])
         mean = r2d.mean(dim=0)
         rc = r2d - mean
         rms_val = float(torch.sqrt((r2d * r2d).mean()).item())
-        cov = (rc.T @ rc) / float(max(1, n - 1))
-        eigvals, eigvecs = torch.linalg.eigh(cov)
-        eigvals = torch.clamp(eigvals, min=0.0)
-        order = torch.argsort(eigvals, descending=True)[: min(int(max_rank), d)]
-        factor = eigvecs[:, order] * torch.sqrt(eigvals[order]).unsqueeze(0)
+        rank = min(int(max_rank), feat, max(1, n - 1))
+
+        if feat <= 2048 and n >= feat:
+            cov = (rc.to(torch.float64).T @ rc.to(torch.float64)) / float(max(1, n - 1))
+            eigvals, eigvecs = torch.linalg.eigh(cov)
+            eigvals = torch.clamp(eigvals, min=0.0)
+            order = torch.argsort(eigvals, descending=True)[:rank]
+            factor = (eigvecs[:, order] * torch.sqrt(eigvals[order]).unsqueeze(0)).to(torch.float32)
+        else:
+            # Economy SVD of rc / sqrt(n - 1) gives exact top-rank covariance factor V * S
+            # without materializing a feat x feat covariance matrix.
+            scale = math.sqrt(float(max(1, n - 1)))
+            if rank < min(n, feat) - 2 and min(n, feat) > 512:
+                _u, s, v = torch.svd_lowrank(rc / scale, q=rank, niter=2)
+                factor = v * s.unsqueeze(0)
+            else:
+                _u, s, vh = torch.linalg.svd(rc / scale, full_matrices=False)
+                factor = vh[:rank, :].T * s[:rank].unsqueeze(0)
+            factor = factor.to(torch.float32)
+
         return cls(
             mean=mean.to(dtype=torch.float32),
             cov_factor=factor.to(dtype=torch.float32),
+            event_shape=event_shape,
             target_rms=rms_val,
         )
 
-    def sample(self, shape_prefix: Sequence[int], *, seed: int = 33) -> torch.Tensor:
-        """Sample synthetic residuals with identical mean, covariance, and RMS."""
+    def sample(self, batch_size: int, *, seed: int = 33) -> torch.Tensor:
+        """Sample `[batch_size, *event_shape]` residuals with identical mean & covariance."""
         gen = torch.Generator(device="cpu").manual_seed(int(seed))
-        n_total = int(math.prod(shape_prefix))
         rank = int(self.cov_factor.shape[1])
-        z = torch.randn((n_total, rank), generator=gen, dtype=torch.float32)
+        z = torch.randn((int(batch_size), rank), generator=gen, dtype=torch.float32)
         out = self.mean.unsqueeze(0) + z @ self.cov_factor.T
-        return out.reshape(tuple(shape_prefix) + (int(self.mean.shape[0]),))
+        return out.reshape((int(batch_size),) + self.event_shape)
 
 
 def corrupt_hidden_states_empirically(
@@ -1043,36 +1078,46 @@ def corrupt_hidden_states_empirically(
     *,
     train_position_mean: torch.Tensor,
     global_noise_model: EmpiricalResidualNoiseModel,
-    spatial_noise_model: EmpiricalResidualNoiseModel,
+    spatial_4x4_noise_model: EmpiricalResidualNoiseModel,
     special_noise_model: EmpiricalResidualNoiseModel | None = None,
+    upsample_mode: str = "bilinear",
     seed: int = 33,
 ) -> torch.Tensor:
-    """Corrupt ground-truth intermediate tokens [B, 261, D] using OOF EEG error covariances."""
+    """Corrupt coarse 4x4 intermediate tokens using spatially correlated OOF EEG residuals.
+
+    Critically starts from the coarse 4x4 spatial projection (NOT fine 16x16 ground truth)
+    so synthetic corruption cannot retain fine-grained image structure that EEG predictions lack.
+    """
     parts = split_dino_hidden_state(gt_hidden_states)
     b = int(gt_hidden_states.shape[0])
-    p = int(parts["patches"].shape[1])
-    s_special = int(parts["special"].shape[1])
+    g_size = int(round(math.sqrt(int(parts["patches"].shape[1]))))
 
-    g_gt, sp_gt = decompose_dino_patches(parts["patches"], train_position_mean)
+    g_gt, sp_full_gt = decompose_dino_patches(parts["patches"], train_position_mean)
+    coarse_grid = min(4, g_size)
+    sp_coarse_gt = pool_spatial_residuals(sp_full_gt, resolutions=(coarse_grid,))[coarse_grid]
 
-    g_err = global_noise_model.sample((b,), seed=seed).to(
+    g_err = global_noise_model.sample(b, seed=seed).to(
         device=gt_hidden_states.device, dtype=gt_hidden_states.dtype
     )
-    sp_err = enforce_zero_spatial_mean(
-        spatial_noise_model.sample((b, p), seed=seed + 101).to(
+    sp4_err = enforce_zero_spatial_mean(
+        spatial_4x4_noise_model.sample(b, seed=seed + 101).to(
             device=gt_hidden_states.device, dtype=gt_hidden_states.dtype
         )
     )
-    # Match exact empirical spatial RMS after zero-mean enforcement
-    cur_rms = float(torch.sqrt((sp_err * sp_err).mean()).item())
-    if cur_rms > 1e-8 and spatial_noise_model.target_rms > 0.0:
-        sp_err = sp_err * (spatial_noise_model.target_rms / cur_rms)
+    # Match exact empirical 4x4 spatial residual RMS after zero-mean enforcement
+    cur_rms = float(torch.sqrt((sp4_err * sp4_err).mean()).item())
+    if cur_rms > 1e-8 and spatial_4x4_noise_model.target_rms > 0.0:
+        sp4_err = sp4_err * (spatial_4x4_noise_model.target_rms / cur_rms)
 
+    sp4_corrupted = enforce_zero_spatial_mean(sp_coarse_gt + sp4_err)
+    sp_expanded = upsample_spatial_grid_tokens(
+        sp4_corrupted, target_grid_size=g_size, mode=upsample_mode
+    )
     patches_corrupted = recompose_dino_patches(
-        g_gt + g_err, sp_gt + sp_err, train_position_mean
+        g_gt + g_err, sp_expanded, train_position_mean
     )
     if special_noise_model is not None:
-        spec_err = special_noise_model.sample((b, s_special), seed=seed + 202).to(
+        spec_err = special_noise_model.sample(b, seed=seed + 202).to(
             device=gt_hidden_states.device, dtype=gt_hidden_states.dtype
         )
         special_corrupted = parts["special"] + spec_err
