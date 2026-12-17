@@ -2296,11 +2296,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         enable_amp_loss = bool(amplitude_diag["target_log_rms_predictability_probe"]["enable_auxiliary_amplitude_loss_005"])
         pca_report = cached_pca
         selected_k = int(pca_report["decision"]["selected_pca_dim"])
-        selected_q_basis = (
-            load_safetensors(str(out_dir / "compatible_pca512_basis.safetensors"))["pca_basis"].float().cpu()
-            if selected_k > int(readout_s67.pca_basis_dim)
-            else readout_s67.pca_basis.detach().float().cpu()
-        )
+        if selected_k > int(readout_s67.pca_basis_dim):
+            with safe_open(str(out_dir / "compatible_pca512_basis.safetensors"), framework="pt", device="cpu") as f:
+                selected_q_basis = f.get_tensor("pca_basis_512").float().cpu()
+        else:
+            selected_q_basis = readout_s67.pca_basis.detach().float().cpu()
         print(
             f"[S6.8:PhaseA/B] Reused verified Phase A/B artifacts from disk | unseen={selected_unseen_policy} "
             f"| pca_k={selected_k} | enable_amp_loss={enable_amp_loss}",
