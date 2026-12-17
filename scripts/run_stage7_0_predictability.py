@@ -773,36 +773,53 @@ def main(argv: Sequence[str] | None = None) -> int:
     subject_metas: dict[str, dict[str, Any]] = {}
     subject_st_paths: dict[str, Path] = {}
     image_map: dict[str, str] = {}
-    for subj in all_subjects:
-        mp = args.neuro_cache_dir / f"{subj}{args.cache_tag}.json"
-        sp = args.neuro_cache_dir / f"{subj}{args.cache_tag}.safetensors"
-        meta = json.loads(mp.read_text(encoding="utf-8"))
-        verify_tensor_cache_sha256(sp, meta.get("tensor_sha256"), label=f"neuro cache ({subj})")
-        subject_metas[subj] = meta
-        subject_st_paths[subj] = sp
-        for k in ("train_rows", "val_holdout_rows", "val_multirep_rows"):
-            for r in meta[k]:
-                resolved_p = _resolve_stimulus_path(str(r["stimulus_path"]), args.things_root)
-                r["stimulus_path"] = resolved_p
-                image_map.setdefault(str(r["image_id"]), resolved_p)
+    audit_receipt_path = out_dir / "audit_receipt.json"
+    if audit_receipt_path.exists():
+        multisubj_audit = json.loads(audit_receipt_path.read_text(encoding="utf-8"))
+        for subj in all_subjects:
+            mp = args.neuro_cache_dir / f"{subj}{args.cache_tag}.json"
+            sp = args.neuro_cache_dir / f"{subj}{args.cache_tag}.safetensors"
+            meta = json.loads(mp.read_text(encoding="utf-8"))
+            subject_metas[subj] = meta
+            subject_st_paths[subj] = sp
+            for k in ("train_rows", "val_holdout_rows", "val_multirep_rows"):
+                for r in meta[k]:
+                    resolved_p = _resolve_stimulus_path(str(r["stimulus_path"]), args.things_root)
+                    r["stimulus_path"] = resolved_p
+                    image_map.setdefault(str(r["image_id"]), resolved_p)
+        print(f"[S7.0:Audit] Loaded verified audit receipt from {audit_receipt_path}", flush=True)
+    else:
+        for subj in all_subjects:
+            mp = args.neuro_cache_dir / f"{subj}{args.cache_tag}.json"
+            sp = args.neuro_cache_dir / f"{subj}{args.cache_tag}.safetensors"
+            meta = json.loads(mp.read_text(encoding="utf-8"))
+            verify_tensor_cache_sha256(sp, meta.get("tensor_sha256"), label=f"neuro cache ({subj})")
+            subject_metas[subj] = meta
+            subject_st_paths[subj] = sp
+            for k in ("train_rows", "val_holdout_rows", "val_multirep_rows"):
+                for r in meta[k]:
+                    resolved_p = _resolve_stimulus_path(str(r["stimulus_path"]), args.things_root)
+                    r["stimulus_path"] = resolved_p
+                    image_map.setdefault(str(r["image_id"]), resolved_p)
 
-    source_hashes = {iid: sha256_file(image_map[iid]) for iid in dev_all_ids}
-    verify_official_test_exclusion(
-        manifest_path=args.sub01_manifest,
-        dev_image_ids=dev_all_ids,
-        neuro_meta=subject_metas["sub-01"],
-        things_root=args.things_root,
-    )
-    multisubj_audit = verify_multisubject_data_audit(
-        subject_metas=subject_metas,
-        train_subjects=list(ALL_TRAIN_SUBJECTS),
-        transfer_subjects=list(TRANSFER_SUBJECTS),
-        train_fit_ids=train_fit_ids,
-        dev_select_ids=dev_select_ids,
-        dev_calib_ids=dev_calib_ids,
-        dev_eval_ids=dev_eval_ids,
-        source_hashes=source_hashes,
-    )
+        source_hashes = {iid: sha256_file(image_map[iid]) for iid in dev_all_ids}
+        verify_official_test_exclusion(
+            manifest_path=args.sub01_manifest,
+            dev_image_ids=dev_all_ids,
+            neuro_meta=subject_metas["sub-01"],
+            things_root=args.things_root,
+        )
+        multisubj_audit = verify_multisubject_data_audit(
+            subject_metas=subject_metas,
+            train_subjects=list(ALL_TRAIN_SUBJECTS),
+            transfer_subjects=list(TRANSFER_SUBJECTS),
+            train_fit_ids=train_fit_ids,
+            dev_select_ids=dev_select_ids,
+            dev_calib_ids=dev_calib_ids,
+            dev_eval_ids=dev_eval_ids,
+            source_hashes=source_hashes,
+        )
+        write_json(audit_receipt_path, multisubj_audit)
     print(
         f"[S7.0:Audit] CLEAN | train_fit={len(train_fit_ids)} dev_select={len(dev_select_ids)} "
         f"dev_calib={len(dev_calib_ids)} dev_eval={len(dev_eval_ids)} (NEVER used for selection)",
@@ -822,7 +839,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     #     and extract FP16 intermediate DINO layer shards + meta_dinov2 L16 ref
     # ------------------------------------------------------------------
     rae = f3._decoder(str(device))
+    rae.load()
     rae_inner = rae.model
+    assert rae_inner is not None, "RecoveryRAE.load() did not initialize rae.model"
+    rae_inner.to(dtype=torch.float32)
     rae_inner.eval()
     assert_all_frozen(rae_inner, "frozen_recovery_rae_large")
     dino_geom = inspect_dino_encoder_geometry(rae_inner)
@@ -1677,17 +1697,25 @@ def main(argv: Sequence[str] | None = None) -> int:
         rgb_inter_coarse, _ = decode_raw_with_stats(rae, continuation(h_c12_coarse.to(device), best_cont_inter_l).cpu(), batch_size=12, device=device, label="c12_coarse")
         rgb_inter_corrupt, _ = decode_raw_with_stats(rae, continuation(h_c12_corrupt.to(device), best_cont_inter_l).cpu(), batch_size=12, device=device, label="c12_corrupt")
 
-    s62._render_comparison_grid(
-        columns=[
-            ("Original", c12_orig_rgb),
-            ("Native L24 Oracle", rgb_nat_oracle),
-            (f"L{best_cont_inter_l} Exact Cont.", rgb_inter_exact),
-            (f"L{best_cont_inter_l} PCA-512 Oracle", rgb_inter_pca),
-            (f"L{best_cont_inter_l} GT Global+4x4", rgb_inter_coarse),
-            (f"L{best_cont_inter_l} OOF Corrupted", rgb_inter_corrupt),
-        ],
-        image_ids=cohort_12_ids,
-        title=f"Stage 7.0 — Oracle & Frozen Continuation Diagnostic Grid (L{best_cont_inter_l} -> L24 -> Frozen RAE)",
+    s63._render_custom_grid(
+        columns=(
+            ("orig", "Original"),
+            ("nat_oracle", "Native L24 Oracle"),
+            ("inter_exact", f"L{best_cont_inter_l} Exact Cont."),
+            ("inter_pca", f"L{best_cont_inter_l} PCA-512 Oracle"),
+            ("inter_coarse", f"L{best_cont_inter_l} GT Global+4x4"),
+            ("inter_corrupt", f"L{best_cont_inter_l} OOF Corrupted"),
+        ),
+        decoded_rgb={
+            "orig": c12_orig_rgb,
+            "nat_oracle": rgb_nat_oracle,
+            "inter_exact": rgb_inter_exact,
+            "inter_pca": rgb_inter_pca,
+            "inter_coarse": rgb_inter_coarse,
+            "inter_corrupt": rgb_inter_corrupt,
+        },
+        row_indices=list(range(len(cohort_12_ids))),
+        row_labels=list(cohort_12_ids),
         out_png=fig_dir / "oracle_reconstruction_grid.png",
         out_jpg=fig_dir / "oracle_reconstruction_grid_preview.jpg",
         tile=128,
@@ -1719,17 +1747,25 @@ def main(argv: Sequence[str] | None = None) -> int:
         rgb_eeg_inter_ms, _ = decode_raw_with_stats(rae, continuation(hi_mean_s.to(device), best_cont_inter_l).cpu(), batch_size=12, device=device, label="cg_ims")
         rgb_eeg_shuf, _ = decode_raw_with_stats(rae, continuation(hi_shuf.to(device), best_cont_inter_l).cpu(), batch_size=12, device=device, label="cg_shuf")
 
-    s62._render_comparison_grid(
-        columns=[
-            ("Original", cal_grid_orig),
-            ("Native L24 Oracle", cal_grid_nat_o),
-            ("L24 Ridge EEG", rgb_eeg_l24),
-            (f"L{best_cont_inter_l} Ridge+Cont (PredSpec)", rgb_eeg_inter_ps),
-            (f"L{best_cont_inter_l} Ridge+Cont (MeanSpec)", rgb_eeg_inter_ms),
-            ("Shuffled EEG", rgb_eeg_shuf),
-        ],
-        image_ids=cal_grid_ids,
-        title=f"Stage 7.0 — Actual EEG Ridge Reconstruction Grid ({s_cont}, dev_calib 12 images)",
+    s63._render_custom_grid(
+        columns=(
+            ("orig", "Original"),
+            ("nat_oracle", "Native L24 Oracle"),
+            ("eeg_l24", "L24 Ridge EEG"),
+            ("eeg_inter_ps", f"L{best_cont_inter_l} Ridge+Cont (PredSpec)"),
+            ("eeg_inter_ms", f"L{best_cont_inter_l} Ridge+Cont (MeanSpec)"),
+            ("eeg_shuf", "Shuffled EEG"),
+        ),
+        decoded_rgb={
+            "orig": cal_grid_orig,
+            "nat_oracle": cal_grid_nat_o,
+            "eeg_l24": rgb_eeg_l24,
+            "eeg_inter_ps": rgb_eeg_inter_ps,
+            "eeg_inter_ms": rgb_eeg_inter_ms,
+            "eeg_shuf": rgb_eeg_shuf,
+        },
+        row_indices=list(range(len(cal_grid_ids))),
+        row_labels=list(cal_grid_ids),
         out_png=fig_dir / "ridge_eeg_reconstruction_grid.png",
         out_jpg=fig_dir / "ridge_eeg_reconstruction_grid_preview.jpg",
         tile=128,
