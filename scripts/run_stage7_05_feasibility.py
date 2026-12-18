@@ -744,8 +744,9 @@ def _load_subject_splits_and_ubm_designs(
 
     stim_manifest = json.loads((args.s70_dir / "stimulus_paths_manifest.json").read_text(encoding="utf-8"))
     raw_map = stim_manifest.get("image_map") or stim_manifest.get("image_path_by_id") or {}
+    things_stim_prefix = str(args.things_root / "stimuli") + "/"
     image_path_by_id = {
-        str(k): s70._resolve_stimulus_path(str(v), args.things_root)
+        str(k): (things_stim_prefix + str(v).split("/stimuli/", 1)[1] if "/stimuli/" in str(v) else str(v))
         for k, v in raw_map.items()
     }
 
@@ -799,6 +800,16 @@ def run_part_b_model_size_and_layer_probes(
         }
     )
     ckpt_path = out_dir / "part_b_ckpt.json"
+    expected_manifests = {
+        "hist_large_noreg_rae224": banks_dir / "hist_large_noreg_rae224_manifest.json",
+        "hist_large_noreg_meta256": banks_dir / "hist_large_noreg_meta256_manifest.json",
+        "rae_base_wreg_rae224": banks_dir / "rae_base_wreg_rae224_manifest.json",
+        "dinov2_small_wreg_rae224": banks_dir / "dinov2_small_wreg_rae224_manifest.json",
+    }
+    cached_fast = _load_ckpt(ckpt_path, cfg_digest)
+    if cached_fast is not None and all(p.is_file() for p in expected_manifests.values()):
+        print(f"[S7.05:PartB] Resumed verified checkpoint {ckpt_path.name} (fast path)", flush=True)
+        return cached_fast, expected_manifests
 
     # Load pilot designs (also needed to know exact image IDs & train_fit set)
     pilot_data, image_path_by_id, train_fit_unique, all_dev_ids = _load_subject_splits_and_ubm_designs(
@@ -1223,7 +1234,7 @@ def _score_decoded_batch_full(
         Image.fromarray((decoded_01[i].permute(1, 2, 0).clamp(0, 1).numpy() * 255.0).round().astype(np.uint8))
         for i in range(int(decoded_01.shape[0]))
     ]
-    pred_cn = torch.from_numpy(encode_independent_convnext(pil_list, device=str(device))).float()
+    pred_cn = torch.as_tensor(encode_independent_convnext(pil_list, device=str(device)), dtype=torch.float32).cpu()
     gt_cn = gt_convnext.float()
 
     p_cn_u = F.normalize(pred_cn, dim=1)
@@ -1357,7 +1368,7 @@ def run_parts_c_and_d_base_diffusion(
         Image.fromarray((gt_rgb_256[i].permute(1, 2, 0).numpy() * 255.0).round().astype(np.uint8))
         for i in range(len(cal128_ids))
     ]
-    gt_convnext = torch.from_numpy(encode_independent_convnext(gt_pils, device=str(device))).float()
+    gt_convnext = torch.as_tensor(encode_independent_convnext(gt_pils, device=str(device)), dtype=torch.float32).cpu()
 
     # PART C: Compatibility Verification + Exact Base Autoencoder Oracle
     compat = verify_base_rae_dit_compatibility(rae_base, stat_dict, gt_rgb_256[:8], device=device)
