@@ -1128,17 +1128,24 @@ class SharedAttentiveDualHead(nn.Module):
 
 
 def compute_effective_rank(x: np.ndarray | torch.Tensor, eps: float = 1e-12) -> float:
-    """Roy & Vetterli (2007) effective rank: `exp(-sum(p_i log p_i))` on centered singular values."""
-    arr = x.detach().cpu().float().numpy() if isinstance(x, torch.Tensor) else np.asarray(x, dtype=np.float64)
-    if arr.ndim != 2 or arr.shape[0] < 2:
+    """Roy & Vetterli (2007) effective rank: `exp(-sum(p_i log p_i))` on centered singular values.
+
+    Uses the smaller Gram matrix (`min(N, D)`) via symmetric eigendecomposition so it runs in
+    milliseconds even for large `(N, D)` matrices without OpenBLAS SVD thread-contention stalls.
+    """
+    t = x.detach().cpu().to(dtype=torch.float64) if isinstance(x, torch.Tensor) else torch.as_tensor(x, dtype=torch.float64)
+    if t.ndim != 2 or t.shape[0] < 2:
         return 0.0
-    xc = arr.astype(np.float64) - arr.astype(np.float64).mean(axis=0, keepdims=True)
-    sv = np.linalg.svd(xc, compute_uv=False)
+    xc = t - t.mean(dim=0, keepdim=True)
+    n, d = int(xc.shape[0]), int(xc.shape[1])
+    gram = (xc.T @ xc) if n >= d else (xc @ xc.T)
+    eig = torch.linalg.eigvalsh(gram).clamp_min(0.0)
+    sv = torch.sqrt(eig)
     sv = sv[sv > eps]
-    if sv.size == 0:
+    if sv.numel() == 0:
         return 0.0
     p = sv / sv.sum()
-    return float(np.exp(-np.sum(p * np.log(p + eps))))
+    return float(torch.exp(-torch.sum(p * torch.log(p + eps))).item())
 
 
 def evaluate_global_standardized_and_native(
