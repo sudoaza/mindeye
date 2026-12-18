@@ -370,7 +370,8 @@ def run_part_a_historical_recovery(
 
     t0 = time.time()
     neuro_meta = json.loads(args.sub01_s5_neuro_cache_json.read_text(encoding="utf-8"))
-    st_path = Path(neuro_meta["tensor_file"])
+    raw_st = neuro_meta.get("safetensors_path") or neuro_meta.get("tensor_file")
+    st_path = Path(raw_st) if raw_st else args.sub01_s5_neuro_cache_json.with_suffix(".safetensors")
     if not st_path.is_file():
         st_path = args.sub01_s5_neuro_cache_json.with_suffix(".safetensors")
     nt = load_safetensors_np(str(st_path))
@@ -743,7 +744,10 @@ def _load_subject_splits_and_ubm_designs(
 
     stim_manifest = json.loads((args.s70_dir / "stimulus_paths_manifest.json").read_text(encoding="utf-8"))
     raw_map = stim_manifest.get("image_map") or stim_manifest.get("image_path_by_id") or {}
-    image_path_by_id = {str(k): str(v) for k, v in raw_map.items()}
+    image_path_by_id = {
+        str(k): s70._resolve_stimulus_path(str(v), args.things_root)
+        for k, v in raw_map.items()
+    }
 
     subj_data: dict[str, dict[str, Any]] = {}
     for subj in subjects:
