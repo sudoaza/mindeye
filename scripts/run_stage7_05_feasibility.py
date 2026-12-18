@@ -328,12 +328,12 @@ def _eval_predictions_on_splits(
         }
 
     # Averaged val_multirep (average predictions per unique stimulus!)
-    avg_ids, avg_pred_np = average_predictions_by_stimulus(pred_native_valmrep.numpy(), list(valmrep_ids))
+    avg_pred_np, avg_ids, _ = average_predictions_by_stimulus(pred_native_valmrep.numpy(), list(valmrep_ids))
     avg_pred = torch.from_numpy(avg_pred_np.astype(np.float32))
     gt_avg = torch.from_numpy(np.stack([raw_targets[i] for i in avg_ids], axis=0))
 
     # Averaged dev_calib
-    cal_ids, cal_pred_np = average_predictions_by_stimulus(pred_native_devcal.numpy(), list(devcal_ids))
+    cal_pred_np, cal_ids, _ = average_predictions_by_stimulus(pred_native_devcal.numpy(), list(devcal_ids))
     cal_pred = torch.from_numpy(cal_pred_np.astype(np.float32))
     gt_cal = torch.from_numpy(np.stack([raw_targets[i] for i in cal_ids], axis=0))
 
@@ -529,7 +529,7 @@ def run_part_a_historical_recovery(
             reg_head.eval()
             with torch.no_grad():
                 p_sel_nat = ref_scaler.inverse_transform(reg_head(a0_pooled_cache["dev_select"].to(device)).cpu())
-                avg_s_ids, avg_s_np = average_predictions_by_stimulus(p_sel_nat.numpy(), dev_sel_ids)
+                avg_s_np, avg_s_ids, _ = average_predictions_by_stimulus(p_sel_nat.numpy(), dev_sel_ids)
                 gt_s = torch.from_numpy(np.stack([raw_targets[i] for i in avg_s_ids], axis=0))
                 m_s = evaluate_global_standardized_and_native(torch.from_numpy(avg_s_np), gt_s, ref_mean, ref_std)
                 sc = m_s["std_pairwise_2way"] + 0.5 * m_s["native_centered_cosine"]
@@ -633,8 +633,8 @@ def run_part_a_historical_recovery(
                         pc, pr = dual_readout(tok)
                     sel_c_list.append(ref_scaler.inverse_transform(pc.float().cpu()))
                     sel_r_list.append(ref_scaler.inverse_transform(pr.float().cpu()))
-            sc_ids, sc_np = average_predictions_by_stimulus(torch.cat(sel_c_list).numpy(), dev_sel_ids)
-            sr_ids, sr_np = average_predictions_by_stimulus(torch.cat(sel_r_list).numpy(), dev_sel_ids)
+            sc_np, sc_ids, _ = average_predictions_by_stimulus(torch.cat(sel_c_list).numpy(), dev_sel_ids)
+            sr_np, sr_ids, _ = average_predictions_by_stimulus(torch.cat(sel_r_list).numpy(), dev_sel_ids)
             gt_s = torch.from_numpy(np.stack([raw_targets[i] for i in sc_ids], axis=0))
             mc = evaluate_global_standardized_and_native(torch.from_numpy(sc_np), gt_s, ref_mean, ref_std)
             mr = evaluate_global_standardized_and_native(torch.from_numpy(sr_np), gt_s, ref_mean, ref_std)
