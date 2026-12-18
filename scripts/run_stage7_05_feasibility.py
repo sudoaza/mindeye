@@ -594,7 +594,7 @@ def run_part_a_historical_recovery(
 
         for ep in range(int(args.dual_max_epochs)):
             if unfreeze_ep is not None and ep == unfreeze_ep:
-                base_model.set_backbone_trainable(True)
+                base_model.set_phase("adapt")
             base_model.train()
             sampler.set_epoch(ep)
             ep_clip, ep_runc, n_b = 0.0, 0.0, 0
