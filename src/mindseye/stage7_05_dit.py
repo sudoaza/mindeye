@@ -750,10 +750,13 @@ def load_rae_base_dit_and_stats(
         p.requires_grad_(False)
 
     stat_raw = torch.load(stat_path, map_location="cpu", weights_only=False)
-    if not isinstance(stat_raw, Mapping) or "mean" not in stat_raw or "var" not in stat_raw:
+    if not isinstance(stat_raw, Mapping) or "var" not in stat_raw:
         raise RuntimeError(f"Unexpected stat.pt structure: keys={list(stat_raw.keys()) if isinstance(stat_raw, Mapping) else type(stat_raw)}")
-    stat_mean = torch.as_tensor(stat_raw["mean"], dtype=torch.float32)
     stat_var = torch.as_tensor(stat_raw["var"], dtype=torch.float32)
+    if stat_raw.get("mean") is None:
+        stat_mean = torch.zeros_like(stat_var, dtype=torch.float32)
+    else:
+        stat_mean = torch.as_tensor(stat_raw["mean"], dtype=torch.float32)
     if stat_mean.ndim == 3:
         stat_mean = stat_mean.unsqueeze(0)
     if stat_var.ndim == 3:
