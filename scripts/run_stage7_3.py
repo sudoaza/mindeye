@@ -1435,11 +1435,13 @@ def main() -> None:
     rows: dict[str, s71.SubjectRows] = {}
     tr_set, sel_set, cal_set, ev_set, vh_set = set(tr_ids), set(sel_ids), set(cal_ids), set(ev_ids), set(vh_ids)
     for subj in list(cache_paths.keys()):
-        rows[subj] = s71.build_subject_rows(
+        r = s71.build_subject_rows(
             metas[subj], subj,
             tr_set=tr_set, sel_set=sel_set, cal_set=cal_set, eval_set=ev_set, vh_set=vh_set,
             is_train=(subj in train_subjects),
         )
+        r.positions = store.read_positions(subj)
+        rows[subj] = r
 
     # Verify 100% sealed_512 coverage across all subjects
     for subj in train_subjects + transfer_subjects:
