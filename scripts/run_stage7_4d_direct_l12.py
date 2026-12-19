@@ -152,6 +152,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--s73-dir", type=Path, default=DEFAULT_S73_DIR)
     p.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
     p.add_argument("--s67-dir", type=Path, default=s71.DEFAULT_S67_DIR)
+    p.add_argument("--a0-artifact-dir", type=Path, default=s71.DEFAULT_A0_DIR)
     p.add_argument("--dit-cache-dir", type=Path, default=s71.DEFAULT_DIT_CACHE_DIR)
     p.add_argument("--dit-subpath", type=str, default=s71.DEFAULT_DIT_SUBPATH)
     p.add_argument("--neuro-cache-dir", type=Path, default=s71.DEFAULT_NEURO_DIR)
