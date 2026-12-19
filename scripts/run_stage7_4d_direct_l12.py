@@ -16,6 +16,23 @@ Pre-registered protocol:
 
 from __future__ import annotations
 
+import os as _os
+
+# Thread configuration is REQUIRED and enforced before torch is imported. Same rationale as
+# run_stage7_3.py: a 13.6-core container quota on a 128-core host. Unset OMP defaults to the
+# host core count (OpenBLAS thrashing); OMP=1 serializes CPU-side scoring (~2x slower units).
+# Launch:
+#   OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=8 MKL_NUM_THREADS=8 \
+#     .venv-ubm/bin/python scripts/run_stage7_4d_direct_l12.py
+_REQUIRED_THREAD_ENV = {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "8", "MKL_NUM_THREADS": "8"}
+_thread_env_problems = [
+    f"{k}={_os.environ.get(k)!r} (required {v!r})"
+    for k, v in _REQUIRED_THREAD_ENV.items()
+    if _os.environ.get(k) != v
+]
+if _thread_env_problems:
+    raise SystemExit("Refusing to start; thread env mismatch: " + "; ".join(_thread_env_problems))
+
 import argparse
 import gc
 import json

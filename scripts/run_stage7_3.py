@@ -6,9 +6,33 @@ Governance rules enforced in code:
 1. Matrix frozen: g_frac=0.50, s_frac=1.00, strength=0.20 (from locked Stage 7.2).
 2. New sealed 512-image cohort (`sealed_512`) disjoint from train_fit, dev_select,
    dev_calib, and verify_512; evaluated ONCE in 7.3b, NEVER touched by 7.3a or 7.3c.
+
+Thread configuration (REQUIRED; enforced at startup, before torch is imported):
+    OPENBLAS_NUM_THREADS=1  OMP_NUM_THREADS=8  MKL_NUM_THREADS=8
+Launch:
+    OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=8 MKL_NUM_THREADS=8 \
+      .venv-ubm/bin/python scripts/run_stage7_3.py --all --output-dir /workspace/things-eeg2/stage7_3
+
+Why: the container has a 13.6-core CPU quota on a 128-core host. Unset OMP_NUM_THREADS
+defaults to the host core count, and OpenBLAS then oversubscribes the quota (thread
+thrashing: 1600%+ CPU with GPU idle, no progress). Pinning OMP_NUM_THREADS=1 instead
+serialized the CPU-side `score_decoded_images_stage71` (SSIM, pooling, residual math
+run on CPU tensors), giving ~90 s/unit. OMP=8 restored parallel CPU scoring and
+halved unit time to ~45 s with the GPU at 92-100%. Neither was a GPU or I/O problem.
 """
 
 from __future__ import annotations
+
+import os as _os
+
+_REQUIRED_THREAD_ENV = {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "8", "MKL_NUM_THREADS": "8"}
+_thread_env_problems = [
+    f"{k}={_os.environ.get(k)!r} (required {v!r})"
+    for k, v in _REQUIRED_THREAD_ENV.items()
+    if _os.environ.get(k) != v
+]
+if _thread_env_problems:
+    raise SystemExit("Refusing to start; thread env mismatch: " + "; ".join(_thread_env_problems))
 
 import argparse
 import gc
