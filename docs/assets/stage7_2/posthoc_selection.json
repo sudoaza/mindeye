@@ -1,0 +1,62 @@
+{
+  "best_retrieval": {
+    "batches": 147,
+    "checkpoint_path": "/workspace/things-eeg2/stage7_2_dual_teacher/run/phase_c2/epoch_05.pt",
+    "dev_select_single_clip_native_centered_cosine": 0.20220712820688883,
+    "dev_select_single_clip_std_pairwise_2way": 0.8215472920197331,
+    "dev_select_single_clip_vith_std_pairwise_2way": 0.7829666202369615,
+    "dev_select_single_native_centered_cosine": 0.22463282777203453,
+    "dev_select_single_std_pairwise_2way": 0.8044728189085144,
+    "epoch": 5,
+    "grad_diag_first_batch": {
+      "appearance_gradient_norm": 0.0,
+      "clip_vith_gradient_norm": 0.2852926254272461,
+      "regression_gradient_norm": 0.8853937983512878,
+      "retrieval_gradient_norm": 1.2455921173095703,
+      "retrieval_regression_gradient_cosine": 0.6035277645338282
+    },
+    "loss_means": {
+      "app": 0.0,
+      "clip": 4.269882169710535,
+      "clip_vith": 4.758346333795664,
+      "reg": 6.210066659109933,
+      "total": 8.564502067306416
+    },
+    "patience_counter": 0,
+    "stage": "C2",
+    "total_seconds": 54.9,
+    "train_seconds": 27.9,
+    "trainable_params": 4935424
+  },
+  "guard": 0.02,
+  "n_eligible": 14,
+  "selected": {
+    "batches": 146,
+    "checkpoint_path": "/workspace/things-eeg2/stage7_2_dual_teacher/run/phase_c2/epoch_09.pt",
+    "dev_select_single_clip_native_centered_cosine": 0.20304411152998605,
+    "dev_select_single_clip_std_pairwise_2way": 0.8228560590765316,
+    "dev_select_single_clip_vith_std_pairwise_2way": 0.7853142774402616,
+    "dev_select_single_native_centered_cosine": 0.22777976095676422,
+    "dev_select_single_std_pairwise_2way": 0.8041566312563687,
+    "epoch": 9,
+    "grad_diag_first_batch": {
+      "appearance_gradient_norm": 0.0,
+      "clip_vith_gradient_norm": 0.3332907259464264,
+      "regression_gradient_norm": 1.0009255409240723,
+      "retrieval_gradient_norm": 1.4806033372879028,
+      "retrieval_regression_gradient_cosine": 0.6511257785536968
+    },
+    "loss_means": {
+      "app": 0.0,
+      "clip": 4.08471405506134,
+      "clip_vith": 4.622174677783495,
+      "reg": 6.012452037367102,
+      "total": 8.246483678687108
+    },
+    "patience_counter": 4,
+    "stage": "C2",
+    "total_seconds": 53.3,
+    "train_seconds": 27.7,
+    "trainable_params": 4935424
+  }
+}

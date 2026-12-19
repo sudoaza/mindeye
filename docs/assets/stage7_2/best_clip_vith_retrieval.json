@@ -1,0 +1,6 @@
+{
+  "checkpoint_path": "/workspace/things-eeg2/stage7_2_dual_teacher/run/phase_c2/epoch_09.pt",
+  "dev_select_single_clip_vith_std_pairwise_2way": 0.7853142774402616,
+  "epoch": 9,
+  "stage": "C2"
+}

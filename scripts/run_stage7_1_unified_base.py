@@ -254,11 +254,18 @@ class NeuralStack:
         tok4 = self.affine(tok4, sidx)
         return self.head.pool(tok4.reshape(tok4.shape[0], -1, tok4.shape[-1])).float()
 
-    def project(self, pooled: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None]:
+    def project(
+        self, pooled: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None, torch.Tensor | None]:
         p_clip = self.head.clip_proj(pooled).float()
         p_reg = self.head.reg_proj(pooled).float()
         p_app = self.head.app_proj(pooled).float() if self.head.app_proj is not None else None
-        return p_clip, p_reg, p_app
+        p_vith = (
+            self.head.clip_vith_proj(pooled).float()
+            if getattr(self.head, "clip_vith_proj", None) is not None
+            else None
+        )
+        return p_clip, p_reg, p_app, p_vith
 
     def fetch_train_batch(self, batch: Mapping[str, Any]) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Mixed-subject batch -> EEG `[B, C, T]`, positions `[B, C, 3]`, affine indices `[B]`."""
@@ -294,20 +301,26 @@ class NeuralStack:
         self.ubm.backbone.eval()
         clip_out: list[torch.Tensor] = []
         reg_out: list[torch.Tensor] = []
+        vith_out: list[torch.Tensor] = []
         pool_out: list[torch.Tensor] = []
         pos_all = self.rows[subject].positions.to(self.device)
+        has_vith = getattr(self.head, "clip_vith_proj", None) is not None
         for start in range(0, len(rows), batch_size):
             chunk = list(rows[start : start + batch_size])
             x = self.store.fetch_rows(subject, split_key, chunk, dtype=torch.float32).to(self.device)
             pos = pos_all.unsqueeze(0).expand(len(chunk), -1, -1)
             with torch.amp.autocast(self.device.type, dtype=torch.bfloat16, enabled=(self.device.type == "cuda")):
                 pooled = self.pooled(x, pos, self.affine_idx[subject])
-                p_clip, p_reg, _ = self.project(pooled)
+                p_clip, p_reg, _, p_vith = self.project(pooled)
             clip_out.append(p_clip.cpu())
             reg_out.append(p_reg.cpu())
+            if has_vith and p_vith is not None:
+                vith_out.append(p_vith.cpu())
             pool_out.append(pooled.cpu())
         self.head.train(was_training)
         res = {"clip": torch.cat(clip_out), "reg": torch.cat(reg_out)}
+        if has_vith and vith_out:
+            res["clip_vith"] = torch.cat(vith_out)
         if want_pooled:
             res["pooled"] = torch.cat(pool_out)
         return res
@@ -388,8 +401,14 @@ def semantic_metrics(
     bank: Mapping[str, Any],
     scaler6: TargetStandardScaler,
     gallery_ids: Sequence[str] | None = None,
+    clip_bank: Any | None = None,
+    scaler_clip: TargetStandardScaler | None = None,
 ) -> dict[str, Any]:
-    """Semantic metrics for clip and reg branches (gallery defaults to the same `ids`)."""
+    """Semantic metrics for clip and reg branches (gallery defaults to the same `ids`).
+
+    When `clip_bank` + `scaler_clip` are provided and the stack emits `clip_vith`, also
+    reports true CLIP ViT-H gallery metrics under `clip_vith`.
+    """
     ids = [str(i) for i in ids]
     gal_ids = [str(i) for i in (gallery_ids if gallery_ids is not None else ids)]
     pred = stack.predict_by_id(subject, split_key, by_id, ids, mode=mode)
@@ -410,6 +429,23 @@ def semantic_metrics(
             sd,
         )
         out[branch] = metrics
+    if (
+        clip_bank is not None
+        and scaler_clip is not None
+        and "clip_vith" in pred
+    ):
+        gt_v_row = torch.as_tensor(clip_bank.select_ordered(ids), dtype=torch.float32)
+        gt_v_gal = torch.as_tensor(clip_bank.select_ordered(gal_ids), dtype=torch.float32)
+        mu_c = scaler_clip.mean.view(-1)
+        sd_c = scaler_clip.scale.view(-1)
+        out["clip_vith"] = evaluate_semantic_metrics_full(
+            scaler_clip.inverse_transform(pred["clip_vith"]),
+            gt_v_row,
+            gt_v_gal,
+            true_idx,
+            mu_c,
+            sd_c,
+        )
     # Primary keys remain reg-branch for selection compatibility
     out.update({k: v for k, v in out["reg"].items()})
     return out
@@ -441,28 +477,44 @@ def evaluate_dev_select(
     sel_ids: Sequence[str],
     bank: Mapping[str, Any],
     scaler6: TargetStandardScaler,
+    *,
+    clip_bank: Any | None = None,
+    scaler_clip: TargetStandardScaler | None = None,
 ) -> dict[str, Any]:
-    """Primary selection metrics are FIRST-TRIAL (mode=first) for retrieval and reconstruction."""
-    single = {
-        s: semantic_metrics(
-            stack, s, "val_multirep_x", stack.rows[s].sel_by_id, sel_ids, mode="first", bank=bank, scaler6=scaler6
+    """Primary selection metrics are FIRST-TRIAL (mode=first) for retrieval and reconstruction.
+
+    DINO retrieval logs remain under `single_clip` / `averaged_clip` (historical keys —
+    Meta ClipLoss on L06, not OpenAI CLIP). True CLIP ViT-H metrics use `single_clip_vith`.
+    """
+    kw = dict(bank=bank, scaler6=scaler6, clip_bank=clip_bank, scaler_clip=scaler_clip)
+    single: dict[str, Any] = {}
+    for s in subjects:
+        _log(f"dev_select eval {s} mode=first n={len(sel_ids)}")
+        single[s] = semantic_metrics(
+            stack, s, "val_multirep_x", stack.rows[s].sel_by_id, sel_ids, mode="first", **kw
         )
-        for s in subjects
-    }
-    averaged = {
-        s: semantic_metrics(
-            stack, s, "val_multirep_x", stack.rows[s].sel_by_id, sel_ids, mode="avg", bank=bank, scaler6=scaler6
+    averaged: dict[str, Any] = {}
+    for s in subjects:
+        _log(f"dev_select eval {s} mode=avg n={len(sel_ids)}")
+        averaged[s] = semantic_metrics(
+            stack, s, "val_multirep_x", stack.rows[s].sel_by_id, sel_ids, mode="avg", **kw
         )
-        for s in subjects
-    }
-    return {
+    out: dict[str, Any] = {
         "single": macro_over_subjects(single),
         "averaged": macro_over_subjects(averaged),
         "single_clip": macro_over_subjects(single, ("clip",)),
         "averaged_clip": macro_over_subjects(averaged, ("clip",)),
+        # Alias for Stage 7.2 reporting clarity (same tensors as single_clip).
+        "single_dino_ret": macro_over_subjects(single, ("clip",)),
+        "averaged_dino_ret": macro_over_subjects(averaged, ("clip",)),
         "per_subject_single": single,
         "per_subject_averaged": averaged,
     }
+    sample = next(iter(single.values()))
+    if "clip_vith" in sample:
+        out["single_clip_vith"] = macro_over_subjects(single, ("clip_vith",))
+        out["averaged_clip_vith"] = macro_over_subjects(averaged, ("clip_vith",))
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -490,8 +542,19 @@ def train_stage(
     out_dir: Path,
     args: argparse.Namespace,
     device: torch.device,
+    clip_bank: Any | None = None,
+    scaler_clip: TargetStandardScaler | None = None,
+    clip_vith_loss_mod: nn.Module | None = None,
+    lambda_clip: float = 0.0,
+    lambda_clip_cosine: float = 0.25,
 ) -> dict[str, Any]:
-    """ClipLoss(norm_kind=y) retrieval + 0.5 * CanonicalDINOLoss regression (+ 0.20 * L02 appearance)."""
+    """ClipLoss(norm_kind=y) retrieval + 0.5 * CanonicalDINOLoss regression (+ 0.20 * L02 appearance).
+
+    Optional Stage 7.2 CLIP ViT-H aux: `lambda_clip * (ClipLoss + lambda_clip_cosine * cosine)`
+    against a dedicated CLIP bank / scaler. Mapper / Phase D still consume DINO `reg` only.
+    """
+    from mindseye.stage7_2_dual_teacher import clip_vith_aux_loss
+
     optimizer = torch.optim.AdamW(param_groups)
     trainable = [p for g in param_groups for p in g["params"] if p.requires_grad]
     img_to_trials = {
@@ -506,6 +569,15 @@ def train_stage(
         steps_per_epoch = min(steps_per_epoch, int(args.smoke_steps))
     total_steps = max(1, steps_per_epoch * int(max_epochs))
     warm = int(round(warmup_frac * total_steps))
+    use_clip_vith = (
+        float(lambda_clip) > 0.0
+        and clip_bank is not None
+        and scaler_clip is not None
+        and clip_vith_loss_mod is not None
+        and getattr(stack.head, "clip_vith_proj", None) is not None
+    )
+    # Even with λ=0, evaluate CLIP ViT-H head when present (control runs).
+    eval_clip_vith = getattr(stack.head, "clip_vith_proj", None) is not None and clip_bank is not None and scaler_clip is not None
 
     def _lr_factor(step: int) -> float:
         if warmup_frac <= 0.0:
@@ -520,6 +592,7 @@ def train_stage(
     history: list[dict[str, Any]] = []
     best_ret = -1e9
     best_ret_ep, no_imp = -1, 0
+    best_clip_vith = -1e9
     out_dir.mkdir(parents=True, exist_ok=True)
 
     for ep in range(1, int(max_epochs) + 1):
@@ -532,7 +605,7 @@ def train_stage(
         )
         if args.smoke:
             batches = batches[: int(args.smoke_steps)]
-        sums = {"clip": 0.0, "reg": 0.0, "app": 0.0, "total": 0.0}
+        sums = {"clip": 0.0, "reg": 0.0, "app": 0.0, "clip_vith": 0.0, "total": 0.0}
         grad_diag: dict[str, float] | None = None
         for bi, batch in enumerate(batches):
             x, pos, sidx = stack.fetch_train_batch(batch)
@@ -541,7 +614,7 @@ def train_stage(
             optimizer.zero_grad(set_to_none=True)
             with torch.amp.autocast(device.type, dtype=torch.bfloat16, enabled=(device.type == "cuda")):
                 pooled = stack.pooled(x, pos, sidx)
-            p_clip, p_reg, p_app = stack.project(pooled)
+            p_clip, p_reg, p_app, p_vith = stack.project(pooled)
             l_clip = clip_loss(p_clip, y6)
             l_reg = reg_loss(p_reg, y6)
             loss = l_clip + 0.5 * l_reg
@@ -551,9 +624,34 @@ def train_stage(
                 y2 = scaler2.transform(bank["l02_global"][b_rows]).to(device)
                 l_app = appearance_regression_loss(p_app, y2)
                 loss = loss + 0.20 * l_app
+            l_vith = None
+            if use_clip_vith:
+                assert p_vith is not None and clip_vith_loss_mod is not None and scaler_clip is not None
+                y_c = scaler_clip.transform(
+                    torch.as_tensor(clip_bank.select_ordered(batch["image_ids"]), dtype=torch.float32)
+                ).to(device)
+                l_vith, _parts = clip_vith_aux_loss(
+                    p_vith, y_c, clip_vith_loss_mod, lambda_cosine=float(lambda_clip_cosine)
+                )
+                loss = loss + float(lambda_clip) * l_vith
+            elif p_vith is not None and clip_vith_loss_mod is not None and scaler_clip is not None and clip_bank is not None:
+                # λ=0 control: still compute aux for logging / head warmup without adding to loss.
+                y_c = scaler_clip.transform(
+                    torch.as_tensor(clip_bank.select_ordered(batch["image_ids"]), dtype=torch.float32)
+                ).to(device)
+                l_vith, _parts = clip_vith_aux_loss(
+                    p_vith, y_c, clip_vith_loss_mod, lambda_cosine=float(lambda_clip_cosine)
+                )
             if bi == 0:
                 grad_diag = compute_shared_head_gradient_diagnostics(
-                    shared_params, l_clip, l_reg, l_app, w_runc=0.5, w_app=0.20
+                    shared_params,
+                    l_clip,
+                    l_reg,
+                    l_app,
+                    w_runc=0.5,
+                    w_app=0.20,
+                    loss_clip_vith=l_vith if use_clip_vith else None,
+                    w_clip_vith=float(lambda_clip) if use_clip_vith else 0.0,
                 )
                 _log(f"{stage} ep{ep} grad diag: {json.dumps({k: round(v, 6) for k, v in grad_diag.items()})}")
             loss.backward()
@@ -563,18 +661,29 @@ def train_stage(
             sums["clip"] += float(l_clip.item())
             sums["reg"] += float(l_reg.item())
             sums["app"] += float(l_app.item()) if l_app is not None else 0.0
+            sums["clip_vith"] += float(l_vith.item()) if l_vith is not None else 0.0
             sums["total"] += float(loss.item())
             if bi % 50 == 0:
+                extra = f" clip_vith={l_vith.item():.4f}" if l_vith is not None else ""
                 _log(
                     f"{stage} ep{ep} batch {bi}/{len(batches)} loss={loss.item():.4f} "
-                    f"clip={l_clip.item():.4f} reg={l_reg.item():.4f} lr={scheduler.get_last_lr()[0]:.2e}"
+                    f"clip={l_clip.item():.4f} reg={l_reg.item():.4f}{extra} "
+                    f"lr={scheduler.get_last_lr()[0]:.2e}"
                 )
         n_b = max(1, len(batches))
         t_train = time.time() - t_ep
 
         # Eval leaves backbone in eval(); restore LoRA train mode before next epoch
         was_backbone_training = bool(stack.ubm.backbone.training)
-        ev = evaluate_dev_select(stack, train_subjects, sel_ids, bank, scaler6)
+        ev = evaluate_dev_select(
+            stack,
+            train_subjects,
+            sel_ids,
+            bank,
+            scaler6,
+            clip_bank=clip_bank if eval_clip_vith else None,
+            scaler_clip=scaler_clip if eval_clip_vith else None,
+        )
         if lora_trainable:
             set_ubm_lora_trainable(stack.ubm, True)
             stack.ubm.backbone.train()
@@ -585,6 +694,7 @@ def train_stage(
         ret = float(ev["single"]["std_pairwise_2way"])
         rec = float(ev["single"]["native_centered_cosine"])
         clip_ret = float(ev["single_clip"]["std_pairwise_2way"])
+        clip_vith_ret = float(ev.get("single_clip_vith", {}).get("std_pairwise_2way", -1.0))
         ck_path = out_dir / f"epoch_{ep:02d}.pt"
         save_stage_checkpoint(
             ck_path,
@@ -600,6 +710,19 @@ def train_stage(
             )
         else:
             no_imp += 1
+        if eval_clip_vith and clip_vith_ret > best_clip_vith:
+            best_clip_vith = clip_vith_ret
+            save_stage_checkpoint(
+                out_dir / "best_clip_vith_retrieval.pt",
+                stack,
+                {
+                    "epoch": ep,
+                    "stage": stage,
+                    "dev_select": ev,
+                    "selection": "best_clip_vith_retrieval",
+                    "dev_select_single_clip_vith_std_pairwise_2way": clip_vith_ret,
+                },
+            )
 
         history.append(
             {
@@ -615,6 +738,7 @@ def train_stage(
                 "dev_select_single_native_centered_cosine": rec,
                 "dev_select_single_clip_std_pairwise_2way": clip_ret,
                 "dev_select_single_clip_native_centered_cosine": float(ev["single_clip"]["native_centered_cosine"]),
+                "dev_select_single_clip_vith_std_pairwise_2way": clip_vith_ret,
                 "dev_select": ev,
                 "patience_counter": no_imp,
                 "trainable_params": count_trainable(stack.head)
@@ -625,7 +749,8 @@ def train_stage(
         write_json(out_dir / "history.json", history)
         _log(
             f"{stage} ep{ep}/{max_epochs} train={t_train:.0f}s single_2w={ret:.4f} "
-            f"single_native_cos={rec:.4f} best_ret_ep={best_ret_ep} no_imp={no_imp}"
+            f"single_native_cos={rec:.4f} clip_vith_2w={clip_vith_ret:.4f} "
+            f"best_ret_ep={best_ret_ep} no_imp={no_imp}"
         )
         if no_imp > int(patience):
             _log(f"{stage} early stop after epoch {ep} (patience {patience})")
@@ -636,8 +761,11 @@ def train_stage(
         "history": history,
         "best_semantic_retrieval_epoch": best_ret_ep,
         "best_semantic_retrieval_score": best_ret,
+        "best_clip_vith_retrieval_score": best_clip_vith if eval_clip_vith else None,
         "n_trainable": len(trainable),
+        "lambda_clip": float(lambda_clip),
     }
+
 
 
 # ---------------------------------------------------------------------------
@@ -2101,6 +2229,22 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--smoke", action="store_true", help="Bound every phase under output_dir/smoke")
     ap.add_argument("--smoke-steps", type=int, default=2)
     ap.add_argument("--device", type=str, default="cuda")
+    # Stage 7.2 dual-teacher CLIP ViT-H auxiliary (optional; default off for 7.1)
+    ap.add_argument("--clip-aux", action="store_true", help="Enable Stage 7.2 CLIP ViT-H aux head")
+    ap.add_argument("--lambda-clip", type=float, default=0.25, help="Weight on CLIP ViT-H aux loss")
+    ap.add_argument("--lambda-clip-cosine", type=float, default=0.25, help="Cosine term inside CLIP aux")
+    ap.add_argument(
+        "--atm-train-pt",
+        type=Path,
+        default=Path("/workspace/things-eeg2/atm-train.pt"),
+        help="ATM CLIP ViT-H feature bank",
+    )
+    ap.add_argument(
+        "--clip-bank-dir",
+        type=Path,
+        default=None,
+        help="Digest-gated Stage 7.2 CLIP bank dir (default: <output>/stage7_2_clip_bank)",
+    )
     return ap.parse_args(argv)
 
 
@@ -2424,12 +2568,78 @@ def main(argv: Sequence[str] | None = None) -> int:
     _log(f"Base bank ready: {len(bank['image_ids'])} images ({time.time()-t2:.1f}s)")
     scaler6 = TargetStandardScaler.fit(bank["l06_global"][[bank["id_to_idx"][i] for i in canon["train_fit_ids"] if i in bank["id_to_idx"]]])
     scaler2 = TargetStandardScaler.fit(bank["l02_global"][[bank["id_to_idx"][i] for i in canon["train_fit_ids"] if i in bank["id_to_idx"]]])
+
+    clip_bank = None
+    scaler_clip = None
+    clip_vith_loss_mod = None
+    lambda_clip = float(getattr(args, "lambda_clip", 0.0) or 0.0)
+    if bool(getattr(args, "clip_aux", False)):
+        from mindseye.stage7_2_dual_teacher import (
+            audit_clip_bank_coverage,
+            build_or_load_stage72_clip_bank,
+            load_atm_clip_index,
+        )
+        clip_bank_dir = Path(args.clip_bank_dir) if args.clip_bank_dir else (Path(args.output_dir) / "stage7_2_clip_bank")
+        atm_path = Path(args.atm_train_pt)
+        # Prefer ATM-only path (no encode) for all stim-train IDs; gap-fill only if needed.
+        encode_fn = None
+        try:
+            clip_bank = build_or_load_stage72_clip_bank(
+                required_image_ids=all_ids,
+                atm_train_pt=atm_path,
+                cache_dir=clip_bank_dir,
+                image_paths=image_paths,
+                encode_fn=None,
+                device=device,
+            )
+        except ValueError as exc:
+            _log(f"CLIP bank ATM gaps: {exc}; filling via encode_clip_vith")
+            from mindseye.stage4_gen import IPAdapterSDXLGenerator
+            gen = IPAdapterSDXLGenerator(device=str(device))
+            gen.load_clip()
+            encode_fn = lambda ims, _g=gen: _g.encode_clip_vith(ims, batch_size=64)
+            clip_bank = build_or_load_stage72_clip_bank(
+                required_image_ids=all_ids,
+                atm_train_pt=atm_path,
+                cache_dir=clip_bank_dir,
+                image_paths=image_paths,
+                encode_fn=encode_fn,
+                device=device,
+            )
+        cov = audit_clip_bank_coverage(all_ids, clip_bank.image_ids)
+        write_json(clip_bank_dir / "coverage_vs_stage71_splits.json", {
+            **cov,
+            "train_fit": audit_clip_bank_coverage(canon["train_fit_ids"], clip_bank.image_ids),
+            "dev_select": audit_clip_bank_coverage(canon["dev_select_ids"], clip_bank.image_ids),
+            "verify_512": audit_clip_bank_coverage(verify_512_ids, clip_bank.image_ids),
+        })
+        tr_clip = clip_bank.select_ordered([i for i in canon["train_fit_ids"] if i in clip_bank._id_to_idx])
+        scaler_clip = TargetStandardScaler.fit(torch.as_tensor(tr_clip, dtype=torch.float32))
+        clip_vith_loss_mod = ClipLoss(norm_kind="y", temperature=False, symmetric=False).to(device)
+        _log(
+            f"CLIP ViT-H bank ready: n={len(clip_bank.image_ids)} dim={clip_bank.features.shape[1]} "
+            f"λ_clip={lambda_clip} coverage={cov['coverage_frac']:.4f}"
+        )
+
+    calib_dir = Path(args.output_dir) / "calibration"
+    # Reuse Stage 7.1 calibration when present (same train_fit digest) to avoid NFS recompute.
+    s71_calib = Path("/workspace/things-eeg2/stage7_1_unified_base_v2/calibration")
+    if (not (calib_dir / "train_fit_mean_rgb_256.safetensors").is_file()) and (s71_calib / "train_fit_mean_rgb_256.safetensors").is_file():
+        calib_dir.mkdir(parents=True, exist_ok=True)
+        import shutil
+        for name in ("train_fit_mean_rgb_256.safetensors", "train_fit_mean_rgb_256.json"):
+            src = s71_calib / name
+            dst = calib_dir / name
+            if src.is_file() and not dst.is_file():
+                shutil.copy2(src, dst)
+        _log(f"seeded calibration from {s71_calib}")
     mu_rgb, mu_meta = compute_or_load_train_mean_rgb(
         canon["train_fit_ids"],
         image_paths,
-        Path(args.output_dir) / "calibration",
+        calib_dir,
         split_digest=digest({"train": canon["train_fit_ids"], "select": canon["dev_select_ids"], "calib": canon["dev_calib_ids"]}),
     )
+    _log(f"train mean RGB ready ({tuple(mu_rgb.shape)})")
 
     # ---- Phase B (opt-in; default OFF) ----
     b_cfg = config_digest({"phase": "B", "enable": bool(args.enable_l02_probe), "pilots": pilots, "seed": int(args.train_seed)})
@@ -2454,7 +2664,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     # ---- Head + stack + losses ----
     head = UnifiedBaseDualHead(
-        emb_dim=D_MODEL, out_dim=D_MODEL, num_heads=8, enable_appearance_head=use_app
+        emb_dim=D_MODEL,
+        out_dim=D_MODEL,
+        num_heads=8,
+        enable_appearance_head=use_app,
+        enable_clip_vith_head=bool(getattr(args, "clip_aux", False)),
+        clip_vith_dim=1024,
     ).to(device)
     stack = NeuralStack(
         ubm=ubm, affine=affine, head=head, store=store, rows=rows, token_geom=token_geom,
@@ -2478,8 +2693,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             "train_seed": int(args.train_seed),
             "subjects": list(train_subjects),
             "smoke": bool(args.smoke),
+            "clip_aux": bool(getattr(args, "clip_aux", False)),
+            "lambda_clip": float(lambda_clip) if bool(getattr(args, "clip_aux", False)) else 0.0,
+            "lambda_clip_cosine": float(getattr(args, "lambda_clip_cosine", 0.25)),
         }
     )
+    clip_train_kw = {
+        "clip_bank": clip_bank,
+        "scaler_clip": scaler_clip,
+        "clip_vith_loss_mod": clip_vith_loss_mod,
+        "lambda_clip": float(lambda_clip) if bool(getattr(args, "clip_aux", False)) else 0.0,
+        "lambda_clip_cosine": float(getattr(args, "lambda_clip_cosine", 0.25)),
+    }
 
     # ---- Phase C1: freeze LoRA AND affine; train head + reg_loss only ----
     c1_dir, c2_dir = out_dir / "phase_c1", out_dir / "phase_c2"
@@ -2520,6 +2745,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             out_dir=c1_dir,
             args=args,
             device=device,
+            **clip_train_kw,
         )
         save_digest_checkpoint(c1_summary_path, train_cfg, c1_res)
 
@@ -2562,11 +2788,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             out_dir=c2_dir,
             args=args,
             device=device,
+            **clip_train_kw,
         )
         save_digest_checkpoint(c2_summary_path, train_cfg, c2_res)
 
     # ---- Post-hoc guarded selection across ALL C1+C2 epochs ----
     combined_history = list(c1_res["history"]) + list(c2_res["history"])
+    best_clip_vith_row = None
     sel = select_posthoc_guarded_checkpoint(combined_history)
     selected_row = sel["selected_row"]
     best_ret_row = sel["best_retrieval_row"]
@@ -2613,8 +2841,39 @@ def main(argv: Sequence[str] | None = None) -> int:
             "dev_select_single_clip_std_pairwise_2way": float(
                 best_clip_row["dev_select_single_clip_std_pairwise_2way"]
             ),
+            "note": "DINO L06 ClipLoss retrieval (historical key name); not OpenAI CLIP",
         },
     )
+    best_clip_vith_row = None
+    if bool(getattr(args, "clip_aux", False)):
+        best_clip_vith_row = max(
+            combined_history,
+            key=lambda r: float(r.get("dev_select_single_clip_vith_std_pairwise_2way", -1e9)),
+        )
+        load_stage_checkpoint(Path(best_clip_vith_row["checkpoint_path"]), stack)
+        save_stage_checkpoint(
+            out_dir / "best_clip_vith_retrieval.pt",
+            stack,
+            {
+                "stage": best_clip_vith_row["stage"],
+                "epoch": best_clip_vith_row["epoch"],
+                "selection": "best_clip_vith_retrieval",
+                "dev_select_single_clip_vith_std_pairwise_2way": float(
+                    best_clip_vith_row.get("dev_select_single_clip_vith_std_pairwise_2way", -1.0)
+                ),
+            },
+        )
+        write_json(
+            out_dir / "best_clip_vith_retrieval.json",
+            {
+                "stage": best_clip_vith_row["stage"],
+                "epoch": best_clip_vith_row["epoch"],
+                "checkpoint_path": best_clip_vith_row["checkpoint_path"],
+                "dev_select_single_clip_vith_std_pairwise_2way": float(
+                    best_clip_vith_row.get("dev_select_single_clip_vith_std_pairwise_2way", -1.0)
+                ),
+            },
+        )
     # Load reconstruction winner (may be C1)
     load_stage_checkpoint(Path(selected_row["checkpoint_path"]), stack)
     save_stage_checkpoint(
@@ -2830,8 +3089,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         save_digest_checkpoint(f_path, f_cfg, s705._strip_tensors(f_rep))
 
     report = {
-        "stage": "7.1",
+        "stage": "7.2" if bool(getattr(args, "clip_aux", False)) else "7.1",
         "smoke": bool(args.smoke),
+        "clip_aux": {
+            "enabled": bool(getattr(args, "clip_aux", False)),
+            "lambda_clip": float(lambda_clip) if bool(getattr(args, "clip_aux", False)) else 0.0,
+            "lambda_clip_cosine": float(getattr(args, "lambda_clip_cosine", 0.25)),
+            "best_clip_vith": (
+                {
+                    "stage": best_clip_vith_row["stage"],
+                    "epoch": best_clip_vith_row["epoch"],
+                    "dev_select_single_clip_vith_std_pairwise_2way": float(
+                        best_clip_vith_row.get("dev_select_single_clip_vith_std_pairwise_2way", -1.0)
+                    ),
+                }
+                if best_clip_vith_row is not None
+                else None
+            ),
+        },
         "config": {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items()},
         "subjects": {"train": train_subjects, "transfer": transfer, "pilot": pilots},
         "splits": split_audit,
@@ -2887,8 +3162,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             "note": "Budget Phase F decode cost from throughput_bench.phase_f_estimate; monitor free_gb",
         },
     }
-    write_json(out_dir / "stage7_1_report.json", s705._strip_tensors(report))
-    _log(f"Report written: {out_dir / 'stage7_1_report.json'} (elapsed {report['resources']['elapsed_seconds']}s)")
+    report_name = "stage7_2_report.json" if bool(getattr(args, "clip_aux", False)) else "stage7_1_report.json"
+    write_json(out_dir / report_name, s705._strip_tensors(report))
+    # Always also write stage7_1_report.json alias when not clip-aux for back-compat.
+    if not bool(getattr(args, "clip_aux", False)):
+        pass
+    else:
+        write_json(out_dir / "stage7_1_report.json", s705._strip_tensors(report))  # mirror for tooling
+    _log(f"Report written: {out_dir / report_name} (elapsed {report['resources']['elapsed_seconds']}s)")
     gc.collect()
     return 0
 

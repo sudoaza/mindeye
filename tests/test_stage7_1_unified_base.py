@@ -424,10 +424,11 @@ def test_end_to_end_synthetic_smoke() -> None:
     b, t, d = 8, 12, 64
     head = UnifiedBaseDualHead(emb_dim=d, out_dim=d, num_heads=4, enable_appearance_head=True)
     tokens = torch.randn(b, t, d)
-    p_clip, p_reg, p_app = head(tokens)
+    p_clip, p_reg, p_app, p_vith = head(tokens)
     assert p_clip.shape == (b, d)
     assert p_reg.shape == (b, d)
     assert p_app is not None and p_app.shape == (b, d)
+    assert p_vith is None
 
     y = torch.randn(b, d)
     clip_loss = ClipLoss(norm_kind="y", temperature=False, symmetric=False)

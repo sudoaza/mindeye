@@ -1006,7 +1006,7 @@ def load_stage71_base_bank(
 
 class UnifiedBaseDualHead(SharedAttentiveDualHead):
     """`SharedAttentiveDualHead` (retrieval + regression projections over one shared
-    `AttentivePool`) extended with an optional Base L02 appearance projection."""
+    `AttentivePool`) extended with optional Base L02 appearance and CLIP ViT-H aux heads."""
 
     def __init__(
         self,
@@ -1014,14 +1014,22 @@ class UnifiedBaseDualHead(SharedAttentiveDualHead):
         out_dim: int = 768,
         num_heads: int = 8,
         enable_appearance_head: bool = False,
+        enable_clip_vith_head: bool = False,
+        clip_vith_dim: int = 1024,
     ) -> None:
         super().__init__(emb_dim=emb_dim, out_dim=out_dim, num_heads=num_heads)
         self.app_proj: nn.Linear | None = nn.Linear(emb_dim, out_dim) if enable_appearance_head else None
+        self.clip_vith_proj: nn.Linear | None = (
+            nn.Linear(emb_dim, int(clip_vith_dim)) if enable_clip_vith_head else None
+        )
 
-    def forward(self, tokens: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None]:  # type: ignore[override]
+    def forward(  # type: ignore[override]
+        self, tokens: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None, torch.Tensor | None]:
         pooled = self.pool(tokens)
         p_app = self.app_proj(pooled) if self.app_proj is not None else None
-        return self.clip_proj(pooled), self.reg_proj(pooled), p_app
+        p_vith = self.clip_vith_proj(pooled) if self.clip_vith_proj is not None else None
+        return self.clip_proj(pooled), self.reg_proj(pooled), p_app, p_vith
 
 
 def appearance_regression_loss(pred: torch.Tensor, target: torch.Tensor, eps: float = 1e-8) -> torch.Tensor:
@@ -1150,6 +1158,8 @@ def compute_shared_head_gradient_diagnostics(
     *,
     w_runc: float = 0.5,
     w_app: float = 0.20,
+    loss_clip_vith: torch.Tensor | None = None,
+    w_clip_vith: float = 0.25,
 ) -> dict[str, float]:
     """Measure exact per-head gradient norms and cosine on shared `AttentivePool` parameters
     without modifying `.grad` buffers."""
@@ -1159,6 +1169,7 @@ def compute_shared_head_gradient_diagnostics(
             "retrieval_gradient_norm": 0.0,
             "regression_gradient_norm": 0.0,
             "appearance_gradient_norm": 0.0,
+            "clip_vith_gradient_norm": 0.0,
             "retrieval_regression_gradient_cosine": 0.0,
         }
 
@@ -1182,11 +1193,17 @@ def compute_shared_head_gradient_diagnostics(
         n_app = float(g_app.norm(2).item())
     else:
         n_app = 0.0
+    if loss_clip_vith is not None:
+        g_vith = _flat_grad(float(w_clip_vith) * loss_clip_vith)
+        n_vith = float(g_vith.norm(2).item())
+    else:
+        n_vith = 0.0
 
     return {
         "retrieval_gradient_norm": n_ret,
         "regression_gradient_norm": n_reg,
         "appearance_gradient_norm": n_app,
+        "clip_vith_gradient_norm": n_vith,
         "retrieval_regression_gradient_cosine": cos_rr,
     }
 

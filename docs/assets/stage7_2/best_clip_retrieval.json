@@ -1,0 +1,7 @@
+{
+  "checkpoint_path": "/workspace/things-eeg2/stage7_2_dual_teacher/run/phase_c2/epoch_09.pt",
+  "dev_select_single_clip_std_pairwise_2way": 0.8228560590765316,
+  "epoch": 9,
+  "note": "DINO L06 ClipLoss retrieval (historical key name); not OpenAI CLIP",
+  "stage": "C2"
+}
