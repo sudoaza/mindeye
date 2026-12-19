@@ -40,6 +40,9 @@ def test_spatial_token_head_shape_and_padding_mask() -> None:
     out = head(tokens)
     assert out.shape == (3, N_SPATIAL_TOKENS, 768)
     assert torch.isfinite(out).all()
+    # bf16 trunk tokens (autocast) must work against fp32 head parameters
+    out_bf16 = head(tokens.to(torch.bfloat16))
+    assert out_bf16.shape == out.shape and out_bf16.dtype == torch.float32
 
 
 def test_extra_loss_forward_backward_reaches_all_new_heads() -> None:

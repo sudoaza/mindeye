@@ -74,7 +74,8 @@ class SpatialTokenHead(nn.Module):
         self.out = nn.Linear(emb_dim, emb_dim)
 
     def forward(self, tokens: torch.Tensor) -> torch.Tensor:
-        x = _flatten_tokens(tokens)
+        # Trunk tokens may be bf16 (autocast) while head params are fp32; cast to the param dtype.
+        x = _flatten_tokens(tokens).to(dtype=self.queries.dtype)
         query = self.queries.expand(x.shape[0], -1, -1)
         padding = ~_real_tokens(x)
         padding = padding & ~padding.all(dim=1, keepdim=True)

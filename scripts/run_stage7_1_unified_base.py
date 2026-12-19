@@ -660,7 +660,8 @@ def train_stage(
                 )
             l_extra = None
             if extra_loss_fn is not None:
-                l_extra, _extra_parts = extra_loss_fn(stack, batch, b_rows, pooled, tokens)
+                with torch.amp.autocast(device.type, dtype=torch.bfloat16, enabled=(device.type == "cuda")):
+                    l_extra, _extra_parts = extra_loss_fn(stack, batch, b_rows, pooled, tokens)
                 loss = loss + l_extra
             if bi == 0:
                 grad_diag = compute_shared_head_gradient_diagnostics(
