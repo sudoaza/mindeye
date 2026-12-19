@@ -487,8 +487,18 @@ def _eval_mapper_on_sealed_cohort(
     strength: float,
     units_dir: Path,
     grid_subject: str,
+    latent_fn: Any | None = None,
 ) -> dict[str, Any]:
-    """Decode & score one mapper on `cohort` across all train + transfer subjects (digest-resumable)."""
+    """Decode & score one mapper on `cohort` across all train + transfer subjects (digest-resumable).
+
+    `latent_fn(subject, by_id, ids, mode, g_scale, s_scale) -> z_native` overrides the default
+    mapper path (Stage 7.4D passes its spatial-head readout; 7.3 callers leave it None).
+    """
+    if latent_fn is None:
+        def latent_fn(subject, by_id, ids, mode, g, s):  # noqa: E306
+            return s71.neural_latents(
+                stack, mapper, scaler6, subject, by_id, ids, mode=mode, global_scale=g, spatial_scale=s
+            )
     seeds = [int(s) for s in args.seeds]
     if args.smoke:
         seeds = seeds[:1]
@@ -565,10 +575,7 @@ def _eval_mapper_on_sealed_cohort(
 
         for mode in ("first", "avg"):
             mtag = f"neural_{mode}"
-            z = s71.neural_latents(
-                stack, mapper, scaler6, subj, rows.ev_by_id, cohort, mode=mode,
-                global_scale=g_scale, spatial_scale=s_scale,
-            )
+            z = latent_fn(subj, rows.ev_by_id, cohort, mode, g_scale, s_scale)
             pre_cos = s71._latent_component_cosines(z, oracle_z, bank["l12_train_position_mean"])
 
             def _run_s0(_z=z, _subj=subj, _mtag=mtag):
@@ -610,10 +617,7 @@ def _eval_mapper_on_sealed_cohort(
 
     # Ensure grid_subject RGBs exist even if loaded from cache
     if f"neural_first_locked" not in grid_rgb and grid_subject in stack.rows:
-        z_g = s71.neural_latents(
-            stack, mapper, scaler6, grid_subject, stack.rows[grid_subject].ev_by_id, cohort,
-            mode="first", global_scale=g_scale, spatial_scale=s_scale,
-        )
+        z_g = latent_fn(grid_subject, stack.rows[grid_subject].ev_by_id, cohort, "first", g_scale, s_scale)
         grid_rgb["neural_first_locked"] = decoder.decode(z_g, strength=strength, seed=seeds[0])
         perm0 = derange_by_image_id(list(cohort), seed=seeds[0])
         grid_rgb["neural_first_shuffled"] = decoder.decode(z_g[perm0], strength=strength, seed=seeds[0])

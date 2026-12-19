@@ -1,39 +1,163 @@
-"""Stage 7.4D — Direct DINOv2-Base L12 prediction (mapper eliminated).
+"""Stage 7.4D — Direct DINOv2-Base L12 prediction, amended design (Option A).
 
-Retargets `dino_ret_proj` and `dino_reg_proj` from DINOv2-Base L06 directly to
-native Base `l12_global` (`[B, 768]`), removes the lossy L06→L12 ridge mapper
-entirely, and feeds predicted L12 globals directly into frozen `DiT-DH-XL` +
-Base RAE via `reconstruct_native_base_latent` (`spatial_scale = 0.0`).
+No mapper anywhere. The encoder predicts the frozen decoder's native Base L12 latent
+directly, in two parts:
+
+- `l12_global`  : AttentivePool(768) -> 768, target L12 global          (MSE via CanonicalDINOLoss)
+- `l12_spatial` : 16-query attention over UBM tokens -> [16, 768], target L12 4x4 spatial
+                  (standardized MSE, primary -> decoder)
+
+Auxiliary multi-depth supervision (weight `w_aux`, pre-registered, not swept):
+
+- `l06_global_proj` : pooled -> 768, target L06 global                  (MSE)
+- `l06_spatial`     : 16-query attention -> [16, 768], target L06 4x4 spatial (MSE)
+
+`clip_vith` (ClipLoss, lambda 0.25) and the retrieval-eval head are unchanged from 7.2.
+The decoder consumes `reconstruct_native_base_latent(global, spatial, pos_mean, g_scale, s_scale)`
+with `g_scale = 0.50 * g_unc` and `s_scale = 1.00 * s_unc` (both RMS-calibrated on mapper_holdout).
 """
 
 from __future__ import annotations
 
-from typing import Any, Mapping
+from pathlib import Path
+from typing import Any, Callable, Mapping, Sequence
 
-import numpy as np
 import torch
+import torch.nn as nn
 import torch.nn.functional as F
+from safetensors.torch import load_file as load_safetensors_pt
+from safetensors.torch import save_file as save_safetensors_pt
 
+from mindseye.cache import atomic_path, digest
+from mindseye.stage5_ubm import _flatten_tokens, _real_tokens
 from mindseye.stage7_1_unified_base import (
     _normalize_sample_weights,
+    config_digest,
+    load_digest_checkpoint,
     reconstruct_native_base_latent,
     rms_distribution_stats,
+    save_digest_checkpoint,
 )
+from mindseye.stage7_targets import _load_rgb_batch, decompose_dino_patches, pool_spatial_residuals
+
+N_SPATIAL_TOKENS = 16
+EMB_DIM = 768
+DINO_PATCH_GRID = 16  # DINOv2-Base at 224 px, patch 14 -> 16x16 patch tokens
 
 
 def make_direct_l12_target_bank_view(bank: Mapping[str, Any]) -> dict[str, Any]:
-    """Return a non-mutating view of `bank` where `l06_global` points to `l12_global`.
+    """Non-mutating bank view for the direct-L12 stage.
 
-    Allows reusing Stage 7.1/7.2's `train_stage`, `evaluate_dev_select`, and
-    `semantic_metrics` verbatim with zero training-loop divergence while keeping
-    the underlying bank dict intact.
+    - `l06_global` -> `l12_global` (so Stage 7.1/7.2 `train_stage`/`semantic_metrics` retarget
+      the global heads to L12 without loop divergence).
+    - keeps the original L06 global as `l06_aux_global` (auxiliary target).
     """
     if "l12_global" not in bank:
         raise KeyError("Base bank missing required 'l12_global' tensor")
     view = dict(bank)
+    view["l06_aux_global"] = bank["l06_global"]
     view["l06_global"] = bank["l12_global"]
     view["direct_target_layer"] = "l12_global"
     return view
+
+
+class SpatialTokenHead(nn.Module):
+    """16 learned queries attend over UBM tokens -> `[B, 16, D]` spatial tokens (+ linear out)."""
+
+    def __init__(self, emb_dim: int = EMB_DIM, num_heads: int = 8, n_tokens: int = N_SPATIAL_TOKENS) -> None:
+        super().__init__()
+        while emb_dim % num_heads != 0:
+            num_heads //= 2
+        self.n_tokens = int(n_tokens)
+        self.queries = nn.Parameter(torch.randn(1, self.n_tokens, emb_dim) * emb_dim**-0.5)
+        self.attn = nn.MultiheadAttention(emb_dim, num_heads=num_heads, batch_first=True)
+        self.out = nn.Linear(emb_dim, emb_dim)
+
+    def forward(self, tokens: torch.Tensor) -> torch.Tensor:
+        x = _flatten_tokens(tokens)
+        query = self.queries.expand(x.shape[0], -1, -1)
+        padding = ~_real_tokens(x)
+        padding = padding & ~padding.all(dim=1, keepdim=True)
+        pooled, _ = self.attn(query, x, x, key_padding_mask=padding, need_weights=False)
+        return self.out(pooled)
+
+
+def attach_direct_l12_heads(head: nn.Module) -> None:
+    """Attach the Option A heads to a `UnifiedBaseDualHead` (registered as submodules, so they
+    are saved/loaded by the existing head state_dict checkpoints)."""
+    head.l12_spatial = SpatialTokenHead()
+    head.l06_global_proj = nn.Linear(EMB_DIM, EMB_DIM)
+    head.l06_spatial = SpatialTokenHead()
+
+
+def make_direct_l12_extra_loss(
+    bank: Mapping[str, Any],
+    *,
+    scaler_s12: Any,
+    scaler_aux_g: Any,
+    scaler_s06: Any,
+    device: torch.device,
+    w_s12: float = 0.5,
+    w_aux: float = 0.2,
+) -> Callable[..., tuple[torch.Tensor, dict[str, float]]]:
+    """Extra loss hook for `train_stage(extra_loss_fn=...)`.
+
+    L = w_s12 * MSE(l12_spatial) + w_aux * (MSE(l06_global_proj) + MSE(l06_spatial))
+    Weights are pre-registered (w_s12 mirrors the 0.5 regression weight; w_aux in [0.1, 0.25]).
+    """
+
+    def _fn(stack: Any, batch: Mapping[str, Any], b_rows: Sequence[int], pooled: torch.Tensor, tokens: torch.Tensor):
+        rows = list(b_rows)
+        y_s12 = scaler_s12.transform(bank["l12_spatial_4x4"][rows].float().flatten(1)).to(device)
+        l_s12 = F.mse_loss(stack.head.l12_spatial(tokens).flatten(1), y_s12)
+        y_ag = scaler_aux_g.transform(bank["l06_aux_global"][rows].float()).to(device)
+        l_ag = F.mse_loss(stack.head.l06_global_proj(pooled), y_ag)
+        y_s6 = scaler_s06.transform(bank["l06_spatial_4x4"][rows].float().flatten(1)).to(device)
+        l_s6 = F.mse_loss(stack.head.l06_spatial(tokens).flatten(1), y_s6)
+        loss = float(w_s12) * l_s12 + float(w_aux) * (l_ag + l_s6)
+        return loss, {"l12_spatial": float(l_s12.item()), "l06_global": float(l_ag.item()), "l06_spatial": float(l_s6.item())}
+
+    return _fn
+
+
+class DirectL12Readout:
+    """Decodes a trained direct-L12 stack into native Base L12 latents (no mapper).
+
+    Holds the standardizers (fit on readout_train only), the train-fit native position mean, and
+    the amplitude metadata. Exposes `.metadata` so Stage 7.3 evaluation helpers can log it.
+    """
+
+    def __init__(
+        self,
+        *,
+        scaler_g: Any,
+        scaler_s: Any,
+        train_position_mean: torch.Tensor,
+        metadata: Mapping[str, Any] | None = None,
+    ) -> None:
+        self.scaler_g = scaler_g
+        self.scaler_s = scaler_s
+        self.train_position_mean = train_position_mean.detach().float().cpu()
+        self.metadata: dict[str, Any] = dict(metadata or {})
+
+    def latent(
+        self,
+        stack: Any,
+        subject: str,
+        by_id: Mapping[str, list[int]],
+        ids: Sequence[str],
+        *,
+        mode: str,
+        global_scale: float,
+        spatial_scale: float,
+    ) -> torch.Tensor:
+        out = stack.predict_by_id(subject, "val_multirep_x", by_id, ids, mode=mode)
+        g = self.scaler_g.inverse_transform(out["reg"]).float()
+        s = self.scaler_s.inverse_transform(out["spatial"]).float().view(-1, N_SPATIAL_TOKENS, EMB_DIM)
+        z = reconstruct_native_base_latent(
+            g, s, self.train_position_mean, global_scale=float(global_scale), spatial_scale=float(spatial_scale)
+        )
+        return z
 
 
 def calibrate_direct_l12_global_scale(
@@ -42,10 +166,9 @@ def calibrate_direct_l12_global_scale(
     gt_l12_global: torch.Tensor,
     sample_weights: torch.Tensor | None = None,
 ) -> dict[str, Any]:
-    """Compute leak-free scalar uncapped amplitude scale `rms(gt) / rms(pred)` on held-out split.
+    """Leak-free scalar uncapped amplitude scale `rms(gt) / rms(pred)` on held-out split.
 
-    Zero learned matrix parameters — only matches RMS amplitude to native DiT coordinates,
-    consistent with Stage 7.1/7.2's `fit_amplitude_scales_from_oof`.
+    Works for any `[N, D]` tensors (used for global `[N, 768]` and flattened spatial `[N, 12288]`).
     """
     p = pred_l12_global.detach().float().cpu()
     y = gt_l12_global.detach().float().cpu()
@@ -84,49 +207,102 @@ def calibrate_direct_l12_global_scale(
     }
 
 
-class DirectL12IdentityMapper:
-    """Zero-parameter identity adapter feeding predicted native `l12_global` directly to frozen DiT+RAE.
+def extract_l06_spatial_4x4(
+    *,
+    rae_base: Any,
+    image_paths: Mapping[str, str],
+    image_ids: Sequence[str],
+    train_fit_ids: Sequence[str],
+    cache_path: Path,
+    device: torch.device,
+    batch_size: int = 64,
+) -> torch.Tensor:
+    """L06 4x4 spatial auxiliary target `[N, 16, 768]` (fp32 CPU), digest-verified cache.
 
-    Conforms to `.predict_native_latent(pred_l12_global, global_scale=..., spatial_scale=0.0)`
-    so `s71.neural_latents` and `_eval_mapper_on_sealed_cohort` work identically with zero mapper.
+    Patch tokens of DINOv2-Base hidden_states[6] at 224 px (16x16 grid; last 256 tokens after
+    cls + register tokens). Decomposed exactly like the L12 target (`decompose_dino_patches`
+    against the train-fit position mean, then 4x4 pooling of the zero-mean residual).
     """
+    ids = [str(i) for i in image_ids]
+    train_set = set(str(i) for i in train_fit_ids)
+    expected = config_digest(
+        {
+            "schema": "stage7_4d_l06_spatial4x4_v1",
+            "ids": digest(ids),
+            "train_fit": digest(sorted(train_set)),
+            "rae_model_id": str(getattr(rae_base, "model_id", "nyu-visionx/RAE-dinov2-wReg-base-ViTXL-n08")),
+            "grid": DINO_PATCH_GRID,
+        }
+    )
+    meta_path = cache_path.with_suffix(".json")
+    if cache_path.is_file() and meta_path.is_file():
+        if load_digest_checkpoint(meta_path, expected) is not None:
+            return load_safetensors_pt(str(cache_path), device="cpu")["l06_spatial_4x4"].float()
 
-    def __init__(self, train_position_mean: torch.Tensor, metadata: Mapping[str, Any] | None = None) -> None:
-        self.train_position_mean = train_position_mean.detach().float().cpu()
-        self.metadata: dict[str, Any] = dict(metadata or {})
+    dev = torch.device(device)
+    inner = rae_base.model  # caller has loaded `rae_base`
+    inner.eval()
+    enc = inner.encoder
+    enc_dtype = next(enc.parameters()).dtype
+    # Same normalization lookup as `build_base_bank` (model attrs if present, else ImageNet).
+    raw_mean = getattr(inner, "encoder_mean", None)
+    raw_std = getattr(inner, "encoder_std", None)
+    enc_mean = (
+        torch.tensor([0.485, 0.456, 0.406], device=dev, dtype=torch.float32)
+        if raw_mean is None else raw_mean.to(device=dev, dtype=torch.float32)
+    ).view(1, 3, 1, 1)
+    enc_std = (
+        torch.tensor([0.229, 0.224, 0.225], device=dev, dtype=torch.float32)
+        if raw_std is None else raw_std.to(device=dev, dtype=torch.float32)
+    ).view(1, 3, 1, 1)
+    n_p = DINO_PATCH_GRID * DINO_PATCH_GRID
 
-    def predict_native_latent(
-        self,
-        pred_sem: torch.Tensor,
-        *,
-        global_scale: float = 1.0,
-        spatial_scale: float = 0.0,
-    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        g_nat = pred_sem.detach().float().cpu()
-        b, d = int(g_nat.shape[0]), int(g_nat.shape[1])
-        s4 = torch.zeros((b, 16, d), dtype=torch.float32)
-        z = reconstruct_native_base_latent(
-            g_nat,
-            s4,
-            self.train_position_mean,
-            global_scale=float(global_scale),
-            spatial_scale=0.0,
-        )
-        return z, g_nat, s4
+    def _patch_tokens(batch_ids: Sequence[str]) -> torch.Tensor:
+        rgb = _load_rgb_batch([str(image_paths[i]) for i in batch_ids]).to(device=dev, dtype=torch.float32)
+        x_224 = F.interpolate(rgb, size=(224, 224), mode="bicubic", align_corners=False)
+        x_norm = ((x_224 - enc_mean) / enc_std).to(dtype=enc_dtype)
+        with torch.no_grad():
+            hs = enc(pixel_values=x_norm, output_hidden_states=True).hidden_states[6]
+        if hs.shape[1] < n_p + 1:
+            raise RuntimeError(f"hidden_states[6] has {hs.shape[1]} tokens; expected >= {n_p + 1}")
+        return hs[:, -n_p:, :].float()
+
+    train_idx = [k for k, iid in enumerate(ids) if iid in train_set]
+    if not train_idx:
+        raise ValueError("No train_fit ids in image_ids; cannot fit the L06 position mean")
+    pos_sum = torch.zeros((n_p, EMB_DIM), dtype=torch.float64)
+    for start in range(0, len(train_idx), int(batch_size)):
+        b = [ids[k] for k in train_idx[start : start + int(batch_size)]]
+        pos_sum += _patch_tokens(b).sum(dim=0).cpu().to(torch.float64)
+    pos_mean_l06 = (pos_sum / float(len(train_idx))).to(dtype=torch.float32).to(dev)
+
+    buf = torch.empty((len(ids), N_SPATIAL_TOKENS, EMB_DIM), dtype=torch.float16)
+    for start in range(0, len(ids), int(batch_size)):
+        end = min(start + int(batch_size), len(ids))
+        patches = _patch_tokens(ids[start:end])
+        _, sp16 = decompose_dino_patches(patches, pos_mean_l06)
+        buf[start:end] = pool_spatial_residuals(sp16, resolutions=(4,))[4].to(dtype=torch.float16).cpu()
+
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    with atomic_path(cache_path) as tmp:
+        save_safetensors_pt({"l06_spatial_4x4": buf.contiguous()}, str(tmp))
+    save_digest_checkpoint(meta_path, expected, {"n": len(ids), "n_train_fit": len(train_idx)})
+    return buf.float()
 
 
 def evaluate_dev_calib_ceiling_gate(ceiling_c2w: float) -> dict[str, Any]:
-    """Hard gate before Stage 7.4D `sealed_512` evaluation based on `dev_calib-128` ceiling.
+    """Hard gate before Stage 7.4D `sealed_512` evaluation, on the COMBINED L12 ceiling.
 
-    - >= 0.90: proceed as designed (spatial residual contributes negligibly)
-    - 0.75..0.90: proceed, report ceiling explicitly (spatial contributes modestly)
-    - < 0.75: HARD STOP before `sealed_512` (spatial head needed)
+    The ceiling is `GT global + GT 4x4 spatial` (both at exact scale) on dev_calib-128.
+    - >= 0.90: proceed as designed
+    - 0.75..0.90: proceed, report the ceiling explicitly
+    - < 0.75: HARD STOP before sealed_512
     """
     c = float(ceiling_c2w)
     if c >= 0.90:
         tier, proceed, stop = "proceed_as_designed", True, False
     elif c >= 0.75:
-        tier, proceed, stop = "proceed_with_spatial_caveat", True, False
+        tier, proceed, stop = "proceed_with_ceiling_caveat", True, False
     else:
         tier, proceed, stop = "stop_ceiling_too_low", False, True
     return {
@@ -151,12 +327,11 @@ def decide_direct_l12_adoption(
     max_clip_drop: float = 0.01,
     max_pix_drop: float = 0.015,
 ) -> dict[str, Any]:
-    """Pre-registered Stage 7.4D decision rule:
+    """Pre-registered Stage 7.4D decision rule (verbatim from the handover):
 
-    Adopt direct-L12 if ConvNeXt first-trial locked improves by >1 pt (`min_c2w_gain=0.01`)
-    with paired 95% CI excluding 0, and CLIP ViT-H retrieval does not drop >1 pt.
-    If ConvNeXt + CLIP pass but pixel residual drops materially, adopt with an explicit caveat
-    rather than reverting on pixel residual / SSIM alone.
+    Adopt if ConvNeXt first-trial locked improves by >1 pt with paired 95% CI excluding 0, and
+    CLIP ViT-H pair does not drop >1 pt. If pixel residual or SSIM drops, adopt WITH an explicit
+    caveat (do not revert on pixel/SSIM alone).
     """
     d_c2w = float(direct_first_c2w - baseline_first_c2w)
     d_pix = float(direct_first_pix - baseline_first_pix)

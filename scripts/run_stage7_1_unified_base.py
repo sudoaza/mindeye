@@ -247,12 +247,16 @@ class NeuralStack:
         self.affine_idx = {s: affine.index_for_subject(s) for s in rows}
         self.device = device
 
-    def pooled(self, x: torch.Tensor, pos: torch.Tensor, sidx: int | torch.Tensor | None) -> torch.Tensor:
-        """`[B, C, T]` EEG + `[B, C, 3]` positions -> pooled `[B, 768]` (shared AttentivePool)."""
+    def encode(self, x: torch.Tensor, pos: torch.Tensor, sidx: int | torch.Tensor | None) -> torch.Tensor:
+        """`[B, C, T]` EEG + `[B, C, 3]` positions -> flat UBM tokens `[B, N, 768]` (after subject affine)."""
         tok3 = self.ubm.forward_tokens(x, pos)
         tok4 = reshape_ubm_tokens(tok3, self.n_ch, self.n_tm, self.token_order)
         tok4 = self.affine(tok4, sidx)
-        return self.head.pool(tok4.reshape(tok4.shape[0], -1, tok4.shape[-1])).float()
+        return tok4.reshape(tok4.shape[0], -1, tok4.shape[-1])
+
+    def pooled(self, x: torch.Tensor, pos: torch.Tensor, sidx: int | torch.Tensor | None) -> torch.Tensor:
+        """`[B, C, T]` EEG + `[B, C, 3]` positions -> pooled `[B, 768]` (shared AttentivePool)."""
+        return self.head.pool(self.encode(x, pos, sidx)).float()
 
     def project(
         self, pooled: torch.Tensor
@@ -303,15 +307,20 @@ class NeuralStack:
         reg_out: list[torch.Tensor] = []
         vith_out: list[torch.Tensor] = []
         pool_out: list[torch.Tensor] = []
+        spatial_out: list[torch.Tensor] = []
         pos_all = self.rows[subject].positions.to(self.device)
         has_vith = getattr(self.head, "clip_vith_proj", None) is not None
+        has_spatial = getattr(self.head, "l12_spatial", None) is not None
         for start in range(0, len(rows), batch_size):
             chunk = list(rows[start : start + batch_size])
             x = self.store.fetch_rows(subject, split_key, chunk, dtype=torch.float32).to(self.device)
             pos = pos_all.unsqueeze(0).expand(len(chunk), -1, -1)
             with torch.amp.autocast(self.device.type, dtype=torch.bfloat16, enabled=(self.device.type == "cuda")):
-                pooled = self.pooled(x, pos, self.affine_idx[subject])
+                tokens = self.encode(x, pos, self.affine_idx[subject])
+                pooled = self.head.pool(tokens).float()
                 p_clip, p_reg, _, p_vith = self.project(pooled)
+                if has_spatial:
+                    spatial_out.append(self.head.l12_spatial(tokens).float().flatten(1).cpu())
             clip_out.append(p_clip.cpu())
             reg_out.append(p_reg.cpu())
             if has_vith and p_vith is not None:
@@ -321,6 +330,8 @@ class NeuralStack:
         res = {"clip": torch.cat(clip_out), "reg": torch.cat(reg_out)}
         if has_vith and vith_out:
             res["clip_vith"] = torch.cat(vith_out)
+        if has_spatial:
+            res["spatial"] = torch.cat(spatial_out)
         if want_pooled:
             res["pooled"] = torch.cat(pool_out)
         return res
@@ -547,8 +558,12 @@ def train_stage(
     clip_vith_loss_mod: nn.Module | None = None,
     lambda_clip: float = 0.0,
     lambda_clip_cosine: float = 0.25,
+    extra_loss_fn: Any | None = None,
 ) -> dict[str, Any]:
     """ClipLoss(norm_kind=y) retrieval + 0.5 * CanonicalDINOLoss regression (+ 0.20 * L02 appearance).
+
+    `extra_loss_fn(stack, batch, b_rows, pooled, tokens) -> (loss, parts)` (optional) adds
+    stage-specific terms (Stage 7.4D: L12 spatial head + L06 auxiliary heads).
 
     Optional Stage 7.2 CLIP ViT-H aux: `lambda_clip * (ClipLoss + lambda_clip_cosine * cosine)`
     against a dedicated CLIP bank / scaler. Mapper / Phase D still consume DINO `reg` only.
@@ -613,7 +628,8 @@ def train_stage(
             y6 = scaler6.transform(bank["l06_global"][b_rows]).to(device)
             optimizer.zero_grad(set_to_none=True)
             with torch.amp.autocast(device.type, dtype=torch.bfloat16, enabled=(device.type == "cuda")):
-                pooled = stack.pooled(x, pos, sidx)
+                tokens = stack.encode(x, pos, sidx)
+                pooled = stack.head.pool(tokens).float()
             p_clip, p_reg, p_app, p_vith = stack.project(pooled)
             l_clip = clip_loss(p_clip, y6)
             l_reg = reg_loss(p_reg, y6)
@@ -642,6 +658,10 @@ def train_stage(
                 l_vith, _parts = clip_vith_aux_loss(
                     p_vith, y_c, clip_vith_loss_mod, lambda_cosine=float(lambda_clip_cosine)
                 )
+            l_extra = None
+            if extra_loss_fn is not None:
+                l_extra, _extra_parts = extra_loss_fn(stack, batch, b_rows, pooled, tokens)
+                loss = loss + l_extra
             if bi == 0:
                 grad_diag = compute_shared_head_gradient_diagnostics(
                     shared_params,
