@@ -9,6 +9,7 @@ from mindseye.stage7_4_direct_l12 import (
     DirectL12IdentityMapper,
     calibrate_direct_l12_global_scale,
     decide_direct_l12_adoption,
+    evaluate_dev_calib_ceiling_gate,
     make_direct_l12_target_bank_view,
 )
 
@@ -83,3 +84,28 @@ def test_decide_direct_l12_adoption_rules() -> None:
     )
     assert small["adopt_direct_l12"] is False
     assert np.isclose(small["delta_first_locked_convnext_2way"], 0.006)
+
+    # Pixel residual drops while ConvNeXt + CLIP pass -> adopt with explicit caveat
+    pix_cav = decide_direct_l12_adoption(
+        baseline_first_c2w=0.568,
+        direct_first_c2w=0.610,
+        baseline_first_pix=0.123,
+        direct_first_pix=0.095,
+        baseline_clip_vith_2way=0.785,
+        direct_clip_vith_2way=0.785,
+        delta_first_c2w_ci={"ci_low": 0.020, "ci_high": 0.060},
+    )
+    assert pix_cav["adopt_direct_l12"] is True
+    assert pix_cav["verdict"] == "adopt_direct_l12_with_pixel_caveat"
+    assert pix_cav["checks"]["pixel_residual_guard_ok"] is False
+
+
+def test_dev_calib_ceiling_gate_tiers() -> None:
+    g_hi = evaluate_dev_calib_ceiling_gate(0.94)
+    assert g_hi["tier"] == "proceed_as_designed" and g_hi["proceed_to_sealed_512"] and not g_hi["stop_before_sealed"]
+
+    g_mid = evaluate_dev_calib_ceiling_gate(0.82)
+    assert g_mid["tier"] == "proceed_with_spatial_caveat" and g_mid["proceed_to_sealed_512"] and not g_mid["stop_before_sealed"]
+
+    g_lo = evaluate_dev_calib_ceiling_gate(0.71)
+    assert g_lo["tier"] == "stop_ceiling_too_low" and not g_lo["proceed_to_sealed_512"] and g_lo["stop_before_sealed"]

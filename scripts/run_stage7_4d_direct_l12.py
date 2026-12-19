@@ -80,12 +80,13 @@ from mindseye.stage7_4_direct_l12 import (  # noqa: E402
     DirectL12IdentityMapper,
     calibrate_direct_l12_global_scale,
     decide_direct_l12_adoption,
+    evaluate_dev_calib_ceiling_gate,
     make_direct_l12_target_bank_view,
 )
 
 DEFAULT_S72_DIR = Path("/workspace/things-eeg2/stage7_2_dual_teacher")
 DEFAULT_S73_DIR = Path("/workspace/things-eeg2/stage7_3")
-DEFAULT_OUTPUT_DIR = Path("/workspace/things-eeg2/stage7_4d_direct_l12")
+DEFAULT_OUTPUT_DIR = Path("/workspace/things-eeg2/stage7_4d")
 LOCKED_G_FRAC = 0.50
 LOCKED_STRENGTH = 0.20
 
@@ -482,23 +483,50 @@ def main() -> None:
     decoder = s71.BaseDecoder(rae_base, dit, stat, bool(compat["rae_already_dit_normalized"]), device)
     cn_eval = ConvNeXtEvaluator(device=device)
 
-    # Diagnostic on dev_calib 128 (matches 7.3a exactly; NEVER used for sealed selection)
-    n_diag = min(128, len(cal_use))
+    # Diagnostic on exact dev_calib-128 slice (matches 7.3a verbatim; ALWAYS 128 images, even in --smoke!)
+    cal_all = sorted(set(cal_ids))
+    n_diag = min(128, len(cal_all))
     rng_d = np.random.default_rng(int(args.split_seed))
-    diag_ids = [cal_use[i] for i in sorted(rng_d.choice(len(cal_use), size=n_diag, replace=False).tolist())]
-    if args.smoke:
-        diag_ids = diag_ids[: min(8, len(diag_ids))]
+    diag_ids = [cal_all[i] for i in sorted(rng_d.choice(len(cal_all), size=n_diag, replace=False).tolist())]
     gt_d = s71.load_gt_rgb_256(image_paths, diag_ids)
     gt_d_cn = cn_eval.encode_rgb_tensors(gt_d)
     bi_d = [bank_raw["id_to_idx"][i] for i in diag_ids]
     z_gt_g_only, _, _ = direct_mapper.predict_native_latent(bank_raw["l12_global"][bi_d], global_scale=1.0, spatial_scale=0.0)
+    dec_gt_g_only_s0 = decoder.decode(z_gt_g_only, strength=0.0, seed=int(args.seeds[0]))
+    gt_g_only_s0, _, _ = score_decoded_images_stage71(dec_gt_g_only_s0, gt_d, mu_rgb, gt_d_cn, diag_ids, cn_eval)
     dec_gt_g_only = decoder.decode(z_gt_g_only, strength=float(args.strength), seed=int(args.seeds[0]))
     gt_g_only_summ, _, _ = score_decoded_images_stage71(dec_gt_g_only, gt_d, mu_rgb, gt_d_cn, diag_ids, cn_eval)
+    ceiling_gate = evaluate_dev_calib_ceiling_gate(gt_g_only_summ["convnext_2way"])
+    ceiling_payload = {
+        "n_images": len(diag_ids),
+        "ids_digest": digest(diag_ids),
+        "s0_00": {k: float(v) for k, v in gt_g_only_s0.items()},
+        "s_locked": {k: float(v) for k, v in gt_g_only_summ.items()},
+        "strength_locked": float(args.strength),
+        "gate": ceiling_gate,
+    }
+    write_json(run_dir / "dev_calib_128_ceiling.json", ceiling_payload)
     _log(
-        f"dev_calib-128 GT l12_global-only (zero spatial) ceiling @s={args.strength}: "
-        f"c2w={gt_g_only_summ['convnext_2way']:.4f} pix_r={gt_g_only_summ['pixel_residual_pearson_r']:.4f} "
-        f"ssim={gt_g_only_summ['ssim']:.4f}"
+        f"dev_calib-128 GT l12_global-only (zero spatial) ceiling: "
+        f"@s=0.00 c2w={gt_g_only_s0['convnext_2way']:.4f} pix_r={gt_g_only_s0['pixel_residual_pearson_r']:.4f} ssim={gt_g_only_s0['ssim']:.4f} | "
+        f"@s={args.strength} c2w={gt_g_only_summ['convnext_2way']:.4f} pix_r={gt_g_only_summ['pixel_residual_pearson_r']:.4f} ssim={gt_g_only_summ['ssim']:.4f} "
+        f"-> gate={ceiling_gate['tier']}"
     )
+    if ceiling_gate["stop_before_sealed"] and not args.smoke:
+        blocked_report = {
+            "stage": "7.4D_direct_l12",
+            "smoke": False,
+            "sealed_512_blocked_by_ceiling_gate": True,
+            "wall_seconds": round(time.time() - t_start, 1),
+            "dev_calib_direct_l12_latent_9subj": dev_calib_latent,
+            "dev_calib_128_gt_l12_global_only_ceiling": ceiling_payload,
+        }
+        write_json(run_dir / "stage7_4d_report.json", blocked_report)
+        _log(
+            f"HARD STOP before sealed_512: dev_calib-128 ceiling c2w={gt_g_only_summ['convnext_2way']:.4f} < 0.75. "
+            "Report written; sealed_512 untouched."
+        )
+        return
 
     # 8. ONCE sealed_512 evaluation of Direct-L12 (reusing cached Stage 7.3b baseline units!)
     cohort = list(sealed_pack["sealed_512_ids"])
@@ -661,7 +689,7 @@ def main() -> None:
             "strength_locked": float(args.strength),
         },
         "dev_calib_direct_l12_latent_9subj": dev_calib_latent,
-        "dev_calib_128_gt_l12_global_only_ceiling": {k: float(v) for k, v in gt_g_only_summ.items()},
+        "dev_calib_128_gt_l12_global_only_ceiling": ceiling_payload,
         "direct_l12_sealed": eval_direct["summary"],
         "semantic_and_clip_vith_sealed": {
             "train_macro": sem_macro,

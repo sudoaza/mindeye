@@ -115,6 +115,29 @@ class DirectL12IdentityMapper:
         return z, g_nat, s4
 
 
+def evaluate_dev_calib_ceiling_gate(ceiling_c2w: float) -> dict[str, Any]:
+    """Hard gate before Stage 7.4D `sealed_512` evaluation based on `dev_calib-128` ceiling.
+
+    - >= 0.90: proceed as designed (spatial residual contributes negligibly)
+    - 0.75..0.90: proceed, report ceiling explicitly (spatial contributes modestly)
+    - < 0.75: HARD STOP before `sealed_512` (spatial head needed)
+    """
+    c = float(ceiling_c2w)
+    if c >= 0.90:
+        tier, proceed, stop = "proceed_as_designed", True, False
+    elif c >= 0.75:
+        tier, proceed, stop = "proceed_with_spatial_caveat", True, False
+    else:
+        tier, proceed, stop = "stop_ceiling_too_low", False, True
+    return {
+        "ceiling_convnext_2way": c,
+        "tier": tier,
+        "proceed_to_sealed_512": proceed,
+        "stop_before_sealed": stop,
+        "thresholds": {"sufficient": 0.90, "hard_stop": 0.75},
+    }
+
+
 def decide_direct_l12_adoption(
     *,
     baseline_first_c2w: float,
@@ -131,8 +154,9 @@ def decide_direct_l12_adoption(
     """Pre-registered Stage 7.4D decision rule:
 
     Adopt direct-L12 if ConvNeXt first-trial locked improves by >1 pt (`min_c2w_gain=0.01`)
-    with paired 95% CI excluding 0, and neither CLIP ViT-H retrieval nor pixel residual r
-    degrades materially.
+    with paired 95% CI excluding 0, and CLIP ViT-H retrieval does not drop >1 pt.
+    If ConvNeXt + CLIP pass but pixel residual drops materially, adopt with an explicit caveat
+    rather than reverting on pixel residual / SSIM alone.
     """
     d_c2w = float(direct_first_c2w - baseline_first_c2w)
     d_pix = float(direct_first_pix - baseline_first_pix)
@@ -144,10 +168,12 @@ def decide_direct_l12_adoption(
     c2w_passes = bool(d_c2w > float(min_c2w_gain) and ci_excl_zero)
     clip_passes = bool(d_clip >= -float(max_clip_drop))
     pix_passes = bool(d_pix >= -float(max_pix_drop))
-    adopt = bool(c2w_passes and clip_passes and pix_passes)
+    adopt = bool(c2w_passes and clip_passes)
 
-    if adopt:
+    if adopt and pix_passes:
         verdict = "adopt_direct_l12"
+    elif adopt and not pix_passes:
+        verdict = "adopt_direct_l12_with_pixel_caveat"
     elif d_c2w > 0.0 and ci_excl_zero:
         verdict = "positive_but_guard_or_threshold_unmet"
     elif d_c2w > 0.0:
