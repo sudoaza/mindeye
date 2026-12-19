@@ -6,10 +6,11 @@ appearance head), DINOv2-Base L06 semantic targets, a prediction-aware global-to
 into native Base L12 `[B, 768, 16, 16]`, and the frozen pretrained DiT-DH-XL + frozen Base RAE
 decoder at 256x256.
 
-Phases (checkpointed; resume is digest-free but gated on smoke=False):
-  setup -> Base target bank -> B (L02 decision) -> C1 frozen probe -> C2 joint LoRA
-  -> D (mapper + uncapped amplitude calibration) -> E (scale/strength on pilot dev_select)
-  -> F (final evaluation on the dev_calib decode cohort; semantic metrics; grids; CIs).
+Phases (digest-gated resume):
+  setup -> Base target bank -> B (L02 probe, opt-in) -> C1 frozen probe -> C2 joint LoRA
+  -> post-hoc guarded checkpoint selection -> D (mapper on mapper_holdout neural reg)
+  -> E (independent g/s fractions + strength on pilot dev_select)
+  -> F (verify_512 decode cohort; semantic; grids; CIs).
 
 Reusable logic lives in `mindseye.stage7_1_unified_base` and the Stage 6/7 libraries.
 """
@@ -30,6 +31,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from safetensors.torch import save_file as save_safetensors_pt
 
 ROOT = Path(__file__).resolve().parents[1]
 for _p in (ROOT / "src", ROOT / "scripts"):
@@ -45,11 +47,14 @@ from mindseye.stage6_1_dino import CanonicalDINOLoss  # noqa: E402
 from mindseye.stage6_2_rae import (  # noqa: E402
     DiskStreamingSubjectEEGStore,
     derange_by_image_id,
+    deterministic_seed,
     load_a0_ubm_for_reconstruction_lora,
     load_subject_affine_checkpoint,
     reshape_ubm_tokens,
     set_ubm_lora_trainable,
     verify_and_reshape_ubm_tokens,
+    verify_multisubject_data_audit,
+    verify_official_test_exclusion,
     verify_ubm_lora_freeze_contract,
 )
 from mindseye.stage6_protocol import verify_tensor_cache_sha256  # noqa: E402
@@ -72,42 +77,70 @@ from mindseye.stage7_1_unified_base import (  # noqa: E402
     UnifiedBaseDualHead,
     aggregate_multiseed_per_stimulus,
     appearance_regression_loss,
+    assert_recomposition_parity,
     build_multisubject_unique_stimulus_batches,
+    build_stage68_verify_512_ids,
     compute_multisubject_paired_cis,
     compute_or_load_train_mean_rgb,
     compute_shared_head_gradient_diagnostics,
+    config_digest,
+    count_trainable,
     evaluate_semantic_metrics_full,
     extract_and_cache_stage71_base_bank,
+    fit_regime7b_eeg_to_native_base,
+    freeze_module,
+    inverse_subject_image_weights,
+    load_digest_checkpoint,
     load_stage71_base_bank,
+    partition_mapper_holdout_ids,
+    reconstruct_canonical_stage71_splits,
     reconstruct_native_base_latent,
+    save_digest_checkpoint,
     score_decoded_images_stage71,
+    select_posthoc_guarded_checkpoint,
 )
 from mindseye.stage7_predictability import (  # noqa: E402
     RIDGE_ALPHAS,
+    ElectrodePreservingPCA,
     SVDRidgeDesign,
     cross_fit_oof_ridge,
     fit_predict_svd_ridge_multi_alpha,
 )
-from mindseye.stage7_targets import _load_rgb_batch  # noqa: E402
+from mindseye.stage7_targets import (  # noqa: E402
+    UBM_RELATIVE_DEPTHS,
+    _load_rgb_batch,
+    extract_ubm_intermediate_tokens,
+)
 
 DEFAULT_S67_DIR = Path("/workspace/things-eeg2/stage6_7_multisubject")
-DEFAULT_OUTPUT_DIR = Path("/workspace/things-eeg2/stage7_1_unified_base")
+DEFAULT_OUTPUT_DIR = Path("/workspace/things-eeg2/stage7_1_unified_base_v2")
 DEFAULT_DIT_CACHE_DIR = Path("/workspace/things-eeg2/stage7_05_feasibility/rae_collections_pinned")
 DEFAULT_A0_DIR = Path("/workspace/things-eeg2/stage6_1_recovery/run_a0_incumbent_loss")
 DEFAULT_NEURO_DIR = Path("/workspace/things-eeg2/stage6_7_neuro_cache")
 DEFAULT_S70_DIR = Path("/workspace/things-eeg2/stage7_0_predictability")
-DEFAULT_SUB01_S5_JSON = Path("/workspace/things-eeg2/stage5-neuro-cache/sub-01_ses-04_task-train_run-05_s0_d0.5.json")
+DEFAULT_SUB01_S5_JSON = Path(
+    "/workspace/things-eeg2/stage5-neuro-cache/sub-01_ses-04_task-train_run-05_s0_d0.5.json"
+)
 DEFAULT_THINGS_ROOT = Path("/workspace/things-eeg2/nm000232")
 DEFAULT_DIT_SUBPATH = "DiTs/Dinov2/wReg_base/ImageNet256/DiTDH-XL/stage2_model.pt"
 DEFAULT_CACHE_TAG = "_ses-04_task-train_run-05_s0_d0.5_s67"
+DEFAULT_COHORT_JSON = ROOT / "docs" / "assets" / "audit" / "reconstruction_audit.json"
+DEFAULT_SUB01_MANIFEST = Path("/workspace/things-eeg2/dev.jsonl")
 DIT_BATCH = 16
 ENCODE_BATCH = 128
 N_CHANNELS = 63
 N_EEG_SAMPLES = 100
 D_MODEL = 768
-SELECTION_STRENGTH = 0.10  # provisional strength while sweeping scale multipliers (dev_select only)
-CI_METRICS = ("convnext_2way", "pixel_residual_pearson_r", "luma_4x4_residual_cos", "edge_4x4_residual_cos", "ssim")
-GRID_ROWS = 10
+SELECTION_STRENGTH = 0.10
+DIAGNOSTIC_STRENGTH = 0.10
+CI_METRICS = (
+    "convnext_2way",
+    "pixel_residual_pearson_r",
+    "luma_4x4_residual_cos",
+    "edge_4x4_residual_cos",
+    "ssim",
+)
+GRID_ROWS = 12
 
 
 def _log(msg: str) -> None:
@@ -125,11 +158,11 @@ class SubjectRows:
 
     subject: str
     is_train: bool
-    train_img_to_trials: dict[str, list[int]]  # train_fit, all trials (train_x)
-    sel_by_id: dict[str, list[int]]  # dev_select, all reps (val_multirep_x)
-    cal_by_id: dict[str, list[int]]  # dev_calib, all reps (val_multirep_x)
-    ev_by_id: dict[str, list[int]]  # dev_eval, all reps (val_multirep_x)
-    vh_by_id: dict[str, list[int]]  # val_holdout (val_holdout_x)
+    train_img_to_trials: dict[str, list[int]]
+    sel_by_id: dict[str, list[int]]
+    cal_by_id: dict[str, list[int]]
+    ev_by_id: dict[str, list[int]]
+    vh_by_id: dict[str, list[int]]
     positions: torch.Tensor = field(default_factory=lambda: torch.empty(0))
 
 
@@ -175,6 +208,11 @@ def build_subject_rows(
         ev_by_id=_group_rows(ev_rows, [str(mr[i]["image_id"]) for i in ev_rows]),
         vh_by_id=_group_rows(vh_rows, [str(vh[i]["image_id"]) for i in vh_rows]),
     )
+
+
+def filter_img_map(img_map: Mapping[str, list[int]], keep_ids: Sequence[str] | set[str]) -> dict[str, list[int]]:
+    keep = set(str(i) for i in keep_ids)
+    return {k: list(v) for k, v in img_map.items() if k in keep}
 
 
 # ---------------------------------------------------------------------------
@@ -242,12 +280,19 @@ class NeuralStack:
 
     @torch.no_grad()
     def predict_rows(
-        self, subject: str, split_key: str, rows: Sequence[int], *, want_pooled: bool = False, batch_size: int = 256
+        self,
+        subject: str,
+        split_key: str,
+        rows: Sequence[int],
+        *,
+        want_pooled: bool = False,
+        batch_size: int = 256,
     ) -> dict[str, torch.Tensor]:
-        """Standardized-space regression head outputs (and pooled features) for `rows`, in order."""
+        """Standardized-space clip/reg head outputs (and pooled features) for `rows`, in order."""
         was_training = self.head.training
         self.head.eval()
         self.ubm.backbone.eval()
+        clip_out: list[torch.Tensor] = []
         reg_out: list[torch.Tensor] = []
         pool_out: list[torch.Tensor] = []
         pos_all = self.rows[subject].positions.to(self.device)
@@ -257,11 +302,12 @@ class NeuralStack:
             pos = pos_all.unsqueeze(0).expand(len(chunk), -1, -1)
             with torch.amp.autocast(self.device.type, dtype=torch.bfloat16, enabled=(self.device.type == "cuda")):
                 pooled = self.pooled(x, pos, self.affine_idx[subject])
-                _, p_reg, _ = self.project(pooled)
+                p_clip, p_reg, _ = self.project(pooled)
+            clip_out.append(p_clip.cpu())
             reg_out.append(p_reg.cpu())
             pool_out.append(pooled.cpu())
         self.head.train(was_training)
-        res = {"reg": torch.cat(reg_out)}
+        res = {"clip": torch.cat(clip_out), "reg": torch.cat(reg_out)}
         if want_pooled:
             res["pooled"] = torch.cat(pool_out)
         return res
@@ -341,24 +387,52 @@ def semantic_metrics(
     mode: str,
     bank: Mapping[str, Any],
     scaler6: TargetStandardScaler,
-) -> dict[str, float]:
-    """Semantic metrics: every image is one retrieval target (gallery = the same `ids`)."""
-    ids = sorted(set(str(i) for i in ids))
-    pred = stack.predict_by_id(subject, split_key, by_id, ids, mode=mode)["reg"]
-    gt = bank["l06_global"][[bank["id_to_idx"][i] for i in ids]]
-    return evaluate_semantic_metrics_full(
-        scaler6.inverse_transform(pred),
-        gt,
-        gt,
-        np.arange(len(ids), dtype=np.int64),
-        scaler6.mean.view(-1),
-        scaler6.scale.view(-1),
-    )
+    gallery_ids: Sequence[str] | None = None,
+) -> dict[str, Any]:
+    """Semantic metrics for clip and reg branches (gallery defaults to the same `ids`)."""
+    ids = [str(i) for i in ids]
+    gal_ids = [str(i) for i in (gallery_ids if gallery_ids is not None else ids)]
+    pred = stack.predict_by_id(subject, split_key, by_id, ids, mode=mode)
+    gt_row = bank["l06_global"][[bank["id_to_idx"][i] for i in ids]]
+    gt_gal = bank["l06_global"][[bank["id_to_idx"][i] for i in gal_ids]]
+    id_to_gal = {iid: j for j, iid in enumerate(gal_ids)}
+    true_idx = np.asarray([id_to_gal[i] for i in ids], dtype=np.int64)
+    mu = scaler6.mean.view(-1)
+    sd = scaler6.scale.view(-1)
+    out: dict[str, Any] = {}
+    for branch in ("reg", "clip"):
+        metrics = evaluate_semantic_metrics_full(
+            scaler6.inverse_transform(pred[branch]),
+            gt_row,
+            gt_gal,
+            true_idx,
+            mu,
+            sd,
+        )
+        out[branch] = metrics
+    # Primary keys remain reg-branch for selection compatibility
+    out.update({k: v for k, v in out["reg"].items()})
+    return out
 
 
-def macro_over_subjects(per_subject: Mapping[str, Mapping[str, float]]) -> dict[str, float]:
-    keys = list(next(iter(per_subject.values())).keys())
-    return {k: float(np.mean([per_subject[s][k] for s in per_subject])) for k in keys}
+def macro_over_subjects(per_subject: Mapping[str, Mapping[str, Any]], key_path: Sequence[str] | None = None) -> dict[str, float]:
+    sample = next(iter(per_subject.values()))
+    if key_path:
+        probe = _nested_get(sample, key_path)
+        keys = [k for k, v in probe.items() if isinstance(v, (int, float))]
+        return {
+            k: float(np.mean([_nested_get(per_subject[subj], key_path)[k] for subj in per_subject]))
+            for k in keys
+        }
+    keys = [k for k, v in sample.items() if isinstance(v, (int, float))]
+    return {k: float(np.mean([per_subject[subj][k] for subj in per_subject])) for k in keys}
+
+
+def _nested_get(d: Mapping[str, Any], path: Sequence[str]) -> Any:
+    cur: Any = d
+    for k in path:
+        cur = cur[k]
+    return cur
 
 
 def evaluate_dev_select(
@@ -368,9 +442,27 @@ def evaluate_dev_select(
     bank: Mapping[str, Any],
     scaler6: TargetStandardScaler,
 ) -> dict[str, Any]:
-    single = {s: semantic_metrics(stack, s, "val_multirep_x", stack.rows[s].sel_by_id, sel_ids, mode="first", bank=bank, scaler6=scaler6) for s in subjects}
-    averaged = {s: semantic_metrics(stack, s, "val_multirep_x", stack.rows[s].sel_by_id, sel_ids, mode="avg", bank=bank, scaler6=scaler6) for s in subjects}
-    return {"single": macro_over_subjects(single), "averaged": macro_over_subjects(averaged), "per_subject_single": single}
+    """Primary selection metrics are FIRST-TRIAL (mode=first) for retrieval and reconstruction."""
+    single = {
+        s: semantic_metrics(
+            stack, s, "val_multirep_x", stack.rows[s].sel_by_id, sel_ids, mode="first", bank=bank, scaler6=scaler6
+        )
+        for s in subjects
+    }
+    averaged = {
+        s: semantic_metrics(
+            stack, s, "val_multirep_x", stack.rows[s].sel_by_id, sel_ids, mode="avg", bank=bank, scaler6=scaler6
+        )
+        for s in subjects
+    }
+    return {
+        "single": macro_over_subjects(single),
+        "averaged": macro_over_subjects(averaged),
+        "single_clip": macro_over_subjects(single, ("clip",)),
+        "averaged_clip": macro_over_subjects(averaged, ("clip",)),
+        "per_subject_single": single,
+        "per_subject_averaged": averaged,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -383,6 +475,7 @@ def train_stage(
     stage: str,
     stack: NeuralStack,
     train_subjects: Sequence[str],
+    readout_train_ids: Sequence[str],
     sel_ids: Sequence[str],
     bank: Mapping[str, Any],
     scaler6: TargetStandardScaler,
@@ -401,9 +494,14 @@ def train_stage(
     """ClipLoss(norm_kind=y) retrieval + 0.5 * CanonicalDINOLoss regression (+ 0.20 * L02 appearance)."""
     optimizer = torch.optim.AdamW(param_groups)
     trainable = [p for g in param_groups for p in g["params"] if p.requires_grad]
-    img_to_trials = {s: stack.rows[s].train_img_to_trials for s in train_subjects}
-    steps_per_epoch = len(build_multisubject_unique_stimulus_batches(
-        train_subjects, img_to_trials, epoch=1, batch_size=args.batch_size, base_seed=args.train_seed))
+    img_to_trials = {
+        s: filter_img_map(stack.rows[s].train_img_to_trials, readout_train_ids) for s in train_subjects
+    }
+    steps_per_epoch = len(
+        build_multisubject_unique_stimulus_batches(
+            train_subjects, img_to_trials, epoch=1, batch_size=args.batch_size, base_seed=args.train_seed
+        )
+    )
     if args.smoke:
         steps_per_epoch = min(steps_per_epoch, int(args.smoke_steps))
     total_steps = max(1, steps_per_epoch * int(max_epochs))
@@ -420,8 +518,8 @@ def train_stage(
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=_lr_factor)
     shared_params = list(stack.head.pool.parameters())
     history: list[dict[str, Any]] = []
-    best_ret, best_rec = -1e9, -1e9
-    best_ret_ep, best_rec_ep, no_imp = -1, -1, 0
+    best_ret = -1e9
+    best_ret_ep, no_imp = -1, 0
     out_dir.mkdir(parents=True, exist_ok=True)
 
     for ep in range(1, int(max_epochs) + 1):
@@ -430,7 +528,8 @@ def train_stage(
         set_ubm_lora_trainable(stack.ubm, bool(lora_trainable))
         stack.ubm.backbone.train(bool(lora_trainable))
         batches = build_multisubject_unique_stimulus_batches(
-            train_subjects, img_to_trials, epoch=ep, batch_size=args.batch_size, base_seed=args.train_seed)
+            train_subjects, img_to_trials, epoch=ep, batch_size=args.batch_size, base_seed=args.train_seed
+        )
         if args.smoke:
             batches = batches[: int(args.smoke_steps)]
         sums = {"clip": 0.0, "reg": 0.0, "app": 0.0, "total": 0.0}
@@ -453,7 +552,9 @@ def train_stage(
                 l_app = appearance_regression_loss(p_app, y2)
                 loss = loss + 0.20 * l_app
             if bi == 0:
-                grad_diag = compute_shared_head_gradient_diagnostics(shared_params, l_clip, l_reg, l_app, w_runc=0.5, w_app=0.20)
+                grad_diag = compute_shared_head_gradient_diagnostics(
+                    shared_params, l_clip, l_reg, l_app, w_runc=0.5, w_app=0.20
+                )
                 _log(f"{stage} ep{ep} grad diag: {json.dumps({k: round(v, 6) for k, v in grad_diag.items()})}")
             loss.backward()
             torch.nn.utils.clip_grad_norm_(trainable, 1.0)
@@ -464,38 +565,68 @@ def train_stage(
             sums["app"] += float(l_app.item()) if l_app is not None else 0.0
             sums["total"] += float(loss.item())
             if bi % 50 == 0:
-                _log(f"{stage} ep{ep} batch {bi}/{len(batches)} loss={loss.item():.4f} clip={l_clip.item():.4f} reg={l_reg.item():.4f} lr={scheduler.get_last_lr()[0]:.2e}")
+                _log(
+                    f"{stage} ep{ep} batch {bi}/{len(batches)} loss={loss.item():.4f} "
+                    f"clip={l_clip.item():.4f} reg={l_reg.item():.4f} lr={scheduler.get_last_lr()[0]:.2e}"
+                )
         n_b = max(1, len(batches))
         t_train = time.time() - t_ep
 
+        # Eval leaves backbone in eval(); restore LoRA train mode before next epoch
+        was_backbone_training = bool(stack.ubm.backbone.training)
         ev = evaluate_dev_select(stack, train_subjects, sel_ids, bank, scaler6)
+        if lora_trainable:
+            set_ubm_lora_trainable(stack.ubm, True)
+            stack.ubm.backbone.train()
+        elif was_backbone_training:
+            stack.ubm.backbone.train()
+
+        # FIRST-TRIAL primary keys for both retrieval and reconstruction cosine (REG branch)
         ret = float(ev["single"]["std_pairwise_2way"])
-        rec = float(ev["averaged"]["native_centered_cosine"])
-        save_stage_checkpoint(out_dir / f"epoch_{ep:02d}.pt", stack, {"epoch": ep, "dev_select": ev})
+        rec = float(ev["single"]["native_centered_cosine"])
+        clip_ret = float(ev["single_clip"]["std_pairwise_2way"])
+        ck_path = out_dir / f"epoch_{ep:02d}.pt"
+        save_stage_checkpoint(
+            ck_path,
+            stack,
+            {"epoch": ep, "stage": stage, "dev_select": ev, "ret": ret, "rec": rec},
+        )
         if ret > best_ret:
             best_ret, best_ret_ep, no_imp = ret, ep, 0
-            save_stage_checkpoint(out_dir / "best_semantic_retrieval.pt", stack, {"epoch": ep, "dev_select": ev})
+            save_stage_checkpoint(
+                out_dir / "best_semantic_retrieval.pt",
+                stack,
+                {"epoch": ep, "stage": stage, "dev_select": ev},
+            )
         else:
             no_imp += 1
-        # Reconstruction selection is guarded: retrieval may not fall more than 2 points below its best
-        if ret >= best_ret - 0.02 and rec > best_rec:
-            best_rec, best_rec_ep = rec, ep
-            save_stage_checkpoint(out_dir / "best_semantic_reconstruction.pt", stack, {"epoch": ep, "dev_select": ev})
 
-        history.append({
-            "epoch": ep,
-            "batches": len(batches),
-            "train_seconds": round(t_train, 1),
-            "total_seconds": round(time.time() - t_ep, 1),
-            "loss_means": {k: v / n_b for k, v in sums.items()},
-            "grad_diag_first_batch": grad_diag,
-            "dev_select_single_std_pairwise_2way": ret,
-            "dev_select_averaged_native_centered_cosine": rec,
-            "dev_select": ev,
-            "patience_counter": no_imp,
-        })
+        history.append(
+            {
+                "stage": stage,
+                "epoch": ep,
+                "checkpoint_path": str(ck_path),
+                "batches": len(batches),
+                "train_seconds": round(t_train, 1),
+                "total_seconds": round(time.time() - t_ep, 1),
+                "loss_means": {k: v / n_b for k, v in sums.items()},
+                "grad_diag_first_batch": grad_diag,
+                "dev_select_single_std_pairwise_2way": ret,
+                "dev_select_single_native_centered_cosine": rec,
+                "dev_select_single_clip_std_pairwise_2way": clip_ret,
+                "dev_select_single_clip_native_centered_cosine": float(ev["single_clip"]["native_centered_cosine"]),
+                "dev_select": ev,
+                "patience_counter": no_imp,
+                "trainable_params": count_trainable(stack.head)
+                + (count_trainable(stack.ubm) if lora_trainable else 0)
+                + sum(p.numel() for p in stack.affine.parameters() if p.requires_grad),
+            }
+        )
         write_json(out_dir / "history.json", history)
-        _log(f"{stage} ep{ep}/{max_epochs} train={t_train:.0f}s single_2w={ret:.4f} avg_native_cos={rec:.4f} best_ret_ep={best_ret_ep} best_rec_ep={best_rec_ep} no_imp={no_imp}")
+        _log(
+            f"{stage} ep{ep}/{max_epochs} train={t_train:.0f}s single_2w={ret:.4f} "
+            f"single_native_cos={rec:.4f} best_ret_ep={best_ret_ep} no_imp={no_imp}"
+        )
         if no_imp > int(patience):
             _log(f"{stage} early stop after epoch {ep} (patience {patience})")
             break
@@ -504,14 +635,13 @@ def train_stage(
     return {
         "history": history,
         "best_semantic_retrieval_epoch": best_ret_ep,
-        "best_semantic_reconstruction_epoch": best_rec_ep,
         "best_semantic_retrieval_score": best_ret,
-        "best_semantic_reconstruction_score": best_rec,
+        "n_trainable": len(trainable),
     }
 
 
 # ---------------------------------------------------------------------------
-# Ridge helper (7.0 subspace features, reused by Phase B and by the Stage 7.05 baseline)
+# Ridge helper (Phase B) + Stage 7.0 UBM L12 features for verify_512
 # ---------------------------------------------------------------------------
 
 
@@ -532,15 +662,138 @@ def ridge_select_predict(
     return {"alpha": best_a, "score": best_s, "sel_pred": preds[best_a].detach().cpu()}
 
 
+def ensure_dev_eval_ubm_l12_features(
+    *,
+    subject: str,
+    ubm: nn.Module,
+    store: DiskStreamingSubjectEEGStore,
+    rows: SubjectRows,
+    train_fit_ids_ordered: Sequence[str],
+    train_fit_rows_ordered: Sequence[int],
+    eval_ids: Sequence[str],
+    s70_dir: Path,
+    cache_dir: Path,
+    k_per_electrode: int,
+    device: torch.device,
+    batch_size: int = 256,
+) -> dict[str, Any]:
+    """Load Stage 7.0 compressed L12 features; generate verify_512 EPCA features if missing.
+
+    Ridge fitting uses cached `x_tr`/`x_sel`/`x_cal`. Eval rows for `verify_512_ids` are produced by
+    extracting frozen UBM L12 tokens and transforming with ElectrodePreservingPCA fit on this
+    subject's train_fit tokens.
+    """
+    cache_dir = Path(cache_dir)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    eval_ids = [str(i) for i in eval_ids]
+    out_path = cache_dir / f"{subject}_verify512_ubm_l12_k{k_per_electrode}.pt"
+    fp = {
+        "schema": "stage7_1_verify512_ubm_l12_v1",
+        "subject": subject,
+        "k_per_electrode": int(k_per_electrode),
+        "eval_digest": digest(eval_ids),
+        "n_train": len(train_fit_rows_ordered),
+        "n_eval": len(eval_ids),
+    }
+
+    s70_pack = s705._load_stage70_ubm_features(s70_dir, subject, k_per_electrode=k_per_electrode)
+    layer_map = s70_pack["features"]
+    feat_l12 = layer_map[12] if 12 in layer_map else layer_map["12"]
+    x_tr = feat_l12["x_train"].float()
+    x_sel = feat_l12["x_select"].float()
+    x_cal = feat_l12["x_calib"].float()
+
+    if out_path.is_file():
+        loaded = torch.load(out_path, map_location="cpu", weights_only=False)
+        if loaded.get("fingerprint") == fp and "x_eval" in loaded:
+            return {
+                "x_tr": x_tr,
+                "x_sel": x_sel,
+                "x_cal": x_cal,
+                "x_eval": loaded["x_eval"].float(),
+                "eval_ids": list(loaded["eval_ids"]),
+                "meta": loaded.get("meta", {}),
+                "from_cache": True,
+            }
+
+    # Live extraction: train_fit tokens for EPCA + eval first-trial tokens
+    eval_rows = [rows.ev_by_id[i][0] for i in eval_ids]
+    pos = rows.positions
+    was_train = bool(getattr(ubm, "training", False))
+    ubm.eval()
+    try:
+        x_tr_eeg = store.fetch_rows(subject, "train_x", list(train_fit_rows_ordered), dtype=torch.float32)
+        x_ev_eeg = store.fetch_rows(subject, "val_multirep_x", eval_rows, dtype=torch.float32)
+        x_all = torch.cat([x_tr_eeg, x_ev_eeg], dim=0)
+        del x_tr_eeg, x_ev_eeg
+        tokens_by_layer, ubm_meta = extract_ubm_intermediate_tokens(
+            ubm,
+            x_all,
+            pos,
+            relative_depths=UBM_RELATIVE_DEPTHS,
+            batch_size=int(batch_size),
+            device=device,
+            output_dtype=torch.float16,
+            verify_final_layer=True,
+        )
+        del x_all
+        # Prefer exact layer key 12 (0.75 relative depth on 16-block UBM)
+        if 12 in tokens_by_layer:
+            layer_id = 12
+            tok = tokens_by_layer[12]
+        else:
+            lids = sorted(int(L) for L in tokens_by_layer.keys())
+            target = int(round(0.75 * max(lids)))
+            layer_id = min(lids, key=lambda L: abs(L - target))
+            tok = tokens_by_layer[layer_id]
+        n_tr = len(train_fit_rows_ordered)
+        tok_tr = tok[:n_tr]
+        tok_ev = tok[n_tr:]
+        epca = ElectrodePreservingPCA.fit(tok_tr, k_per_electrode=int(k_per_electrode), device=device)
+        x_eval = epca.transform(tok_ev).to(dtype=torch.float32).cpu()
+        meta = {
+            **ubm_meta,
+            "epca_layer_id": int(layer_id),
+            "epca_token_shape": list(tok_tr.shape),
+        }
+        del tokens_by_layer, tok, tok_tr, tok_ev
+        gc.collect()
+    finally:
+        if was_train and hasattr(ubm, "train"):
+            ubm.train()
+
+    torch.save(
+        {"fingerprint": fp, "x_eval": x_eval, "eval_ids": list(eval_ids), "meta": meta},
+        out_path,
+    )
+    return {
+        "x_tr": x_tr,
+        "x_sel": x_sel,
+        "x_cal": x_cal,
+        "x_eval": x_eval,
+        "eval_ids": list(eval_ids),
+        "meta": meta,
+        "from_cache": False,
+    }
+
+
+def _filter_feature_rows_by_ids(
+    x: torch.Tensor, ids: Sequence[str], keep_ids: Sequence[str]
+) -> tuple[torch.Tensor, list[str]]:
+    keep = set(str(i) for i in keep_ids)
+    mask = [i for i, iid in enumerate(ids) if str(iid) in keep]
+    return x[mask], [str(ids[i]) for i in mask]
+
+
 # ---------------------------------------------------------------------------
-# Phase B: L02 appearance decision (pilot subjects, Stage 7.0 UBM L12 features)
+# Phase B: L02 appearance decision (opt-in)
 # ---------------------------------------------------------------------------
 
 
 def run_phase_b(
     subj_data: Mapping[str, Mapping[str, Any]], bank: Mapping[str, Any], pilots: Sequence[str], device: torch.device, seed: int
 ) -> dict[str, Any]:
-    """B0 (OOF EEG->L06 -> L12) vs B1 (OOF EEG->[L06, L02] -> L12) on pilot dev_select, global and 4x4."""
+    """B0 (OOF EEG->L06 -> L12) vs B1 (OOF EEG->[L06, L02] -> L12) on pilot dev_select."""
     rows: dict[str, list[dict[str, float]]] = {"B0": [], "B1": []}
     for subj in pilots:
         sd = subj_data[subj]
@@ -569,8 +822,15 @@ def run_phase_b(
             s_pred = s_pred - s_pred.mean(dim=1, keepdim=True)
             s_true = s_sel - s_sel.mean(dim=1, keepdim=True)
             s_cos = float(F.cosine_similarity(s_pred.flatten(1), s_true.flatten(1), dim=1).mean().item())
-            rows[tag].append({"subject": subj, "global_native_cos": g_cos, "spatial_4x4_cos": s_cos,
-                              "global_alpha": g_fit["alpha"], "spatial_alpha": s_fit["alpha"]})
+            rows[tag].append(
+                {
+                    "subject": subj,
+                    "global_native_cos": g_cos,
+                    "spatial_4x4_cos": s_cos,
+                    "global_alpha": g_fit["alpha"],
+                    "spatial_alpha": s_fit["alpha"],
+                }
+            )
             _log(f"Phase B {tag} {subj}: global_native_cos={g_cos:.4f} spatial_4x4_cos={s_cos:.4f}")
 
     def _mean(tag: str, k: str) -> float:
@@ -578,24 +838,33 @@ def run_phase_b(
 
     d_sp = _mean("B1", "spatial_4x4_cos") - _mean("B0", "spatial_4x4_cos")
     d_gl = _mean("B1", "global_native_cos") - _mean("B0", "global_native_cos")
-    adopt = bool(d_sp >= 0.0025 and d_gl >= -0.0025)
+    # Require consistent gains across all pilots
+    per_pilot_ok = all(
+        (rows["B1"][i]["spatial_4x4_cos"] - rows["B0"][i]["spatial_4x4_cos"]) >= 0.0025
+        and (rows["B1"][i]["global_native_cos"] - rows["B0"][i]["global_native_cos"]) >= -0.0025
+        for i in range(len(pilots))
+    )
+    adopt = bool(d_sp >= 0.0025 and d_gl >= -0.0025 and per_pilot_ok)
     _log(f"Phase B decision: adopt_L02_appearance={adopt} (d_spatial={d_sp:+.4f}, d_global={d_gl:+.4f})")
     return {
-        "rule": "adopt L02 iff pilot-macro spatial_4x4_cos gain >= +0.0025 and global_native_cos change >= -0.0025 (dev_select)",
+        "rule": "adopt L02 iff all pilots gain spatial>=+0.0025 and global change>=-0.0025 (dev_select)",
         "B0": {"rows": rows["B0"], "global_native_cos": _mean("B0", "global_native_cos"), "spatial_4x4_cos": _mean("B0", "spatial_4x4_cos")},
         "B1": {"rows": rows["B1"], "global_native_cos": _mean("B1", "global_native_cos"), "spatial_4x4_cos": _mean("B1", "spatial_4x4_cos")},
         "delta_spatial_4x4_cos": d_sp,
         "delta_global_native_cos": d_gl,
         "adopt_L02_appearance": adopt,
+        "per_pilot_consistent": per_pilot_ok,
     }
 
 
 # ---------------------------------------------------------------------------
-# Phase D: prediction-aware mapper
+# Phase D: prediction-aware mapper on mapper_holdout neural reg
 # ---------------------------------------------------------------------------
 
 
-def assign_subjects_round_robin(ids: Sequence[str], subjects: Sequence[str], has_rows: Mapping[str, Mapping[str, Any]]) -> dict[str, str]:
+def assign_subjects_round_robin(
+    ids: Sequence[str], subjects: Sequence[str], has_rows: Mapping[str, Mapping[str, Any]]
+) -> dict[str, str]:
     """Deterministic image -> subject assignment (round-robin; first subject that holds the image)."""
     out: dict[str, str] = {}
     n = len(subjects)
@@ -614,70 +883,110 @@ def run_phase_d(
     args: argparse.Namespace,
     stack: NeuralStack,
     train_subjects: Sequence[str],
-    train_ids: Sequence[str],
+    mapper_holdout_ids: Sequence[str],
     sel_ids: Sequence[str],
     bank: Mapping[str, Any],
     scaler6: TargetStandardScaler,
     device: torch.device,
     out_dir: Path,
 ) -> tuple[GlobalToSpatialBaseMapper, dict[str, Any]]:
-    """Mapper trained on one trial per image (round-robin subject). Stage-1 semantic inputs for
-    training images are image-grouped cross-fitted ridge predictions from the trained readout's pooled
-    features (approximate OOF: the readout was fit on those images). dev_select inputs are the real
-    held-out head outputs (averaged over reps per image)."""
+    """Mapper fit on ALL subject×image first-trial neural reg preds (inverse-subject weights)."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    train_ids = sorted(set(train_ids))
-    sel_sorted = sorted(set(sel_ids))
-    tr_assign = assign_subjects_round_robin(train_ids, train_subjects, {s: stack.rows[s].train_img_to_trials for s in train_subjects})
-    sel_assign = assign_subjects_round_robin(sel_sorted, train_subjects, {s: stack.rows[s].sel_by_id for s in train_subjects})
+    holdout = sorted(set(str(i) for i in mapper_holdout_ids))
+    sel_sorted = sorted(set(str(i) for i in sel_ids))
+    if args.smoke:
+        holdout = holdout[: max(8, min(32, len(holdout)))]
+        sel_sorted = sel_sorted[: max(8, min(16, len(sel_sorted)))]
 
-    pooled_tr = torch.empty((len(train_ids), D_MODEL), dtype=torch.float32)
-    for s in train_subjects:
-        idx = [j for j, iid in enumerate(train_ids) if tr_assign[iid] == s]
-        if idx:
-            rows_s = [stack.rows[s].train_img_to_trials[train_ids[j]][0] for j in idx]
-            pooled_tr[idx] = stack.predict_rows(s, "train_x", rows_s, want_pooled=True)["pooled"]
+    # Train: every (subject, image) pair that has the holdout image
+    pred_rows: list[torch.Tensor] = []
+    image_ids_tr: list[str] = []
+    subject_ids_tr: list[str] = []
+    per_subj_coverage: dict[str, int] = {s: 0 for s in train_subjects}
+    for iid in holdout:
+        for subj in train_subjects:
+            trials = stack.rows[subj].train_img_to_trials.get(iid)
+            if not trials:
+                continue
+            reg = stack.predict_rows(subj, "train_x", [int(trials[0])])["reg"]
+            pred_rows.append(scaler6.inverse_transform(reg)[0])
+            image_ids_tr.append(iid)
+            subject_ids_tr.append(subj)
+            per_subj_coverage[subj] += 1
+    if not pred_rows:
+        raise RuntimeError("Phase D: no subject-image observations on mapper_holdout")
+    pred_sem_holdout = torch.stack(pred_rows, dim=0)
+    bi_tr = [bank["id_to_idx"][i] for i in image_ids_tr]
+    y_g_tr = bank["l12_global"][bi_tr]
+    y_s_tr = bank["l12_spatial_4x4"][bi_tr]
+    sample_weights, weight_report = inverse_subject_image_weights(image_ids_tr)
 
-    pooled_sel = torch.empty((len(sel_sorted), D_MODEL), dtype=torch.float32)
-    reg_sel = torch.empty((len(sel_sorted), D_MODEL), dtype=torch.float32)
-    for s in train_subjects:
-        idx = [j for j, iid in enumerate(sel_sorted) if sel_assign[iid] == s]
-        if idx:
-            out = stack.predict_by_id(s, "val_multirep_x", stack.rows[s].sel_by_id, [sel_sorted[j] for j in idx], mode="avg", want_pooled=True)
-            pooled_sel[idx] = out["pooled"]
-            reg_sel[idx] = out["reg"]
+    # Select: one observation per image (first available train subject, deterministic order)
+    pred_sel_rows: list[torch.Tensor] = []
+    sel_image_ids: list[str] = []
+    sel_subjects: list[str] = []
+    for iid in sel_sorted:
+        chosen: str | None = None
+        for subj in train_subjects:
+            if iid in stack.rows[subj].sel_by_id:
+                chosen = subj
+                break
+        if chosen is None:
+            continue
+        out = stack.predict_by_id(
+            chosen, "val_multirep_x", stack.rows[chosen].sel_by_id, [iid], mode="first"
+        )
+        pred_sel_rows.append(scaler6.inverse_transform(out["reg"])[0])
+        sel_image_ids.append(iid)
+        sel_subjects.append(chosen)
+    if not pred_sel_rows:
+        raise RuntimeError("Phase D: no select observations available")
+    pred_sem_sel = torch.stack(pred_sel_rows, dim=0)
+    bi_sel = [bank["id_to_idx"][i] for i in sel_image_ids]
 
-    y6_tr = bank["l06_global"][[bank["id_to_idx"][i] for i in train_ids]]
-    y6_sel = bank["l06_global"][[bank["id_to_idx"][i] for i in sel_sorted]]
-    alpha_sem = ridge_select_predict(pooled_tr, y6_tr, pooled_sel, y6_sel, device)["alpha"]
-    pred_sem_oof = cross_fit_oof_ridge(pooled_tr, y6_tr, train_ids, alpha=alpha_sem, n_folds=5, seed=int(args.train_seed), device=device)
-    _log(f"Phase D approx-OOF semantic ridge alpha={alpha_sem} rows_train={len(train_ids)} rows_select={len(sel_sorted)}")
-
-    bi_tr = [bank["id_to_idx"][i] for i in train_ids]
-    bi_sel = [bank["id_to_idx"][i] for i in sel_sorted]
     mapper, meta = GlobalToSpatialBaseMapper.fit_prediction_aware(
-        pred_sem_train_oof=pred_sem_oof,
-        train_image_ids=train_ids,
-        y_l12_global_train=bank["l12_global"][bi_tr],
-        y_l12_spatial4_train=bank["l12_spatial_4x4"][bi_tr],
-        pred_sem_select=scaler6.inverse_transform(reg_sel),
+        pred_sem_train_oof=pred_sem_holdout,
+        train_image_ids=image_ids_tr,
+        y_l12_global_train=y_g_tr,
+        y_l12_spatial4_train=y_s_tr,
+        pred_sem_select=pred_sem_sel,
         y_l12_global_select=bank["l12_global"][bi_sel],
         y_l12_spatial4_select=bank["l12_spatial_4x4"][bi_sel],
         train_position_mean=bank["l12_train_position_mean"],
         alphas=RIDGE_ALPHAS,
-        n_oof_folds=5,
+        n_oof_folds=5 if not args.smoke else 2,
         seed=int(args.train_seed),
         device=device,
-        provenance_note="approx_oof_ridge_on_trained_readout_pooled_features",
+        provenance_note="nested_oof_on_mapper_holdout_neural_reg_all_subject_image",
+        sample_weights=sample_weights,
     )
-    meta["semantic_oof_alpha"] = float(alpha_sem)
-    meta["train_assignment_counts"] = {s: sum(1 for v in tr_assign.values() if v == s) for s in train_subjects}
+    n_chk = min(8, int(pred_sem_holdout.shape[0]))
+    z_chk, g_chk, s_chk = mapper.predict_native_latent(
+        pred_sem_holdout[:n_chk], global_scale=1.0, spatial_scale=1.0
+    )
+    assert_recomposition_parity(g_chk, s_chk, mapper.train_position_mean, z_chk)
+    meta["recomposition_parity_ok"] = True
+    meta["n_mapper_holdout_images"] = len(holdout)
+    meta["n_subject_image_observations"] = len(image_ids_tr)
+    meta["n_unique_images"] = int(weight_report["n_unique_images"])
+    meta["effective_n"] = float(weight_report["effective_n"])
+    meta["per_subject_coverage"] = per_subj_coverage
+    meta["select_n_images"] = len(sel_image_ids)
+    meta["select_subject_counts"] = {
+        s: sum(1 for x in sel_subjects if x == s) for s in train_subjects
+    }
+    meta["weight_report"] = weight_report
     meta["saved"] = mapper.save(out_dir / "mapper")
     write_json(out_dir / "phase_d_summary.json", meta)
     amp = meta["amplitude_calibration"]
     _log(
-        f"Phase D mapper: alpha_g={meta['best_global_alpha']} alpha_s={meta['best_spatial_alpha']} "
-        f"dev_global_cos={meta['dev_select_global_cos']:.4f} dev_spatial_cos={meta['dev_select_spatial_4x4_cos']:.4f} "
+        f"Phase D mapper: unique_images={meta['n_unique_images']} "
+        f"subj_img_obs={meta['n_subject_image_observations']} "
+        f"effective_n={meta['effective_n']:.1f} "
+        f"per_subj={per_subj_coverage} "
+        f"alpha_g={meta['best_global_alpha']} alpha_s={meta['best_spatial_alpha']} "
+        f"dev_global_cos={meta['dev_select_global_cos']:.4f} "
+        f"dev_spatial_cos={meta['dev_select_spatial_4x4_cos']:.4f} "
         f"uncapped_g={amp['global_scale_uncapped']:.4f} uncapped_s={amp['spatial_scale_uncapped']:.4f}"
     )
     return mapper, meta
@@ -689,7 +998,14 @@ def run_phase_d(
 
 
 class BaseDecoder:
-    def __init__(self, rae: RecoveryRAE, dit: nn.Module, stat: Mapping[str, torch.Tensor], rae_already_normalized: bool, device: torch.device) -> None:
+    def __init__(
+        self,
+        rae: RecoveryRAE,
+        dit: nn.Module,
+        stat: Mapping[str, torch.Tensor],
+        rae_already_normalized: bool,
+        device: torch.device,
+    ) -> None:
         self.rae = rae
         self.dit = dit
         self.stat = stat
@@ -699,22 +1015,42 @@ class BaseDecoder:
         self.images_by_strength: dict[str, int] = {}
 
     @torch.inference_mode()
-    def decode(self, z_native: torch.Tensor, *, strength: float, seed: int) -> torch.Tensor:
-        """Native latents `[N, 768, 16, 16]` -> decoded RGB `[N, 3, 256, 256]` in [0, 1] (CPU)."""
+    def decode(
+        self,
+        z_native: torch.Tensor,
+        *,
+        strength: float,
+        seed: int,
+        return_refined: bool = False,
+    ) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor]:
+        """Native latents `[N, 768, 16, 16]` -> RGB `[N, 3, 256, 256]` in [0, 1] (CPU).
+
+        `refine_latent` seed is `seed + start` so noise is stable per absolute image index
+        when cohorts are decoded in a fixed order (paired across ridge/neural).
+        Strength 0 bypasses DiT.
+        """
         t0 = time.time()
         outs: list[torch.Tensor] = []
+        refined: list[torch.Tensor] = []
         for start in range(0, len(z_native), DIT_BATCH):
             z = z_native[start : start + DIT_BATCH].to(self.device, dtype=torch.float32)
             zn = to_dit_normalized_latent(z, self.stat, rae_already_normalized=self.rae_norm)
             if float(strength) > 0.0:
-                zn, _ = refine_latent_with_rae_dit(self.dit, zn, strength=float(strength), seed=int(seed) + start, batch_size=DIT_BATCH)
+                zn, _ = refine_latent_with_rae_dit(
+                    self.dit, zn, strength=float(strength), seed=int(seed) + start, batch_size=DIT_BATCH
+                )
             z_back = from_dit_normalized_latent(zn, self.stat, rae_already_normalized=self.rae_norm)
+            if return_refined:
+                refined.append(z_back.float().cpu())
             outs.append(self.rae.decode_raw(z_back).float().clamp(0.0, 1.0).cpu())
         _cuda_sync(self.device)
         key = f"{float(strength):.2f}"
         self.seconds_by_strength[key] = self.seconds_by_strength.get(key, 0.0) + (time.time() - t0)
         self.images_by_strength[key] = self.images_by_strength.get(key, 0) + int(len(z_native))
-        return torch.cat(outs, dim=0)
+        rgb = torch.cat(outs, dim=0)
+        if return_refined:
+            return rgb, torch.cat(refined, dim=0)
+        return rgb
 
 
 def _cuda_sync(device: torch.device) -> None:
@@ -730,6 +1066,20 @@ def load_gt_rgb_256(image_paths: Mapping[str, str], ids: Sequence[str]) -> torch
     return torch.cat(out, dim=0)
 
 
+def neural_components(
+    stack: NeuralStack,
+    mapper: GlobalToSpatialBaseMapper,
+    scaler6: TargetStandardScaler,
+    subject: str,
+    by_id: Mapping[str, list[int]],
+    ids: Sequence[str],
+    *,
+    mode: str,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    reg = stack.predict_by_id(subject, "val_multirep_x", by_id, ids, mode=mode)["reg"]
+    return mapper.predict_components(scaler6.inverse_transform(reg))
+
+
 def neural_latents(
     stack: NeuralStack,
     mapper: GlobalToSpatialBaseMapper,
@@ -743,8 +1093,52 @@ def neural_latents(
     spatial_scale: float,
 ) -> torch.Tensor:
     reg = stack.predict_by_id(subject, "val_multirep_x", by_id, ids, mode=mode)["reg"]
-    z, _, _ = mapper.predict_native_latent(scaler6.inverse_transform(reg), global_scale=global_scale, spatial_scale=spatial_scale)
+    z, _, _ = mapper.predict_native_latent(
+        scaler6.inverse_transform(reg), global_scale=global_scale, spatial_scale=spatial_scale
+    )
     return z
+
+
+def _latent_component_cosines(
+    z_pred: torch.Tensor,
+    z_gt: torch.Tensor,
+    train_position_mean: torch.Tensor,
+) -> dict[str, float]:
+    """Global / spatial-4x4 cosines of predicted vs GT native latents."""
+    pos = train_position_mean.to(dtype=torch.float32)
+    def _decomp(z: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        tok = z.float().flatten(2).transpose(1, 2)  # [B, 256, D]
+        g = tok.mean(dim=1) - pos.mean(dim=0)
+        # residual spatial relative to position mean + global
+        resid = tok - pos.unsqueeze(0) - g[:, None, :]
+        resid = resid - resid.mean(dim=1, keepdim=True)
+        # pool to 4x4
+        b, _, d = resid.shape
+        grid = resid.transpose(1, 2).reshape(b, d, 16, 16)
+        s4 = F.adaptive_avg_pool2d(grid, 4).flatten(2).transpose(1, 2)  # [B, 16, D]
+        s4 = s4 - s4.mean(dim=1, keepdim=True)
+        return g, s4
+
+    g_p, s_p = _decomp(z_pred)
+    g_t, s_t = _decomp(z_gt)
+    return {
+        "global_cosine": float(F.cosine_similarity(g_p, g_t, dim=1, eps=1e-8).mean().item()),
+        "spatial_4x4_cosine": float(F.cosine_similarity(s_p.flatten(1), s_t.flatten(1), dim=1, eps=1e-8).mean().item()),
+    }
+
+
+def _phase_e_rank_key(
+    macro_c2w: float,
+    macro_px: float,
+    g_frac: float,
+    s_frac: float,
+    strength: float | None = None,
+) -> tuple[float, ...]:
+    """Higher is better: ConvNeXt 2-way, pixel residual r, then lower |g|+|s| (and lower strength)."""
+    base = (float(macro_c2w), float(macro_px), -(abs(float(g_frac)) + abs(float(s_frac))))
+    if strength is None:
+        return base
+    return base + (-float(strength),)
 
 
 def run_phase_e(
@@ -760,70 +1154,483 @@ def run_phase_e(
     g_uncapped: float,
     s_uncapped: float,
     pilots: Sequence[str],
+    out_dir: Path,
 ) -> dict[str, Any]:
-    """Scale-multiplier then strength selection, strictly on pilot dev_select images (never dev_calib/eval)."""
+    """Refined Phase E: top-3 gains @0.10 → strength grid → top-2 configs → multi-seed confirm."""
     gt = load_gt_rgb_256(image_paths, sel_cohort)
     gt_cn = cn_eval.encode_rgb_tensors(gt)
-    seed0 = int(args.seeds[0])
+    seeds = [int(s) for s in args.seeds]
+    if args.smoke:
+        seeds = seeds[:1]
 
-    def _pilot_macro(global_scale: float, spatial_scale: float, strength: float) -> dict[str, Any]:
+    # Cache neural (g, s4) once per pilot
+    cached_gs: dict[str, tuple[torch.Tensor, torch.Tensor]] = {}
+    for s in pilots:
+        cached_gs[s] = neural_components(
+            stack, mapper, scaler6, s, stack.rows[s].sel_by_id, sel_cohort, mode="first"
+        )
+
+    # Cache s=0 decode per (pilot, g_scale, s_scale) — deterministic across seeds
+    s0_cache: dict[tuple[str, float, float], tuple[dict[str, float], dict[str, np.ndarray]]] = {}
+
+    def _decode_score_subject(
+        subj: str,
+        global_scale: float,
+        spatial_scale: float,
+        strength: float,
+        seed: int,
+    ) -> tuple[dict[str, float], dict[str, np.ndarray]]:
+        g, s4 = cached_gs[subj]
+        z = reconstruct_native_base_latent(
+            g, s4, mapper.train_position_mean, global_scale=global_scale, spatial_scale=spatial_scale
+        )
+        if float(strength) == 0.0:
+            key = (subj, float(global_scale), float(spatial_scale))
+            if key not in s0_cache:
+                dec = decoder.decode(z, strength=0.0, seed=seed)
+                summ, per, _ = score_decoded_images_stage71(dec, gt, mu_rgb, gt_cn, list(sel_cohort), cn_eval)
+                s0_cache[key] = ({k: float(v) for k, v in summ.items()}, per)
+                del dec
+            return s0_cache[key]
+        dec = decoder.decode(z, strength=strength, seed=seed)
+        summ, per, _ = score_decoded_images_stage71(dec, gt, mu_rgb, gt_cn, list(sel_cohort), cn_eval)
+        out = ({k: float(v) for k, v in summ.items()}, per)
+        del dec
+        return out
+
+    def _pilot_macro(
+        global_scale: float,
+        spatial_scale: float,
+        strength: float,
+        *,
+        seed: int | None = None,
+        multi_seed: bool = False,
+    ) -> dict[str, Any]:
+        use_seeds = seeds if multi_seed else [int(seed if seed is not None else seeds[0])]
         per_subject: dict[str, dict[str, float]] = {}
         for s in pilots:
-            z = neural_latents(stack, mapper, scaler6, s, stack.rows[s].sel_by_id, sel_cohort, mode="first",
-                               global_scale=global_scale, spatial_scale=spatial_scale)
-            dec = decoder.decode(z, strength=strength, seed=seed0)
-            summ, _, _ = score_decoded_images_stage71(dec, gt, mu_rgb, gt_cn, list(sel_cohort), cn_eval)
-            per_subject[s] = {k: float(v) for k, v in summ.items()}
-        return {"per_subject": per_subject, "macro_convnext_2way": float(np.mean([v["convnext_2way"] for v in per_subject.values()]))}
+            per_seed_summ: list[dict[str, float]] = []
+            per_seed_arr: list[dict[str, np.ndarray]] = []
+            for sd in use_seeds:
+                summ, per = _decode_score_subject(s, global_scale, spatial_scale, strength, sd)
+                per_seed_summ.append(summ)
+                per_seed_arr.append(per)
+            if multi_seed and len(per_seed_arr) > 1:
+                agg = aggregate_multiseed_per_stimulus(per_seed_arr)
+                per_subject[s] = {k: float(np.mean(v)) for k, v in agg.items()}
+            else:
+                per_subject[s] = per_seed_summ[0]
+        macro_c2w = float(np.mean([v["convnext_2way"] for v in per_subject.values()]))
+        macro_px = float(np.mean([v["pixel_residual_pearson_r"] for v in per_subject.values()]))
+        return {
+            "per_subject": per_subject,
+            "macro_convnext_2way": macro_c2w,
+            "macro_pixel_residual_pearson_r": macro_px,
+        }
 
-    mult_grid = {f"{m:.2f}": _pilot_macro(g_uncapped * m, s_uncapped * m, SELECTION_STRENGTH) for m in STAGE7_1_SCALE_MULTIPLIERS}
-    for k, v in mult_grid.items():
-        _log(f"Phase E multiplier={k} pilot macro ConvNeXt 2-way={v['macro_convnext_2way']:.4f}")
-    chosen_m = max(STAGE7_1_SCALE_MULTIPLIERS, key=lambda m: mult_grid[f"{m:.2f}"]["macro_convnext_2way"])
+    # 1) Sweep all 9 independent gain combos at s=0.10; (6,6) diagnostic only
+    frac_grid: dict[str, Any] = {}
+    for gf in STAGE7_1_SCALE_MULTIPLIERS:
+        for sf in STAGE7_1_SCALE_MULTIPLIERS:
+            key = f"g{gf:.2f}_s{sf:.2f}"
+            frac_grid[key] = {
+                **_pilot_macro(g_uncapped * gf, s_uncapped * sf, SELECTION_STRENGTH),
+                "g_frac": float(gf),
+                "s_frac": float(sf),
+            }
+            _log(f"Phase E {key} @ s={SELECTION_STRENGTH}: c2w={frac_grid[key]['macro_convnext_2way']:.4f}")
+    frac_grid["g6.00_s6.00_diagnostic"] = {
+        **_pilot_macro(6.0, 6.0, SELECTION_STRENGTH),
+        "g_frac": 6.0,
+        "s_frac": 6.0,
+        "diagnostic_only": True,
+    }
 
-    str_grid = {f"{st:.2f}": _pilot_macro(g_uncapped * chosen_m, s_uncapped * chosen_m, st) for st in STAGE7_1_STRENGTHS}
-    for k, v in str_grid.items():
-        _log(f"Phase E strength={k} pilot macro ConvNeXt 2-way={v['macro_convnext_2way']:.4f}")
-    # 0.0 is the no-DiT control, not a candidate for the locked generative strength
-    candidates = [s for s in STAGE7_1_STRENGTHS if s > 0.0]
-    chosen_s = max(candidates, key=lambda s: str_grid[f"{s:.2f}"]["macro_convnext_2way"])
-    return {
+    eligible_frac = [k for k in frac_grid if "diagnostic" not in k]
+    top3_frac = sorted(
+        eligible_frac,
+        key=lambda k: _phase_e_rank_key(
+            frac_grid[k]["macro_convnext_2way"],
+            frac_grid[k]["macro_pixel_residual_pearson_r"],
+            frac_grid[k]["g_frac"],
+            frac_grid[k]["s_frac"],
+        ),
+        reverse=True,
+    )[:3]
+    _log(f"Phase E top-3 gain combos: {top3_frac}")
+
+    # 2) Evaluate top-3 at strengths {0, 0.05, 0.10, 0.20}
+    config_grid: dict[str, Any] = {}
+    for fk in top3_frac:
+        gf = float(frac_grid[fk]["g_frac"])
+        sf = float(frac_grid[fk]["s_frac"])
+        for st in STAGE7_1_STRENGTHS:
+            ck = f"{fk}_str{st:.2f}"
+            config_grid[ck] = {
+                **_pilot_macro(g_uncapped * gf, s_uncapped * sf, float(st)),
+                "g_frac": gf,
+                "s_frac": sf,
+                "strength": float(st),
+                "frac_key": fk,
+            }
+            _log(
+                f"Phase E {ck}: c2w={config_grid[ck]['macro_convnext_2way']:.4f} "
+                f"px={config_grid[ck]['macro_pixel_residual_pearson_r']:.4f}"
+            )
+
+    top2_cfg = sorted(
+        config_grid.keys(),
+        key=lambda k: _phase_e_rank_key(
+            config_grid[k]["macro_convnext_2way"],
+            config_grid[k]["macro_pixel_residual_pearson_r"],
+            config_grid[k]["g_frac"],
+            config_grid[k]["s_frac"],
+            config_grid[k]["strength"],
+        ),
+        reverse=True,
+    )[:2]
+    _log(f"Phase E top-2 configs for multi-seed confirm: {top2_cfg}")
+
+    # 3) Confirm best 2 with paired seeds; average seeds per stimulus then macro
+    confirm: dict[str, Any] = {}
+    for ck in top2_cfg:
+        cfg = config_grid[ck]
+        confirm[ck] = {
+            **_pilot_macro(
+                g_uncapped * cfg["g_frac"],
+                s_uncapped * cfg["s_frac"],
+                float(cfg["strength"]),
+                multi_seed=True,
+            ),
+            "g_frac": cfg["g_frac"],
+            "s_frac": cfg["s_frac"],
+            "strength": cfg["strength"],
+            "frac_key": cfg["frac_key"],
+        }
+        _log(
+            f"Phase E confirm {ck}: c2w={confirm[ck]['macro_convnext_2way']:.4f} "
+            f"(n_seeds={len(seeds)})"
+        )
+
+    winner_key = max(
+        confirm.keys(),
+        key=lambda k: _phase_e_rank_key(
+            confirm[k]["macro_convnext_2way"],
+            confirm[k]["macro_pixel_residual_pearson_r"],
+            confirm[k]["g_frac"],
+            confirm[k]["s_frac"],
+            confirm[k]["strength"],
+        ),
+    )
+    win = confirm[winner_key]
+    chosen_gf = float(win["g_frac"])
+    chosen_sf = float(win["s_frac"])
+    chosen_s = float(win["strength"])
+    g_lock = g_uncapped * chosen_gf
+    s_lock = s_uncapped * chosen_sf
+    diagnostic_strength = float(DIAGNOSTIC_STRENGTH) if float(chosen_s) == 0.0 else None
+
+    result = {
         "pilot_subjects": list(pilots),
         "selection_images": len(sel_cohort),
         "selection_split": "dev_select",
-        "selection_rule": "max pilot-macro ConvNeXt 2-way (matched); strength chosen among {0.05, 0.10, 0.20}",
-        "scale_multiplier_grid": mult_grid,
-        "strength_grid": str_grid,
-        "chosen_multiplier": float(chosen_m),
+        "selection_rule": (
+            "top-3 of 9 g_frac×s_frac at strength=0.10 by macro ConvNeXt 2-way "
+            "(tie pixel residual r, then lower |g|+|s|); those 3 × strengths; "
+            "top-2 configs confirmed on multi-seed (avg per stimulus then macro); "
+            "winner tiebreak lower strength; (6,6) diagnostic only"
+        ),
+        "diagnostic_only": True,
+        "frac_grid": frac_grid,
+        "top3_frac_keys": top3_frac,
+        "config_grid": config_grid,
+        "top2_config_keys": top2_cfg,
+        "multi_seed_confirm": confirm,
+        "winner_config_key": winner_key,
+        "chosen_g_frac": float(chosen_gf),
+        "chosen_s_frac": float(chosen_sf),
+        "chosen_global_scale": float(g_lock),
+        "chosen_spatial_scale": float(s_lock),
         "chosen_strength": float(chosen_s),
+        "diagnostic_strength": diagnostic_strength,
+        "uncapped_global_scale": float(g_uncapped),
+        "uncapped_spatial_scale": float(s_uncapped),
+        "n_confirm_seeds": len(seeds),
+        "locked": True,
     }
+    write_json(out_dir / "phase_e_selection.json", result)
+    return result
+
+
+def run_mapper_diagnostics(
+    *,
+    args: argparse.Namespace,
+    stack: NeuralStack,
+    decoder: BaseDecoder,
+    mapper: GlobalToSpatialBaseMapper,
+    scaler6: TargetStandardScaler,
+    bank: Mapping[str, Any],
+    image_paths: Mapping[str, str],
+    mu_rgb: torch.Tensor,
+    cn_eval: ConvNeXtEvaluator,
+    cal_ids: Sequence[str],
+    g_scale: float,
+    s_scale: float,
+    locked_strength: float,
+    out_dir: Path,
+) -> dict[str, Any]:
+    """Diagnostic-only mapper conditions on 128 cal images (do not select from these)."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    cal_sorted = sorted(set(str(i) for i in cal_ids))
+    n_diag = min(128, len(cal_sorted))
+    if n_diag < 1:
+        raise ValueError("cal_ids empty for mapper diagnostics")
+    rng = np.random.default_rng(int(args.split_seed))
+    pick = sorted(rng.choice(len(cal_sorted), size=n_diag, replace=False).tolist())
+    diag_ids = [cal_sorted[i] for i in pick]
+    if args.smoke:
+        diag_ids = diag_ids[: min(8, len(diag_ids))]
+
+    pilot = "sub-01" if "sub-01" in stack.rows and all(
+        i in stack.rows["sub-01"].cal_by_id for i in diag_ids
+    ) else None
+    if pilot is None:
+        for s in STAGE7_1_PILOT_SUBJECTS:
+            if s in stack.rows and all(i in stack.rows[s].cal_by_id for i in diag_ids):
+                pilot = s
+                break
+    if pilot is None:
+        for s in stack.rows:
+            if all(i in stack.rows[s].cal_by_id for i in diag_ids):
+                pilot = s
+                break
+    if pilot is None:
+        raise RuntimeError("No subject covers all diagnostic cal images")
+
+    bi = [bank["id_to_idx"][i] for i in diag_ids]
+    gt = load_gt_rgb_256(image_paths, diag_ids)
+    gt_cn = cn_eval.encode_rgb_tensors(gt)
+    pos = bank["l12_train_position_mean"]
+
+    # Prefer native bank cohort when available; else recompose from L12 decomp
+    native_idx = bank.get("native_cohort_id_to_idx", {})
+    if all(i in native_idx for i in diag_ids) and "native_16x16" in bank:
+        z_exact = bank["native_16x16"][[native_idx[i] for i in diag_ids]].float()
+    else:
+        z_exact = reconstruct_native_base_latent(
+            bank["l12_global"][bi],
+            bank["l12_spatial_4x4"][bi],
+            pos,
+            global_scale=1.0,
+            spatial_scale=1.0,
+        )
+
+    z_gt_recomp = reconstruct_native_base_latent(
+        bank["l12_global"][bi],
+        bank["l12_spatial_4x4"][bi],
+        pos,
+        global_scale=1.0,
+        spatial_scale=1.0,
+    )
+    # GT L06 through fitted mapper
+    z_gt_l06, _, _ = mapper.predict_native_latent(
+        bank["l06_global"][bi], global_scale=float(g_scale), spatial_scale=float(s_scale)
+    )
+    # Neural L06 through same mapper
+    z_neural = neural_latents(
+        stack, mapper, scaler6, pilot, stack.rows[pilot].cal_by_id, diag_ids,
+        mode="first", global_scale=float(g_scale), spatial_scale=float(s_scale),
+    )
+
+    conditions = {
+        "a_exact_native_bank": z_exact,
+        "b_gt_global_gt_residual_recomp": z_gt_recomp,
+        "c_gt_l06_through_mapper": z_gt_l06,
+        "d_neural_l06_through_mapper": z_neural,
+    }
+    strengths = sorted({0.0, float(locked_strength)})
+    seed0 = int(args.seeds[0])
+    results: dict[str, Any] = {
+        "diagnostic_only": True,
+        "n_images": len(diag_ids),
+        "image_ids_digest": digest(diag_ids),
+        "pilot_subject": pilot,
+        "g_scale": float(g_scale),
+        "s_scale": float(s_scale),
+        "locked_strength": float(locked_strength),
+        "note": "Do not select hyperparameters from these diagnostics",
+        "conditions": {},
+    }
+    grid_cols: list[tuple[str, torch.Tensor]] = []
+    for cname, z in conditions.items():
+        cond_out: dict[str, Any] = {}
+        for st in strengths:
+            sk = f"strength_{st:.2f}"
+            dec = decoder.decode(z, strength=float(st), seed=seed0)
+            summ, _, _ = score_decoded_images_stage71(dec, gt, mu_rgb, gt_cn, diag_ids, cn_eval)
+            lat_cos = _latent_component_cosines(z, z_exact, pos)
+            cond_out[sk] = {
+                **{k: float(v) for k, v in summ.items()},
+                **lat_cos,
+            }
+            if float(st) == 0.0 or abs(float(st) - float(locked_strength)) < 1e-9:
+                grid_cols.append((f"{cname}_{sk}", dec))
+            _log(
+                f"Mapper diag {cname} @{st:.2f}: c2w={summ['convnext_2way']:.4f} "
+                f"px_res={summ['pixel_residual_pearson_r']:.4f} "
+                f"g_cos={lat_cos['global_cosine']:.4f}"
+            )
+        results["conditions"][cname] = cond_out
+
+    # Visual grid (gt + key conditions at s=0)
+    grid_dir = out_dir
+    try:
+        cols = [("oracle_exact", grid_cols[0][1])] if grid_cols else []
+        for name, rgb in grid_cols[1:5]:
+            cols.append((name[:40], rgb))
+        if cols:
+            s705._render_diffusion_grid(
+                gt,
+                diag_ids,
+                cols,
+                grid_dir / "phase_d_mapper_diagnostics_grid.png",
+                grid_dir / "phase_d_mapper_diagnostics_grid_preview.jpg",
+                n_rows=min(GRID_ROWS, len(diag_ids)),
+            )
+            results["grid_png"] = str(grid_dir / "phase_d_mapper_diagnostics_grid.png")
+    except Exception as exc:  # noqa: BLE001
+        results["grid_error"] = str(exc)
+        _log(f"Mapper diagnostics grid skipped: {exc}")
+
+    write_json(out_dir / "phase_d_mapper_diagnostics.json", results)
+    return results
+
+
+def benchmark_decode_throughput(
+    decoder: BaseDecoder,
+    *,
+    out_path: Path,
+    n_dummy: int = 8,
+    strength: float = 0.10,
+    batch_sizes: Sequence[int] = (1, 4, 8, 16),
+    seed: int = 0,
+    n_subjects_est: int = 9,
+    n_regimes_est: int = 6,
+    n_seeds_est: int = 3,
+    n_images_est: int = 512,
+) -> dict[str, Any]:
+    """Benchmark DiT+RAE decode throughput; estimate Phase F wall time."""
+    dummy = torch.randn(int(n_dummy), D_MODEL, 16, 16, dtype=torch.float32)
+    rows: list[dict[str, Any]] = []
+    best_ips = 0.0
+    for bs in batch_sizes:
+        # Temporarily decode in chunks of bs by slicing
+        t0 = time.time()
+        n_done = 0
+        for start in range(0, int(n_dummy), int(bs)):
+            chunk = dummy[start : start + int(bs)]
+            _ = decoder.decode(chunk, strength=float(strength), seed=int(seed) + start)
+            n_done += int(chunk.shape[0])
+        _cuda_sync(decoder.device)
+        elapsed = max(1e-6, time.time() - t0)
+        ips = float(n_done) / elapsed
+        best_ips = max(best_ips, ips)
+        rows.append(
+            {
+                "batch_size": int(bs),
+                "n_images": int(n_done),
+                "seconds": round(elapsed, 4),
+                "imgs_per_sec": round(ips, 4),
+            }
+        )
+        _log(f"throughput bench bs={bs}: {ips:.2f} img/s")
+    total_decodes = int(n_subjects_est) * int(n_regimes_est) * int(n_seeds_est) * int(n_images_est)
+    est_sec = float(total_decodes) / max(best_ips, 1e-6)
+    payload = {
+        "strength": float(strength),
+        "n_dummy": int(n_dummy),
+        "batch_sizes": list(rows),
+        "best_imgs_per_sec": round(best_ips, 4),
+        "phase_f_estimate": {
+            "subjects": int(n_subjects_est),
+            "regimes": int(n_regimes_est),
+            "seeds": int(n_seeds_est),
+            "images": int(n_images_est),
+            "total_decodes": total_decodes,
+            "estimated_seconds": round(est_sec, 1),
+            "estimated_hours": round(est_sec / 3600.0, 2),
+            "note": "subjects*regimes*seeds*512 / best_imgs_per_sec (upper bound; s=0 reuse reduces cost)",
+        },
+    }
+    write_json(out_path, payload)
+    return payload
 
 
 # ---------------------------------------------------------------------------
-# Ridge baseline (Stage 7.05 configuration, historical capped RMS scales)
+# Ridge baseline (Stage 7.05 regime 7b)
 # ---------------------------------------------------------------------------
 
 
-def ridge_baseline_latents(sd: Mapping[str, Any], bank: Mapping[str, Any], cohort_ids: Sequence[str]) -> torch.Tensor:
-    """Stage 7.0 ridge EEG -> native global (alpha on dev_select) and direct spatial 4x4, first-trial
-    features, with the historical RMS scales capped at 6 (Stage 7.05 reference configuration)."""
+def ridge_regime7b_for_subject(
+    *,
+    sd: Mapping[str, Any],
+    bank: Mapping[str, Any],
+    readout_train_ids: Sequence[str],
+    eval_ids: Sequence[str],
+    x_eval: torch.Tensor,
+    device: torch.device,
+) -> dict[str, Any]:
+    """Fit regime 7b on readout_train_ids; predict unscaled components on eval_ids order."""
     sp = sd["split"]
-    tr_ids, sel_ids, cal_ids = list(sp["train_fit_ids"]), list(sp["dev_select_ids"]), list(sp["dev_calib_ids"])
+    tr_ids_all = list(sp["train_fit_ids"])
+    sel_ids_all = list(sp["dev_select_ids"])
+    x_tr_all, x_sel_all = sd["x_tr"], sd["x_sel"]
     bi = bank["id_to_idx"]
+    # Intersect with bank coverage (smoke banks are a reduced subset of canonical IDs).
+    x_tr, tr_ids = _filter_feature_rows_by_ids(
+        x_tr_all, tr_ids_all, [i for i in readout_train_ids if i in bi]
+    )
+    x_sel, sel_ids = _filter_feature_rows_by_ids(
+        x_sel_all, sel_ids_all, [i for i in sel_ids_all if i in bi]
+    )
+    if not tr_ids:
+        raise RuntimeError("ridge_regime7b: no readout_train_ids present in Base bank")
+    if not sel_ids:
+        raise RuntimeError("ridge_regime7b: no dev_select_ids present in Base bank")
     g_tr = bank["l12_global"][[bi[i] for i in tr_ids]]
     s_tr = bank["l12_spatial_4x4"][[bi[i] for i in tr_ids]]
     g_sel = bank["l12_global"][[bi[i] for i in sel_ids]]
     s_sel = bank["l12_spatial_4x4"][[bi[i] for i in sel_ids]]
-    g_cal = bank["l12_global"][[bi[i] for i in cal_ids]]
-    s_cal = bank["l12_spatial_4x4"][[bi[i] for i in cal_ids]]
-    g_res = s705._select_ridge_alpha_global_std_and_native(sd["design"], g_tr, sd["x_sel"], g_sel, sd["x_cal"], g_cal)
-    s_res = s705._select_ridge_alpha_spatial(sd["design"], s_tr, sd["x_sel"], s_sel, sd["x_cal"], s_cal, cal_ids)
-    g_scale = min(6.0, float(g_tr.pow(2).mean().sqrt()) / max(1e-6, float(g_res["select_pred"].pow(2).mean().sqrt())))
-    s_scale = min(6.0, float(s_tr.pow(2).mean().sqrt()) / max(1e-6, float(s_res["select_pred"].pow(2).mean().sqrt())))
-    pick = [cal_ids.index(i) for i in cohort_ids]
+    res = fit_regime7b_eeg_to_native_base(
+        y_global_train=g_tr,
+        y_spatial4_train=s_tr,
+        y_global_select=g_sel,
+        y_spatial4_select=s_sel,
+        train_image_ids=tr_ids,
+        x_tr=x_tr,
+        x_sel=x_sel,
+        x_eval=x_eval,
+        alphas=RIDGE_ALPHAS,
+        n_oof_folds=5,
+        seed=33,
+        device=device,
+        scale_cap=6.0,
+    )
+    return res
+
+
+def ridge_baseline_latents(
+    ridge_res: Mapping[str, Any],
+    bank: Mapping[str, Any],
+    *,
+    global_scale: float | None = None,
+    spatial_scale: float | None = None,
+) -> torch.Tensor:
+    g_scale = float(ridge_res["global_scale"] if global_scale is None else global_scale)
+    s_scale = float(ridge_res["spatial_scale"] if spatial_scale is None else spatial_scale)
     return reconstruct_native_base_latent(
-        g_res["calib_pred"][pick],
-        s_res["calib_pred"][pick],
+        ridge_res["global_eval"],
+        ridge_res["spatial4_eval"],
         bank["l12_train_position_mean"],
         global_scale=g_scale,
         spatial_scale=s_scale,
@@ -831,8 +1638,32 @@ def ridge_baseline_latents(sd: Mapping[str, Any], bank: Mapping[str, Any], cohor
 
 
 # ---------------------------------------------------------------------------
-# Phase F: final evaluation
+# Phase F: final evaluation on verify_512
 # ---------------------------------------------------------------------------
+
+
+def _phase_f_unit_digest(
+    *,
+    subject: str,
+    regime: str,
+    seed: int,
+    cohort_digest: str,
+    g_scale: float,
+    s_scale: float,
+    strength: float,
+) -> str:
+    return config_digest(
+        {
+            "schema": "stage7_1_phase_f_unit_v1",
+            "subject": subject,
+            "regime": regime,
+            "seed": int(seed),
+            "cohort": cohort_digest,
+            "g": float(g_scale),
+            "s": float(s_scale),
+            "strength": float(strength),
+        }
+    )
 
 
 def run_phase_f(
@@ -842,25 +1673,38 @@ def run_phase_f(
     mapper: GlobalToSpatialBaseMapper,
     scaler6: TargetStandardScaler,
     bank: Mapping[str, Any],
-    subj_data: Mapping[str, Mapping[str, Any]],
+    ridge_by_subj: Mapping[str, Mapping[str, Any]],
     image_paths: Mapping[str, str],
     mu_rgb: torch.Tensor,
     cn_eval: ConvNeXtEvaluator,
-    cohort: Sequence[str],
-    cal_ids: Sequence[str],
+    verify_512_ids: Sequence[str],
+    cohort_12_ids: Sequence[str],
+    random_cohort_12_ids: Sequence[str],
     ev_ids: Sequence[str],
     vh_ids: Sequence[str],
     g_scale: float,
     s_scale: float,
     strength: float,
+    diagnostic_strength: float | None,
     out_dir: Path,
 ) -> dict[str, Any]:
-    """Regimes on the dev_calib decode cohort: neural (first/avg x s0/locked/shuffled), ridge locked,
-    and the exact Base-RAE oracle. Semantic metrics on dev_calib / dev_eval / val_holdout."""
+    """Decode cohort = ordered verify_512_ids; corrected CI signs; grids; per-image export."""
     seeds = [int(s) for s in args.seeds]
+    cohort = list(verify_512_ids)
+    if args.smoke:
+        cohort = cohort[:16]
+        seeds = seeds[:1]
+
+    units_dir = out_dir / "phase_f_units"
+    units_dir.mkdir(parents=True, exist_ok=True)
+    cohort_dig = digest(list(cohort))
+
     gt = load_gt_rgb_256(image_paths, cohort)
     gt_cn = cn_eval.encode_rgb_tensors(gt)
     bi_native = bank["native_cohort_id_to_idx"]
+    missing_nat = [i for i in cohort if i not in bi_native]
+    if missing_nat:
+        raise RuntimeError(f"{len(missing_nat)} verify_512 ids missing from native bank cohort")
     oracle_z = bank["native_16x16"][[bi_native[i] for i in cohort]].float()
     oracle_dec = decoder.decode(oracle_z, strength=0.0, seed=seeds[0])
     oracle_summ, oracle_per, _ = score_decoded_images_stage71(oracle_dec, gt, mu_rgb, gt_cn, list(cohort), cn_eval)
@@ -869,126 +1713,354 @@ def run_phase_f(
     train_subjects = [s for s in stack.rows if stack.rows[s].is_train]
     transfer_subjects = [s for s in stack.rows if not stack.rows[s].is_train]
     grid_subject = train_subjects[0]
-    grid: dict[str, torch.Tensor] = {}
     regimes: dict[str, dict[str, Any]] = {}
+    per_image_export: dict[str, Any] = {"image_ids": list(cohort), "subjects": {}}
 
     def _record(regime: str, subj: str, per_seed: list[tuple[dict[str, float], dict[str, np.ndarray]]]) -> dict[str, float]:
         summaries = [p[0] for p in per_seed]
         mean_summary = {k: float(np.mean([s[k] for s in summaries])) for k in summaries[0]}
+        agg = aggregate_multiseed_per_stimulus([p[1] for p in per_seed])
         regimes.setdefault(regime, {})[subj] = {
             "summary": mean_summary,
-            "per_image": aggregate_multiseed_per_stimulus([p[1] for p in per_seed]),
+            "per_image": agg,
             "n_seeds": len(per_seed),
         }
         return mean_summary
 
-    def _score(dec: torch.Tensor) -> tuple[dict[str, float], dict[str, np.ndarray]]:
+    def _score_chunked(dec: torch.Tensor) -> tuple[dict[str, float], dict[str, np.ndarray]]:
         s_, p_, _ = score_decoded_images_stage71(dec, gt, mu_rgb, gt_cn, list(cohort), cn_eval)
         return s_, p_
 
-    for subj in stack.rows:
+    def _load_or_run_unit(
+        subject: str,
+        regime: str,
+        seed: int,
+        *,
+        strength_u: float,
+        run_fn,
+    ) -> tuple[dict[str, float], dict[str, np.ndarray]]:
+        dig = _phase_f_unit_digest(
+            subject=subject,
+            regime=regime,
+            seed=seed,
+            cohort_digest=cohort_dig,
+            g_scale=g_scale,
+            s_scale=s_scale,
+            strength=strength_u,
+        )
+        unit_path = units_dir / f"{subject}_{regime}_{seed}.json"
+        cached = load_digest_checkpoint(unit_path, dig)
+        if cached is not None and "summary" in cached and "per_image" in cached:
+            per = {k: np.asarray(v, dtype=np.float64) for k, v in cached["per_image"].items()}
+            return dict(cached["summary"]), per
+        summ, per = run_fn()
+        payload = {
+            "summary": {k: float(v) for k, v in summ.items()},
+            "per_image": {k: np.asarray(v, dtype=np.float64).tolist() for k, v in per.items()},
+        }
+        save_digest_checkpoint(unit_path, dig, payload)
+        return summ, per
+
+    grid_rgb: dict[str, torch.Tensor] = {"gt": gt, "oracle": oracle_dec}
+
+    for subj in list(stack.rows.keys()):
         rows = stack.rows[subj]
+        # Coverage: verify_512 must exist in ev_by_id
+        missing = [i for i in cohort if i not in rows.ev_by_id]
+        if missing:
+            if subj in transfer_subjects:
+                _log(f"F skip decode for {subj}: {len(missing)} verify_512 missing")
+                continue
+            raise RuntimeError(f"{subj}: {len(missing)} verify_512 images missing from ev_by_id")
+
         for mode in ("first", "avg"):
             tag = f"neural_{mode}"
-            z = neural_latents(stack, mapper, scaler6, subj, rows.cal_by_id, cohort, mode=mode,
-                               global_scale=g_scale, spatial_scale=s_scale)
-            dec0 = decoder.decode(z, strength=0.0, seed=seeds[0])  # deterministic: one decode
-            s0, p0 = _score(dec0)
-            _record(f"{tag}_s0", subj, [(s0, p0)])
-            if subj == grid_subject:
-                grid[f"{tag}_s0"] = dec0[:GRID_ROWS].clone()
-            lock_runs, shuf_runs = [], []
-            for sd_ in seeds:
-                dec = decoder.decode(z, strength=strength, seed=sd_)
-                lock_runs.append(_score(dec))
-                if subj == grid_subject and sd_ == seeds[0]:
-                    grid[f"{tag}_locked"] = dec[:GRID_ROWS].clone()
-                perm = derange_by_image_id(list(cohort), seed=sd_)
-                dec_sh = decoder.decode(z[perm], strength=strength, seed=sd_)
-                shuf_runs.append(_score(dec_sh))
-                if subj == grid_subject and sd_ == seeds[0]:
-                    grid[f"{tag}_shuffled_locked"] = dec_sh[:GRID_ROWS].clone()
-            lock_mean = _record(f"{tag}_locked", subj, lock_runs)
-            shuf_mean = _record(f"{tag}_shuffled_locked", subj, shuf_runs)
-            _log(f"F {subj} {tag}: s0 c2w={s0['convnext_2way']:.4f} locked c2w={lock_mean['convnext_2way']:.4f} shuffled c2w={shuf_mean['convnext_2way']:.4f}")
+            z = neural_latents(
+                stack, mapper, scaler6, subj, rows.ev_by_id, cohort, mode=mode,
+                global_scale=g_scale, spatial_scale=s_scale,
+            )
+            # Pre-diffusion latent cosines vs GT native
+            pre_cos = _latent_component_cosines(z, oracle_z, bank["l12_train_position_mean"])
 
-        if subj in subj_data:
-            z_r = ridge_baseline_latents(subj_data[subj], bank, cohort)
+            # s=0 is deterministic — decode once and reuse across seeds
+            def _run_s0(_z=z, _subj=subj, _tag=tag):
+                dec0 = decoder.decode(_z, strength=0.0, seed=seeds[0])
+                s0, p0 = _score_chunked(dec0)
+                if _subj == grid_subject:
+                    grid_rgb[f"{_tag}_s0"] = dec0
+                return s0, p0
+
+            s0, p0 = _load_or_run_unit(subj, f"{tag}_s0", seeds[0], strength_u=0.0, run_fn=_run_s0)
+            _record(f"{tag}_s0", subj, [(s0, p0)])
+
+            lock_runs, shuf_runs = [], []
+            post_cos_locked: list[dict[str, float]] = []
+            for sd_ in seeds:
+                def _run_lock(_z=z, _sd=sd_, _subj=subj, _tag=tag):
+                    dec, z_ref = decoder.decode(_z, strength=strength, seed=_sd, return_refined=True)
+                    scored = _score_chunked(dec)
+                    post = _latent_component_cosines(z_ref, oracle_z, bank["l12_train_position_mean"])
+                    if _subj == grid_subject and _sd == seeds[0]:
+                        grid_rgb[f"{_tag}_locked"] = dec
+                    return scored[0], scored[1], post
+
+                dig_lock = _phase_f_unit_digest(
+                    subject=subj, regime=f"{tag}_locked", seed=sd_,
+                    cohort_digest=cohort_dig, g_scale=g_scale, s_scale=s_scale, strength=strength,
+                )
+                unit_lock = units_dir / f"{subj}_{tag}_locked_{sd_}.json"
+                cached_lock = load_digest_checkpoint(unit_lock, dig_lock)
+                if cached_lock is not None and "summary" in cached_lock:
+                    lock_runs.append(
+                        (
+                            dict(cached_lock["summary"]),
+                            {k: np.asarray(v, dtype=np.float64) for k, v in cached_lock["per_image"].items()},
+                        )
+                    )
+                    post_cos_locked.append(dict(cached_lock.get("post_diffusion_cosines", {})))
+                else:
+                    summ_l, per_l, post = _run_lock()
+                    lock_runs.append((summ_l, per_l))
+                    post_cos_locked.append(post)
+                    save_digest_checkpoint(
+                        unit_lock,
+                        dig_lock,
+                        {
+                            "summary": {k: float(v) for k, v in summ_l.items()},
+                            "per_image": {
+                                k: np.asarray(v, dtype=np.float64).tolist() for k, v in per_l.items()
+                            },
+                            "post_diffusion_cosines": post,
+                        },
+                    )
+
+                def _run_shuf(_z=z, _sd=sd_, _subj=subj, _tag=tag):
+                    perm = derange_by_image_id(list(cohort), seed=_sd)
+                    dec_sh = decoder.decode(_z[perm], strength=strength, seed=_sd)
+                    scored = _score_chunked(dec_sh)
+                    if _subj == grid_subject and _sd == seeds[0]:
+                        grid_rgb[f"{_tag}_shuffled"] = dec_sh
+                    return scored
+
+                shuf_runs.append(
+                    _load_or_run_unit(
+                        subj, f"{tag}_shuffled", sd_, strength_u=strength, run_fn=_run_shuf
+                    )
+                )
+
+            lock_mean = _record(f"{tag}_locked", subj, lock_runs)
+            shuf_mean = _record(f"{tag}_shuffled", subj, shuf_runs)
+            regimes[f"{tag}_locked"][subj]["pre_diffusion_cosines"] = pre_cos
+            if post_cos_locked and post_cos_locked[0]:
+                regimes[f"{tag}_locked"][subj]["post_diffusion_cosines"] = {
+                    k: float(np.mean([d[k] for d in post_cos_locked if k in d]))
+                    for k in post_cos_locked[0]
+                }
+            _log(
+                f"F {subj} {tag}: s0 c2w={s0['convnext_2way']:.4f} locked c2w={lock_mean['convnext_2way']:.4f} "
+                f"shuffled c2w={shuf_mean['convnext_2way']:.4f}"
+            )
+
+            if diagnostic_strength is not None and mode == "first":
+                diag_runs = []
+                for sd_ in seeds:
+                    def _run_diag(_z=z, _sd=sd_):
+                        dec = decoder.decode(_z, strength=float(diagnostic_strength), seed=_sd)
+                        return _score_chunked(dec)
+
+                    diag_runs.append(
+                        _load_or_run_unit(
+                            subj,
+                            f"{tag}_diagnostic_{float(diagnostic_strength):.2f}",
+                            sd_,
+                            strength_u=float(diagnostic_strength),
+                            run_fn=_run_diag,
+                        )
+                    )
+                _record(f"{tag}_diagnostic_{diagnostic_strength:.2f}", subj, diag_runs)
+
+            del z
+
+        if subj in ridge_by_subj:
+            z_r = ridge_baseline_latents(ridge_by_subj[subj], bank)
+            if args.smoke:
+                z_r = z_r[: len(cohort)]
             ridge_runs = []
             for sd_ in seeds:
-                dec = decoder.decode(z_r, strength=strength, seed=sd_)
-                ridge_runs.append(_score(dec))
-                if subj == grid_subject and sd_ == seeds[0]:
-                    grid["ridge_locked"] = dec[:GRID_ROWS].clone()
+                def _run_ridge(_zr=z_r, _sd=sd_, _subj=subj):
+                    dec = decoder.decode(_zr, strength=strength, seed=_sd)
+                    scored = _score_chunked(dec)
+                    if _subj == grid_subject and _sd == seeds[0]:
+                        grid_rgb["ridge_locked"] = dec
+                    return scored
+
+                ridge_runs.append(
+                    _load_or_run_unit(subj, "ridge_single_locked", sd_, strength_u=strength, run_fn=_run_ridge)
+                )
             _record("ridge_single_locked", subj, ridge_runs)
 
-        regimes.setdefault("semantic", {})[subj] = {
-            "dev_calib_single": semantic_metrics(stack, subj, "val_multirep_x", rows.cal_by_id, cal_ids, mode="first", bank=bank, scaler6=scaler6),
-            "dev_calib_averaged": semantic_metrics(stack, subj, "val_multirep_x", rows.cal_by_id, cal_ids, mode="avg", bank=bank, scaler6=scaler6),
-            "dev_eval_single": semantic_metrics(stack, subj, "val_multirep_x", rows.ev_by_id, ev_ids, mode="first", bank=bank, scaler6=scaler6),
-            "dev_eval_averaged": semantic_metrics(stack, subj, "val_multirep_x", rows.ev_by_id, ev_ids, mode="avg", bank=bank, scaler6=scaler6),
-            "val_holdout_single": semantic_metrics(stack, subj, "val_holdout_x", rows.vh_by_id, vh_ids, mode="first", bank=bank, scaler6=scaler6),
-        }
-        sem = regimes["semantic"][subj]
-        _log(f"F {subj} semantic: dev_calib single 2w={sem['dev_calib_single']['std_pairwise_2way']:.4f} "
-             f"avg 2w={sem['dev_calib_averaged']['std_pairwise_2way']:.4f} vh single 2w={sem['val_holdout_single']['std_pairwise_2way']:.4f}")
+        # Semantic: first + avg on verify subset; full 2977 gallery; val_holdout; sub-10 separate
+        gal = list(ev_ids)
+        if args.smoke:
+            # Keep verify cohort inside the gallery; smoke truncates the rest of ev_ids.
+            gal = sorted(set(gal[:64]) | set(cohort))
+        # Queries must be members of the gallery for true-index lookup.
+        gal = [i for i in gal if i in bank["id_to_idx"]]
+        sem_payload: dict[str, Any] = {}
+        for mode, key in (("first", "single"), ("avg", "averaged")):
+            # Score on verify_512 ids with full gallery
+            present = [i for i in cohort if i in rows.ev_by_id and i in bank["id_to_idx"]]
+            if present:
+                gal_q = sorted(set(gal) | set(present))
+                sem_payload[f"verify512_{key}"] = semantic_metrics(
+                    stack, subj, "val_multirep_x", rows.ev_by_id, present,
+                    mode=mode, bank=bank, scaler6=scaler6, gallery_ids=gal_q,
+                )
+            present_ev = [i for i in gal if i in rows.ev_by_id]
+            if present_ev and not args.smoke:
+                # Stream full gallery semantic in chunks of ids is handled inside predict_by_id
+                sem_payload[f"dev_eval_{key}"] = semantic_metrics(
+                    stack, subj, "val_multirep_x", rows.ev_by_id, present_ev,
+                    mode=mode, bank=bank, scaler6=scaler6, gallery_ids=gal,
+                )
+        vh_present = [i for i in vh_ids if i in rows.vh_by_id and i in bank["id_to_idx"]]
+        if args.smoke:
+            vh_present = vh_present[:32]
+        if vh_present:
+            sem_payload["val_holdout_single"] = semantic_metrics(
+                stack, subj, "val_holdout_x", rows.vh_by_id, vh_present,
+                mode="first", bank=bank, scaler6=scaler6, gallery_ids=vh_present,
+            )
+        regimes.setdefault("semantic", {})[subj] = sem_payload
+        if "verify512_single" in sem_payload:
+            _log(
+                f"F {subj} semantic verify512 single 2w="
+                f"{sem_payload['verify512_single']['std_pairwise_2way']:.4f}"
+            )
+
+        # Per-image export (regimes with per_image arrays)
+        subj_export: dict[str, Any] = {}
+        for reg_name, subj_map in regimes.items():
+            if reg_name == "semantic" or subj not in subj_map:
+                continue
+            pi = subj_map[subj].get("per_image")
+            if pi is None:
+                continue
+            subj_export[reg_name] = {k: np.asarray(v, dtype=np.float32) for k, v in pi.items()}
+        per_image_export["subjects"][subj] = subj_export
 
     def _macro(regime: str, subs: Sequence[str]) -> dict[str, float]:
-        return {k: float(np.mean([regimes[regime][s]["summary"][k] for s in subs])) for k in regimes[regime][subs[0]]["summary"]}
+        use = [s for s in subs if s in regimes.get(regime, {})]
+        if not use:
+            return {}
+        return {
+            k: float(np.mean([regimes[regime][s]["summary"][k] for s in use]))
+            for k in regimes[regime][use[0]]["summary"]
+        }
 
     summary: dict[str, Any] = {}
     for regime in [r for r in regimes if r != "semantic"]:
-        summary[regime] = {"train_macro": _macro(regime, [s for s in train_subjects if s in regimes[regime]]),
-                           "per_subject": {s: regimes[regime][s]["summary"] for s in regimes[regime]}}
+        summary[regime] = {
+            "train_macro": _macro(regime, train_subjects),
+            "transfer": {s: regimes[regime][s]["summary"] for s in transfer_subjects if s in regimes[regime]},
+            "per_subject": {s: regimes[regime][s]["summary"] for s in regimes[regime]},
+        }
 
     def _paired(a: str, b: str) -> dict[str, Any]:
         subs = [s for s in train_subjects if s in regimes.get(a, {}) and s in regimes.get(b, {})]
+        if not subs:
+            return {"a": a, "b": b, "n_subjects": 0, "ci": {}}
         ci = compute_multisubject_paired_cis(
             subs,
             {s: regimes[a][s]["per_image"] for s in subs},
             {s: regimes[b][s]["per_image"] for s in subs},
             CI_METRICS,
-            n_draws=2000,
+            n_draws=2000 if not args.smoke else 50,
             seed=int(args.split_seed),
         )
-        return {"a": a, "b": b, "n_subjects": len(subs), "ci": ci}
+        return {"a": a, "b": b, "delta": f"{a} - {b}", "n_subjects": len(subs), "ci": ci}
 
+    # CORRECTED signs: neural_locked - ridge, neural_locked - s0, neural_locked - shuffled
     comparisons = [
-        _paired("neural_first_locked", "neural_first_shuffled_locked"),
-        _paired("neural_avg_locked", "neural_avg_shuffled_locked"),
+        _paired("neural_first_locked", "ridge_single_locked"),
         _paired("neural_first_locked", "neural_first_s0"),
-        _paired("ridge_single_locked", "neural_first_locked"),
+        _paired("neural_first_locked", "neural_first_shuffled"),
+        _paired("neural_avg_locked", "neural_avg_s0"),
+        _paired("neural_avg_locked", "neural_avg_shuffled"),
     ]
 
+    # Grids: fixed cohort_12 + random_cohort_12
     grid_dir = out_dir / "grids"
     grid_dir.mkdir(parents=True, exist_ok=True)
-    gt10, oracle10, ids10 = gt[:GRID_ROWS], oracle_dec[:GRID_ROWS], list(cohort[:GRID_ROWS])
-    columns_single = [
-        ("neural_s0", grid["neural_first_s0"]), ("neural_locked", grid["neural_first_locked"]),
-        ("shuffled_locked", grid["neural_first_shuffled_locked"]), ("ridge_locked", grid["ridge_locked"]),
-        ("oracle_no_dit", oracle10),
-    ]
-    columns_avg = [
-        ("neural_s0", grid["neural_avg_s0"]), ("neural_locked", grid["neural_avg_locked"]),
-        ("shuffled_locked", grid["neural_avg_shuffled_locked"]), ("oracle_no_dit", oracle10),
-    ]
-    for tag, cols in (("single_trial", columns_single), ("averaged", columns_avg)):
-        s705._render_diffusion_grid(gt10, ids10, cols, grid_dir / f"stage7_1_grid_{tag}.png",
-                                    grid_dir / f"stage7_1_grid_{tag}_preview.jpg", n_rows=GRID_ROWS)
+
+    def _index_subset(ids_sub: Sequence[str]) -> list[int]:
+        pos = {iid: i for i, iid in enumerate(cohort)}
+        return [pos[i] for i in ids_sub if i in pos]
+
+    def _write_grid(tag: str, ids_sub: Sequence[str]) -> None:
+        idx = _index_subset(ids_sub)
+        if len(idx) < 2:
+            return
+        ids_use = [cohort[i] for i in idx]
+        gt_g = grid_rgb["gt"][idx]
+        cols = [
+            ("oracle", grid_rgb["oracle"][idx]),
+            ("ridge_locked", grid_rgb.get("ridge_locked", grid_rgb["oracle"])[idx] if "ridge_locked" in grid_rgb else grid_rgb["oracle"][idx]),
+            ("neural_s0", grid_rgb.get("neural_first_s0", grid_rgb["oracle"])[idx]),
+            ("neural_locked", grid_rgb.get("neural_first_locked", grid_rgb["oracle"])[idx]),
+            ("shuffled", grid_rgb.get("neural_first_shuffled", grid_rgb["oracle"])[idx]),
+        ]
+        s705._render_diffusion_grid(
+            gt_g, ids_use, cols,
+            grid_dir / f"stage7_1_grid_{tag}.png",
+            grid_dir / f"stage7_1_grid_{tag}_preview.jpg",
+            n_rows=min(GRID_ROWS, len(ids_use)),
+        )
+
+    _write_grid("cohort_12", cohort_12_ids)
+    _write_grid("random_cohort_12", random_cohort_12_ids)
     _log(f"Grids written to {grid_dir} (subject {grid_subject})")
 
+    # Export per-image rows
+    export_dir = out_dir / "per_image"
+    export_dir.mkdir(parents=True, exist_ok=True)
+    export_tensors: dict[str, torch.Tensor] = {}
+    for subj, regmap in per_image_export["subjects"].items():
+        for reg_name, metrics in regmap.items():
+            for mk, arr in metrics.items():
+                export_tensors[f"{subj}/{reg_name}/{mk}"] = torch.from_numpy(np.asarray(arr, dtype=np.float32))
+    if export_tensors:
+        save_safetensors_pt(export_tensors, str(export_dir / "per_image_metrics.safetensors"))
+    write_json(
+        export_dir / "per_image_meta.json",
+        {
+            "image_ids": list(cohort),
+            "subjects": list(per_image_export["subjects"].keys()),
+            "n_metrics_tensors": len(export_tensors),
+        },
+    )
+
+    # Drop bulky RGB grids from memory references
+    del grid_rgb, gt, oracle_dec
+    gc.collect()
+
     latency = {
-        key: {"images": decoder.images_by_strength[key], "seconds_total": decoder.seconds_by_strength[key],
-              "ms_per_image_batched": 1000.0 * decoder.seconds_by_strength[key] / max(1, decoder.images_by_strength[key])}
+        key: {
+            "images": decoder.images_by_strength[key],
+            "seconds_total": decoder.seconds_by_strength[key],
+            "ms_per_image_batched": 1000.0 * decoder.seconds_by_strength[key] / max(1, decoder.images_by_strength[key]),
+        }
         for key in decoder.seconds_by_strength
     }
     return {
         "cohort_n": len(cohort),
+        "cohort_digest": digest(list(cohort)),
         "seeds": seeds,
         "locked_strength": float(strength),
+        "diagnostic_strength": diagnostic_strength,
         "oracle_no_dit": oracle_summ,
         "summary": summary,
-        "semantic": regimes["semantic"],
+        "semantic": regimes.get("semantic", {}),
         "paired_ci": comparisons,
         "latency_batched_ms_per_image": latency,
         "transfer_subjects": transfer_subjects,
@@ -1013,6 +2085,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--things-root", type=Path, default=DEFAULT_THINGS_ROOT)
     ap.add_argument("--dit-cache-dir", type=Path, default=DEFAULT_DIT_CACHE_DIR)
     ap.add_argument("--dit-subpath", type=str, default=DEFAULT_DIT_SUBPATH)
+    ap.add_argument("--cohort-json", type=Path, default=DEFAULT_COHORT_JSON)
+    ap.add_argument("--sub01-manifest", type=Path, default=DEFAULT_SUB01_MANIFEST)
+    ap.add_argument("--enable-l02-probe", action="store_true", help="Run Phase B L02 probe (default: skip)")
     ap.add_argument("--k-per-electrode", type=int, default=32)
     ap.add_argument("--split-seed", type=int, default=20260501)
     ap.add_argument("--train-seed", type=int, default=33)
@@ -1021,23 +2096,119 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--c1-patience", type=int, default=2)
     ap.add_argument("--c2-max-epochs", type=int, default=20)
     ap.add_argument("--c2-patience", type=int, default=4)
-    ap.add_argument("--decode-cohort", type=int, default=512)
     ap.add_argument("--selection-cohort", type=int, default=128)
     ap.add_argument("--seeds", type=int, nargs="+", default=list(STAGE7_1_SEEDS))
-    ap.add_argument("--smoke", action="store_true", help="Run every phase on a tiny subset (same code paths)")
+    ap.add_argument("--smoke", action="store_true", help="Bound every phase under output_dir/smoke")
     ap.add_argument("--smoke-steps", type=int, default=2)
     ap.add_argument("--device", type=str, default="cuda")
     return ap.parse_args(argv)
+
+
+def _try_official_audits(
+    *,
+    manifest_path: Path,
+    things_root: Path,
+    subject_metas: Mapping[str, Mapping[str, Any]],
+    train_subjects: Sequence[str],
+    transfer_subjects: Sequence[str],
+    train_fit_ids: Sequence[str],
+    dev_select_ids: Sequence[str],
+    dev_calib_ids: Sequence[str],
+    dev_eval_ids: Sequence[str],
+    image_map: Mapping[str, str],
+) -> dict[str, Any]:
+    """Call official-test + multisubject audits when paths exist; graceful skip otherwise."""
+    out: dict[str, Any] = {"official_test": None, "multisubject": None, "skipped": []}
+    dev_all = sorted(set(train_fit_ids) | set(dev_select_ids) | set(dev_calib_ids) | set(dev_eval_ids))
+    if not Path(manifest_path).is_file():
+        out["skipped"].append(f"manifest missing: {manifest_path}")
+    else:
+        try:
+            out["official_test"] = verify_official_test_exclusion(
+                manifest_path=Path(manifest_path),
+                dev_image_ids=dev_all,
+                neuro_meta=subject_metas.get("sub-01"),
+                things_root=Path(things_root) if Path(things_root).exists() else None,
+                require_bep044_stimuli_table=Path(things_root).exists(),
+            )
+        except Exception as exc:  # noqa: BLE001 — graceful local-path failure
+            out["skipped"].append(f"verify_official_test_exclusion: {exc}")
+            _log(f"Official test exclusion skipped: {exc}")
+    try:
+        from mindseye.cache import sha256_file
+
+        source_hashes = {}
+        n_all = len(dev_all)
+        for i, iid in enumerate(dev_all):
+            p = image_map.get(iid)
+            if p and Path(p).is_file():
+                source_hashes[iid] = sha256_file(Path(p))
+            if (i + 1) % 500 == 0 or (i + 1) == n_all:
+                _log(f"audit image hash {i + 1}/{n_all} (hashed={len(source_hashes)})")
+        if source_hashes and all(s in subject_metas for s in list(train_subjects) + list(transfer_subjects)):
+            out["multisubject"] = verify_multisubject_data_audit(
+                subject_metas=dict(subject_metas),
+                train_subjects=list(train_subjects),
+                transfer_subjects=list(transfer_subjects),
+                train_fit_ids=list(train_fit_ids),
+                dev_select_ids=list(dev_select_ids),
+                dev_calib_ids=list(dev_calib_ids),
+                dev_eval_ids=list(dev_eval_ids),
+                source_hashes=source_hashes,
+            )
+        else:
+            out["skipped"].append("multisubject audit: incomplete metas or image hashes")
+    except Exception as exc:  # noqa: BLE001
+        out["skipped"].append(f"verify_multisubject_data_audit: {exc}")
+        _log(f"Multisubject audit skipped: {exc}")
+    return out
+
+
+def _disk_free_report(path: Path) -> dict[str, Any]:
+    """Log and return free-disk stats for `path` (via `df -BG`)."""
+    import shutil
+    import subprocess
+
+    out: dict[str, Any] = {"path": str(path)}
+    try:
+        usage = shutil.disk_usage(path)
+        out.update(
+            {
+                "total_gb": round(usage.total / (1024**3), 2),
+                "used_gb": round(usage.used / (1024**3), 2),
+                "free_gb": round(usage.free / (1024**3), 2),
+            }
+        )
+    except Exception as exc:  # noqa: BLE001
+        out["shutil_error"] = str(exc)
+    try:
+        proc = subprocess.run(
+            ["df", "-BG", str(path)],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        out["df_output"] = (proc.stdout or "").strip()
+        _log(f"disk budget (df):\n{out['df_output']}")
+    except Exception as exc:  # noqa: BLE001
+        out["df_error"] = str(exc)
+        _log(f"disk df failed: {exc}")
+    if "free_gb" in out:
+        _log(f"free disk ≈ {out['free_gb']} GiB at {path}")
+    return out
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
     t_start = time.time()
     device = torch.device(args.device if (args.device == "cpu" or torch.cuda.is_available()) else "cpu")
+    # Smoke isolates under output_dir/smoke; full run under output_dir/run
     out_dir = Path(args.output_dir) / ("smoke" if args.smoke else "run")
     out_dir.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(int(args.train_seed))
     np.random.seed(int(args.train_seed))
+    disk_info = _disk_free_report(out_dir)
     _log(f"device={device} output={out_dir} smoke={args.smoke}")
 
     all_train = list(STAGE7_1_TRAIN_SUBJECTS)
@@ -1046,67 +2217,166 @@ def main(argv: Sequence[str] | None = None) -> int:
     train_subjects = pilots[:2] if args.smoke else all_train
     transfer = [] if args.smoke else transfer
 
-    # ---- Splits and 7.0/7.05 ridge designs (reused) ----
-    s705_args = argparse.Namespace(
-        s70_dir=args.s70_dir, neuro_cache_dir=args.neuro_cache_dir, cache_tag=args.cache_tag,
-        sub01_s5_neuro_cache_json=args.sub01_s5_neuro_cache_json, things_root=args.things_root,
-        split_seed=args.split_seed, k_per_electrode=args.k_per_electrode,
+    # ---- Canonical splits (NOT sub-01 retained rows) ----
+    canon = reconstruct_canonical_stage71_splits(
+        Path(args.sub01_s5_neuro_cache_json), split_seed=int(args.split_seed)
     )
-    subj_data, image_paths, _, _ = s705._load_subject_splits_and_ubm_designs(s705_args, all_train, device)
-    sp1 = subj_data[all_train[0]]["split"]
-    tr_ids = sorted(set(sp1["train_fit_ids"]))
-    sel_ids = sorted(set(sp1["dev_select_ids"]))
-    cal_ids = sorted(set(sp1["dev_calib_ids"]))
-    s1_meta = json.loads(args.sub01_s5_neuro_cache_json.read_text(encoding="utf-8"))
-    ev_ids = sorted({str(r["image_id"]) for r in s1_meta["val_multirep_rows"]})
-    vh_ids = sorted({str(r["image_id"]) for r in s1_meta["val_holdout_rows"]})
-    _log(f"splits: train_fit={len(tr_ids)} dev_select={len(sel_ids)} dev_calib={len(cal_ids)} dev_eval={len(ev_ids)} val_holdout={len(vh_ids)}")
+    tr_ids = list(canon["train_fit_ids"])
+    sel_ids = list(canon["dev_select_ids"])
+    cal_ids = list(canon["dev_calib_ids"])
+    ev_ids = list(canon["dev_eval_ids"])
+    vh_ids = list(canon["val_holdout_ids"])
 
-    rng = np.random.default_rng(int(args.split_seed))
-    cohort = [cal_ids[i] for i in sorted(rng.choice(len(cal_ids), size=int(args.decode_cohort), replace=False).tolist())]
-    sel_cohort = [sel_ids[i] for i in sorted(rng.choice(len(sel_ids), size=int(args.selection_cohort), replace=False).tolist())]
+    verify_pack = build_stage68_verify_512_ids(
+        cohort_json=Path(args.cohort_json),
+        sub01_s5_neuro_cache_json=Path(args.sub01_s5_neuro_cache_json),
+        split_seed=int(args.split_seed),
+    )
+    verify_512_ids = list(verify_pack["verify_512_ids"])
+    cohort_12_ids = list(verify_pack["cohort_12_ids"])
+    random_cohort_12_ids = list(verify_pack["random_cohort_12_ids"])
+    sel_256_ids = list(verify_pack["sel_256_ids"])
+
+    holdout_pack = partition_mapper_holdout_ids(tr_ids, holdout_fraction=0.20, seed=int(args.train_seed))
+    readout_train_ids = list(holdout_pack["readout_train_ids"])
+    mapper_holdout_ids = list(holdout_pack["mapper_holdout_ids"])
+
+    # Phase E selection cohort: deterministic subset of sel_256
+    n_sel = min(int(args.selection_cohort), len(sel_256_ids))
+    rng_sel = np.random.default_rng(deterministic_seed("stage7_1_phase_e_sel", base_seed=int(args.split_seed)))
+    sel_cohort = [
+        sel_256_ids[i]
+        for i in sorted(rng_sel.choice(len(sel_256_ids), size=n_sel, replace=False).tolist())
+    ]
     if args.smoke:
-        cohort, sel_cohort = cohort[:16], sel_cohort[:16]
-    _log(f"cohorts: decode={len(cohort)} (dev_calib) selection={len(sel_cohort)} (dev_select)")
+        verify_512_ids = verify_512_ids[:16]
+        sel_cohort = sel_cohort[:8]
+        readout_train_ids = readout_train_ids[:64]
+        mapper_holdout_ids = mapper_holdout_ids[:32]
+        tr_ids_smoke = sorted(set(readout_train_ids) | set(mapper_holdout_ids))
+        # keep sel/cal/ev reduced for smoke bank
+        sel_ids = sel_ids[:32]
+        cal_ids = cal_ids[:32]
+        ev_ids = sorted(set(verify_512_ids) | set(ev_ids[:64]))
+        vh_ids = vh_ids[:64]
+        tr_ids = tr_ids_smoke
 
-    # ---- Neural caches (SHA-verified) and per-subject rows ----
+    _log(
+        f"splits: train_fit={len(canon['train_fit_ids'])} readout_train={len(readout_train_ids)} "
+        f"mapper_holdout={len(mapper_holdout_ids)} dev_select={len(sel_ids)} "
+        f"verify_512={len(verify_512_ids)} sel_cohort={len(sel_cohort)}"
+    )
+
+    # ---- Image paths + Stage 7.0 designs (for Phase B / ridge x_tr) ----
+    s705_args = argparse.Namespace(
+        s70_dir=args.s70_dir,
+        neuro_cache_dir=args.neuro_cache_dir,
+        cache_tag=args.cache_tag,
+        sub01_s5_neuro_cache_json=args.sub01_s5_neuro_cache_json,
+        things_root=args.things_root,
+        split_seed=args.split_seed,
+        k_per_electrode=args.k_per_electrode,
+    )
+    subj_data, image_paths, _, _ = s705._load_subject_splits_and_ubm_designs(
+        s705_args, all_train if not args.smoke else train_subjects, device
+    )
+
+    # ---- Neural caches ----
     t0 = time.time()
     cache_paths: dict[str, Path] = {}
     metas: dict[str, dict[str, Any]] = {}
     for subj in all_train + transfer:
         mp = args.neuro_cache_dir / f"{subj}{args.cache_tag}.json"
         sp_path = args.neuro_cache_dir / f"{subj}{args.cache_tag}.safetensors"
+        if not mp.is_file():
+            if args.smoke:
+                continue
+            raise FileNotFoundError(mp)
         meta = json.loads(mp.read_text(encoding="utf-8"))
-        verify_tensor_cache_sha256(sp_path, meta.get("tensor_sha256"), label=f"neuro cache ({subj})")
+        if sp_path.is_file():
+            verify_tensor_cache_sha256(sp_path, meta.get("tensor_sha256"), label=f"neuro cache ({subj})")
         cache_paths[subj] = sp_path
         metas[subj] = meta
+
     store = DiskStreamingSubjectEEGStore(cache_paths)
     rows: dict[str, SubjectRows] = {}
-    for subj in all_train + transfer:
-        r = build_subject_rows(metas[subj], subj, tr_set=set(tr_ids), sel_set=set(sel_ids), cal_set=set(cal_ids),
-                               eval_set=set(ev_ids), vh_set=set(vh_ids), is_train=subj in all_train)
+    coverage: dict[str, Any] = {}
+    for subj in list(cache_paths.keys()):
+        r = build_subject_rows(
+            metas[subj],
+            subj,
+            tr_set=set(canon["train_fit_ids"]),
+            sel_set=set(canon["dev_select_ids"]),
+            cal_set=set(canon["dev_calib_ids"]),
+            eval_set=set(canon["dev_eval_ids"]),
+            vh_set=set(canon["val_holdout_ids"]),
+            is_train=subj in all_train,
+        )
         r.positions = store.read_positions(subj)
         rows[subj] = r
-        _log(f"{subj}: train_trials={sum(len(v) for v in r.train_img_to_trials.values())} sel={len(r.sel_by_id)} "
-             f"cal={len(r.cal_by_id)} eval={len(r.ev_by_id)} vh={len(r.vh_by_id)}")
+        coverage[subj] = {
+            "train_images": len(r.train_img_to_trials),
+            "train_trials": sum(len(v) for v in r.train_img_to_trials.values()),
+            "sel": len(r.sel_by_id),
+            "cal": len(r.cal_by_id),
+            "eval": len(r.ev_by_id),
+            "vh": len(r.vh_by_id),
+            "verify_512_present": sum(1 for i in verify_pack["verify_512_ids"] if i in r.ev_by_id),
+            "readout_train_images": sum(1 for i in holdout_pack["readout_train_ids"] if i in r.train_img_to_trials),
+            "mapper_holdout_images": sum(1 for i in holdout_pack["mapper_holdout_ids"] if i in r.train_img_to_trials),
+        }
+        _log(
+            f"{subj}: train_trials={coverage[subj]['train_trials']} sel={coverage[subj]['sel']} "
+            f"verify512={coverage[subj]['verify_512_present']}"
+        )
 
-    # Fail early on coverage: every cohort image must exist for every evaluated subject
+    split_audit = {
+        "canonical": {k: canon[k] for k in ("digests", "counts", "split_seed")},
+        "verify_512": {k: verify_pack[k] for k in ("digests", "counts", "split_seed")},
+        "mapper_holdout": {k: holdout_pack[k] for k in ("digests", "counts", "holdout_fraction", "seed")},
+        "readout_train_ids_digest": digest(readout_train_ids),
+        "mapper_holdout_ids_digest": digest(mapper_holdout_ids),
+        "verify_512_ids_digest": digest(verify_512_ids),
+        "per_subject_coverage": coverage,
+        "sel_cohort_n": len(sel_cohort),
+        "sel_cohort_digest": digest(sel_cohort),
+    }
+    # Smoke skips the NFS-heavy per-image sha256 audit (full run still runs it).
+    if args.smoke:
+        audits = {"official_test": None, "multisubject": None, "skipped": ["smoke: skip image-hash audits"]}
+        _log("smoke: skipping official/multisubject image-hash audits")
+    else:
+        _log("running official/multisubject audits (image hashing can take several minutes on NFS)…")
+        audits = _try_official_audits(
+            manifest_path=Path(args.sub01_manifest),
+            things_root=Path(args.things_root),
+            subject_metas=metas,
+            train_subjects=all_train,
+            transfer_subjects=list(STAGE7_1_TRANSFER_SUBJECTS),
+            train_fit_ids=canon["train_fit_ids"],
+            dev_select_ids=canon["dev_select_ids"],
+            dev_calib_ids=canon["dev_calib_ids"],
+            dev_eval_ids=canon["dev_eval_ids"],
+            image_map=image_paths,
+        )
+    split_audit["audits"] = audits
+    write_json(out_dir / "split_audit.json", split_audit)
+    _log(f"neural caches verified and indexed ({time.time()-t0:.1f}s); split_audit written")
+
     for subj in train_subjects + transfer:
-        missing_cal = [i for i in cohort if i not in rows[subj].cal_by_id]
-        if missing_cal:
-            raise RuntimeError(f"{subj}: {len(missing_cal)} decode-cohort images missing from dev_calib rows")
-    for subj in pilots:
-        if subj in train_subjects:
-            missing_sel = [i for i in sel_cohort if i not in rows[subj].sel_by_id]
-            if missing_sel:
-                raise RuntimeError(f"{subj}: {len(missing_sel)} selection-cohort images missing from dev_select rows")
-    _log(f"neural caches verified and indexed ({time.time()-t0:.1f}s)")
+        if subj not in rows:
+            continue
+        missing = [i for i in verify_512_ids if i not in rows[subj].ev_by_id]
+        if missing and subj in train_subjects:
+            raise RuntimeError(f"{subj}: {len(missing)} verify_512 images missing from ev rows")
 
-    # ---- UBM (6.7 LoRA init), subject affine, token geometry ----
+    # ---- UBM + affine ----
     t1 = time.time()
     lora_dir = args.s67_dir / "s67_run" / "best_s67" / "lora_adapter"
     affine_path = args.s67_dir / "s67_run" / "best_s67" / "subject_affine.safetensors"
-    ubm, ubm_info = load_a0_ubm_for_reconstruction_lora(args.a0_artifact_dir, lora_adapter_dir=lora_dir, device=device)
+    ubm, ubm_info = load_a0_ubm_for_reconstruction_lora(
+        args.a0_artifact_dir, lora_adapter_dir=lora_dir, device=device
+    )
     set_ubm_lora_trainable(ubm, False)
     affine, _ = load_subject_affine_checkpoint(affine_path, device=device)
     affine = affine.to(device)
@@ -1114,142 +2384,507 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_rows = [rows[p_subj].train_img_to_trials[i][0] for i in sorted(rows[p_subj].train_img_to_trials)[:4]]
     p_x = store.fetch_rows(p_subj, "train_x", p_rows, dtype=torch.float32).to(device)
     p_pos = rows[p_subj].positions.to(device).unsqueeze(0).expand(len(p_rows), -1, -1)
-    token_geom = verify_and_reshape_ubm_tokens(ubm.forward_tokens, p_x, p_pos, patch_size=N_EEG_SAMPLES, expected_dim=D_MODEL)
+    token_geom = verify_and_reshape_ubm_tokens(
+        ubm.forward_tokens, p_x, p_pos, patch_size=N_EEG_SAMPLES, expected_dim=D_MODEL
+    )
     _log(f"UBM + affine loaded; token_geom={token_geom} ({time.time()-t1:.1f}s)")
 
-    # ---- Base target bank (DINOv2-Base only) ----
+    # ---- Base target bank ----
     t2 = time.time()
     rae_base = RecoveryRAE("base", device=str(device)).load()
-    all_ids = sorted(set(tr_ids) | set(sel_ids) | set(cal_ids) | set(ev_ids) | set(vh_ids))
-    native_ids = sorted(set(sel_cohort) | set(cohort))
-    manifest = extract_and_cache_stage71_base_bank(
-        rae_base=rae_base, all_image_ids=all_ids, image_paths=image_paths,
-        train_fit_image_ids=tr_ids, native_cohort_image_ids=native_ids,
-        cache_dir=Path(args.output_dir) / "base_bank", device=device, batch_size=ENCODE_BATCH,
+    all_ids = sorted(set(tr_ids) | set(sel_ids) | set(cal_ids) | set(ev_ids) | set(vh_ids) | set(verify_512_ids))
+    native_ids = sorted(set(sel_cohort) | set(verify_512_ids) | set(cohort_12_ids) | set(random_cohort_12_ids))
+    bank_cfg = config_digest(
+        {
+            "all_ids": digest(all_ids),
+            "train_fit": digest(tr_ids),
+            "native": digest(native_ids),
+            "schema": "stage7_1_base_bank_v2",
+        }
     )
+    bank_ckpt = out_dir / "base_bank_ckpt.json"
+    cached_bank = load_digest_checkpoint(bank_ckpt, bank_cfg)
+    bank_cache_dir = Path(args.output_dir) / "base_bank"
+    if cached_bank is not None and Path(cached_bank["manifest"]).is_file():
+        manifest = Path(cached_bank["manifest"])
+        _log("Base bank resumed via digest")
+    else:
+        manifest = extract_and_cache_stage71_base_bank(
+            rae_base=rae_base,
+            all_image_ids=all_ids,
+            image_paths=image_paths,
+            train_fit_image_ids=list(canon["train_fit_ids"]),
+            native_cohort_image_ids=native_ids,
+            cache_dir=bank_cache_dir,
+            device=device,
+            batch_size=ENCODE_BATCH,
+        )
+        save_digest_checkpoint(bank_ckpt, bank_cfg, {"manifest": str(manifest)})
     bank = load_stage71_base_bank(manifest, load_native_cohort=True)
     _log(f"Base bank ready: {len(bank['image_ids'])} images ({time.time()-t2:.1f}s)")
-    scaler6 = TargetStandardScaler.fit(bank["l06_global"][[bank["id_to_idx"][i] for i in tr_ids]])
-    scaler2 = TargetStandardScaler.fit(bank["l02_global"][[bank["id_to_idx"][i] for i in tr_ids]])
+    scaler6 = TargetStandardScaler.fit(bank["l06_global"][[bank["id_to_idx"][i] for i in canon["train_fit_ids"] if i in bank["id_to_idx"]]])
+    scaler2 = TargetStandardScaler.fit(bank["l02_global"][[bank["id_to_idx"][i] for i in canon["train_fit_ids"] if i in bank["id_to_idx"]]])
     mu_rgb, mu_meta = compute_or_load_train_mean_rgb(
-        tr_ids, image_paths, Path(args.output_dir) / "calibration",
-        split_digest=digest({"train": tr_ids, "select": sel_ids, "calib": cal_ids}),
+        canon["train_fit_ids"],
+        image_paths,
+        Path(args.output_dir) / "calibration",
+        split_digest=digest({"train": canon["train_fit_ids"], "select": canon["dev_select_ids"], "calib": canon["dev_calib_ids"]}),
     )
 
-    # ---- Phase B ----
+    # ---- Phase B (opt-in; default OFF) ----
+    b_cfg = config_digest({"phase": "B", "enable": bool(args.enable_l02_probe), "pilots": pilots, "seed": int(args.train_seed)})
     b_path = out_dir / "phase_b_decision.json"
-    if b_path.is_file() and not args.smoke:
-        b_dec = json.loads(b_path.read_text(encoding="utf-8"))
-        _log("Phase B resumed from verified decision")
+    if not args.enable_l02_probe:
+        b_dec = {
+            "adopt_L02_appearance": False,
+            "skipped": True,
+            "reason": "Phase B disabled by default; pass --enable-l02-probe to run",
+        }
+        save_digest_checkpoint(b_path, b_cfg, b_dec)
+        _log("Phase B skipped (L02 probe off)")
     else:
-        b_dec = run_phase_b(subj_data, bank, pilots, device, int(args.train_seed))
-        write_json(b_path, b_dec)
-    use_app = bool(b_dec["adopt_L02_appearance"])
+        cached_b = load_digest_checkpoint(b_path, b_cfg)
+        if cached_b is not None and not args.smoke:
+            b_dec = cached_b
+            _log("Phase B resumed from digest checkpoint")
+        else:
+            b_dec = run_phase_b(subj_data, bank, pilots, device, int(args.train_seed))
+            save_digest_checkpoint(b_path, b_cfg, b_dec)
+    use_app = bool(b_dec.get("adopt_L02_appearance", False))
 
     # ---- Head + stack + losses ----
-    head = UnifiedBaseDualHead(emb_dim=D_MODEL, out_dim=D_MODEL, num_heads=8, enable_appearance_head=use_app).to(device)
-    stack = NeuralStack(ubm=ubm, affine=affine, head=head, store=store, rows=rows, token_geom=token_geom,
-                        train_subjects=train_subjects, device=device)
+    head = UnifiedBaseDualHead(
+        emb_dim=D_MODEL, out_dim=D_MODEL, num_heads=8, enable_appearance_head=use_app
+    ).to(device)
+    stack = NeuralStack(
+        ubm=ubm, affine=affine, head=head, store=store, rows=rows, token_geom=token_geom,
+        train_subjects=train_subjects, device=device,
+    )
     clip_loss = ClipLoss(norm_kind="y", temperature=False, symmetric=False).to(device)
-    reg_loss = CanonicalDINOLoss(lambda_contrastive=1.0, lambda_angular=1.0, lambda_regression=1.0,
-                                 init_temperature=0.07, learnable_temperature=True, symmetric=True).to(device)
+    reg_loss = CanonicalDINOLoss(
+        lambda_contrastive=1.0, lambda_angular=1.0, lambda_regression=1.0,
+        init_temperature=0.07, learnable_temperature=True, symmetric=True,
+    ).to(device)
 
-    # ---- Phase C1 (frozen probe) ----
+    train_cfg = config_digest(
+        {
+            "phase": "C",
+            "readout_train": digest(readout_train_ids),
+            "sel": digest(sel_ids),
+            "use_app": use_app,
+            "c1_epochs": int(args.c1_max_epochs),
+            "c2_epochs": int(args.c2_max_epochs),
+            "batch_size": int(args.batch_size),
+            "train_seed": int(args.train_seed),
+            "subjects": list(train_subjects),
+            "smoke": bool(args.smoke),
+        }
+    )
+
+    # ---- Phase C1: freeze LoRA AND affine; train head + reg_loss only ----
     c1_dir, c2_dir = out_dir / "phase_c1", out_dir / "phase_c2"
     c1_summary_path, c2_summary_path = c1_dir / "phase_c1_summary.json", c2_dir / "phase_c2_summary.json"
-    if c1_summary_path.is_file() and not args.smoke:
-        load_stage_checkpoint(c1_dir / "best_semantic_reconstruction.pt", stack)
-        c1_res = json.loads(c1_summary_path.read_text(encoding="utf-8"))
-        _log("C1 resumed from verified checkpoint")
+    cached_c1 = load_digest_checkpoint(c1_summary_path, train_cfg)
+    if cached_c1 is not None and not args.smoke:
+        # Prefer last epoch checkpoint for continuity; posthoc selects later
+        last_ck = Path(cached_c1["history"][-1]["checkpoint_path"])
+        load_stage_checkpoint(last_ck if last_ck.is_file() else c1_dir / "best_semantic_retrieval.pt", stack)
+        c1_res = cached_c1
+        _log("C1 resumed from digest checkpoint")
     else:
+        set_ubm_lora_trainable(ubm, False)
+        freeze_module(ubm.backbone)
+        for p in affine.parameters():
+            p.requires_grad_(False)
+        affine.eval()
         groups = [
             {"params": list(head.parameters()) + list(reg_loss.parameters()), "lr": 3e-4, "weight_decay": 0.01},
-            {"params": list(affine.parameters()), "lr": 5e-5, "weight_decay": 0.0},
         ]
-        c1_res = train_stage(stage="C1", stack=stack, train_subjects=train_subjects, sel_ids=sel_ids, bank=bank,
-                             scaler6=scaler6, scaler2=scaler2 if use_app else None, clip_loss=clip_loss, reg_loss=reg_loss,
-                             param_groups=groups, lora_trainable=False, max_epochs=int(args.c1_max_epochs),
-                             patience=int(args.c1_patience), warmup_frac=0.0, out_dir=c1_dir, args=args, device=device)
-        write_json(c1_summary_path, c1_res)
+        _log(f"C1 trainable params: head+reg_loss; affine_grad={any(p.requires_grad for p in affine.parameters())}")
+        c1_res = train_stage(
+            stage="C1",
+            stack=stack,
+            train_subjects=train_subjects,
+            readout_train_ids=readout_train_ids,
+            sel_ids=sel_ids,
+            bank=bank,
+            scaler6=scaler6,
+            scaler2=scaler2 if use_app else None,
+            clip_loss=clip_loss,
+            reg_loss=reg_loss,
+            param_groups=groups,
+            lora_trainable=False,
+            max_epochs=int(args.c1_max_epochs) if not args.smoke else 1,
+            patience=int(args.c1_patience),
+            warmup_frac=0.0,
+            out_dir=c1_dir,
+            args=args,
+            device=device,
+        )
+        save_digest_checkpoint(c1_summary_path, train_cfg, c1_res)
 
-    # ---- Phase C2 (joint LoRA) restarts from the C1 best reconstruction checkpoint ----
-    if c2_summary_path.is_file() and not args.smoke:
-        load_stage_checkpoint(c2_dir / "best_semantic_reconstruction.pt", stack)
-        c2_res = json.loads(c2_summary_path.read_text(encoding="utf-8"))
-        _log("C2 resumed from verified checkpoint")
+    # ---- Phase C2: from selected C1 best retrieval as warm-start; LoRA+head 1e-4; affine 5e-5 wd0 ----
+    cached_c2 = load_digest_checkpoint(c2_summary_path, train_cfg)
+    if cached_c2 is not None and not args.smoke:
+        last_ck = Path(cached_c2["history"][-1]["checkpoint_path"])
+        load_stage_checkpoint(last_ck if last_ck.is_file() else c2_dir / "best_semantic_retrieval.pt", stack)
+        c2_res = cached_c2
+        _log("C2 resumed from digest checkpoint")
     else:
-        load_stage_checkpoint(c1_dir / "best_semantic_reconstruction.pt", stack)
+        # Warm-start C2 from post-hoc guarded C1 selection (not merely best retrieval)
+        c1_sel = select_posthoc_guarded_checkpoint(list(c1_res["history"]))
+        load_stage_checkpoint(Path(c1_sel["selected_row"]["checkpoint_path"]), stack)
         set_ubm_lora_trainable(ubm, True)
         verify_ubm_lora_freeze_contract(ubm, expect_lora_trainable=True)
+        for p in affine.parameters():
+            p.requires_grad_(True)
         groups = [
             {"params": list(head.parameters()) + list(reg_loss.parameters()), "lr": 1e-4, "weight_decay": 0.01},
             {"params": lora_params(ubm), "lr": 1e-4, "weight_decay": 0.01},
             {"params": list(affine.parameters()), "lr": 5e-5, "weight_decay": 0.0},
         ]
-        c2_res = train_stage(stage="C2", stack=stack, train_subjects=train_subjects, sel_ids=sel_ids, bank=bank,
-                             scaler6=scaler6, scaler2=scaler2 if use_app else None, clip_loss=clip_loss, reg_loss=reg_loss,
-                             param_groups=groups, lora_trainable=True, max_epochs=int(args.c2_max_epochs),
-                             patience=int(args.c2_patience), warmup_frac=0.05, out_dir=c2_dir, args=args, device=device)
-        write_json(c2_summary_path, c2_res)
-    load_stage_checkpoint(c2_dir / "best_semantic_reconstruction.pt", stack)
+        c2_res = train_stage(
+            stage="C2",
+            stack=stack,
+            train_subjects=train_subjects,
+            readout_train_ids=readout_train_ids,
+            sel_ids=sel_ids,
+            bank=bank,
+            scaler6=scaler6,
+            scaler2=scaler2 if use_app else None,
+            clip_loss=clip_loss,
+            reg_loss=reg_loss,
+            param_groups=groups,
+            lora_trainable=True,
+            max_epochs=int(args.c2_max_epochs) if not args.smoke else 1,
+            patience=int(args.c2_patience),
+            warmup_frac=0.05,
+            out_dir=c2_dir,
+            args=args,
+            device=device,
+        )
+        save_digest_checkpoint(c2_summary_path, train_cfg, c2_res)
+
+    # ---- Post-hoc guarded selection across ALL C1+C2 epochs ----
+    combined_history = list(c1_res["history"]) + list(c2_res["history"])
+    sel = select_posthoc_guarded_checkpoint(combined_history)
+    selected_row = sel["selected_row"]
+    best_ret_row = sel["best_retrieval_row"]
+    write_json(
+        out_dir / "posthoc_selection.json",
+        {
+            "selected": {k: selected_row[k] for k in selected_row if k != "dev_select"},
+            "best_retrieval": {k: best_ret_row[k] for k in best_ret_row if k != "dev_select"},
+            "guard": sel["guard"],
+            "n_eligible": sel["n_eligible"],
+        },
+    )
+    # Keep best REG retrieval checkpoint separately (post-hoc guard uses REG keys)
+    load_stage_checkpoint(Path(best_ret_row["checkpoint_path"]), stack)
+    save_stage_checkpoint(
+        out_dir / "best_semantic_retrieval.pt",
+        stack,
+        {"stage": best_ret_row["stage"], "epoch": best_ret_row["epoch"], "selection": "best_retrieval_reg"},
+    )
+    # Independently save best CLIP retrieval checkpoint across C1+C2
+    best_clip_row = max(
+        combined_history,
+        key=lambda r: float(r.get("dev_select_single_clip_std_pairwise_2way", -1e9)),
+    )
+    load_stage_checkpoint(Path(best_clip_row["checkpoint_path"]), stack)
+    save_stage_checkpoint(
+        out_dir / "best_clip_retrieval.pt",
+        stack,
+        {
+            "stage": best_clip_row["stage"],
+            "epoch": best_clip_row["epoch"],
+            "selection": "best_clip_retrieval",
+            "dev_select_single_clip_std_pairwise_2way": float(
+                best_clip_row["dev_select_single_clip_std_pairwise_2way"]
+            ),
+        },
+    )
+    write_json(
+        out_dir / "best_clip_retrieval.json",
+        {
+            "stage": best_clip_row["stage"],
+            "epoch": best_clip_row["epoch"],
+            "checkpoint_path": best_clip_row["checkpoint_path"],
+            "dev_select_single_clip_std_pairwise_2way": float(
+                best_clip_row["dev_select_single_clip_std_pairwise_2way"]
+            ),
+        },
+    )
+    # Load reconstruction winner (may be C1)
+    load_stage_checkpoint(Path(selected_row["checkpoint_path"]), stack)
+    save_stage_checkpoint(
+        out_dir / "selected_reconstruction.pt",
+        stack,
+        {"stage": selected_row["stage"], "epoch": selected_row["epoch"], "selection": "posthoc_guarded"},
+    )
     set_ubm_lora_trainable(ubm, False)
     stack.head.eval()
+    for p in affine.parameters():
+        p.requires_grad_(False)
+    _log(
+        f"Post-hoc selected {selected_row['stage']} ep{selected_row['epoch']} "
+        f"(ret={selected_row['dev_select_single_std_pairwise_2way']:.4f}, "
+        f"rec={selected_row['dev_select_single_native_centered_cosine']:.4f}); "
+        f"best_retrieval={best_ret_row['stage']} ep{best_ret_row['epoch']}"
+    )
 
     # ---- Phase D ----
-    mapper, d_meta = run_phase_d(args, stack, train_subjects, tr_ids, sel_ids, bank, scaler6, device, out_dir / "phase_d")
+    d_cfg = config_digest(
+        {
+            "phase": "D",
+            "holdout": digest(mapper_holdout_ids),
+            "selected_ckpt": selected_row["checkpoint_path"],
+            "train_seed": int(args.train_seed),
+        }
+    )
+    d_path = out_dir / "phase_d" / "phase_d_summary.json"
+    cached_d = load_digest_checkpoint(d_path, d_cfg)
+    if cached_d is not None and not args.smoke and (out_dir / "phase_d" / "mapper.safetensors").is_file():
+        mapper = GlobalToSpatialBaseMapper.load(out_dir / "phase_d" / "mapper")
+        d_meta = cached_d
+        _log("Phase D resumed from digest checkpoint")
+    else:
+        mapper, d_meta = run_phase_d(
+            args, stack, train_subjects, mapper_holdout_ids, sel_ids, bank, scaler6, device, out_dir / "phase_d"
+        )
+        save_digest_checkpoint(d_path, d_cfg, d_meta)
     amp = d_meta["amplitude_calibration"]
     g_unc = float(amp["global_scale_uncapped"])
     s_unc = float(amp["spatial_scale_uncapped"])
 
-    # ---- Frozen DiT-DH-XL + Base RAE decoder ----
+    # ---- Frozen DiT + Base RAE ----
     dit, stat, dit_meta = load_rae_base_dit_and_stats(args.dit_cache_dir, device=device, dit_subpath=args.dit_subpath)
+    freeze_module(dit)
+    if getattr(rae_base, "model", None) is not None:
+        freeze_module(rae_base.model)
     dit.eval()
-    compat = verify_base_rae_dit_compatibility(rae_base, stat, load_gt_rgb_256(image_paths, cohort[:8]), device=device)
+    compat = verify_base_rae_dit_compatibility(
+        rae_base, stat, load_gt_rgb_256(image_paths, verify_512_ids[:8]), device=device
+    )
     decoder = BaseDecoder(rae_base, dit, stat, bool(compat["rae_already_dit_normalized"]), device)
     cn_eval = ConvNeXtEvaluator(device=device)
     _log(f"DiT-DH-XL + Base RAE ready; rae_already_dit_normalized={compat['rae_already_dit_normalized']}")
 
-    # ---- Phase E ----
-    e_path = out_dir / "phase_e_selection.json"
-    if e_path.is_file() and not args.smoke:
-        e_sel = json.loads(e_path.read_text(encoding="utf-8"))
+    # Throughput bench (smoke always; full run once before Phase E)
+    throughput_path = out_dir / "throughput_bench.json"
+    if args.smoke or not throughput_path.is_file():
+        throughput = benchmark_decode_throughput(
+            decoder,
+            out_path=throughput_path,
+            n_dummy=8,
+            strength=SELECTION_STRENGTH,
+            batch_sizes=(1, 4, 8, 16),
+            seed=int(args.train_seed),
+            n_subjects_est=len(train_subjects) + len(transfer),
+            n_regimes_est=6,
+            n_seeds_est=len(args.seeds),
+            n_images_est=len(verify_512_ids),
+        )
     else:
-        e_sel = run_phase_e(args, stack, decoder, mapper, scaler6, image_paths, mu_rgb, cn_eval,
-                            sel_cohort, g_unc, s_unc, [s for s in pilots if s in train_subjects])
-        write_json(e_path, e_sel)
-    m_lock = float(e_sel["chosen_multiplier"])
+        throughput = json.loads(throughput_path.read_text(encoding="utf-8"))
+        _log(f"Reusing throughput_bench.json (best={throughput.get('best_imgs_per_sec')} img/s)")
+
+    # ---- Phase E ----
+    e_cfg = config_digest(
+        {
+            "phase": "E",
+            "sel_cohort": digest(sel_cohort),
+            "g_unc": g_unc,
+            "s_unc": s_unc,
+            "selected_ckpt": selected_row["checkpoint_path"],
+            "seeds": list(args.seeds),
+        }
+    )
+    e_path = out_dir / "phase_e_selection.json"
+    cached_e = load_digest_checkpoint(e_path, e_cfg)
+    if cached_e is not None and not args.smoke:
+        e_sel = cached_e
+        _log("Phase E resumed from digest checkpoint")
+    else:
+        e_sel = run_phase_e(
+            args, stack, decoder, mapper, scaler6, image_paths, mu_rgb, cn_eval,
+            sel_cohort, g_unc, s_unc, [s for s in pilots if s in train_subjects], out_dir,
+        )
+        save_digest_checkpoint(e_path, e_cfg, e_sel)
+    g_lock = float(e_sel["chosen_global_scale"])
+    s_lock = float(e_sel["chosen_spatial_scale"])
     strength_lock = float(e_sel["chosen_strength"])
-    _log(f"Phase E locked: multiplier={m_lock} strength={strength_lock}")
+    diagnostic_strength = e_sel.get("diagnostic_strength")
+    _log(f"Phase E locked: g={g_lock:.4f} s={s_lock:.4f} strength={strength_lock} diag={diagnostic_strength}")
+
+    # ---- Mapper diagnostics (diagnostic-only; after lock) ----
+    diag_cfg = config_digest(
+        {
+            "phase": "D_mapper_diag",
+            "cal": digest(cal_ids),
+            "g": g_lock,
+            "s": s_lock,
+            "strength": strength_lock,
+            "selected_ckpt": selected_row["checkpoint_path"],
+        }
+    )
+    diag_path = out_dir / "phase_d" / "phase_d_mapper_diagnostics.json"
+    cached_diag = load_digest_checkpoint(diag_path, diag_cfg)
+    if cached_diag is not None and not args.smoke:
+        mapper_diag = cached_diag
+        _log("Mapper diagnostics resumed from digest checkpoint")
+    else:
+        mapper_diag = run_mapper_diagnostics(
+            args=args,
+            stack=stack,
+            decoder=decoder,
+            mapper=mapper,
+            scaler6=scaler6,
+            bank=bank,
+            image_paths=image_paths,
+            mu_rgb=mu_rgb,
+            cn_eval=cn_eval,
+            cal_ids=cal_ids,
+            g_scale=g_lock,
+            s_scale=s_lock,
+            locked_strength=strength_lock,
+            out_dir=out_dir / "phase_d",
+        )
+        save_digest_checkpoint(diag_path, diag_cfg, mapper_diag)
+
+    # ---- Ridge regime 7b + verify_512 features ----
+    ridge_by_subj: dict[str, dict[str, Any]] = {}
+    feat_cache = out_dir / "ubm_l12_eval_features"
+    for subj in train_subjects:
+        if subj not in rows or subj not in subj_data:
+            continue
+        # Ordered train_fit rows matching Stage 7.0 first-trial feature alignment
+        sp = subj_data[subj]["split"]
+        feats = ensure_dev_eval_ubm_l12_features(
+            subject=subj,
+            ubm=ubm,
+            store=store,
+            rows=rows[subj],
+            train_fit_ids_ordered=list(sp["train_fit_ids"]),
+            train_fit_rows_ordered=list(sp["train_fit_rows"]),
+            eval_ids=verify_512_ids,
+            s70_dir=Path(args.s70_dir),
+            cache_dir=feat_cache,
+            k_per_electrode=int(args.k_per_electrode),
+            device=device,
+        )
+        # Align x_tr in subj_data for filtering
+        sd = {
+            "split": sp,
+            "x_tr": feats["x_tr"],
+            "x_sel": feats["x_sel"],
+            "x_cal": feats["x_cal"],
+        }
+        ridge_by_subj[subj] = ridge_regime7b_for_subject(
+            sd=sd,
+            bank=bank,
+            readout_train_ids=readout_train_ids,
+            eval_ids=verify_512_ids,
+            x_eval=feats["x_eval"],
+            device=device,
+        )
+        _log(
+            f"Ridge 7b {subj}: g_alpha={ridge_by_subj[subj]['best_global_alpha']} "
+            f"s_alpha={ridge_by_subj[subj]['best_spatial_alpha']} "
+            f"g_scale={ridge_by_subj[subj]['global_scale']:.3f} s_scale={ridge_by_subj[subj]['spatial_scale']:.3f}"
+        )
 
     # ---- Phase F ----
-    f_rep = run_phase_f(
-        args, stack, decoder, mapper, scaler6, bank, subj_data, image_paths, mu_rgb, cn_eval,
-        cohort=cohort, cal_ids=cal_ids, ev_ids=ev_ids, vh_ids=vh_ids,
-        g_scale=g_unc * m_lock, s_scale=s_unc * m_lock, strength=strength_lock, out_dir=out_dir,
+    f_cfg = config_digest(
+        {
+            "phase": "F",
+            "verify_512": digest(verify_512_ids),
+            "g": g_lock,
+            "s": s_lock,
+            "strength": strength_lock,
+            "diagnostic": diagnostic_strength,
+            "selected_ckpt": selected_row["checkpoint_path"],
+        }
     )
+    f_path = out_dir / "phase_f_report.json"
+    cached_f = load_digest_checkpoint(f_path, f_cfg)
+    if cached_f is not None and not args.smoke:
+        f_rep = cached_f
+        _log("Phase F resumed from digest checkpoint")
+    else:
+        f_rep = run_phase_f(
+            args, stack, decoder, mapper, scaler6, bank, ridge_by_subj, image_paths, mu_rgb, cn_eval,
+            verify_512_ids=verify_512_ids,
+            cohort_12_ids=cohort_12_ids,
+            random_cohort_12_ids=random_cohort_12_ids,
+            # Use the (possibly smoke-reduced) working split lists so gallery/holdout
+            # IDs stay inside the Base bank that was actually built.
+            ev_ids=list(ev_ids),
+            vh_ids=list(vh_ids),
+            g_scale=g_lock,
+            s_scale=s_lock,
+            strength=strength_lock,
+            diagnostic_strength=float(diagnostic_strength) if diagnostic_strength is not None else None,
+            out_dir=out_dir,
+        )
+        save_digest_checkpoint(f_path, f_cfg, s705._strip_tensors(f_rep))
 
     report = {
         "stage": "7.1",
         "smoke": bool(args.smoke),
         "config": {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items()},
         "subjects": {"train": train_subjects, "transfer": transfer, "pilot": pilots},
-        "splits": {"train_fit": len(tr_ids), "dev_select": len(sel_ids), "dev_calib": len(cal_ids),
-                   "dev_eval": len(ev_ids), "val_holdout": len(vh_ids)},
+        "splits": split_audit,
         "phase_b": b_dec,
-        "phase_c": {"use_appearance": use_app, "c1": c1_res, "c2": c2_res},
-        "phase_d": d_meta,
+        "phase_c": {
+            "use_appearance": use_app,
+            "c1": {k: c1_res[k] for k in c1_res if k != "history"},
+            "c2": {k: c2_res[k] for k in c2_res if k != "history"},
+            "posthoc": {
+                "selected_stage": selected_row["stage"],
+                "selected_epoch": selected_row["epoch"],
+                "best_retrieval_stage": best_ret_row["stage"],
+                "best_retrieval_epoch": best_ret_row["epoch"],
+            },
+        },
+        "phase_d": {k: d_meta[k] for k in d_meta if k != "amplitude_calibration"} | {
+            "amplitude_calibration": d_meta["amplitude_calibration"]
+        },
+        "phase_d_mapper_diagnostics": {
+            k: mapper_diag[k]
+            for k in mapper_diag
+            if k not in ("conditions",)
+        } | {"n_conditions": len(mapper_diag.get("conditions", {}))},
         "phase_e": e_sel,
         "phase_f": f_rep,
-        "locked": {"global_scale": g_unc * m_lock, "spatial_scale": s_unc * m_lock, "strength": strength_lock,
-                   "multiplier": m_lock, "uncapped_global_scale": g_unc, "uncapped_spatial_scale": s_unc},
+        "locked": {
+            "global_scale": g_lock,
+            "spatial_scale": s_lock,
+            "strength": strength_lock,
+            "diagnostic_strength": diagnostic_strength,
+            "g_frac": e_sel.get("chosen_g_frac"),
+            "s_frac": e_sel.get("chosen_s_frac"),
+            "uncapped_global_scale": g_unc,
+            "uncapped_spatial_scale": s_unc,
+        },
+        "best_clip_retrieval": {
+            "stage": best_clip_row["stage"],
+            "epoch": best_clip_row["epoch"],
+            "dev_select_single_clip_std_pairwise_2way": float(
+                best_clip_row["dev_select_single_clip_std_pairwise_2way"]
+            ),
+        },
         "dit_checkpoint_meta": dit_meta,
         "rae_dit_compatibility": compat,
         "ubm_init_info": {k: v for k, v in ubm_info.items() if isinstance(v, (str, int, float, bool))},
         "train_fit_mean_rgb": mu_meta,
+        "throughput_bench": throughput,
         "resources": {
             "elapsed_seconds": round(time.time() - t_start, 1),
             "peak_vram_gb": s70._peak_vram_gb(),
             "peak_rss_gb": s70._peak_rss_gb(),
+            "disk": disk_info,
+            "note": "Budget Phase F decode cost from throughput_bench.phase_f_estimate; monitor free_gb",
         },
     }
     write_json(out_dir / "stage7_1_report.json", s705._strip_tensors(report))

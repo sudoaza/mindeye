@@ -46,10 +46,12 @@ from mindseye.stage6_2_rae import (
     reshape_ubm_tokens,
     stimulus_clustered_paired_bootstrap_ci,
 )
+from mindseye.stage6_1_dino import partition_development_images_disjoint
 from mindseye.stage7_05_dit import SharedAttentiveDualHead, compute_effective_rank
 from mindseye.stage7_predictability import (
     RIDGE_ALPHAS,
     SVDRidgeDesign,
+    build_image_grouped_folds,
     cross_fit_oof_ridge,
     fit_predict_svd_ridge_multi_alpha,
 )
@@ -67,6 +69,279 @@ STAGE7_1_SCALE_MULTIPLIERS: tuple[float, ...] = (0.50, 0.75, 1.00)
 STAGE7_1_PILOT_SUBJECTS: tuple[str, ...] = ("sub-01", "sub-05", "sub-08")
 STAGE7_1_TRAIN_SUBJECTS: tuple[str, ...] = tuple(f"sub-{i:02d}" for i in range(1, 10))
 STAGE7_1_TRANSFER_SUBJECTS: tuple[str, ...] = ("sub-10",)
+
+
+# ---------------------------------------------------------------------------
+# Split / cohort helpers, digest resume, checkpoint selection, small utilities
+# ---------------------------------------------------------------------------
+
+
+def reconstruct_canonical_stage71_splits(
+    sub01_s5_neuro_cache_json: Path,
+    *,
+    split_seed: int = 20260501,
+) -> dict[str, Any]:
+    """Reconstruct canonical Stage 7.1 image partitions from sub-01 Stage 5 neuro-cache meta."""
+    meta = json.loads(Path(sub01_s5_neuro_cache_json).read_text(encoding="utf-8"))
+    train_ids = [str(r["image_id"]) for r in meta["train_rows"]]
+    val_holdout_ids = sorted({str(r["image_id"]) for r in meta["val_holdout_rows"]})
+    val_multirep_ids = sorted({str(r["image_id"]) for r in meta["val_multirep_rows"]})
+    dev_eval_ids = sorted(set(val_holdout_ids) | set(val_multirep_ids))
+    splits = partition_development_images_disjoint(
+        train_ids,
+        select_fraction=0.10,
+        calib_fraction=0.10,
+        seed=int(split_seed),
+        forbidden_eval_ids=dev_eval_ids,
+    )
+    train_fit_ids = sorted(splits["train_fit_image_ids"])
+    dev_select_ids = sorted(splits["dev_select_image_ids"])
+    dev_calib_ids = sorted(splits["dev_calib_image_ids"])
+    return {
+        "train_fit_ids": train_fit_ids,
+        "dev_select_ids": dev_select_ids,
+        "dev_calib_ids": dev_calib_ids,
+        "dev_eval_ids": list(dev_eval_ids),
+        "val_holdout_ids": list(val_holdout_ids),
+        "split_seed": int(split_seed),
+        "digests": {
+            "train_fit": digest(train_fit_ids),
+            "dev_select": digest(dev_select_ids),
+            "dev_calib": digest(dev_calib_ids),
+            "dev_eval": digest(dev_eval_ids),
+            "val_holdout": digest(val_holdout_ids),
+        },
+        "counts": {
+            "train_fit": len(train_fit_ids),
+            "dev_select": len(dev_select_ids),
+            "dev_calib": len(dev_calib_ids),
+            "dev_eval": len(dev_eval_ids),
+            "val_holdout": len(val_holdout_ids),
+        },
+    }
+
+
+def build_stage68_verify_512_ids(
+    *,
+    cohort_json: Path,
+    sub01_s5_neuro_cache_json: Path,
+    split_seed: int = 20260501,
+) -> dict[str, Any]:
+    """Exact Stage 6.8 verify_512 / cohort / sel_256 recipe (ordered lists + digests)."""
+    meta = json.loads(Path(sub01_s5_neuro_cache_json).read_text(encoding="utf-8"))
+    audit = json.loads(Path(cohort_json).read_text(encoding="utf-8"))
+    cohort_12_ids = [str(i) for i in audit["cohort_image_ids"]]
+    val_h = [str(r["image_id"]) for r in meta["val_holdout_rows"]]
+    val_m = [str(r["image_id"]) for r in meta["val_multirep_rows"]]
+    shared_val_s1 = sorted(set(val_h) & set(val_m))
+
+    pool_after_12 = [i for i in shared_val_s1 if i not in set(cohort_12_ids)]
+    rng_64 = np.random.default_rng(int(split_seed))
+    extra_64_ids = [
+        pool_after_12[i]
+        for i in sorted(rng_64.choice(len(pool_after_12), size=64, replace=False).tolist())
+    ]
+    existing_76_ids = list(cohort_12_ids) + list(extra_64_ids)
+    pool_after_76 = [i for i in shared_val_s1 if i not in set(existing_76_ids)]
+    rng_436 = np.random.default_rng(
+        deterministic_seed("stage6_3_extra_436", base_seed=int(split_seed))
+    )
+    extra_436_ids = [
+        pool_after_76[i]
+        for i in sorted(rng_436.choice(len(pool_after_76), size=436, replace=False).tolist())
+    ]
+    verify_512_ids = list(existing_76_ids) + list(extra_436_ids)
+    assert len(verify_512_ids) == 512 and len(set(verify_512_ids)) == 512
+
+    rem_eval = [i for i in verify_512_ids if i not in set(existing_76_ids)]
+    rng_r12 = np.random.default_rng(20260608)
+    random_cohort_12_ids = [
+        rem_eval[int(k)]
+        for k in sorted(rng_r12.choice(len(rem_eval), size=12, replace=False).tolist())
+    ]
+
+    splits = reconstruct_canonical_stage71_splits(
+        Path(sub01_s5_neuro_cache_json), split_seed=int(split_seed)
+    )
+    dev_select_ids = list(splits["dev_select_ids"])
+    rng_sel256 = np.random.default_rng(
+        deterministic_seed("stage6_5_dev_select_256", base_seed=int(split_seed))
+    )
+    sel_256_ids = [
+        dev_select_ids[i]
+        for i in sorted(rng_sel256.choice(len(dev_select_ids), size=256, replace=False).tolist())
+    ]
+
+    return {
+        "cohort_12_ids": list(cohort_12_ids),
+        "extra_64_ids": list(extra_64_ids),
+        "existing_76_ids": list(existing_76_ids),
+        "extra_436_ids": list(extra_436_ids),
+        "verify_512_ids": list(verify_512_ids),
+        "random_cohort_12_ids": list(random_cohort_12_ids),
+        "sel_256_ids": list(sel_256_ids),
+        "shared_val_s1": list(shared_val_s1),
+        "split_seed": int(split_seed),
+        "digests": {
+            "cohort_12": digest(cohort_12_ids),
+            "extra_64": digest(extra_64_ids),
+            "existing_76": digest(existing_76_ids),
+            "extra_436": digest(extra_436_ids),
+            "verify_512": digest(verify_512_ids),
+            "random_cohort_12": digest(random_cohort_12_ids),
+            "sel_256": digest(sel_256_ids),
+        },
+        "counts": {
+            "cohort_12": len(cohort_12_ids),
+            "extra_64": len(extra_64_ids),
+            "existing_76": len(existing_76_ids),
+            "extra_436": len(extra_436_ids),
+            "verify_512": len(verify_512_ids),
+            "random_cohort_12": len(random_cohort_12_ids),
+            "sel_256": len(sel_256_ids),
+        },
+    }
+
+
+def partition_mapper_holdout_ids(
+    train_fit_ids: Sequence[str],
+    *,
+    holdout_fraction: float = 0.20,
+    seed: int = 33,
+) -> dict[str, Any]:
+    """Deterministic 80/20 image-ID split of train_fit into readout_train vs mapper_holdout."""
+    if not (0.0 < float(holdout_fraction) < 1.0):
+        raise ValueError(f"holdout_fraction must be in (0, 1), got {holdout_fraction}")
+    ordered = sorted({str(i) for i in train_fit_ids})
+    n = len(ordered)
+    if n < 2:
+        raise ValueError(f"Need at least 2 unique train_fit IDs, got {n}")
+    n_holdout = max(1, int(round(n * float(holdout_fraction))))
+    if n_holdout >= n:
+        n_holdout = n - 1
+    rng = np.random.default_rng(
+        deterministic_seed("stage7_1_mapper_holdout", base_seed=int(seed))
+    )
+    pick = sorted(rng.choice(n, size=n_holdout, replace=False).tolist())
+    holdout_set = {ordered[i] for i in pick}
+    mapper_holdout_ids = [ordered[i] for i in pick]
+    readout_train_ids = [i for i in ordered if i not in holdout_set]
+    return {
+        "readout_train_ids": readout_train_ids,
+        "mapper_holdout_ids": mapper_holdout_ids,
+        "holdout_fraction": float(holdout_fraction),
+        "seed": int(seed),
+        "digests": {
+            "readout_train": digest(readout_train_ids),
+            "mapper_holdout": digest(mapper_holdout_ids),
+        },
+        "counts": {
+            "readout_train": len(readout_train_ids),
+            "mapper_holdout": len(mapper_holdout_ids),
+        },
+    }
+
+
+def config_digest(payload: Mapping[str, Any] | Any) -> str:
+    """Full SHA-256 hex digest of a canonical JSON payload (not truncated)."""
+    return digest(payload)
+
+
+def load_digest_checkpoint(path: Path | str, expected_digest: str) -> dict[str, Any] | None:
+    """Load a JSON checkpoint only when its stored `config_digest` matches `expected_digest`."""
+    p = Path(path)
+    if not p.is_file():
+        return None
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        if data.get("config_digest") == expected_digest:
+            return data
+    except Exception:
+        return None
+    return None
+
+
+def save_digest_checkpoint(
+    path: Path | str,
+    expected_digest: str,
+    payload: Mapping[str, Any],
+) -> None:
+    """Atomically write a JSON checkpoint stamped with `config_digest=expected_digest`."""
+    out = dict(payload)
+    out["config_digest"] = str(expected_digest)
+    write_json(Path(path), out)
+
+
+def select_posthoc_guarded_checkpoint(
+    history_rows: Sequence[Mapping[str, Any]],
+    *,
+    ret_key: str = "dev_select_single_std_pairwise_2way",
+    rec_key: str = "dev_select_single_native_centered_cosine",
+    guard: float = 0.02,
+) -> dict[str, Any]:
+    """Post-hoc guarded selection: among rows within `guard` of best retrieval, maximize recovery.
+
+    Returns `selected_row` and `best_retrieval_row` separately (dicts copied from history).
+    """
+    if not history_rows:
+        raise ValueError("history_rows must be non-empty")
+    rows = [dict(r) for r in history_rows]
+    for r in rows:
+        if ret_key not in r or rec_key not in r:
+            raise KeyError(f"history row missing required keys {ret_key!r} / {rec_key!r}: {r!r}")
+    best_retrieval_row = max(rows, key=lambda r: float(r[ret_key]))
+    best_ret = float(best_retrieval_row[ret_key])
+    eligible = [r for r in rows if float(r[ret_key]) >= best_ret - float(guard)]
+    selected_row = max(eligible, key=lambda r: float(r[rec_key]))
+    return {
+        "selected_row": selected_row,
+        "best_retrieval_row": best_retrieval_row,
+        "best_retrieval": best_ret,
+        "guard": float(guard),
+        "n_eligible": len(eligible),
+        "ret_key": ret_key,
+        "rec_key": rec_key,
+    }
+
+
+def assert_recomposition_parity(
+    global_native: torch.Tensor,
+    spatial_4x4: torch.Tensor,
+    pos_mean: torch.Tensor,
+    z_native: torch.Tensor,
+    *,
+    atol: float = 1e-4,
+) -> None:
+    """Assert `reconstruct_native_base_latent(global, spatial4, pos_mean)` matches `z_native`."""
+    z_hat = reconstruct_native_base_latent(
+        global_native.float(),
+        spatial_4x4.float(),
+        pos_mean.float(),
+        global_scale=1.0,
+        spatial_scale=1.0,
+    )
+    z_ref = z_native.detach().float().cpu()
+    z_hat_c = z_hat.detach().float().cpu()
+    if z_hat_c.shape != z_ref.shape:
+        raise AssertionError(
+            f"Recomposition shape mismatch: got {tuple(z_hat_c.shape)}, expected {tuple(z_ref.shape)}"
+        )
+    if not torch.allclose(z_hat_c, z_ref, atol=float(atol), rtol=0.0):
+        max_err = float((z_hat_c - z_ref).abs().max().item())
+        raise AssertionError(f"Recomposition parity failed: max_abs_err={max_err} > atol={atol}")
+
+
+def freeze_module(module: nn.Module) -> nn.Module:
+    """Set `eval()` and disable gradients on all parameters; returns the same module."""
+    module.eval()
+    for p in module.parameters():
+        p.requires_grad_(False)
+    return module
+
+
+def count_trainable(module: nn.Module) -> int:
+    """Count parameters with `requires_grad=True`."""
+    return int(sum(p.numel() for p in module.parameters() if p.requires_grad))
 
 
 # ---------------------------------------------------------------------------
@@ -921,26 +1196,318 @@ def compute_shared_head_gradient_diagnostics(
 # ---------------------------------------------------------------------------
 
 
+def _normalize_sample_weights(
+    sample_weights: torch.Tensor | None,
+    n: int,
+    *,
+    device: torch.device,
+) -> torch.Tensor | None:
+    """Return weights on `device` normalized to mean 1 (sum N), or None if unweighted."""
+    if sample_weights is None:
+        return None
+    w = sample_weights.detach().to(device=device, dtype=torch.float32).reshape(-1)
+    if int(w.numel()) != int(n):
+        raise ValueError(f"sample_weights length {int(w.numel())} != n={n}")
+    if not torch.isfinite(w).all() or bool((w < 0).any()):
+        raise ValueError("sample_weights must be finite and non-negative")
+    w_sum = float(w.sum().item())
+    if w_sum <= 0.0:
+        raise ValueError("sample_weights must have positive sum")
+    # Normalize to sum N (mean 1)
+    return w * (float(n) / w_sum)
+
+
 def _fit_closed_form_ridge(
     x_train: torch.Tensor,
     y_train: torch.Tensor,
     alpha: float,
     *,
+    sample_weights: torch.Tensor | None = None,
     device: torch.device | str = "cuda",
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Fit exact centered ridge regression `y_hat = (x - x_mean) @ W + y_mean` -> `(x_mean, y_mean, W)`."""
+    """Fit exact centered ridge `y_hat = (x - x_mean) @ W + y_mean` -> `(x_mean, y_mean, W)`.
+
+    Optional `sample_weights` `[N]` are normalized to mean 1 (sum N). Weighted means and
+    Gram use `sum(w * ·) / sum(w)` and `X_c.T @ diag(w) @ X_c`.
+    """
     dev = torch.device(device)
     x = x_train.to(device=dev, dtype=torch.float32)
     y = y_train.to(device=dev, dtype=torch.float32)
-    x_mean = x.mean(dim=0, keepdim=True)
-    y_mean = y.mean(dim=0, keepdim=True)
-    xc = x - x_mean
-    yc = y - y_mean
-    d = int(xc.shape[1])
-    gram = xc.T @ xc + float(alpha) * torch.eye(d, device=dev, dtype=torch.float32)
-    rhs = xc.T @ yc
-    w = torch.linalg.solve(gram, rhs)
-    return x_mean.cpu(), y_mean.cpu(), w.cpu()
+    n = int(x.shape[0])
+    w = _normalize_sample_weights(sample_weights, n, device=dev)
+    if w is None:
+        x_mean = x.mean(dim=0, keepdim=True)
+        y_mean = y.mean(dim=0, keepdim=True)
+        xc = x - x_mean
+        yc = y - y_mean
+        gram = xc.T @ xc + float(alpha) * torch.eye(int(xc.shape[1]), device=dev, dtype=torch.float32)
+        rhs = xc.T @ yc
+    else:
+        w_sum = w.sum().clamp(min=1e-12)
+        x_mean = (w[:, None] * x).sum(dim=0, keepdim=True) / w_sum
+        y_mean = (w[:, None] * y).sum(dim=0, keepdim=True) / w_sum
+        xc = x - x_mean
+        yc = y - y_mean
+        # X_c.T @ diag(w) @ X_c  ==  (xc * w[:, None]).T @ xc
+        xcw = xc * w[:, None]
+        gram = xcw.T @ xc + float(alpha) * torch.eye(int(xc.shape[1]), device=dev, dtype=torch.float32)
+        rhs = xcw.T @ yc
+    w_mat = torch.linalg.solve(gram, rhs)
+    return x_mean.cpu(), y_mean.cpu(), w_mat.cpu()
+
+
+def inverse_subject_image_weights(
+    image_ids: Sequence[str],
+) -> tuple[torch.Tensor, dict[str, Any]]:
+    """Per-observation weight = 1 / (# observations sharing that image_id), mean-normalized to 1.
+
+    Returns `(weights [N] float32, report)` where report includes unique images, n_obs,
+    and `effective_n = (sum w)^2 / sum(w^2)`.
+    """
+    ids = [str(i) for i in image_ids]
+    n = len(ids)
+    if n == 0:
+        empty = torch.zeros((0,), dtype=torch.float32)
+        return empty, {
+            "n_unique_images": 0,
+            "n_observations": 0,
+            "effective_n": 0.0,
+            "per_image_counts": {},
+        }
+    counts: dict[str, int] = {}
+    for iid in ids:
+        counts[iid] = counts.get(iid, 0) + 1
+    w = torch.tensor([1.0 / float(counts[iid]) for iid in ids], dtype=torch.float32)
+    mean_w = float(w.mean().item())
+    if mean_w > 0.0:
+        w = w / mean_w
+    w_sum = float(w.sum().item())
+    w_sq = float((w * w).sum().item())
+    effective_n = float((w_sum * w_sum) / max(w_sq, 1e-12))
+    report = {
+        "n_unique_images": int(len(counts)),
+        "n_observations": int(n),
+        "effective_n": effective_n,
+        "per_image_counts": {k: int(v) for k, v in sorted(counts.items())},
+        "per_image_count_summary": {
+            "min": int(min(counts.values())),
+            "max": int(max(counts.values())),
+            "mean": float(np.mean(list(counts.values()))),
+            "n_images_with_count_1": int(sum(1 for v in counts.values() if v == 1)),
+            "n_images_with_count_gt1": int(sum(1 for v in counts.values() if v > 1)),
+        },
+    }
+    return w, report
+
+
+def cross_fit_oof_ridge_weighted(
+    x_train: torch.Tensor,
+    y_train: torch.Tensor,
+    image_ids: Sequence[str],
+    *,
+    alpha: float,
+    sample_weights: torch.Tensor | None = None,
+    n_folds: int = 5,
+    seed: int = 33,
+    device: torch.device | str | None = None,
+) -> torch.Tensor:
+    """Image-grouped OOF predictions using weighted (or unweighted) closed-form ridge per fold."""
+    folds = build_image_grouped_folds(image_ids, n_folds=n_folds, seed=seed)
+    n = int(x_train.shape[0])
+    orig_shape = tuple(y_train.shape[1:])
+    y_flat_all = y_train.reshape(n, -1).detach().float().cpu()
+    x_all = x_train.detach().float().cpu()
+    oof = torch.empty((n,) + orig_shape, dtype=torch.float32)
+    w_all = None if sample_weights is None else sample_weights.detach().float().cpu().reshape(-1)
+    if w_all is not None and int(w_all.numel()) != n:
+        raise ValueError(f"sample_weights length {int(w_all.numel())} != n={n}")
+    dev = torch.device(device) if device is not None else torch.device("cpu")
+
+    for fold_idx in range(int(n_folds)):
+        val_idx = folds[fold_idx]
+        tr_idx = np.concatenate([folds[j] for j in range(int(n_folds)) if j != fold_idx])
+        tr_t = torch.from_numpy(tr_idx)
+        val_t = torch.from_numpy(val_idx)
+        w_tr = None if w_all is None else w_all[tr_t]
+        x_mean, y_mean, w_mat = _fit_closed_form_ridge(
+            x_all[tr_t],
+            y_flat_all[tr_t],
+            float(alpha),
+            sample_weights=w_tr,
+            device=dev,
+        )
+        pred_flat = (x_all[val_t] - x_mean) @ w_mat + y_mean
+        oof[val_t] = pred_flat.view((-1,) + orig_shape).detach().cpu().float()
+    return oof
+
+
+def _weighted_ridge_multi_alpha_predict(
+    x_train: torch.Tensor,
+    y_train: torch.Tensor,
+    x_eval: torch.Tensor,
+    *,
+    alphas: Sequence[float],
+    sample_weights: torch.Tensor | None,
+    device: torch.device,
+) -> dict[float, torch.Tensor]:
+    """Fit weighted closed-form ridge for each alpha; return eval predictions (CPU)."""
+    orig_shape = tuple(y_train.shape[1:])
+    y_flat = y_train.reshape(int(y_train.shape[0]), -1)
+    preds: dict[float, torch.Tensor] = {}
+    for a in alphas:
+        af = float(a)
+        x_mean, y_mean, w_mat = _fit_closed_form_ridge(
+            x_train, y_flat, af, sample_weights=sample_weights, device=device
+        )
+        p = (x_eval.detach().float().cpu() - x_mean) @ w_mat + y_mean
+        preds[af] = p.view((int(x_eval.shape[0]),) + orig_shape)
+    return preds
+
+
+def fit_regime7b_eeg_to_native_base(
+    *,
+    y_global_train: torch.Tensor,
+    y_spatial4_train: torch.Tensor,
+    y_global_select: torch.Tensor,
+    y_spatial4_select: torch.Tensor,
+    train_image_ids: Sequence[str],
+    x_tr: torch.Tensor | None = None,
+    x_sel: torch.Tensor | None = None,
+    x_eval: torch.Tensor | None = None,
+    x_cal: torch.Tensor | None = None,
+    design: SVDRidgeDesign | None = None,
+    alphas: Sequence[float] = RIDGE_ALPHAS,
+    n_oof_folds: int = 5,
+    seed: int = 33,
+    device: torch.device | str = "cuda",
+    scale_cap: float = 6.0,
+) -> dict[str, Any]:
+    """Exact Stage 7.05 regime 7b: EEG→L12 global → OOF global→4×4 spatial, capped RMS scales.
+
+    Accepts either a pre-fit `SVDRidgeDesign` or raw `x_tr`/`x_sel` (and `x_eval` or `x_cal`).
+    Returns unscaled eval globals/spatials plus capped scales, alphas, and meta.
+    """
+    dev = torch.device(device)
+    x_eval_t = x_eval if x_eval is not None else x_cal
+    if design is None:
+        if x_tr is None or x_sel is None or x_eval_t is None:
+            raise ValueError("Provide design=... or x_tr, x_sel, and x_eval/x_cal")
+        g_design = SVDRidgeDesign.fit(x_tr, device=dev)
+        x_sel_t = x_sel
+        x_eval_use = x_eval_t
+    else:
+        g_design = design
+        if x_sel is None or x_eval_t is None:
+            raise ValueError("When design is provided, x_sel and x_eval/x_cal are required")
+        x_sel_t = x_sel
+        x_eval_use = x_eval_t
+        if x_tr is None:
+            raise ValueError("x_tr is required for OOF global cross-fitting even when design is provided")
+
+    # EEG -> native L12 global (alpha on select centered cosine)
+    g_sel_v = g_design.project_eval(x_sel_t)
+    g_eval_v = g_design.project_eval(x_eval_use)
+    g_sel_preds, _ = fit_predict_svd_ridge_multi_alpha(
+        g_design, y_global_train, g_sel_v, alphas=alphas
+    )
+    g_eval_preds, _ = fit_predict_svd_ridge_multi_alpha(
+        g_design, y_global_train, g_eval_v, alphas=alphas
+    )
+    y_g_tr_mu = y_global_train.float().mean(dim=0, keepdim=True).to(dev)
+    y_g_sel_c = y_global_select.to(device=dev, dtype=torch.float32) - y_g_tr_mu
+
+    best_g_alpha = float(alphas[0])
+    best_g_cos = -1e9
+    for a in alphas:
+        af = float(a)
+        p_c = g_sel_preds[af] - y_g_tr_mu
+        sc = float(F.cosine_similarity(p_c, y_g_sel_c, dim=1, eps=1e-8).mean().item())
+        if sc > best_g_cos:
+            best_g_cos = sc
+            best_g_alpha = af
+
+    g_sel_pred = g_sel_preds[best_g_alpha].detach().cpu()
+    g_eval_pred = g_eval_preds[best_g_alpha].detach().cpu()
+
+    # Image-grouped OOF globals on train for global→spatial stage
+    g_train_oof = cross_fit_oof_ridge(
+        x_tr,
+        y_global_train,
+        train_image_ids,
+        alpha=best_g_alpha,
+        n_folds=int(n_oof_folds),
+        seed=int(seed),
+        device=dev,
+    )
+
+    # OOF global -> L12 spatial 4x4 (alpha on select using g_sel_pred)
+    s_design = SVDRidgeDesign.fit(g_train_oof, device=dev)
+    s_sel_v = s_design.project_eval(g_sel_pred)
+    s_eval_v = s_design.project_eval(g_eval_pred)
+    s_sel_preds, _ = fit_predict_svd_ridge_multi_alpha(
+        s_design, y_spatial4_train, s_sel_v, alphas=alphas
+    )
+    s_eval_preds, _ = fit_predict_svd_ridge_multi_alpha(
+        s_design, y_spatial4_train, s_eval_v, alphas=alphas
+    )
+    y_s_sel = y_spatial4_select.to(device=dev, dtype=torch.float32)
+    y_s_sel_zm = (y_s_sel - y_s_sel.mean(dim=1, keepdim=True)).flatten(1)
+
+    best_s_alpha = float(alphas[0])
+    best_s_cos = -1e9
+    for a in alphas:
+        af = float(a)
+        p_s = s_sel_preds[af]
+        p_s_zm = (p_s - p_s.mean(dim=1, keepdim=True)).flatten(1)
+        sc = float(F.cosine_similarity(p_s_zm, y_s_sel_zm, dim=1, eps=1e-8).mean().item())
+        if sc > best_s_cos:
+            best_s_cos = sc
+            best_s_alpha = af
+
+    s_sel_pred = enforce_zero_spatial_mean(s_sel_preds[best_s_alpha].detach().cpu())
+    s_eval_pred = enforce_zero_spatial_mean(s_eval_preds[best_s_alpha].detach().cpu())
+
+    # Capped train-derived RMS scales (Stage 7.05 regime 7b)
+    eps = 1e-6
+    g_tr_rms = float(y_global_train.float().pow(2).mean().sqrt().item())
+    g_sel_rms = float(g_sel_pred.float().pow(2).mean().sqrt().item())
+    s_tr_rms = float(y_spatial4_train.float().pow(2).mean().sqrt().item())
+    s_sel_rms = float(s_sel_pred.float().pow(2).mean().sqrt().item())
+    global_scale = float(min(float(scale_cap), g_tr_rms / max(eps, g_sel_rms)))
+    spatial_scale = float(min(float(scale_cap), s_tr_rms / max(eps, s_sel_rms)))
+
+    meta = {
+        "provenance": "stage7_05_regime7b_eeg_to_native_base",
+        "best_global_alpha": float(best_g_alpha),
+        "best_spatial_alpha": float(best_s_alpha),
+        "dev_select_global_cos": float(best_g_cos),
+        "dev_select_spatial_4x4_cos": float(best_s_cos),
+        "global_scale": global_scale,
+        "spatial_scale": spatial_scale,
+        "scale_cap": float(scale_cap),
+        "global_train_rms": g_tr_rms,
+        "global_select_pred_rms": g_sel_rms,
+        "spatial_train_rms": s_tr_rms,
+        "spatial_select_pred_rms": s_sel_rms,
+        "n_train_rows": int(y_global_train.shape[0]),
+        "n_select_rows": int(y_global_select.shape[0]),
+        "n_eval_rows": int(g_eval_pred.shape[0]),
+        "n_unique_train_images": int(len(set(str(i) for i in train_image_ids))),
+        "n_oof_folds": int(n_oof_folds),
+        "seed": int(seed),
+    }
+    return {
+        "global_eval": g_eval_pred,
+        "spatial4_eval": s_eval_pred,
+        "global_select": g_sel_pred,
+        "spatial4_select": s_sel_pred,
+        "global_train_oof": g_train_oof,
+        "global_scale": global_scale,
+        "spatial_scale": spatial_scale,
+        "best_global_alpha": float(best_g_alpha),
+        "best_spatial_alpha": float(best_s_alpha),
+        "meta": meta,
+    }
 
 
 class GlobalToSpatialBaseMapper:
@@ -987,98 +1554,266 @@ class GlobalToSpatialBaseMapper:
         n_oof_folds: int = 5,
         seed: int = 33,
         device: torch.device | str = "cuda",
-        provenance_note: str = "crossfit_readout_on_trained_backbone",
+        provenance_note: str = "nested_oof_on_mapper_holdout_neural_reg",
+        sample_weights: torch.Tensor | None = None,
+        select_sample_weights: torch.Tensor | None = None,
     ) -> tuple["GlobalToSpatialBaseMapper", dict[str, Any]]:
         """Fit stage-1 (`semantic -> L12 global`) and stage-2 (`OOF L12 global -> L12 4×4`)
-        with image-grouped cross-fitting and compute uncapped train-derived amplitude scales."""
+        with image-grouped cross-fitting and nested-OOF uncapped amplitude calibration.
+
+        Alpha selection stays on full mapper-train → `dev_select`. Deployment weights are
+        refit on full data (`g_w` full; `s_w` on full OOF stage-1). Amplitude scales use
+        nested outer-fold isolation (stage-2 fit only on inner-OOF stage-1 of `train_k`).
+
+        When `sample_weights` is provided, deployment / OOF / alpha-sweep fits use weighted
+        closed-form ridge. Select scoring defaults to unweighted mean cosine unless
+        `select_sample_weights` is also provided.
+        """
         dev = torch.device(device)
-        # Stage 1: semantic -> L12 global (select alpha strictly on dev_select centered cosine)
-        g_design = SVDRidgeDesign.fit(pred_sem_train_oof, device=dev)
-        g_sel_v = g_design.project_eval(pred_sem_select)
-        g_sel_preds, _ = fit_predict_svd_ridge_multi_alpha(
-            g_design, y_l12_global_train, g_sel_v, alphas=alphas
-        )
-        y_g_tr_mu = y_l12_global_train.float().mean(dim=0, keepdim=True).to(dev)
-        y_g_sel_c = y_l12_global_select.to(device=dev, dtype=torch.float32) - y_g_tr_mu
+        n_rows = int(pred_sem_train_oof.shape[0])
+        w_train = _normalize_sample_weights(sample_weights, n_rows, device=torch.device("cpu"))
+        use_weighted = w_train is not None
+        n_sel = int(pred_sem_select.shape[0])
+        w_sel = _normalize_sample_weights(select_sample_weights, n_sel, device=torch.device("cpu"))
+
+        def _score_global_cos(pred: torch.Tensor, y_mu: torch.Tensor) -> float:
+            p_c = pred.to(device=dev, dtype=torch.float32) - y_mu
+            y_c = y_l12_global_select.to(device=dev, dtype=torch.float32) - y_mu
+            cos = F.cosine_similarity(p_c, y_c, dim=1, eps=1e-8)
+            if w_sel is None:
+                return float(cos.mean().item())
+            ww = w_sel.to(device=dev)
+            return float((cos * ww).sum().item() / max(1e-12, float(ww.sum().item())))
+
+        def _score_spatial_cos(pred: torch.Tensor) -> float:
+            y_s = y_l12_spatial4_select.to(device=dev, dtype=torch.float32)
+            y_zm = (y_s - y_s.mean(dim=1, keepdim=True)).flatten(1)
+            p = pred.to(device=dev, dtype=torch.float32)
+            p_zm = (p - p.mean(dim=1, keepdim=True)).flatten(1)
+            cos = F.cosine_similarity(p_zm, y_zm, dim=1, eps=1e-8)
+            if w_sel is None:
+                return float(cos.mean().item())
+            ww = w_sel.to(device=dev)
+            return float((cos * ww).sum().item() / max(1e-12, float(ww.sum().item())))
+
+        # Stage 1: semantic -> L12 global (alpha on train→select)
+        if use_weighted:
+            g_sel_preds = _weighted_ridge_multi_alpha_predict(
+                pred_sem_train_oof,
+                y_l12_global_train,
+                pred_sem_select,
+                alphas=alphas,
+                sample_weights=w_train,
+                device=dev,
+            )
+            if w_train is not None:
+                w_sum = float(w_train.sum().item())
+                y_g_tr_mu = (
+                    (w_train[:, None] * y_l12_global_train.float()).sum(dim=0, keepdim=True) / max(w_sum, 1e-12)
+                ).to(dev)
+            else:
+                y_g_tr_mu = y_l12_global_train.float().mean(dim=0, keepdim=True).to(dev)
+        else:
+            g_design = SVDRidgeDesign.fit(pred_sem_train_oof, device=dev)
+            g_sel_v = g_design.project_eval(pred_sem_select)
+            g_sel_preds, _ = fit_predict_svd_ridge_multi_alpha(
+                g_design, y_l12_global_train, g_sel_v, alphas=alphas
+            )
+            y_g_tr_mu = y_l12_global_train.float().mean(dim=0, keepdim=True).to(dev)
 
         best_g_alpha = float(alphas[0])
         best_g_cos = -1e9
         for a in alphas:
             af = float(a)
-            p_c = g_sel_preds[af] - y_g_tr_mu
-            sc = float(F.cosine_similarity(p_c, y_g_sel_c, dim=1, eps=1e-8).mean().item())
+            sc = _score_global_cos(g_sel_preds[af], y_g_tr_mu)
             if sc > best_g_cos:
                 best_g_cos = sc
                 best_g_alpha = af
 
+        # Deployment stage-1 weights on full mapper-train
         g_x_mean, g_y_mean, g_w = _fit_closed_form_ridge(
-            pred_sem_train_oof, y_l12_global_train, best_g_alpha, device=dev
-        )
-        # Image-grouped OOF stage-1 predictions for stage-2 training & amplitude calibration
-        g_train_oof = cross_fit_oof_ridge(
             pred_sem_train_oof,
             y_l12_global_train,
-            train_image_ids,
-            alpha=best_g_alpha,
-            n_folds=int(n_oof_folds),
-            seed=int(seed),
+            best_g_alpha,
+            sample_weights=w_train,
             device=dev,
         )
+        # Full OOF stage-1 for deployment stage-2 training
+        if use_weighted:
+            g_train_oof = cross_fit_oof_ridge_weighted(
+                pred_sem_train_oof,
+                y_l12_global_train,
+                train_image_ids,
+                alpha=best_g_alpha,
+                sample_weights=w_train,
+                n_folds=int(n_oof_folds),
+                seed=int(seed),
+                device=dev,
+            )
+        else:
+            g_train_oof = cross_fit_oof_ridge(
+                pred_sem_train_oof,
+                y_l12_global_train,
+                train_image_ids,
+                alpha=best_g_alpha,
+                n_folds=int(n_oof_folds),
+                seed=int(seed),
+                device=dev,
+            )
         g_sel_pred = g_sel_preds[best_g_alpha].detach().cpu()
 
-        # Stage 2: OOF L12 global -> L12 spatial 4x4 (select alpha strictly on dev_select spatial cosine)
-        s_design = SVDRidgeDesign.fit(g_train_oof, device=dev)
-        s_sel_v = s_design.project_eval(g_sel_pred)
-        s_sel_preds, _ = fit_predict_svd_ridge_multi_alpha(
-            s_design, y_l12_spatial4_train, s_sel_v, alphas=alphas
-        )
-        y_s_sel = y_l12_spatial4_select.to(device=dev, dtype=torch.float32)
-        y_s_sel_zm = (y_s_sel - y_s_sel.mean(dim=1, keepdim=True)).flatten(1)
+        # Stage 2: OOF L12 global -> L12 spatial 4x4
+        if use_weighted:
+            s_sel_preds = _weighted_ridge_multi_alpha_predict(
+                g_train_oof,
+                y_l12_spatial4_train,
+                g_sel_pred,
+                alphas=alphas,
+                sample_weights=w_train,
+                device=dev,
+            )
+        else:
+            s_design = SVDRidgeDesign.fit(g_train_oof, device=dev)
+            s_sel_v = s_design.project_eval(g_sel_pred)
+            s_sel_preds, _ = fit_predict_svd_ridge_multi_alpha(
+                s_design, y_l12_spatial4_train, s_sel_v, alphas=alphas
+            )
 
         best_s_alpha = float(alphas[0])
         best_s_cos = -1e9
         for a in alphas:
             af = float(a)
-            p_s = s_sel_preds[af]
-            p_s_zm = (p_s - p_s.mean(dim=1, keepdim=True)).flatten(1)
-            sc = float(F.cosine_similarity(p_s_zm, y_s_sel_zm, dim=1, eps=1e-8).mean().item())
+            sc = _score_spatial_cos(s_sel_preds[af])
             if sc > best_s_cos:
                 best_s_cos = sc
                 best_s_alpha = af
 
+        # Deployment stage-2 weights on full OOF stage-1 globals
         s_x_mean, s_y_mean, s_w = _fit_closed_form_ridge(
-            g_train_oof, y_l12_spatial4_train.flatten(1), best_s_alpha, device=dev
-        )
-        s_train_oof = enforce_zero_spatial_mean(
-            cross_fit_oof_ridge(
-                g_train_oof,
-                y_l12_spatial4_train,
-                train_image_ids,
-                alpha=best_s_alpha,
-                n_folds=int(n_oof_folds),
-                seed=int(seed) + 17,
-                device=dev,
-            )
+            g_train_oof,
+            y_l12_spatial4_train.flatten(1),
+            best_s_alpha,
+            sample_weights=w_train,
+            device=dev,
         )
 
-        # Uncapped train-derived amplitude calibration scales
-        amp_stats = fit_amplitude_scales_from_oof(
-            y_l12_global_train, g_train_oof, y_l12_spatial4_train, s_train_oof
+        # Nested outer-fold OOF for amplitude calibration
+        outer_folds = build_image_grouped_folds(
+            train_image_ids, n_folds=int(n_oof_folds), seed=int(seed)
         )
-        # Also record held-out dev_select prediction RMS for honest comparison against train_fit OOF RMS
+        g_dim = int(y_l12_global_train.shape[1])
+        s_shape = tuple(y_l12_spatial4_train.shape[1:])
+        g_nested_oof = torch.empty((n_rows, g_dim), dtype=torch.float32)
+        s_nested_oof = torch.empty((n_rows,) + s_shape, dtype=torch.float32)
+        ids_list = [str(i) for i in train_image_ids]
+        x_all = pred_sem_train_oof.detach().float().cpu()
+        y_g_all = y_l12_global_train.detach().float().cpu()
+        y_s_all = y_l12_spatial4_train.detach().float().cpu()
+        w_cpu = None if w_train is None else w_train.detach().float().cpu()
+
+        for fold_idx in range(int(n_oof_folds)):
+            val_idx = outer_folds[fold_idx]
+            tr_idx = np.concatenate(
+                [outer_folds[j] for j in range(int(n_oof_folds)) if j != fold_idx]
+            )
+            tr_t = torch.from_numpy(tr_idx)
+            val_t = torch.from_numpy(val_idx)
+            x_tr_k = x_all[tr_t]
+            y_g_tr_k = y_g_all[tr_t]
+            y_s_tr_k = y_s_all[tr_t]
+            ids_tr_k = [ids_list[int(i)] for i in tr_idx.tolist()]
+            w_tr_k = None if w_cpu is None else w_cpu[tr_t]
+
+            g_xm_k, g_ym_k, g_w_k = _fit_closed_form_ridge(
+                x_tr_k, y_g_tr_k, best_g_alpha, sample_weights=w_tr_k, device=dev
+            )
+            g_val_k = (x_all[val_t] - g_xm_k) @ g_w_k + g_ym_k
+
+            n_unique_k = len(set(ids_tr_k))
+            n_inner = 5 if n_unique_k >= 5 else max(2, int(n_oof_folds) - 1)
+            if n_unique_k < n_inner:
+                n_inner = max(2, n_unique_k)
+            if use_weighted:
+                g_tr_k_oof = cross_fit_oof_ridge_weighted(
+                    x_tr_k,
+                    y_g_tr_k,
+                    ids_tr_k,
+                    alpha=best_g_alpha,
+                    sample_weights=w_tr_k,
+                    n_folds=int(n_inner),
+                    seed=int(seed) + 17 + int(fold_idx),
+                    device=dev,
+                )
+            else:
+                g_tr_k_oof = cross_fit_oof_ridge(
+                    x_tr_k,
+                    y_g_tr_k,
+                    ids_tr_k,
+                    alpha=best_g_alpha,
+                    n_folds=int(n_inner),
+                    seed=int(seed) + 17 + int(fold_idx),
+                    device=dev,
+                )
+            s_xm_k, s_ym_k, s_w_k = _fit_closed_form_ridge(
+                g_tr_k_oof,
+                y_s_tr_k.flatten(1),
+                best_s_alpha,
+                sample_weights=w_tr_k,
+                device=dev,
+            )
+            s_val_flat = (g_val_k - s_xm_k) @ s_w_k + s_ym_k
+            s_val_k = enforce_zero_spatial_mean(
+                s_val_flat.view(-1, int(s_shape[0]), int(s_shape[1]))
+            )
+
+            g_nested_oof[val_t] = g_val_k.detach().cpu().float()
+            s_nested_oof[val_t] = s_val_k.detach().cpu().float()
+
+        amp_stats = fit_amplitude_scales_from_oof(
+            y_l12_global_train, g_nested_oof, y_l12_spatial4_train, s_nested_oof
+        )
+        amp_stats["amplitude_oof_provenance"] = "nested_outer_fold_isolated"
         s_sel_pred = enforce_zero_spatial_mean(s_sel_preds[best_s_alpha].detach().cpu())
         amp_stats["dev_select_global_pred_rms"] = rms_distribution_stats(g_sel_pred)
         amp_stats["dev_select_spatial_pred_rms"] = rms_distribution_stats(s_sel_pred)
+
+        # Weight / coverage meta
+        weight_report: dict[str, Any]
+        if use_weighted:
+            _, weight_report = inverse_subject_image_weights(train_image_ids)
+            # Prefer actual provided weights' effective N
+            ww = w_train.float()
+            w_sum = float(ww.sum().item())
+            w_sq = float((ww * ww).sum().item())
+            weight_report["effective_sample_size"] = float((w_sum * w_sum) / max(w_sq, 1e-12))
+            weight_report["weighted_fit"] = True
+        else:
+            weight_report = {
+                "weighted_fit": False,
+                "n_unique_images": int(len(set(str(i) for i in train_image_ids))),
+                "n_observations": int(n_rows),
+                "effective_sample_size": float(n_rows),
+            }
 
         meta = {
             "provenance": str(provenance_note),
             "best_global_alpha": float(best_g_alpha),
             "best_spatial_alpha": float(best_s_alpha),
+            "selected_alphas": {
+                "global": float(best_g_alpha),
+                "spatial": float(best_s_alpha),
+            },
             "dev_select_global_cos": float(best_g_cos),
             "dev_select_spatial_4x4_cos": float(best_s_cos),
-            "n_train_rows": int(len(pred_sem_train_oof)),
-            "n_unique_train_images": int(len(set(train_image_ids))),
+            "n_train_rows": int(n_rows),
+            "n_unique_train_images": int(weight_report.get("n_unique_images", len(set(str(i) for i in train_image_ids)))),
+            "n_unique_images": int(weight_report.get("n_unique_images", len(set(str(i) for i in train_image_ids)))),
+            "n_observations": int(weight_report.get("n_observations", n_rows)),
+            "effective_sample_size": float(weight_report.get("effective_sample_size", n_rows)),
+            "per_image_subject_counts_summary": weight_report.get("per_image_count_summary"),
+            "weight_report": weight_report,
             "in_dim": int(pred_sem_train_oof.shape[1]),
+            "n_oof_folds": int(n_oof_folds),
             "amplitude_calibration": amp_stats,
         }
         mapper = cls(
