@@ -561,6 +561,10 @@ def collect_mapper_holdout_observations(
     }
 
 
+MAPPER_ALL_REPS_MIN_GAIN = 0.005  # pre-registered: ConvNeXt first-trial gain must exceed 0.5 pt
+MAPPER_ALL_REPS_MAX_PIX_SSIM_DROP = 0.01  # pre-registered: pixel residual / SSIM drop must be <= 0.01
+
+
 def decide_mapper_all_reps_adoption(
     *,
     first_trial_first_c2w: float,
@@ -569,32 +573,45 @@ def decide_mapper_all_reps_adoption(
     all_reps_avg_c2w: float,
     first_trial_first_pix: float,
     all_reps_first_pix: float,
+    first_trial_first_ssim: float,
+    all_reps_first_ssim: float,
     delta_first_c2w_ci: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Pre-registered adoption decision for Stage 7.3b (`mapper_all_reps` vs `mapper_first_trial`)."""
+    """Pre-registered Stage 7.3b adoption rule (mapper_all_reps vs mapper_first_trial).
+
+    Adopt iff the ConvNeXt first-trial locked gain exceeds 0.5 pt, its paired 95% CI excludes 0,
+    and the pixel residual and SSIM drops are each <= 0.01. If the gain is <= 0.5 pt, the
+    conclusion is that the QC-retained repetition count is the binding constraint.
+    `avg` deltas are reported for information only (not part of the rule).
+    """
     d_first = float(all_reps_first_c2w - first_trial_first_c2w)
     d_avg = float(all_reps_avg_c2w - first_trial_avg_c2w)
     d_pix = float(all_reps_first_pix - first_trial_first_pix)
+    d_ssim = float(all_reps_first_ssim - first_trial_first_ssim)
     ci_lo = None if not delta_first_c2w_ci else float(delta_first_c2w_ci.get("ci_low", 0.0))
     ci_hi = None if not delta_first_c2w_ci else float(delta_first_c2w_ci.get("ci_high", 0.0))
     ci_excl_zero_pos = bool(ci_lo is not None and ci_lo > 0.0)
-    # Adopt if primary improves without regressing avg or pixel residual meaningfully
-    adopt = bool((d_first > 0.0) and (d_avg >= -0.005) and (d_pix >= -0.01))
-    if adopt and ci_excl_zero_pos:
-        strength = "clear_gain"
-    elif adopt:
-        strength = "modest_gain_within_noise"
+    gain_ok = bool(d_first > MAPPER_ALL_REPS_MIN_GAIN)
+    guard_ok = bool(d_pix >= -MAPPER_ALL_REPS_MAX_PIX_SSIM_DROP and d_ssim >= -MAPPER_ALL_REPS_MAX_PIX_SSIM_DROP)
+    adopt = bool(gain_ok and ci_excl_zero_pos and guard_ok)
+    if adopt:
+        classification = "adopt_mapper_all_reps"
+    elif not gain_ok:
+        classification = "qc_retained_repetition_count_is_binding_constraint"
     else:
-        strength = "no_gain_keep_first_trial"
+        classification = "gain_above_0p5pt_but_ci_or_pixel_ssim_guard_failed"
     return {
         "adopt_mapper_all_reps": adopt,
-        "classification": strength,
+        "classification": classification,
         "delta_first_locked_convnext_2way": d_first,
         "delta_avg_locked_convnext_2way": d_avg,
         "delta_first_locked_pixel_residual_r": d_pix,
+        "delta_first_locked_ssim": d_ssim,
         "delta_first_c2w_ci_low": ci_lo,
         "delta_first_c2w_ci_high": ci_hi,
         "ci_excludes_zero_positive": ci_excl_zero_pos,
+        "checks": {"gain_gt_0p5pt": gain_ok, "ci_excludes_zero": ci_excl_zero_pos, "pixel_ssim_guard_ok": guard_ok},
+        "thresholds": {"min_gain": MAPPER_ALL_REPS_MIN_GAIN, "max_pix_ssim_drop": MAPPER_ALL_REPS_MAX_PIX_SSIM_DROP},
     }
 
 

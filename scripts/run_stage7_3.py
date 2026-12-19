@@ -940,6 +940,8 @@ def run_stage73b_all_reps_sealed(
         all_reps_avg_c2w=eval_all["summary"]["neural_avg_locked"]["train_macro"]["convnext_2way"],
         first_trial_first_pix=eval_first["summary"]["neural_first_locked"]["train_macro"]["pixel_residual_pearson_r"],
         all_reps_first_pix=eval_all["summary"]["neural_first_locked"]["train_macro"]["pixel_residual_pearson_r"],
+        first_trial_first_ssim=eval_first["summary"]["neural_first_locked"]["train_macro"]["ssim"],
+        all_reps_first_ssim=eval_all["summary"]["neural_first_locked"]["train_macro"]["ssim"],
         delta_first_c2w_ci=paired_cis[0]["ci"].get("convnext_2way"),
     )
 

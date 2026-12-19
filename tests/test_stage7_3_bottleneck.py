@@ -235,6 +235,7 @@ def test_oracle_gt_mapper_and_alpha_audit_and_decisions() -> None:
     assert d_map["recommended_next_stage"] == "stage_7_5_mlp_mapper"
 
     # Adoption decision for 7.3b
+    # Pre-registered rule: gain > 0.5 pt AND CI excludes 0 AND pixel/SSIM drops <= 0.01
     adopt_yes = decide_mapper_all_reps_adoption(
         first_trial_first_c2w=0.565,
         all_reps_first_c2w=0.580,
@@ -242,10 +243,42 @@ def test_oracle_gt_mapper_and_alpha_audit_and_decisions() -> None:
         all_reps_avg_c2w=0.592,
         first_trial_first_pix=0.12,
         all_reps_first_pix=0.13,
+        first_trial_first_ssim=0.60,
+        all_reps_first_ssim=0.60,
         delta_first_c2w_ci={"ci_low": 0.005, "ci_high": 0.025},
     )
     assert adopt_yes["adopt_mapper_all_reps"] is True
-    assert adopt_yes["classification"] == "clear_gain"
+    assert adopt_yes["classification"] == "adopt_mapper_all_reps"
+
+    # Tiny gain (0.02 pt, CI crosses 0): must NOT adopt (regression test for the 7.3b bug)
+    tiny = decide_mapper_all_reps_adoption(
+        first_trial_first_c2w=0.5667015,
+        all_reps_first_c2w=0.5668709,
+        first_trial_avg_c2w=0.5800,
+        all_reps_avg_c2w=0.5801,
+        first_trial_first_pix=0.12,
+        all_reps_first_pix=0.12,
+        first_trial_first_ssim=0.60,
+        all_reps_first_ssim=0.60,
+        delta_first_c2w_ci={"ci_low": -0.002, "ci_high": 0.002},
+    )
+    assert tiny["adopt_mapper_all_reps"] is False
+    assert tiny["classification"] == "qc_retained_repetition_count_is_binding_constraint"
+
+    # Gain above 0.5 pt but SSIM drops by 0.02: not adopted (guard)
+    guard = decide_mapper_all_reps_adoption(
+        first_trial_first_c2w=0.565,
+        all_reps_first_c2w=0.575,
+        first_trial_avg_c2w=0.580,
+        all_reps_avg_c2w=0.585,
+        first_trial_first_pix=0.12,
+        all_reps_first_pix=0.12,
+        first_trial_first_ssim=0.60,
+        all_reps_first_ssim=0.58,
+        delta_first_c2w_ci={"ci_low": 0.002, "ci_high": 0.018},
+    )
+    assert guard["adopt_mapper_all_reps"] is False
+    assert guard["classification"] == "gain_above_0p5pt_but_ci_or_pixel_ssim_guard_failed"
 
     adopt_no = decide_mapper_all_reps_adoption(
         first_trial_first_c2w=0.565,
@@ -254,8 +287,11 @@ def test_oracle_gt_mapper_and_alpha_audit_and_decisions() -> None:
         all_reps_avg_c2w=0.579,
         first_trial_first_pix=0.12,
         all_reps_first_pix=0.12,
+        first_trial_first_ssim=0.60,
+        all_reps_first_ssim=0.60,
     )
     assert adopt_no["adopt_mapper_all_reps"] is False
+    assert adopt_no["classification"] == "qc_retained_repetition_count_is_binding_constraint"
 
 
 def test_clip_loss_learnable_temperature_receives_grad() -> None:
