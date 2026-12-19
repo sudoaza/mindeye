@@ -1,0 +1,21 @@
+{
+ "adopt_mapper_all_reps": false,
+ "classification": "qc_retained_repetition_count_is_binding_constraint",
+ "delta_first_locked_convnext_2way": 0.00016930763934186466,
+ "delta_avg_locked_convnext_2way": 0.0008046359715879747,
+ "delta_first_locked_pixel_residual_r": 0.00030557566379618706,
+ "delta_first_locked_ssim": 0.00026336764558776427,
+ "delta_first_c2w_ci_low": -0.002067527983891425,
+ "delta_first_c2w_ci_high": 0.0022406330123849356,
+ "ci_excludes_zero_positive": false,
+ "checks": {
+  "gain_gt_0p5pt": false,
+  "ci_excludes_zero": false,
+  "pixel_ssim_guard_ok": true
+ },
+ "thresholds": {
+  "min_gain": 0.005,
+  "max_pix_ssim_drop": 0.01
+ },
+ "provenance": "recomputed offline with the pre-registered rule (commit 7b7ab27) from 73b_sealed_eval_a100.json; the original in-run decision used the pre-fix guard and reported adopt=true"
+}
