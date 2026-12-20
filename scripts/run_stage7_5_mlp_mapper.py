@@ -175,8 +175,7 @@ def main() -> None:
     tr_set, sel_set, cal_set, ev_set, vh_set = set(tr_ids), set(sel_ids), set(cal_ids), set(ev_ids), set(vh_ids)
     for subj in list(cache_paths.keys()):
         r = s71.build_subject_rows(
-            subj,
-            metas[subj],
+            metas[subj], subj,
             tr_set=tr_set, sel_set=sel_set, cal_set=cal_set, eval_set=ev_set, vh_set=vh_set,
             is_train=(subj in train_subjects),
         )
