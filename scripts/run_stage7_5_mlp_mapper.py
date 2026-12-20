@@ -206,13 +206,16 @@ def main() -> None:
 
     # 4. Collect mapper_holdout first-trial observations (identical to Stage 7.2 ridge fit)
     obs = collect_mapper_holdout_observations(
-        stack=stack,
-        subjects=train_subjects,
-        holdout_ids=mapper_holdout_ids,
-        bank=bank,
-        scaler6=scaler6,
-        mode="first",
+        train_subjects=train_subjects,
+        mapper_holdout_ids=mapper_holdout_ids,
+        subj_train_img_to_trials={s: rows[s].tr_by_id for s in train_subjects},
+        predict_rows_fn=lambda s, idxs: s71.predict_rows(stack, s, "train_x", idxs)["reg"],
+        inverse_transform_fn=scaler6.inverse_transform,
+        mode="first_trial",
     )
+    obs_idx = [bank["id_to_idx"][i] for i in obs["image_ids"]]
+    y_l12_global_tr = bank["l12_global"][obs_idx]
+    y_l12_spatial4_tr = bank["l12_spatial4"][obs_idx]
     _log(
         f"mapper_holdout first-trial obs: n={obs['pred_sem'].shape[0]} "
         f"unique_images={len(set(obs['image_ids']))}"
@@ -228,8 +231,8 @@ def main() -> None:
         mlp_mapper, mlp_meta = MLPBaseMapper.fit_oof(
             pred_sem_train=obs["pred_sem"],
             train_image_ids=obs["image_ids"],
-            y_l12_global_train=obs["y_l12_global"],
-            y_l12_spatial4_train=obs["y_l12_spatial4"],
+            y_l12_global_train=y_l12_global_tr,
+            y_l12_spatial4_train=y_l12_spatial4_tr,
             train_position_mean=bank["train_position_mean"],
             hidden_dim=int(args.hidden_dim),
             dropout=float(args.dropout),
