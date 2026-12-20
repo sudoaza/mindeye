@@ -507,7 +507,7 @@ def main() -> None:
         device=device,
     )
     bank_l12 = make_direct_l12_target_bank_view(bank)
-    bank_l12["l06_spatial_4x4"] = l06_s_pack["l06_spatial_4x4"]
+    bank_l12["l06_spatial_4x4"] = l06_s_pack
 
     rt_idx = [bank["id_to_idx"][i] for i in readout_train_ids if i in bank["id_to_idx"]]
     scaler_s12 = TargetStandardScaler.fit(bank["l12_spatial_4x4"][rt_idx].reshape(len(rt_idx), -1))
