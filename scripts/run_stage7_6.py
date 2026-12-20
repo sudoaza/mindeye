@@ -592,9 +592,17 @@ def main() -> None:
         predict_rows_fn=lambda s, idxs: stack_b.predict_rows(s, "train_x", idxs, batch_size=256)["spatial"].reshape(len(idxs), -1),
         inverse_transform_fn=scaler_s12.inverse_transform, mode="first_trial",
     )
+    if obs_g["image_ids"] != obs_s["image_ids"]:
+        raise RuntimeError("holdout observation order differs between global and spatial calibration")
     idx_cal_m = [bank["id_to_idx"][i] for i in obs_g["image_ids"]]
-    cal_g = calibrate_direct_l12_global_scale(obs_g["pred_sem"], bank["l12_global"][idx_cal_m])
-    cal_s = calibrate_direct_l12_global_scale(obs_s["pred_sem"], bank["l12_spatial_4x4"][idx_cal_m].reshape(len(idx_cal_m), -1))
+    cal_g = calibrate_direct_l12_global_scale(
+        pred_l12_global=obs_g["pred_sem"], gt_l12_global=bank["l12_global"][idx_cal_m],
+        sample_weights=obs_g["sample_weights"],
+    )
+    cal_s = calibrate_direct_l12_global_scale(
+        pred_l12_global=obs_s["pred_sem"], gt_l12_global=bank["l12_spatial_4x4"][idx_cal_m].float().flatten(1),
+        sample_weights=obs_s["sample_weights"],
+    )
     b_g_scale = float(args.g_frac) * float(cal_g["global_scale_uncapped"])
     b_s_scale = float(args.s_frac) * float(cal_s["global_scale_uncapped"])
     _log(f"7.6b calibration: g_scale={b_g_scale:.4f} (cos={cal_g['centered_cosine']:.4f}) s_scale={b_s_scale:.4f} (cos={cal_s['centered_cosine']:.4f})")
