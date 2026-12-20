@@ -457,7 +457,7 @@ def main() -> None:
     assert set(audit_ids).issubset(set(sel_ids)), "audit_ids must be a strict subset of dev_select!"
     _log(f"Fixed 64 dev_select stimuli drawn (seed={args.sample_seed}, digest={digest(audit_ids)[:12]}); 0 overlap with train_fit/dev_eval/sealed")
 
-    holdout_pack = partition_mapper_holdout_ids(tr_ids, split_seed=int(args.split_seed))
+    holdout_pack = partition_mapper_holdout_ids(tr_ids, holdout_fraction=0.20, seed=int(args.train_seed))
     readout_train_ids = list(holdout_pack["readout_train_ids"])
 
     # 2. Load image paths + subject EEG cache
