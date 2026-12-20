@@ -195,8 +195,9 @@ def _encode_rgb_l12_global(
 
 
 def _centered_cosine_matrix(queries: torch.Tensor, gallery: torch.Tensor, center: torch.Tensor) -> torch.Tensor:
-    q = F.normalize(queries.float() - center.float().unsqueeze(0), dim=-1, eps=1e-8)
-    g = F.normalize(gallery.float() - center.float().unsqueeze(0), dim=-1, eps=1e-8)
+    c = center.float().reshape(1, -1)
+    q = F.normalize(queries.float() - c, dim=-1, eps=1e-8)
+    g = F.normalize(gallery.float() - c, dim=-1, eps=1e-8)
     return q @ g.T  # [Q, G]
 
 
