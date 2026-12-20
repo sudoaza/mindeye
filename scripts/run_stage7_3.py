@@ -905,6 +905,14 @@ def run_stage73b_all_reps_sealed(
             vals = [sem_sealed[s][key].get(mk) for s in train_sem_subs if mk in sem_sealed[s][key]]
             if vals:
                 sem_macro[key][mk] = float(np.mean(vals))
+        clip_vith_vals = [
+            sem_sealed[s][key]["clip_vith"]["std_pairwise_2way"]
+            for s in train_sem_subs
+            if isinstance(sem_sealed[s][key].get("clip_vith"), Mapping)
+            and "std_pairwise_2way" in sem_sealed[s][key]["clip_vith"]
+        ]
+        if clip_vith_vals:
+            sem_macro[key]["clip_vith_std_pairwise_2way"] = float(np.mean(clip_vith_vals))
 
     # Paired bootstrap CIs (stimulus-clustered across 9 train subjects)
     ci_draws = 2000 if not args.smoke else 50

@@ -109,6 +109,7 @@ Stage 7.2 locked ridge: 55.92% first / 56.80% avg. Stage 7.5 MLP: 55.36% first /
 - **Verdict:** `positive_but_threshold_or_ci_unmet` — **MLP mapper is NOT adopted.**
 - ConvNeXt first-trial locked Δ = **+0.03 pt**, 95% CI **[−0.32, +0.37]** (completely flat; does not clear > +1 pt or exclude 0). Pixel residual r (−0.76) and SSIM (−0.35) are both slightly worse than ridge.
 - **Diagnostic tree outcome (§6):** the residual gap is **not** mapper nonlinearity — it is **encoder prediction noise / capacity**. Next stage: **encoder pretraining (MindAlign-style masked EEG reconstruction, EEG-only, transfer into existing heads)**, deferred until user go.
+- **CLIP ViT-H retrieval note:** Stage 7.5 uses the frozen Stage 7.2 locked encoder and `clip_vith_proj` head unchanged (only the L06 → L12 mapper changed, which does not touch CLIP retrieval). Reference CLIP ViT-H 2-way values from saved artifacts: `dev_select` 9-subject macro = **78.53%** (`73c_hparam_dev_select_a100.json`); `sealed_512` transfer `sub-10` = **77.40%** single / **82.18%** avg (`73b_sealed_eval_a100.json`).
 
 ### 8.5 Artifacts
 
