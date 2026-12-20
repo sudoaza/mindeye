@@ -1,0 +1,31 @@
+{
+ "gate": {
+  "global_only_ceiling_convnext_2way": 0.9162155511811023,
+  "proceed_to_sealed_512b": true,
+  "stop_before_sealed": false,
+  "thresholds": {
+   "hard_stop": 0.75,
+   "sufficient": 0.9
+  },
+  "tier": "proceed_as_designed"
+ },
+ "global_only_metrics": {
+  "convnext_2way": 0.9162155511811023,
+  "convnext_cos": 0.5507453852333128,
+  "convnext_mean_pairwise_cos": 0.3485694186678101,
+  "convnext_pairwise_cos_diversity": 0.6514305813321899,
+  "decoded_output_permutation_convnext_2way_mean": 0.5033095472440945,
+  "decoded_output_permutation_convnext_2way_std": 0.01895021548562979,
+  "decoded_output_permutation_delta_c2w": 0.4129060039370078,
+  "decoded_output_permutation_n_derangements": 5.0,
+  "edge_4x4_residual_cos": 0.29122743470361456,
+  "luma_4x4_residual_cos": 0.18692935255239718,
+  "pixel_across_image_std": 0.24964027106761932,
+  "pixel_pairwise_rmse": 0.32638588547706604,
+  "pixel_pearson_r": 0.18757957817433635,
+  "pixel_residual_pearson_r": 0.3088205334133818,
+  "ssim": 0.19017321606224868
+ },
+ "ids_digest": "1c34bc9967c202403602672ff4725e0ddecc4a6b5a66ef1dffcb4f3f0e972281",
+ "n_images": 128
+}
