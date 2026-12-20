@@ -34,22 +34,27 @@ if str(ROOT / "scripts") not in sys.path:
 import run_stage7_05_feasibility as s705
 import run_stage7_1_unified_base as s71
 import run_stage7_3 as s73
-from mindseye.stage3_recovery import ConvNeXtEvaluator, RecoveryRAE
-from mindseye.stage6_5_canonical_target import TargetStandardScaler
-from mindseye.stage6_7_ubm_finetune import DiskStreamingSubjectEEGStore, verify_tensor_cache_sha256
+from mindseye.generation.recovery_rae import RecoveryRAE
+from mindseye.stage5_ubm import TargetStandardScaler
+from mindseye.stage6_2_rae import DiskStreamingSubjectEEGStore
+from mindseye.stage6_protocol import verify_tensor_cache_sha256
+from mindseye.stage7_05_dit import (
+    load_rae_base_dit_and_stats,
+    verify_base_rae_dit_compatibility,
+)
 from mindseye.stage7_1_unified_base import (
     STAGE7_1_TRAIN_SUBJECTS,
     STAGE7_1_TRANSFER_SUBJECTS,
+    ConvNeXtEvaluator,
     GlobalToSpatialBaseMapper,
     compute_multisubject_paired_cis,
     digest,
     freeze_module,
-    load_rae_base_dit_and_stats,
     load_stage71_base_bank,
     partition_mapper_holdout_ids,
     reconstruct_canonical_stage71_splits,
     reconstruct_native_base_latent,
-    verify_base_rae_dit_compatibility,
+    score_decoded_images_stage71,
     write_json,
 )
 from mindseye.stage7_3_bottleneck import collect_mapper_holdout_observations
@@ -268,7 +273,7 @@ def main() -> None:
     rgb_cal_gt = s71.load_gt_rgb_256(image_paths, dev_calib_ids)
     gt_cal_cn = cn_eval.encode(rgb_cal_gt)
     rgb_g_only = decoder.decode(z_g_only, strength=float(args.strength), seed=int(args.seeds[0]))
-    g_only_metrics, _ = s71.score_decoded(rgb_g_only, rgb_cal_gt, gt_cal_cn, mu_rgb, cn_eval)
+    g_only_metrics, _ = score_decoded_images_stage71(rgb_g_only, rgb_cal_gt, gt_cal_cn, mu_rgb, cn_eval)
     gate = evaluate_global_only_ceiling_gate(float(g_only_metrics["convnext_2way"]))
     ceil_payload = {
         "n_images": len(dev_calib_ids),
