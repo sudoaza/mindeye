@@ -273,9 +273,9 @@ def main() -> None:
         gt_g, gt_s, ridge_mapper.train_position_mean, global_scale=1.0, spatial_scale=0.0
     )
     rgb_cal_gt = s71.load_gt_rgb_256(image_paths, dev_calib_ids)
-    gt_cal_cn = cn_eval.encode(rgb_cal_gt)
+    gt_cal_cn = cn_eval.encode_rgb_tensors(rgb_cal_gt)
     rgb_g_only = decoder.decode(z_g_only, strength=float(args.strength), seed=int(args.seeds[0]))
-    g_only_metrics, _ = score_decoded_images_stage71(rgb_g_only, rgb_cal_gt, gt_cal_cn, mu_rgb, cn_eval)
+    g_only_metrics, _, _ = score_decoded_images_stage71(rgb_g_only, rgb_cal_gt, mu_rgb, gt_cal_cn, dev_calib_ids, cn_eval)
     gate = evaluate_global_only_ceiling_gate(float(g_only_metrics["convnext_2way"]))
     ceil_payload = {
         "n_images": len(dev_calib_ids),
@@ -294,8 +294,14 @@ def main() -> None:
 
     # 7. Sealed_512b evaluation: BOTH Stage 7.2 locked ridge AND Stage 7.5 MLP mapper
     gt_rgb = s71.load_gt_rgb_256(image_paths, cohort)
-    gt_cn = cn_eval.encode(gt_rgb)
-    oracle_z = rae_base.encode_images_256(gt_rgb)
+    gt_cn = cn_eval.encode_rgb_tensors(gt_rgb)
+    oracle_z = s73._ensure_native_16x16_cache(
+        rae_base=rae_base,
+        image_paths=image_paths,
+        ids=cohort,
+        cache_path=run_dir / "sealed_512b_native.safetensors",
+        device=device,
+    )
     units_dir = run_dir / "sealed_eval_units"
     units_dir.mkdir(parents=True, exist_ok=True)
 
