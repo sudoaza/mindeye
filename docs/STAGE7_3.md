@@ -42,8 +42,9 @@ Decoded ConvNeXt 2-way at strength 0.00 and 0.20, pixel residual r at 0.20.
 | 6 | predicted L06 (first trial) → 7.2 ridge (locked) | 52.90 | 58.63 | 0.159 | 58.74 |
 | 7 | predicted L06 (avg reps) → 7.2 ridge (locked) | 51.05 | 58.38 | 0.169 | — |
 
-9-subject dev_calib latent diagnostics (A100): predicted L06 (first) vs GT centered cosine **0.2228**;
-7.2 clean mapper L12 global vs GT centered cosine **0.1931**.
+Latent diagnostics (A100): predicted L06 (first trial, 9 subjects, 1,144 dev_calib images) vs GT centered
+cosine **0.2228**; the 7.2 clean-input mapper L12 global vs GT centered cosine on dev_calib is **0.1931**
+(the artifact does not record its subject/image count separately).
 
 Reading: rows 1–2 show the decoder and the decomposition are close to lossless. Rows 3 → 5 show that the
 linear L06 → L12 bridge, not the decoder, removes most of the signal.
@@ -143,7 +144,7 @@ Decisions as implemented:
 | Adopt all-repetition mapper (7.3b)? | No. Binding constraint is QC-retained repetition count. |
 | Adopt learnable temperature (7.3c)? | No. |
 | Adopt LoRA LR 2.0× (7.3c)? | Not for 7.4D. Open for multi-seed confirmation. |
-| Next | Stage 7.4D Option A (direct L12, no mapper), see [STAGE7_4D.md](STAGE7_4D.md). |
+| Stage 7.4D Option A (direct L12, no mapper) | Ran on sealed_512. **Not adopted** (ConvNeXt first locked −1.45 pt vs 7.2, CI [−2.06, −0.84]). See [STAGE7_4D.md](STAGE7_4D.md) §9. |
 
 Assets: `docs/assets/stage7_3/73a_bottleneck_a100.json`, `73b_sealed_eval_a100.json`,
 `73c_hparam_dev_select_a100.json`, `73b_adoption_recomputed.json`, `73c_ridge_alpha_audit.json`,
