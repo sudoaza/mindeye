@@ -23,7 +23,6 @@ import time
 from pathlib import Path
 from typing import Any, Mapping
 
-import numpy as np
 import torch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,22 +31,28 @@ if str(ROOT / "src") not in sys.path:
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
 
+import run_stage7_05_feasibility as s705
 import run_stage7_1_unified_base as s71
 import run_stage7_3 as s73
+from mindseye.stage3_recovery import ConvNeXtEvaluator, RecoveryRAE
+from mindseye.stage6_5_canonical_target import TargetStandardScaler
+from mindseye.stage6_7_ubm_finetune import DiskStreamingSubjectEEGStore, verify_tensor_cache_sha256
 from mindseye.stage7_1_unified_base import (
-    DIT_BATCH,
+    STAGE7_1_TRAIN_SUBJECTS,
+    STAGE7_1_TRANSFER_SUBJECTS,
     GlobalToSpatialBaseMapper,
-    Standardizer,
     compute_multisubject_paired_cis,
     digest,
+    freeze_module,
+    load_rae_base_dit_and_stats,
+    load_stage71_base_bank,
+    partition_mapper_holdout_ids,
     reconstruct_canonical_stage71_splits,
     reconstruct_native_base_latent,
+    verify_base_rae_dit_compatibility,
     write_json,
 )
-from mindseye.stage7_3_bottleneck import (
-    collect_mapper_holdout_observations,
-    compute_latent_error_metrics,
-)
+from mindseye.stage7_3_bottleneck import collect_mapper_holdout_observations
 from mindseye.stage7_5_mlp_mapper import (
     MLPBaseMapper,
     build_stage75_sealed_512b_ids,
@@ -62,15 +67,21 @@ def _log(msg: str) -> None:
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Stage 7.5 — MLP mapper on sealed_512b")
-    p.add_argument("--s72-dir", type=Path, default=Path("/workspace/things-eeg2/stage7_2/run"))
-    p.add_argument("--s71-dir", type=Path, default=Path("/workspace/things-eeg2/stage7_1/run"))
+    p.add_argument("--s72-dir", type=Path, default=Path("/workspace/things-eeg2/stage7_2"))
+    p.add_argument("--s70-dir", type=Path, default=Path("/workspace/things-eeg2/stage7_0"))
     p.add_argument("--s67-dir", type=Path, default=Path("/workspace/things-eeg2/stage6_7"))
     p.add_argument("--a0-artifact-dir", type=Path, default=Path("/workspace/things-eeg2/stage6_7/a0_artifacts"))
+    p.add_argument("--neuro-cache-dir", type=Path, default=Path("/workspace/things-eeg2/stage6_7/neuro_caches"))
+    p.add_argument("--cache-tag", type=str, default="_s5_neuro_cache")
+    p.add_argument("--sub01-s5-neuro-cache-json", type=Path, default=Path("/workspace/things-eeg2/stage6_7/neuro_caches/sub-01_s5_neuro_cache.json"))
+    p.add_argument("--things-root", type=Path, default=Path("/workspace/things-eeg2"))
     p.add_argument("--dit-cache-dir", type=Path, default=Path("/workspace/hf"))
+    p.add_argument("--dit-subpath", type=str, default="models/DiTs/Dinov2/wReg_base/ImageNet256/DiTDH-XL/stage2_model.pt")
     p.add_argument("--cohort-json", type=Path, default=ROOT / "docs/assets/audit/reconstruction_audit.json")
     p.add_argument("--output-dir", type=Path, default=Path("/workspace/things-eeg2/stage7_5"))
     p.add_argument("--split-seed", type=int, default=20260501)
-    p.add_argument("--seed", type=int, default=33)
+    p.add_argument("--train-seed", type=int, default=33)
+    p.add_argument("--k-per-electrode", type=int, default=4)
     p.add_argument("--seeds", type=int, nargs="+", default=[20260705, 20260706, 20260707])
     p.add_argument("--g-frac", type=float, default=0.50)
     p.add_argument("--s-frac", type=float, default=1.00)
@@ -98,16 +109,29 @@ def main() -> None:
 
     run_dir = (args.output_dir / "smoke" / "run") if args.smoke else (args.output_dir / "run")
     run_dir.mkdir(parents=True, exist_ok=True)
+    s72_run_dir = Path(args.s72_dir) / "run"
 
     # 1. Canonical splits & `sealed_512b` manifest (disjoint from all 5 prior cohorts)
-    sub01_cache = args.s67_dir / "neuro_caches" / "sub-01_s5_neuro_cache.json"
-    splits = reconstruct_canonical_stage71_splits(sub01_cache, split_seed=int(args.split_seed))
+    canon = reconstruct_canonical_stage71_splits(args.sub01_s5_neuro_cache_json, split_seed=int(args.split_seed))
     s512b = build_stage75_sealed_512b_ids(
         cohort_json=args.cohort_json,
-        sub01_s5_neuro_cache_json=sub01_cache,
+        sub01_s5_neuro_cache_json=args.sub01_s5_neuro_cache_json,
         split_seed=int(args.split_seed),
     )
     write_json(run_dir / "sealed_512b_manifest.json", s512b)
+
+    tr_ids = list(canon["train_fit_ids"])
+    sel_ids = list(canon["dev_select_ids"])
+    cal_ids = list(canon["dev_calib_ids"])
+    ev_ids = list(canon["dev_eval_ids"])
+    vh_ids = list(canon["val_holdout_ids"])
+    holdout_pack = partition_mapper_holdout_ids(tr_ids, holdout_fraction=0.20, seed=int(args.train_seed))
+    readout_train_ids = list(holdout_pack["readout_train_ids"])
+    mapper_holdout_ids = list(holdout_pack["mapper_holdout_ids"])
+
+    all_train = list(STAGE7_1_TRAIN_SUBJECTS)
+    train_subjects = ["sub-01", "sub-02"] if args.smoke else all_train
+    transfer_subjects = [] if args.smoke else list(STAGE7_1_TRANSFER_SUBJECTS)
 
     cohort = list(s512b["sealed_512b_ids"][:16] if args.smoke else s512b["sealed_512b_ids"])
     grid_12_ids = list(s512b["sealed_cohort_12b_ids"][:4] if args.smoke else s512b["sealed_cohort_12b_ids"])
@@ -116,33 +140,81 @@ def main() -> None:
         f"pool={s512b['candidate_pool_n']} n_eval={len(cohort)} smoke={args.smoke}"
     )
 
-    # 2. Load frozen Stage 7.2 locked stack, bank, scaler6, and locked ridge mapper
-    train_subjects = [f"sub-{i:02d}" for i in range(1, 10)]
-    all_subjects = train_subjects + ["sub-10"]
-    bank_manifest = args.s72_dir / "base_bank" / "base_bank_manifest.json"
-    bank = s71.load_stage71_base_bank(bank_manifest)
-    scaler6 = Standardizer.load(args.s72_dir / "scaler6_l06")
-    ridge_mapper = GlobalToSpatialBaseMapper.load(args.s72_dir / "mapper_reg_only")
-    stack = s73._load_frozen_s72_stack(args=args, device=device)
+    # 2. Load image paths + EEG caches
+    s705_args = argparse.Namespace(
+        s70_dir=args.s70_dir,
+        neuro_cache_dir=args.neuro_cache_dir,
+        cache_tag=args.cache_tag,
+        sub01_s5_neuro_cache_json=args.sub01_s5_neuro_cache_json,
+        things_root=args.things_root,
+        split_seed=args.split_seed,
+        k_per_electrode=args.k_per_electrode,
+    )
+    _, image_paths, _, _ = s705._load_subject_splits_and_ubm_designs(
+        s705_args, all_train if not args.smoke else train_subjects, device
+    )
 
-    # 3. Collect mapper_holdout first-trial observations (identical to Stage 7.2 ridge fit)
-    holdout_ids = list(splits["mapper_holdout_ids"])
+    cache_paths: dict[str, Path] = {}
+    metas: dict[str, dict[str, Any]] = {}
+    for subj in train_subjects + transfer_subjects:
+        mp = args.neuro_cache_dir / f"{subj}{args.cache_tag}.json"
+        sp_path = args.neuro_cache_dir / f"{subj}{args.cache_tag}.safetensors"
+        meta = json.loads(mp.read_text(encoding="utf-8"))
+        if sp_path.is_file():
+            verify_tensor_cache_sha256(sp_path, meta.get("tensor_sha256"), label=f"neuro cache ({subj})")
+        cache_paths[subj] = sp_path
+        metas[subj] = meta
+
+    store = DiskStreamingSubjectEEGStore(cache_paths)
+    rows: dict[str, s71.SubjectRows] = {}
+    tr_set, sel_set, cal_set, ev_set, vh_set = set(tr_ids), set(sel_ids), set(cal_ids), set(ev_ids), set(vh_ids)
+    for subj in list(cache_paths.keys()):
+        r = s71.build_subject_rows(
+            subj,
+            metas[subj],
+            tr_set=tr_set, sel_set=sel_set, cal_set=cal_set, eval_set=ev_set, vh_set=vh_set,
+            is_train=(subj in train_subjects),
+        )
+        r.positions = store.read_positions(subj)
+        rows[subj] = r
+
+    # 3. Reuse Stage 7.2 bank, scaler6, mu_rgb, frozen stack, and locked ridge mapper
+    bank = load_stage71_base_bank(
+        Path(args.s72_dir) / "base_bank" / "base_bank_manifest.json",
+        load_l02=False, load_l06=True, load_l12=True, load_native_cohort=False,
+    )
+    scaler6 = TargetStandardScaler.fit(
+        bank["l06_global"][[bank["id_to_idx"][i] for i in readout_train_ids if i in bank["id_to_idx"]]]
+    )
+    mu_rgb, _ = s71.compute_or_load_train_mean_rgb(
+        canon["train_fit_ids"],
+        image_paths,
+        Path(args.s72_dir) / "calibration",
+        split_digest=digest({"train": canon["train_fit_ids"], "select": canon["dev_select_ids"], "calib": canon["dev_calib_ids"]}),
+    )
+
+    stack = s73._build_fresh_stack_from_s67(args=args, store=store, rows=rows, train_subjects=train_subjects, device=device)
+    s71.load_stage_checkpoint(s72_run_dir / "selected_reconstruction.pt", stack)
+    freeze_module(stack.ubm.backbone)
+    freeze_module(stack.affine)
+    freeze_module(stack.head)
+    ridge_mapper = GlobalToSpatialBaseMapper.load(s72_run_dir / "phase_d" / "mapper")
+
+    # 4. Collect mapper_holdout first-trial observations (identical to Stage 7.2 ridge fit)
     obs = collect_mapper_holdout_observations(
         stack=stack,
         subjects=train_subjects,
-        holdout_ids=holdout_ids,
-        s67_dir=args.s67_dir,
-        scaler6=scaler6,
+        holdout_ids=mapper_holdout_ids,
         bank=bank,
+        scaler6=scaler6,
         mode="first",
-        device=device,
     )
     _log(
         f"mapper_holdout first-trial obs: n={obs['pred_sem'].shape[0]} "
         f"unique_images={len(set(obs['image_ids']))}"
     )
 
-    # 4. Fit MLPBaseMapper (grouped OOF, inverse-subject-frequency weights, weighted centering)
+    # 5. Fit MLPBaseMapper (grouped OOF, inverse-subject-frequency weights, weighted centering)
     mlp_prefix = run_dir / "mlp_mapper"
     if mlp_prefix.with_suffix(".json").is_file() and not args.smoke:
         mlp_mapper = MLPBaseMapper.load(mlp_prefix)
@@ -163,7 +235,7 @@ def main() -> None:
             max_epochs=2 if args.smoke else int(args.max_epochs),
             patience=2 if args.smoke else int(args.patience),
             n_oof_folds=2 if args.smoke else int(args.n_oof_folds),
-            seed=int(args.seed),
+            seed=int(args.train_seed),
             device=device,
         )
         mlp_mapper.save(mlp_prefix)
@@ -173,17 +245,30 @@ def main() -> None:
             f"oof_s_cos={mlp_meta['oof_spatial_4x4_cosine']:.4f}"
         )
 
-    # 5. Mandatory dev_calib-128 global-only ceiling gate (abort if < 0.75)
-    decoder, convnext = s71.load_decoder_and_convnext(dit_cache_dir=args.dit_cache_dir, device=device)
-    dev_calib_ids = list(splits["dev_calib_ids"][: (16 if args.smoke else 128)])
-    gt_g = torch.stack([bank["l12_global"][i] for i in dev_calib_ids], dim=0).float()
+    # 6. Mandatory dev_calib-128 global-only ceiling gate (abort if < 0.75)
+    rae_base = RecoveryRAE("base", device=str(device)).load()
+    dit, stat, _ = load_rae_base_dit_and_stats(args.dit_cache_dir, device=device, dit_subpath=args.dit_subpath)
+    freeze_module(dit)
+    if getattr(rae_base, "model", None) is not None:
+        freeze_module(rae_base.model)
+    dit.eval()
+    compat = verify_base_rae_dit_compatibility(
+        rae_base, stat, s71.load_gt_rgb_256(image_paths, cohort[:8]), device=device
+    )
+    decoder = s71.BaseDecoder(rae_base, dit, stat, bool(compat["rae_already_dit_normalized"]), device)
+    cn_eval = ConvNeXtEvaluator(device=device)
+
+    dev_calib_ids = list(cal_ids[: (16 if args.smoke else 128)])
+    idx_cal = [bank["id_to_idx"][i] for i in dev_calib_ids]
+    gt_g = bank["l12_global"][idx_cal].float()
     gt_s = torch.zeros(len(dev_calib_ids), 16, 768, dtype=torch.float32)
     z_g_only = reconstruct_native_base_latent(
         gt_g, gt_s, bank["train_position_mean"], global_scale=1.0, spatial_scale=0.0
     )
-    rgb_gt = s71.load_gt_rgb_for_ids(dev_calib_ids, s67_dir=args.s67_dir)
+    rgb_cal_gt = s71.load_gt_rgb_256(image_paths, dev_calib_ids)
+    gt_cal_cn = cn_eval.encode(rgb_cal_gt)
     rgb_g_only = decoder.decode(z_g_only, strength=float(args.strength), seed=int(args.seeds[0]))
-    g_only_metrics = s71.score_decoded_rgb(rgb_g_only, rgb_gt, convnext=convnext, device=device)
+    g_only_metrics, _ = s71.score_decoded(rgb_g_only, rgb_cal_gt, gt_cal_cn, mu_rgb, cn_eval)
     gate = evaluate_global_only_ceiling_gate(float(g_only_metrics["convnext_2way"]))
     ceil_payload = {
         "n_images": len(dev_calib_ids),
@@ -200,53 +285,63 @@ def main() -> None:
         _log("HARD STOP: global-only ceiling < 0.75. Aborting before sealed_512b.")
         return
 
-    # 6. Sealed_512b evaluation: BOTH Stage 7.2 locked ridge AND Stage 7.5 MLP mapper
-    seeds_use = [int(s) for s in (args.seeds[:1] if args.smoke else args.seeds)]
+    # 7. Sealed_512b evaluation: BOTH Stage 7.2 locked ridge AND Stage 7.5 MLP mapper
+    gt_rgb = s71.load_gt_rgb_256(image_paths, cohort)
+    gt_cn = cn_eval.encode(gt_rgb)
+    oracle_z = rae_base.encode_images_256(gt_rgb)
     units_dir = run_dir / "sealed_eval_units"
     units_dir.mkdir(parents=True, exist_ok=True)
 
+    r_amp = ridge_mapper.metadata["amplitude_calibration"]
+    r_g_scale = float(args.g_frac) * float(r_amp["global_scale_uncapped"])
+    r_s_scale = float(args.s_frac) * float(r_amp["spatial_scale_uncapped"])
+
+    m_amp = mlp_mapper.metadata["amplitude_calibration"]
+    m_g_scale = float(args.g_frac) * float(m_amp["global_scale_uncapped"])
+    m_s_scale = float(args.s_frac) * float(m_amp["spatial_scale_uncapped"])
+
     eval_ridge = s73._eval_mapper_on_sealed_cohort(
         tag="ridge_72_locked",
-        mapper=ridge_mapper,
+        args=args,
         stack=stack,
+        decoder=decoder,
+        mapper=ridge_mapper,
         scaler6=scaler6,
         bank=bank,
+        gt=gt_rgb,
+        gt_cn=gt_cn,
+        oracle_z=oracle_z,
+        mu_rgb=mu_rgb,
+        cn_eval=cn_eval,
         cohort=cohort,
-        subjects=all_subjects,
-        train_subjects=train_subjects,
-        s67_dir=args.s67_dir,
-        decoder=decoder,
-        convnext=convnext,
-        seeds=seeds_use,
-        g_frac=float(args.g_frac),
-        s_frac=float(args.s_frac),
+        g_scale=r_g_scale,
+        s_scale=r_s_scale,
         strength=float(args.strength),
         units_dir=units_dir,
-        device=device,
-        grade_subject=train_subjects[0],
+        grid_subject=train_subjects[0],
     )
     eval_mlp = s73._eval_mapper_on_sealed_cohort(
         tag="mlp_75",
-        mapper=mlp_mapper,
+        args=args,
         stack=stack,
+        decoder=decoder,
+        mapper=mlp_mapper,
         scaler6=scaler6,
         bank=bank,
+        gt=gt_rgb,
+        gt_cn=gt_cn,
+        oracle_z=oracle_z,
+        mu_rgb=mu_rgb,
+        cn_eval=cn_eval,
         cohort=cohort,
-        subjects=all_subjects,
-        train_subjects=train_subjects,
-        s67_dir=args.s67_dir,
-        decoder=decoder,
-        convnext=convnext,
-        seeds=seeds_use,
-        g_frac=float(args.g_frac),
-        s_frac=float(args.s_frac),
+        g_scale=m_g_scale,
+        s_scale=m_s_scale,
         strength=float(args.strength),
         units_dir=units_dir,
-        device=device,
-        grade_subject=train_subjects[0],
+        grid_subject=train_subjects[0],
     )
 
-    # 7. Paired stimulus-clustered 95% CIs & pre-registered adoption decision
+    # 8. Paired stimulus-clustered 95% CIs & pre-registered adoption decision
     ci_draws = 50 if args.smoke else 2000
     ci_metrics = ("convnext_2way", "pixel_residual_pearson_r", "ssim")
 
@@ -294,7 +389,7 @@ def main() -> None:
             "g_frac": float(args.g_frac),
             "s_frac": float(args.s_frac),
             "strength": float(args.strength),
-            "dit_batch": int(DIT_BATCH),
+            "dit_batch": int(s71.DIT_BATCH),
         },
         "sealed_cohort": {
             "name": "sealed_512b",
