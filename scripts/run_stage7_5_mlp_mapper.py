@@ -208,8 +208,8 @@ def main() -> None:
     obs = collect_mapper_holdout_observations(
         train_subjects=train_subjects,
         mapper_holdout_ids=mapper_holdout_ids,
-        subj_train_img_to_trials={s: rows[s].tr_by_id for s in train_subjects},
-        predict_rows_fn=lambda s, idxs: s71.predict_rows(stack, s, "train_x", idxs)["reg"],
+        subj_train_img_to_trials={s: stack.rows[s].train_img_to_trials for s in train_subjects if s in stack.rows},
+        predict_rows_fn=lambda s, idxs: stack.predict_rows(s, "train_x", idxs, batch_size=256)["reg"],
         inverse_transform_fn=scaler6.inverse_transform,
         mode="first_trial",
     )
