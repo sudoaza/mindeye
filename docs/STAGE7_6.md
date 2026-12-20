@@ -59,4 +59,5 @@ Both Stage 7.2 locked and Stage 7.6b are evaluated once on `sealed_512c` (includ
 
 ## 6. Deviations
 
-None yet.
+1. **Smoke run touched 16 `sealed_512c` images (not a decision look).** The `--smoke` pass (pod `koe77xprk5nn1k`, A100, commit `3efa41d`, output `/workspace/things-eeg2/stage7_6/smoke/`) ran 1 epoch on 2 subjects, with the sealed evaluation restricted to the first 16 `sealed_512c` IDs (`fbd7faddaed3`, pool 1,389, remaining 877 after 7.6b). Its numbers (sealed components `global_only=0.5104`, `spatial_only=0.5042`, `combined=0.4896` on 16 images, with 1-epoch heads) are not evaluable and are excluded from every decision. The full run's `sealed_512c` evaluation is still a single pass over all 512 IDs, but those 16 IDs have now been decoded once before. This is disclosed as in Stage 7.4D §8 (smoke sealed check).
+2. **Pre-run bugs fixed in `scripts/run_stage7_6.py` (no effect on the protocol):** (a) `extract_l06_spatial_4x4` returns a tensor, not a dict (`8ca376b`); (b) `calibrate_direct_l12_global_scale` is keyword-only with `sample_weights`, and the holdout-order guard was added to match 7.4D (`3efa41d`). Both were caught by the smoke run before any full-run output existed.
