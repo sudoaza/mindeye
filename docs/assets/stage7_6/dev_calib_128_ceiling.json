@@ -1,0 +1,1 @@
+{"combined_ceiling_convnext_2way": 0.9798843503937009, "global_only_ceiling_convnext_2way": 0.9162155511811023, "l12_spatial_only_ceiling_convnext_2way": 0.8968996062992125, "l06_spatial_only_ceiling_convnext_2way": 0.5490895669291338, "tier": "proceed_as_designed", "source": "copied from stage7_6_report.json dev_calib_128_ceiling"}
