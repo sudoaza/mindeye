@@ -298,7 +298,7 @@ def main() -> None:
     oracle_z = s73._ensure_native_16x16_cache(
         rae_base=rae_base,
         image_paths=image_paths,
-        ids=cohort,
+        image_ids=cohort,
         cache_path=run_dir / "sealed_512b_native.safetensors",
         device=device,
     )
