@@ -161,6 +161,203 @@ def build_stage76_sealed_512c_ids(
     }
 
 
+def assert_sealed_512d_disjoint(
+    sealed_512d_ids: Sequence[str],
+    *,
+    train_fit_ids: Sequence[str],
+    dev_select_ids: Sequence[str],
+    dev_calib_ids: Sequence[str],
+    verify_512_ids: Sequence[str],
+    sealed_512_ids: Sequence[str],
+    sealed_512b_ids: Sequence[str],
+    sealed_512c_ids: Sequence[str],
+) -> None:
+    """Strict 7-way disjointness assertion for `sealed_512d`."""
+    assert_sealed_512c_disjoint(
+        sealed_512d_ids,
+        train_fit_ids=train_fit_ids,
+        dev_select_ids=dev_select_ids,
+        dev_calib_ids=dev_calib_ids,
+        verify_512_ids=verify_512_ids,
+        sealed_512_ids=sealed_512_ids,
+        sealed_512b_ids=sealed_512b_ids,
+    )
+    overlap_512c = set(str(i) for i in sealed_512d_ids) & set(str(i) for i in sealed_512c_ids)
+    if overlap_512c:
+        raise ValueError(
+            f"sealed_512d overlaps sealed_512c by {len(overlap_512c)} IDs (sample: {sorted(overlap_512c)[:5]})"
+        )
+
+
+def build_stage76b_repair_sealed_512d_ids(
+    *,
+    cohort_json: Path,
+    sub01_s5_neuro_cache_json: Path,
+    split_seed: int = 20260501,
+    n_sealed: int = 512,
+    n_grid: int = 12,
+) -> dict[str, Any]:
+    """Deterministic `sealed_512d` cohort drawn from the remaining 877 untouched
+    candidates (`shared_val_s1 ∩ dev_eval` minus `verify_512`, `sealed_512`,
+    `sealed_512b`, `sealed_512c`). Leaves 365 untouched candidates.
+    """
+    splits = reconstruct_canonical_stage71_splits(
+        Path(sub01_s5_neuro_cache_json), split_seed=int(split_seed)
+    )
+    vpack = build_stage68_verify_512_ids(
+        cohort_json=Path(cohort_json),
+        sub01_s5_neuro_cache_json=Path(sub01_s5_neuro_cache_json),
+        split_seed=int(split_seed),
+    )
+    s512_pack = build_stage73_sealed_512_ids(
+        cohort_json=Path(cohort_json),
+        sub01_s5_neuro_cache_json=Path(sub01_s5_neuro_cache_json),
+        split_seed=int(split_seed),
+    )
+    s512b_pack = build_stage75_sealed_512b_ids(
+        cohort_json=Path(cohort_json),
+        sub01_s5_neuro_cache_json=Path(sub01_s5_neuro_cache_json),
+        split_seed=int(split_seed),
+    )
+    s512c_pack = build_stage76_sealed_512c_ids(
+        cohort_json=Path(cohort_json),
+        sub01_s5_neuro_cache_json=Path(sub01_s5_neuro_cache_json),
+        split_seed=int(split_seed),
+    )
+
+    dev_eval_set = set(splits["dev_eval_ids"])
+    forbidden = (
+        set(splits["train_fit_ids"])
+        | set(splits["dev_select_ids"])
+        | set(splits["dev_calib_ids"])
+        | set(vpack["verify_512_ids"])
+        | set(s512_pack["sealed_512_ids"])
+        | set(s512b_pack["sealed_512b_ids"])
+        | set(s512c_pack["sealed_512c_ids"])
+    )
+    candidate_pool = sorted(
+        i for i in vpack["shared_val_s1"] if i in dev_eval_set and i not in forbidden
+    )
+    if len(candidate_pool) < int(n_sealed):
+        raise ValueError(
+            f"Candidate pool too small for sealed_512d (n_sealed={n_sealed}): only {len(candidate_pool)} images"
+        )
+
+    rng = np.random.default_rng(
+        deterministic_seed("stage7_6b_repair_sealed_512d", base_seed=int(split_seed))
+    )
+    pick = sorted(rng.choice(len(candidate_pool), size=int(n_sealed), replace=False).tolist())
+    sealed_512d_ids = [candidate_pool[i] for i in pick]
+
+    assert_sealed_512d_disjoint(
+        sealed_512d_ids,
+        train_fit_ids=splits["train_fit_ids"],
+        dev_select_ids=splits["dev_select_ids"],
+        dev_calib_ids=splits["dev_calib_ids"],
+        verify_512_ids=vpack["verify_512_ids"],
+        sealed_512_ids=s512_pack["sealed_512_ids"],
+        sealed_512b_ids=s512b_pack["sealed_512b_ids"],
+        sealed_512c_ids=s512c_pack["sealed_512c_ids"],
+    )
+
+    n_g = min(int(n_grid), len(sealed_512d_ids))
+    rng_g = np.random.default_rng(
+        deterministic_seed("stage7_6b_repair_sealed_cohort_12d", base_seed=int(split_seed))
+    )
+    g_pick = sorted(rng_g.choice(len(sealed_512d_ids), size=n_g, replace=False).tolist())
+    sealed_cohort_12d_ids = [sealed_512d_ids[i] for i in g_pick]
+
+    return {
+        "schema": "stage7_6b_repair_sealed_512d_v1",
+        "split_seed": int(split_seed),
+        "candidate_pool_n": len(candidate_pool),
+        "remaining_after_512d": len(candidate_pool) - len(sealed_512d_ids),
+        "candidate_pool_digest": digest(candidate_pool),
+        "sealed_512d_ids": sealed_512d_ids,
+        "sealed_cohort_12d_ids": sealed_cohort_12d_ids,
+        "counts": {
+            "candidate_pool": len(candidate_pool),
+            "sealed_512d": len(sealed_512d_ids),
+            "sealed_cohort_12d": len(sealed_cohort_12d_ids),
+            "remaining_untouched": len(candidate_pool) - len(sealed_512d_ids),
+        },
+        "digests": {
+            "sealed_512d": digest(sealed_512d_ids),
+            "sealed_cohort_12d": digest(sealed_cohort_12d_ids),
+            "verify_512_excluded": vpack["digests"]["verify_512"],
+            "sealed_512_excluded": s512_pack["digests"]["sealed_512"],
+            "sealed_512b_excluded": s512b_pack["digests"]["sealed_512b"],
+            "sealed_512c_excluded": s512c_pack["digests"]["sealed_512c"],
+        },
+        "disjointness_verified": True,
+    }
+
+
+def select_stage76b_repair_checkpoint(
+    c2_history: Sequence[Mapping[str, Any]],
+    *,
+    global_2way_guard: float = 0.02,
+    clip_vith_guard: float = 0.01,
+) -> dict[str, Any]:
+    """Pre-registered `dev_select` checkpoint selector for Stage 7.6b-repair.
+
+    Strictly restricted to TRAINABLE-ENCODER (`lora_trainable=True`) C2 epochs:
+    - Raises `ValueError` if any candidate row does not have `lora_trainable is True`
+      (prevents accidentally selecting a frozen-encoder warmup/C1 checkpoint).
+    - Requires `dev_select_single_std_pairwise_2way`,
+      `dev_select_single_native_centered_cosine`,
+      `dev_select_single_spatial_centered_cosine`, and
+      `dev_select_single_clip_vith_std_pairwise_2way` on every row.
+    - Keeps epochs within `global_2way_guard` of best C2 global 2-way AND (if non-empty)
+      within `clip_vith_guard` of best C2 CLIP ViT-H 2-way.
+    - Maximizes combined L12 latent cosine (`g_cos + s_cos`, 1:1 mirror of w_g=0.5, w_s12=0.5).
+    """
+    if not c2_history:
+        raise ValueError("c2_history must be non-empty")
+    required = (
+        "dev_select_single_std_pairwise_2way",
+        "dev_select_single_native_centered_cosine",
+        "dev_select_single_spatial_centered_cosine",
+        "dev_select_single_clip_vith_std_pairwise_2way",
+    )
+    rows: list[dict[str, Any]] = []
+    for r in c2_history:
+        if r.get("lora_trainable") is not True:
+            raise ValueError(
+                f"Stage 7.6b-repair selection refuses non-trainable-encoder row: "
+                f"stage={r.get('stage')} epoch={r.get('epoch')} lora_trainable={r.get('lora_trainable')}"
+            )
+        for k in required:
+            if k not in r or r[k] is None:
+                raise KeyError(f"c2_history row missing required key {k!r}: stage={r.get('stage')} ep={r.get('epoch')}")
+        row = dict(r)
+        row["dev_select_combined_l12_cosine"] = (
+            float(row["dev_select_single_native_centered_cosine"])
+            + float(row["dev_select_single_spatial_centered_cosine"])
+        )
+        rows.append(row)
+
+    best_g2w = max(float(r["dev_select_single_std_pairwise_2way"]) for r in rows)
+    best_clip = max(float(r["dev_select_single_clip_vith_std_pairwise_2way"]) for r in rows)
+
+    g_elig = [r for r in rows if float(r["dev_select_single_std_pairwise_2way"]) >= best_g2w - float(global_2way_guard)]
+    both_elig = [
+        r for r in g_elig
+        if float(r["dev_select_single_clip_vith_std_pairwise_2way"]) >= best_clip - float(clip_vith_guard)
+    ]
+    pool = both_elig if both_elig else g_elig
+    selected = max(pool, key=lambda r: float(r["dev_select_combined_l12_cosine"]))
+    return {
+        "selected_row": selected,
+        "best_global_2way": best_g2w,
+        "best_clip_vith_2way": best_clip,
+        "clip_guard_applied": bool(both_elig),
+        "n_candidates": len(rows),
+        "n_eligible": len(pool),
+        "guards": {"global_2way_guard": float(global_2way_guard), "clip_vith_guard": float(clip_vith_guard)},
+    }
+
+
 # ---------------------------------------------------------------------------
 # 2. Stage 7.6a — MindAlign-style masked EEG pretraining (EEG-only, train_fit)
 # ---------------------------------------------------------------------------

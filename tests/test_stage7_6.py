@@ -7,11 +7,13 @@ import torch
 from mindseye.stage7_6_pretrain_multidepth import (
     MaskedEEGReconstructor,
     assert_sealed_512c_disjoint,
+    assert_sealed_512d_disjoint,
     decide_76a_use_pretrained,
     decide_stage76_adoption,
     evaluate_stage76b_ceiling_gate,
     masked_eeg_mse_loss,
     sample_time_mask,
+    select_stage76b_repair_checkpoint,
     split_train_fit_for_pretrain,
 )
 
@@ -123,3 +125,88 @@ def test_76b_ceiling_gate_and_adoption_strict_clip() -> None:
     )
     assert ok["adopt_stage76"] is True
     assert ok["verdict"] == "adopt_stage76"
+
+
+def test_sealed_512d_disjointness_catches_512c_overlap() -> None:
+    assert_sealed_512d_disjoint(
+        ["d1", "d2"],
+        train_fit_ids=["t1"],
+        dev_select_ids=["ds1"],
+        dev_calib_ids=["dc1"],
+        verify_512_ids=["v1"],
+        sealed_512_ids=["s1"],
+        sealed_512b_ids=["b1"],
+        sealed_512c_ids=["c1"],
+    )
+    with pytest.raises(ValueError, match="sealed_512c"):
+        assert_sealed_512d_disjoint(
+            ["d1", "c1"],
+            train_fit_ids=["t1"],
+            dev_select_ids=["ds1"],
+            dev_calib_ids=["dc1"],
+            verify_512_ids=["v1"],
+            sealed_512_ids=["s1"],
+            sealed_512b_ids=["b1"],
+            sealed_512c_ids=["c1"],
+        )
+
+
+def test_select_stage76b_repair_checkpoint_enforces_trainable_encoder_and_spatial() -> None:
+    # Refuses frozen-encoder row
+    with pytest.raises(ValueError, match="non-trainable-encoder"):
+        select_stage76b_repair_checkpoint([
+            {
+                "stage": "76b_C1",
+                "epoch": 1,
+                "lora_trainable": False,
+                "dev_select_single_std_pairwise_2way": 0.780,
+                "dev_select_single_native_centered_cosine": 0.070,
+                "dev_select_single_spatial_centered_cosine": 0.001,
+                "dev_select_single_clip_vith_std_pairwise_2way": 0.777,
+            }
+        ])
+
+    # Missing spatial cosine raises KeyError
+    with pytest.raises(KeyError, match="spatial"):
+        select_stage76b_repair_checkpoint([
+            {
+                "stage": "76b_repair_C2",
+                "epoch": 1,
+                "lora_trainable": True,
+                "dev_select_single_std_pairwise_2way": 0.780,
+                "dev_select_single_native_centered_cosine": 0.060,
+                "dev_select_single_clip_vith_std_pairwise_2way": 0.782,
+            }
+        ])
+
+    # Selects highest g_cos + s_cos within global 2-way (2pt) and CLIP ViT-H (1pt) guards
+    rows = [
+        # ep1: high global cos, almost-zero spatial cos
+        {
+            "stage": "76b_repair_C2", "epoch": 1, "lora_trainable": True,
+            "dev_select_single_std_pairwise_2way": 0.775,
+            "dev_select_single_native_centered_cosine": 0.062,
+            "dev_select_single_spatial_centered_cosine": 0.005,
+            "dev_select_single_clip_vith_std_pairwise_2way": 0.779,
+        },
+        # ep5: within guards, highest combined g_cos + s_cos = 0.088
+        {
+            "stage": "76b_repair_C2", "epoch": 5, "lora_trainable": True,
+            "dev_select_single_std_pairwise_2way": 0.779,
+            "dev_select_single_native_centered_cosine": 0.056,
+            "dev_select_single_spatial_centered_cosine": 0.032,
+            "dev_select_single_clip_vith_std_pairwise_2way": 0.783,
+        },
+        # ep9: higher combined cos (0.095) but violates CLIP guard (> 1pt below 0.783)
+        {
+            "stage": "76b_repair_C2", "epoch": 9, "lora_trainable": True,
+            "dev_select_single_std_pairwise_2way": 0.768,
+            "dev_select_single_native_centered_cosine": 0.055,
+            "dev_select_single_spatial_centered_cosine": 0.040,
+            "dev_select_single_clip_vith_std_pairwise_2way": 0.768,
+        },
+    ]
+    sel = select_stage76b_repair_checkpoint(rows)
+    assert sel["selected_row"]["epoch"] == 5
+    assert sel["clip_guard_applied"] is True
+    assert sel["selected_row"]["dev_select_combined_l12_cosine"] == pytest.approx(0.088)

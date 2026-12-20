@@ -28,6 +28,7 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 import torch
+import torch.nn.functional as F
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "src") not in sys.path:
@@ -54,6 +55,7 @@ from mindseye.stage7_1_unified_base import (
     STAGE7_1_TRANSFER_SUBJECTS,
     ConvNeXtEvaluator,
     GlobalToSpatialBaseMapper,
+    build_stage68_verify_512_ids,
     compute_multisubject_paired_cis,
     digest,
     freeze_module,
@@ -78,11 +80,13 @@ from mindseye.stage7_4_direct_l12 import (
 from mindseye.stage7_6_pretrain_multidepth import (
     MaskedEEGReconstructor,
     build_stage76_sealed_512c_ids,
+    build_stage76b_repair_sealed_512d_ids,
     decide_76a_use_pretrained,
     decide_stage76_adoption,
     evaluate_stage76b_ceiling_gate,
     masked_eeg_mse_loss,
     sample_time_mask,
+    select_stage76b_repair_checkpoint,
     split_train_fit_for_pretrain,
 )
 
@@ -129,6 +133,18 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--seeds", type=int, nargs="+", default=list(STAGE7_1_SEEDS))
     p.add_argument("--smoke", action="store_true")
     p.add_argument("--smoke-steps", type=int, default=3)
+    p.add_argument(
+        "--repair-76b",
+        action="store_true",
+        help=(
+            "Run Stage 7.6b-repair on sealed_512d: 3-epoch head warmup (excluded from selection) "
+            "+ trainable-encoder C2 (up to 15 epochs, patience 7) + C2-only global+spatial selection. "
+            "In --smoke mode, evaluates on verify_512[:16] so sealed_512d has zero smoke touch."
+        ),
+    )
+    p.add_argument("--repair-warmup-epochs", type=int, default=3)
+    p.add_argument("--repair-c2-max-epochs", type=int, default=15)
+    p.add_argument("--repair-c2-patience", type=int, default=7)
     return p.parse_args()
 
 
@@ -295,6 +311,54 @@ def _aggregate_sem_macro(
     return sem_macro
 
 
+def _eval_dev_select_spatial_cosine(
+    stack: s71.NeuralStack,
+    train_subjects: Sequence[str],
+    sel_ids: Sequence[str],
+    bank: Mapping[str, Any],
+    scaler_s12: TargetStandardScaler,
+) -> float:
+    """First-trial centered native cosine of `l12_spatial` on `dev_select` (train-macro)."""
+    per_subj: list[float] = []
+    for subj in train_subjects:
+        by_id = stack.rows[subj].sel_by_id
+        present = [i for i in sel_ids if i in by_id and i in bank["id_to_idx"]]
+        if not present:
+            continue
+        row_idxs = [by_id[i][0] for i in present]
+        pred_std = stack.predict_rows(subj, "val_multirep_x", row_idxs, batch_size=256)["spatial"].reshape(len(row_idxs), -1)
+        pred_nat = scaler_s12.inverse_transform(pred_std).float().cpu()
+        gt_nat = bank["l12_spatial_4x4"][[bank["id_to_idx"][i] for i in present]].float().flatten(1).cpu()
+        gt_mu = gt_nat.mean(dim=0, keepdim=True)
+        cos_s = float(F.cosine_similarity(pred_nat - gt_mu, gt_nat - gt_mu, dim=1, eps=1e-8).mean().item())
+        per_subj.append(cos_s)
+    if not per_subj:
+        raise RuntimeError("No dev_select spatial predictions evaluated across train_subjects")
+    return float(np.mean(per_subj))
+
+
+def _split_option_a_head_params(head: torch.nn.Module) -> tuple[list[torch.nn.Parameter], list[torch.nn.Parameter], list[torch.nn.Parameter]]:
+    """Partition `UnifiedBaseDualHead` + Option A head parameters with zero overlap/omission."""
+    new_aux: list[torch.nn.Parameter] = []
+    retarget_global: list[torch.nn.Parameter] = []
+    shared_clip: list[torch.nn.Parameter] = []
+    for name, p in head.named_parameters():
+        if name.startswith(("l12_spatial.", "l06_global_proj.", "l06_spatial.")):
+            new_aux.append(p)
+        elif name.startswith(("clip_proj.", "reg_proj.")):
+            retarget_global.append(p)
+        else:
+            shared_clip.append(p)
+    total = len(new_aux) + len(retarget_global) + len(shared_clip)
+    expected = len(list(head.parameters()))
+    if total != expected or not new_aux or not retarget_global or not shared_clip:
+        raise RuntimeError(
+            f"Option A head param partition mismatch: new_aux={len(new_aux)} "
+            f"retarget_global={len(retarget_global)} shared_clip={len(shared_clip)} expected={expected}"
+        )
+    return new_aux, retarget_global, shared_clip
+
+
 def main() -> None:
     t0 = time.time()
     args = parse_args()
@@ -304,18 +368,39 @@ def main() -> None:
     thread_env = {k: os.environ.get(k) for k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")}
     _log(f"device={device} gpu={gpu_name} threads(torch)={torch.get_num_threads()} env={thread_env}")
 
-    run_dir = (args.output_dir / "smoke" / "run") if args.smoke else (args.output_dir / "run")
+    out_root = args.output_dir
+    if args.repair_76b and out_root == Path("/workspace/things-eeg2/stage7_6"):
+        out_root = Path("/workspace/things-eeg2/stage7_6b_repair")
+    run_dir = (out_root / "smoke" / "run") if args.smoke else (out_root / "run")
     run_dir.mkdir(parents=True, exist_ok=True)
     s72_run_dir = Path(args.s72_dir) / "run"
 
-    # 1. Canonical splits & `sealed_512c` manifest (6-way disjointness)
+    # 1. Canonical splits & sealed cohort manifest
     canon = reconstruct_canonical_stage71_splits(args.sub01_s5_neuro_cache_json, split_seed=int(args.split_seed))
-    s512c = build_stage76_sealed_512c_ids(
-        cohort_json=args.cohort_json,
-        sub01_s5_neuro_cache_json=args.sub01_s5_neuro_cache_json,
-        split_seed=int(args.split_seed),
-    )
-    write_json(run_dir / "sealed_512c_manifest.json", s512c)
+    if args.repair_76b:
+        sealed_name = "sealed_512d"
+        sealed_pack = build_stage76b_repair_sealed_512d_ids(
+            cohort_json=args.cohort_json,
+            sub01_s5_neuro_cache_json=args.sub01_s5_neuro_cache_json,
+            split_seed=int(args.split_seed),
+        )
+        write_json(run_dir / "sealed_512d_manifest.json", sealed_pack)
+        sealed_ids_full = list(sealed_pack["sealed_512d_ids"])
+        grid_12_full = list(sealed_pack["sealed_cohort_12d_ids"])
+        remaining_after = int(sealed_pack["remaining_after_512d"])
+        sealed_digest_short = sealed_pack["digests"]["sealed_512d"][:12]
+    else:
+        sealed_name = "sealed_512c"
+        sealed_pack = build_stage76_sealed_512c_ids(
+            cohort_json=args.cohort_json,
+            sub01_s5_neuro_cache_json=args.sub01_s5_neuro_cache_json,
+            split_seed=int(args.split_seed),
+        )
+        write_json(run_dir / "sealed_512c_manifest.json", sealed_pack)
+        sealed_ids_full = list(sealed_pack["sealed_512c_ids"])
+        grid_12_full = list(sealed_pack["sealed_cohort_12c_ids"])
+        remaining_after = int(sealed_pack["remaining_after_512c"])
+        sealed_digest_short = sealed_pack["digests"]["sealed_512c"][:12]
 
     tr_ids = list(canon["train_fit_ids"])
     sel_ids = list(canon["dev_select_ids"])
@@ -330,12 +415,23 @@ def main() -> None:
     train_subjects = ["sub-01", "sub-02"] if args.smoke else all_train
     transfer_subjects = [] if args.smoke else list(STAGE7_1_TRANSFER_SUBJECTS)
 
-    cohort = list(s512c["sealed_512c_ids"][:16] if args.smoke else s512c["sealed_512c_ids"])
-    grid_12_ids = list(s512c["sealed_cohort_12c_ids"][:4] if args.smoke else s512c["sealed_cohort_12c_ids"])
+    if args.repair_76b and args.smoke:
+        # ZERO sealed_512d touch in smoke mode: use already-public verify_512[:16]
+        vpack_smoke = build_stage68_verify_512_ids(
+            cohort_json=args.cohort_json,
+            sub01_s5_neuro_cache_json=args.sub01_s5_neuro_cache_json,
+            split_seed=int(args.split_seed),
+        )
+        cohort = list(vpack_smoke["verify_512_ids"][:16])
+        grid_12_ids = list(cohort[:4])
+    else:
+        cohort = list(sealed_ids_full[:16] if args.smoke else sealed_ids_full)
+        grid_12_ids = list(grid_12_full[:4] if args.smoke else grid_12_full)
     sel_eval_ids = sel_ids[:64] if args.smoke else sel_ids
     _log(
-        f"Stage 7.6 | sealed_512c={s512c['digests']['sealed_512c'][:12]} "
-        f"pool={s512c['candidate_pool_n']} remaining={s512c['remaining_after_512c']} smoke={args.smoke}"
+        f"Stage {'7.6b-repair' if args.repair_76b else '7.6'} | {sealed_name}={sealed_digest_short} "
+        f"pool={sealed_pack['candidate_pool_n']} remaining={remaining_after} smoke={args.smoke} "
+        f"eval_cohort_n={len(cohort)}"
     )
 
     # 2. Load image paths + EEG caches
@@ -408,7 +504,17 @@ def main() -> None:
     # =========================================================================
     dir_76a = run_dir / "76a_pretrain"
     diag_76a_path = dir_76a / "stage7_6a_diagnostic.json"
-    if diag_76a_path.is_file() and not args.smoke:
+    if args.repair_76b:
+        prior_76a = Path("/workspace/things-eeg2/stage7_6/run/76a_pretrain/stage7_6a_diagnostic.json")
+        if prior_76a.is_file():
+            diag_76a = json.loads(prior_76a.read_text(encoding="utf-8"))
+        else:
+            diag_76a = {
+                "note": "Skipped in --repair-76b (7.6a already negative on dev_select: DINO L06 2-way 0.7807 vs 0.8042, cos 0.1978 vs 0.2278, CLIP ViT-H 0.7585 vs 0.7853)",
+                "decision": {"use_pretrained_encoder": False},
+            }
+        _log("7.6b-repair: skipping 7.6a (already negative on dev_select); initializing from stage7_2_locked")
+    elif diag_76a_path.is_file() and not args.smoke:
         diag_76a = json.loads(diag_76a_path.read_text(encoding="utf-8"))
         _log(f"7.6a resumed: use_pretrained={diag_76a['decision']['use_pretrained_encoder']}")
     else:
@@ -535,48 +641,181 @@ def main() -> None:
     }
 
     dir_76b = run_dir / "76b_multidepth"
-    # C1 (heads only)
-    set_ubm_lora_trainable(stack_b.ubm, False)
-    freeze_module(stack_b.ubm.backbone)
-    for p in stack_b.affine.parameters():
-        p.requires_grad_(False)
-    stack_b.affine.eval()
-    c1_b = s71.train_stage(
-        stage="76b_C1", stack=stack_b, train_subjects=train_subjects,
-        readout_train_ids=readout_train_ids, sel_ids=sel_eval_ids, bank=bank_l12,
-        scaler6=scaler12, scaler2=None, clip_loss=clip_loss_b, reg_loss=reg_loss_b,
-        param_groups=[{"params": list(stack_b.head.parameters()) + list(reg_loss_b.parameters()), "lr": 3e-4, "weight_decay": 0.01}],
-        lora_trainable=False, max_epochs=1 if args.smoke else int(args.c1_max_epochs),
-        patience=int(args.c1_patience), warmup_frac=0.0, out_dir=dir_76b / "c1", args=args, device=device, **clip_kw_b,
-    )
-    c1_b_sel = select_posthoc_guarded_checkpoint(list(c1_b["history"]))
-    s71.load_stage_checkpoint(Path(c1_b_sel["selected_row"]["checkpoint_path"]), stack_b)
+    training_history_summary: dict[str, Any] = {}
+    if args.repair_76b:
+        # Phase 1: 3-epoch head warmup (encoder frozen, STRICTLY EXCLUDED from final selection)
+        # Warms up randomly initialized l12_spatial / l06_spatial / l06_global_proj before unfreezing LoRA.
+        new_aux_p, retarget_g_p, shared_clip_p = _split_option_a_head_params(stack_b.head)
+        set_ubm_lora_trainable(stack_b.ubm, False)
+        freeze_module(stack_b.ubm.backbone)
+        for p in stack_b.affine.parameters():
+            p.requires_grad_(False)
+        stack_b.affine.eval()
+        warmup_ep = 1 if args.smoke else int(args.repair_warmup_epochs)
+        c1_b = s71.train_stage(
+            stage="76b_repair_warmup", stack=stack_b, train_subjects=train_subjects,
+            readout_train_ids=readout_train_ids, sel_ids=sel_eval_ids, bank=bank_l12,
+            scaler6=scaler12, scaler2=None, clip_loss=clip_loss_b, reg_loss=reg_loss_b,
+            param_groups=[
+                {"params": new_aux_p, "lr": 3e-4, "weight_decay": 0.01},
+                {"params": retarget_g_p + list(reg_loss_b.parameters()), "lr": 1e-4, "weight_decay": 0.01},
+                {"params": shared_clip_p, "lr": 3e-5, "weight_decay": 0.01},
+            ],
+            lora_trainable=False, max_epochs=warmup_ep,
+            patience=warmup_ep + 10, warmup_frac=0.0, out_dir=dir_76b / "warmup", args=args, device=device, **clip_kw_b,
+        )
+        # Hand final warmup epoch directly into trainable-encoder C2 (do NOT select from warmup!)
+        last_warm = c1_b["history"][-1]
+        s71.load_stage_checkpoint(Path(last_warm["checkpoint_path"]), stack_b)
+        _log(
+            f"7.6b-repair warmup complete ({len(c1_b['history'])} ep, encoder frozen, excluded from selection); "
+            f"starting trainable-encoder C2 from warmup ep{last_warm['epoch']}"
+        )
 
-    # C2 (heads + LoRA + affine)
-    set_ubm_lora_trainable(stack_b.ubm, True)
-    verify_ubm_lora_freeze_contract(stack_b.ubm, expect_lora_trainable=True)
-    for p in stack_b.affine.parameters():
-        p.requires_grad_(True)
-    c2_b = s71.train_stage(
-        stage="76b_C2", stack=stack_b, train_subjects=train_subjects,
-        readout_train_ids=readout_train_ids, sel_ids=sel_eval_ids, bank=bank_l12,
-        scaler6=scaler12, scaler2=None, clip_loss=clip_loss_b, reg_loss=reg_loss_b,
-        param_groups=[
-            {"params": list(stack_b.head.parameters()) + list(reg_loss_b.parameters()), "lr": 1e-4, "weight_decay": 0.01},
-            {"params": s71.lora_params(stack_b.ubm), "lr": 1e-4, "weight_decay": 0.01},
-            {"params": list(stack_b.affine.parameters()), "lr": 5e-5, "weight_decay": 0.0},
-        ],
-        lora_trainable=True, max_epochs=1 if args.smoke else int(args.c2_max_epochs),
-        patience=int(args.c2_patience), warmup_frac=0.05, out_dir=dir_76b / "c2", args=args, device=device, **clip_kw_b,
-    )
-    sel_b = select_posthoc_guarded_checkpoint(list(c1_b["history"]) + list(c2_b["history"]))["selected_row"]
-    s71.load_stage_checkpoint(Path(sel_b["checkpoint_path"]), stack_b)
-    s71.save_stage_checkpoint(run_dir / "selected_76b.pt", stack_b, {"stage": sel_b["stage"], "epoch": int(sel_b["epoch"])})
-    _log(
-        f"7.6b selected: {sel_b['stage']} ep{sel_b['epoch']} "
-        f"l12_2w={sel_b['dev_select_single_std_pairwise_2way']:.4f} "
-        f"clip_vith_2w={sel_b.get('dev_select_single_clip_vith_std_pairwise_2way', -1.0):.4f}"
-    )
+        # Phase 2: Main trainable-encoder multi-depth training (UBM LoRA + subject affine + all heads)
+        set_ubm_lora_trainable(stack_b.ubm, True)
+        verify_ubm_lora_freeze_contract(stack_b.ubm, expect_lora_trainable=True)
+        for p in stack_b.affine.parameters():
+            p.requires_grad_(True)
+        c2_max = 2 if args.smoke else int(args.repair_c2_max_epochs)
+        c2_pat = int(args.repair_c2_patience)
+        c2_b = s71.train_stage(
+            stage="76b_repair_C2", stack=stack_b, train_subjects=train_subjects,
+            readout_train_ids=readout_train_ids, sel_ids=sel_eval_ids, bank=bank_l12,
+            scaler6=scaler12, scaler2=None, clip_loss=clip_loss_b, reg_loss=reg_loss_b,
+            param_groups=[
+                {"params": new_aux_p, "lr": 2e-4, "weight_decay": 0.01},
+                {"params": retarget_g_p + shared_clip_p + list(reg_loss_b.parameters()), "lr": 1e-4, "weight_decay": 0.01},
+                {"params": s71.lora_params(stack_b.ubm), "lr": 1e-4, "weight_decay": 0.01},
+                {"params": list(stack_b.affine.parameters()), "lr": 5e-5, "weight_decay": 0.0},
+            ],
+            lora_trainable=True, max_epochs=c2_max,
+            patience=c2_pat, warmup_frac=0.05, out_dir=dir_76b / "c2", args=args, device=device, **clip_kw_b,
+        )
+        # Evaluate dev_select spatial cosine on EVERY trainable-encoder C2 epoch (zero sealed touch)
+        c2_enriched: list[dict[str, Any]] = []
+        for row in c2_b["history"]:
+            r_copy = dict(row)
+            s71.load_stage_checkpoint(Path(r_copy["checkpoint_path"]), stack_b)
+            s_cos = _eval_dev_select_spatial_cosine(stack_b, train_subjects, sel_eval_ids, bank, scaler_s12)
+            r_copy["lora_trainable"] = True
+            r_copy["dev_select_single_spatial_centered_cosine"] = float(s_cos)
+            r_copy["dev_select_combined_l12_cosine"] = float(r_copy["dev_select_single_native_centered_cosine"]) + float(s_cos)
+            _log(
+                f"76b_repair_C2 ep{r_copy['epoch']:02d} dev_select: "
+                f"2w={r_copy['dev_select_single_std_pairwise_2way']:.4f} "
+                f"g_cos={r_copy['dev_select_single_native_centered_cosine']:.4f} "
+                f"s_cos={s_cos:.4f} comb={r_copy['dev_select_combined_l12_cosine']:.4f} "
+                f"clip_vith={r_copy.get('dev_select_single_clip_vith_std_pairwise_2way', -1.0):.4f} "
+                f"trainable={r_copy.get('trainable_params')}"
+            )
+            c2_enriched.append(r_copy)
+        write_json(dir_76b / "c2" / "history_enriched.json", c2_enriched)
+
+        sel_pack = select_stage76b_repair_checkpoint(c2_enriched)
+        sel_b = sel_pack["selected_row"]
+        s71.load_stage_checkpoint(Path(sel_b["checkpoint_path"]), stack_b)
+        s71.save_stage_checkpoint(
+            run_dir / "selected_76b.pt",
+            stack_b,
+            {
+                "stage": sel_b["stage"],
+                "epoch": int(sel_b["epoch"]),
+                "lora_trainable": True,
+                "trainable_params": int(sel_b.get("trainable_params", 0)),
+                "dev_select_single_std_pairwise_2way": float(sel_b["dev_select_single_std_pairwise_2way"]),
+                "dev_select_single_native_centered_cosine": float(sel_b["dev_select_single_native_centered_cosine"]),
+                "dev_select_single_spatial_centered_cosine": float(sel_b["dev_select_single_spatial_centered_cosine"]),
+                "dev_select_combined_l12_cosine": float(sel_b["dev_select_combined_l12_cosine"]),
+                "dev_select_single_clip_vith_std_pairwise_2way": float(sel_b["dev_select_single_clip_vith_std_pairwise_2way"]),
+            },
+        )
+        _log(
+            f"7.6b-repair selected (C2-only, lora_trainable=True): {sel_b['stage']} ep{sel_b['epoch']} "
+            f"l12_2w={sel_b['dev_select_single_std_pairwise_2way']:.4f} "
+            f"g_cos={sel_b['dev_select_single_native_centered_cosine']:.4f} "
+            f"s_cos={sel_b['dev_select_single_spatial_centered_cosine']:.4f} "
+            f"clip_vith_2w={sel_b['dev_select_single_clip_vith_std_pairwise_2way']:.4f}"
+        )
+        training_history_summary = {
+            "warmup_epochs": [
+                {
+                    "stage": r["stage"],
+                    "epoch": int(r["epoch"]),
+                    "lora_trainable": False,
+                    "trainable_params": int(r.get("trainable_params", 0)),
+                    "dev_select_single_2way": float(r["dev_select_single_std_pairwise_2way"]),
+                    "dev_select_single_native_cos": float(r["dev_select_single_native_centered_cosine"]),
+                    "dev_select_single_clip_vith_2way": float(r.get("dev_select_single_clip_vith_std_pairwise_2way", -1.0)),
+                }
+                for r in c1_b["history"]
+            ],
+            "c2_trainable_encoder_epochs": [
+                {
+                    "stage": r["stage"],
+                    "epoch": int(r["epoch"]),
+                    "lora_trainable": True,
+                    "trainable_params": int(r.get("trainable_params", 0)),
+                    "dev_select_single_2way": float(r["dev_select_single_std_pairwise_2way"]),
+                    "dev_select_single_native_cos": float(r["dev_select_single_native_centered_cosine"]),
+                    "dev_select_single_spatial_cos": float(r["dev_select_single_spatial_centered_cosine"]),
+                    "dev_select_combined_l12_cos": float(r["dev_select_combined_l12_cosine"]),
+                    "dev_select_single_clip_vith_2way": float(r["dev_select_single_clip_vith_std_pairwise_2way"]),
+                }
+                for r in c2_enriched
+            ],
+            "selection": {
+                "rule": "c2_only_trainable_encoder_guarded_global_plus_spatial_cosine",
+                "selected_stage": sel_b["stage"],
+                "selected_epoch": int(sel_b["epoch"]),
+                "lora_trainable": True,
+                "trainable_params": int(sel_b.get("trainable_params", 0)),
+                "clip_guard_applied": bool(sel_pack["clip_guard_applied"]),
+                "guards": sel_pack["guards"],
+            },
+        }
+    else:
+        # Original Stage 7.6b path (kept for reproducibility)
+        set_ubm_lora_trainable(stack_b.ubm, False)
+        freeze_module(stack_b.ubm.backbone)
+        for p in stack_b.affine.parameters():
+            p.requires_grad_(False)
+        stack_b.affine.eval()
+        c1_b = s71.train_stage(
+            stage="76b_C1", stack=stack_b, train_subjects=train_subjects,
+            readout_train_ids=readout_train_ids, sel_ids=sel_eval_ids, bank=bank_l12,
+            scaler6=scaler12, scaler2=None, clip_loss=clip_loss_b, reg_loss=reg_loss_b,
+            param_groups=[{"params": list(stack_b.head.parameters()) + list(reg_loss_b.parameters()), "lr": 3e-4, "weight_decay": 0.01}],
+            lora_trainable=False, max_epochs=1 if args.smoke else int(args.c1_max_epochs),
+            patience=int(args.c1_patience), warmup_frac=0.0, out_dir=dir_76b / "c1", args=args, device=device, **clip_kw_b,
+        )
+        c1_b_sel = select_posthoc_guarded_checkpoint(list(c1_b["history"]))
+        s71.load_stage_checkpoint(Path(c1_b_sel["selected_row"]["checkpoint_path"]), stack_b)
+
+        set_ubm_lora_trainable(stack_b.ubm, True)
+        verify_ubm_lora_freeze_contract(stack_b.ubm, expect_lora_trainable=True)
+        for p in stack_b.affine.parameters():
+            p.requires_grad_(True)
+        c2_b = s71.train_stage(
+            stage="76b_C2", stack=stack_b, train_subjects=train_subjects,
+            readout_train_ids=readout_train_ids, sel_ids=sel_eval_ids, bank=bank_l12,
+            scaler6=scaler12, scaler2=None, clip_loss=clip_loss_b, reg_loss=reg_loss_b,
+            param_groups=[
+                {"params": list(stack_b.head.parameters()) + list(reg_loss_b.parameters()), "lr": 1e-4, "weight_decay": 0.01},
+                {"params": s71.lora_params(stack_b.ubm), "lr": 1e-4, "weight_decay": 0.01},
+                {"params": list(stack_b.affine.parameters()), "lr": 5e-5, "weight_decay": 0.0},
+            ],
+            lora_trainable=True, max_epochs=1 if args.smoke else int(args.c2_max_epochs),
+            patience=int(args.c2_patience), warmup_frac=0.05, out_dir=dir_76b / "c2", args=args, device=device, **clip_kw_b,
+        )
+        sel_b = select_posthoc_guarded_checkpoint(list(c1_b["history"]) + list(c2_b["history"]))["selected_row"]
+        s71.load_stage_checkpoint(Path(sel_b["checkpoint_path"]), stack_b)
+        s71.save_stage_checkpoint(run_dir / "selected_76b.pt", stack_b, {"stage": sel_b["stage"], "epoch": int(sel_b["epoch"])})
+        _log(
+            f"7.6b selected: {sel_b['stage']} ep{sel_b['epoch']} "
+            f"l12_2w={sel_b['dev_select_single_std_pairwise_2way']:.4f} "
+            f"clip_vith_2w={sel_b.get('dev_select_single_clip_vith_std_pairwise_2way', -1.0):.4f}"
+        )
 
     # Calibrate 7.6b global & spatial amplitude on mapper_holdout first-trial
     subj_img_to_trials = {s: stack_b.rows[s].train_img_to_trials for s in train_subjects if s in stack_b.rows}
@@ -664,7 +903,7 @@ def main() -> None:
     gt_cn = cn_eval.encode_rgb_tensors(gt_rgb)
     oracle_z = s73._ensure_native_16x16_cache(
         rae_base=rae_base, image_paths=image_paths, image_ids=cohort,
-        cache_path=run_dir / "sealed_512c_native.safetensors", device=device,
+        cache_path=run_dir / f"{sealed_name}_native.safetensors", device=device,
     )
     units_dir = run_dir / "sealed_eval_units"
     units_dir.mkdir(parents=True, exist_ok=True)
@@ -714,7 +953,7 @@ def main() -> None:
         "per_subject_spatial_only": spat_only_c2w,
     }
     _log(
-        f"7.6b sealed_512c components: global_only={component_diag['l12_global_only_first_locked_macro_c2w']:.4f} "
+        f"7.6b {sealed_name} components: global_only={component_diag['l12_global_only_first_locked_macro_c2w']:.4f} "
         f"spatial_only={component_diag['l12_spatial_only_first_locked_macro_c2w']:.4f} "
         f"combined={component_diag['combined_first_locked_macro_c2w']:.4f}"
     )
@@ -772,7 +1011,7 @@ def main() -> None:
     )
 
     report = {
-        "stage": "7.6_pretrain_multidepth",
+        "stage": "7.6b_repair_multidepth" if args.repair_76b else "7.6_pretrain_multidepth",
         "smoke": bool(args.smoke),
         "hardware": {
             "gpu": gpu_name,
@@ -781,6 +1020,7 @@ def main() -> None:
             "thread_env": thread_env,
         },
         "design": {
+            "repair_76b": bool(args.repair_76b),
             "use_pretrained_encoder": use_pretrained,
             "mask_ratio": float(args.mask_ratio),
             "w_s12": float(args.w_s12),
@@ -790,14 +1030,28 @@ def main() -> None:
             "s_frac": float(args.s_frac),
             "strength": float(args.strength),
             "dit_batch": int(s71.DIT_BATCH),
+            "repair_warmup_epochs": int(args.repair_warmup_epochs) if args.repair_76b else None,
+            "repair_c2_max_epochs": int(args.repair_c2_max_epochs) if args.repair_76b else None,
+            "repair_c2_patience": int(args.repair_c2_patience) if args.repair_76b else None,
+        },
+        "calibration_holdout": {
+            "g_scale": float(b_g_scale),
+            "g_scale_uncapped": float(cal_g["global_scale_uncapped"]),
+            "g_centered_cosine": float(cal_g["centered_cosine"]),
+            "s_scale": float(b_s_scale),
+            "s_scale_uncapped": float(cal_s["global_scale_uncapped"]),
+            "s_centered_cosine": float(cal_s["centered_cosine"]),
+            "n_observations": int(obs_g["n_observations"]),
         },
         "sealed_cohort": {
-            "name": "sealed_512c",
+            "name": "verify_512_smoke" if (args.repair_76b and args.smoke) else sealed_name,
             "n": len(cohort),
             "digest": digest(cohort),
-            "remaining_after_512c": s512c["remaining_after_512c"],
+            "remaining_untouched": remaining_after,
+            "sealed_512d_zero_smoke_touch": bool(args.repair_76b and args.smoke),
         },
         "stage_76a_diagnostic": diag_76a,
+        "stage_76b_repair_training_history": training_history_summary if args.repair_76b else None,
         "dev_calib_128_ceiling": gate,
         "stage_76b_component_diag": component_diag,
         "ridge_72_locked_sealed": eval_72["summary"],
@@ -810,9 +1064,10 @@ def main() -> None:
         "decision": decision,
         "wall_seconds": round(time.time() - t0, 1),
     }
-    write_json(run_dir / "stage7_6_report.json", report)
+    report_name = "stage7_6b_repair_report.json" if args.repair_76b else "stage7_6_report.json"
+    write_json(run_dir / report_name, report)
     _log(
-        f"Stage 7.6 DONE in {report['wall_seconds']}s -> "
+        f"Stage {'7.6b-repair' if args.repair_76b else '7.6'} DONE in {report['wall_seconds']}s -> "
         f"ridge_72={b_m['convnext_2way']:.4f} stage76b={s_m['convnext_2way']:.4f} "
         f"clip_72={sem_72_macro['sealed512_single']['clip_vith_std_pairwise_2way']:.4f} "
         f"clip_76b={sem_76b_macro['sealed512_single']['clip_vith_std_pairwise_2way']:.4f} "
