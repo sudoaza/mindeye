@@ -125,7 +125,7 @@ def _parse_args() -> argparse.Namespace:
     p.add_argument("--a0-artifact-dir", type=Path, default=s71.DEFAULT_A0_DIR)
     p.add_argument("--train-seed", type=int, default=33)
     p.add_argument("--split-seed", type=int, default=20260501)
-    p.add_argument("--k-per-electrode", type=int, default=24)
+    p.add_argument("--k-per-electrode", type=int, default=32)
     p.add_argument("--output-dir", type=Path, default=Path("/workspace/things-eeg2/semantic_identity_audit"))
     return p.parse_args()
 
