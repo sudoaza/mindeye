@@ -233,7 +233,7 @@ def main() -> None:
             train_image_ids=obs["image_ids"],
             y_l12_global_train=y_l12_global_tr,
             y_l12_spatial4_train=y_l12_spatial4_tr,
-            train_position_mean=bank["train_position_mean"],
+            train_position_mean=ridge_mapper.train_position_mean,
             hidden_dim=int(args.hidden_dim),
             dropout=float(args.dropout),
             lr=float(args.lr),
@@ -270,7 +270,7 @@ def main() -> None:
     gt_g = bank["l12_global"][idx_cal].float()
     gt_s = torch.zeros(len(dev_calib_ids), 16, 768, dtype=torch.float32)
     z_g_only = reconstruct_native_base_latent(
-        gt_g, gt_s, bank["train_position_mean"], global_scale=1.0, spatial_scale=0.0
+        gt_g, gt_s, ridge_mapper.train_position_mean, global_scale=1.0, spatial_scale=0.0
     )
     rgb_cal_gt = s71.load_gt_rgb_256(image_paths, dev_calib_ids)
     gt_cal_cn = cn_eval.encode(rgb_cal_gt)
