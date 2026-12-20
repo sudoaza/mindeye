@@ -123,13 +123,25 @@ issues were found and are disclosed here:
    also executed a sealed-stage plumbing pass on a 16-image smoke cohort (digest `e56da145…`, not the locked
    `37df3f0a2f50`), with a one-step-trained model. Its numbers were not used in any decision. The full run's
    sealed evaluation is the only sealed_512 evaluation reported here.
-2. **CLIP ViT-H guard was not evaluated (bug, found after the run).** `decide_direct_l12_adoption` received
-   the CLIP ViT-H pair via flat keys (`clip_vith_std_pairwise_2way`). The semantic metrics store this
-   metric in a nested `clip_vith` block that is absent from `train_macro`. Both sides defaulted to `0.0`, so the
-   report shows `delta_clip_vith_single_2way = 0.0` and `clip_vith_guard_ok = true`. This is **not** a
-   measurement. The verdict does not depend on it: the ConvNeXt criterion fails independently (§9). The
-   `78.53%` reference in §6 also needs confirming against the sealed CLIP ViT-H value (the same number appears
-   as the dev_select CLIP ViT-H in Stage 7.3c). The guard was not changed or re-run after the sealed decode.
+2. **CLIP ViT-H guard was not evaluated in-run (bug, found after the run; fixed post-hoc).**
+   `decide_direct_l12_adoption` received the CLIP ViT-H pair via flat keys (`clip_vith_std_pairwise_2way`).
+   The semantic metrics store this metric in a nested `clip_vith` block that was not aggregated into
+   `train_macro`. Both sides defaulted to `0.0`, so the saved report shows `delta_clip_vith_single_2way = 0.0`
+   and `clip_vith_guard_ok = true`. This is **not** a measurement. The verdict does not depend on it: the
+   ConvNeXt criterion fails independently (§9).
+   - **Code fix (post-hoc):** `scripts/run_stage7_4d_direct_l12.py` now extracts the nested
+     `clip_vith["std_pairwise_2way"]` into `train_macro` and raises `KeyError` if the key is missing rather
+     than defaulting to `0.0`.
+   - **78.53% provenance (confirmed):** the `78.53%` reference in §6 is confirmed to be the **`dev_select`
+     single-trial CLIP ViT-H 2-way** of Stage 7.2 locked (`0.785314` in `docs/assets/stage7_3/73c_hparam_dev_select_a100.json`,
+     `baseline_72_fixed.clip_vith_single_2way`), **not** a `sealed_512` number.
+   - **Authorized post-hoc CLIP read from saved artifacts:** 9-subject `train_macro` CLIP ViT-H was not
+     persisted in either `73b_sealed_eval_a100.json` or `stage7_4d_report.json` due to the flat-key bug above.
+     The persisted CLIP ViT-H values are:
+     - `sealed_512`, transfer `sub-10` (n = 512 images): Stage 7.2 locked **77.40%** (single) / **82.18%** (avg)
+       vs Stage 7.4D **76.27%** (single, Δ = −1.13 pt) / **80.01%** (avg, Δ = −2.17 pt).
+     - `dev_select`, 9-subject train-macro (n = 1,144 images): Stage 7.2 locked **78.53%** vs Stage 7.4D
+       selected ckpt (`C1_option_a ep2`) **76.47%** (Δ = −2.06 pt; best CLIP ViT-H epoch in 7.4D was 78.26%).
 
 Any change after this section that affects the sealed evidence must be logged here with a new commit and the reason.
 

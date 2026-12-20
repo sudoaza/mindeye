@@ -587,6 +587,14 @@ def main() -> None:
             vals = [sem_sealed[s][key].get(mk) for s in train_sem_subs if mk in sem_sealed[s][key]]
             if vals:
                 sem_macro[key][mk] = float(np.mean(vals))
+        clip_vith_vals = [
+            sem_sealed[s][key]["clip_vith"]["std_pairwise_2way"]
+            for s in train_sem_subs
+            if isinstance(sem_sealed[s][key].get("clip_vith"), Mapping)
+            and "std_pairwise_2way" in sem_sealed[s][key]["clip_vith"]
+        ]
+        if clip_vith_vals:
+            sem_macro[key]["clip_vith_std_pairwise_2way"] = float(np.mean(clip_vith_vals))
 
     # 11. Paired CIs: vs cached 7.3b mapper_first_trial (Stage 7.2 locked) and ridge; shuffled and s0 controls
     seeds_use = [int(s) for s in (args.seeds[:1] if args.smoke else args.seeds)]
@@ -622,9 +630,15 @@ def main() -> None:
         if s73_report_path.is_file() and base_first:
             r73 = json.loads(s73_report_path.read_text(encoding="utf-8"))
             b_macro = r73["mapper_first_trial_sealed"]["neural_first_locked"]["train_macro"]
-            b_clip = r73["semantic_and_clip_vith_sealed"]["train_macro"]["sealed512_single"].get("clip_vith_std_pairwise_2way", 0.0)
+            b_clip_dict = r73["semantic_and_clip_vith_sealed"]["train_macro"]["sealed512_single"]
+            if "clip_vith_std_pairwise_2way" not in b_clip_dict:
+                raise KeyError("Missing required baseline key 'clip_vith_std_pairwise_2way' in 7.3b sealed semantic_and_clip_vith_sealed")
+            b_clip = float(b_clip_dict["clip_vith_std_pairwise_2way"])
             d_macro = eval_direct["summary"]["neural_first_locked"]["train_macro"]
-            d_clip = sem_macro["sealed512_single"].get("clip_vith_std_pairwise_2way", 0.0)
+            d_clip_dict = sem_macro["sealed512_single"]
+            if "clip_vith_std_pairwise_2way" not in d_clip_dict:
+                raise KeyError("Missing required direct key 'clip_vith_std_pairwise_2way' in 7.4D sealed semantic_and_clip_vith_sealed")
+            d_clip = float(d_clip_dict["clip_vith_std_pairwise_2way"])
             decision = decide_direct_l12_adoption(
                 baseline_first_c2w=b_macro["convnext_2way"], direct_first_c2w=d_macro["convnext_2way"],
                 baseline_first_pix=b_macro["pixel_residual_pearson_r"], direct_first_pix=d_macro["pixel_residual_pearson_r"],
