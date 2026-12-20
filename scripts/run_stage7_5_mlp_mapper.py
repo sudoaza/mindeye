@@ -215,7 +215,7 @@ def main() -> None:
     )
     obs_idx = [bank["id_to_idx"][i] for i in obs["image_ids"]]
     y_l12_global_tr = bank["l12_global"][obs_idx]
-    y_l12_spatial4_tr = bank["l12_spatial4"][obs_idx]
+    y_l12_spatial4_tr = bank["l12_spatial_4x4"][obs_idx]
     _log(
         f"mapper_holdout first-trial obs: n={obs['pred_sem'].shape[0]} "
         f"unique_images={len(set(obs['image_ids']))}"
