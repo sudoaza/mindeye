@@ -692,8 +692,9 @@ def _analyze_one_subject_worker(subj: str) -> tuple[str, dict[str, Any]]:
         xa = np.stack([X[r].mean(axis=0) for r in by_stim], axis=0).astype(np.float64, copy=False)
         return xf, xa
 
-    # Load GPU-precomputed sample-space Gram matrices if available, else compute on CPU
-    p_gram = repr_out / f"grams_{subj}.safetensors"
+    # Load GPU-precomputed sample-space Gram matrices if available (local /tmp SSD or /workspace), else compute on CPU
+    p_gram_tmp = Path("/tmp/stage7_8_grams") / f"grams_{subj}.safetensors"
+    p_gram = p_gram_tmp if p_gram_tmp.is_file() else (repr_out / f"grams_{subj}.safetensors")
     if p_gram.is_file():
         gs = load_safetensors_pt(str(p_gram), device="cpu")
         G_a0_all = gs["G_a0"].double().numpy()
