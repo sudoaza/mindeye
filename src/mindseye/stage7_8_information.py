@@ -261,6 +261,24 @@ def _dual_sym_cross_cov_eigenvalues_from_gram(
     K_H[m:, m:] = G_BB_c
     K_H = 0.5 * (K_H + K_H.T)
 
+    if _EIGH_DEVICE == "cuda" and (2 * m) >= 512 and torch.cuda.is_available():
+        K_t = torch.from_numpy(np.ascontiguousarray(K_H, dtype=np.float64)).to("cuda")
+        lam_t, Q_t = torch.linalg.eigh(K_t)
+        lmax = float(lam_t[-1].item()) if lam_t.numel() else 0.0
+        if lmax <= 1e-18:
+            return np.zeros(0, dtype=np.float64)
+        keep_t = lam_t > (1e-11 * lmax)
+        if not bool(keep_t.any().item()):
+            return np.zeros(0, dtype=np.float64)
+        s_t = torch.sqrt(lam_t[keep_t])
+        R_t = s_t[:, None] * Q_t[:, keep_t].T
+        R_top = R_t[:, :m]
+        R_bot = R_t[:, m:]
+        M_sym = (R_top @ R_bot.T + R_bot @ R_top.T) / denom
+        M_sym = 0.5 * (M_sym + M_sym.T)
+        eigs = torch.linalg.eigvalsh(M_sym).cpu().numpy()
+        return eigs[::-1]
+
     lam, Q = _eigh_f64(K_H)
     lmax = float(lam[-1]) if lam.size else 0.0
     if lmax <= 1e-18:
@@ -314,6 +332,38 @@ def _dual_cv_cross_cov_spectrum_from_gram(
         K_tr[n_tr:, n_tr:] = G_BB_tr
         K_tr = 0.5 * (K_tr + K_tr.T)
 
+        # Independently centered cross-Gram between val and tr
+        A_va_Atr = _center_gram_block(G_AA[np.ix_(va, tr)])
+        A_va_Btr = _center_gram_block(G_AB[np.ix_(va, tr)])
+        B_va_Atr = _center_gram_block(G_AB[np.ix_(tr, va)].T)
+        B_va_Btr = _center_gram_block(G_BB[np.ix_(va, tr)])
+
+        if _EIGH_DEVICE == "cuda" and (2 * n_tr) >= 512 and torch.cuda.is_available():
+            K_t = torch.from_numpy(np.ascontiguousarray(K_tr, dtype=np.float64)).to("cuda")
+            lam_t, Q_t = torch.linalg.eigh(K_t)
+            lmax = float(lam_t[-1].item()) if lam_t.numel() else 0.0
+            if lmax <= 1e-18:
+                continue
+            keep_t = lam_t > (1e-11 * lmax)
+            if not bool(keep_t.any().item()):
+                continue
+            s_t = torch.sqrt(lam_t[keep_t])
+            Qk_t = Q_t[:, keep_t]
+            R_t = s_t[:, None] * Qk_t.T
+            M_t = (R_t[:, :n_tr] @ R_t[:, n_tr:].T + R_t[:, n_tr:] @ R_t[:, :n_tr].T) / float(max(2 * (n_tr - 1), 1))
+            M_t = 0.5 * (M_t + M_t.T)
+            d_t, E_t = torch.linalg.eigh(M_t)
+            E_t = E_t.flip(dims=(1,))
+            C_proj_t = Qk_t @ (E_t / s_t[:, None])
+            VA_t = torch.from_numpy(np.ascontiguousarray(np.concatenate([A_va_Atr, A_va_Btr], axis=1))).to("cuda")
+            VB_t = torch.from_numpy(np.ascontiguousarray(np.concatenate([B_va_Atr, B_va_Btr], axis=1))).to("cuda")
+            P_A_t = VA_t @ C_proj_t
+            P_B_t = VB_t @ C_proj_t
+            cv_eigs = (torch.sum(P_A_t * P_B_t, dim=0) / float(max(n_va - 1, 1))).cpu().numpy()
+            cv_curves.append(cv_eigs)
+            min_r = len(cv_eigs) if min_r is None else min(min_r, len(cv_eigs))
+            continue
+
         lam, Q = _eigh_f64(K_tr)
         lmax = float(lam[-1]) if lam.size else 0.0
         if lmax <= 1e-18:
@@ -332,12 +382,6 @@ def _dual_cv_cross_cov_spectrum_from_gram(
 
         # Projection coefficients: U_tr = H_tr^T @ C_proj
         C_proj = Qk @ (E_tr / s[:, None])  # [2*n_tr, r]
-
-        # Independently centered cross-Gram between val and tr
-        A_va_Atr = _center_gram_block(G_AA[np.ix_(va, tr)])
-        A_va_Btr = _center_gram_block(G_AB[np.ix_(va, tr)])
-        B_va_Atr = _center_gram_block(G_AB[np.ix_(tr, va)].T)
-        B_va_Btr = _center_gram_block(G_BB[np.ix_(va, tr)])
 
         P_A = np.concatenate([A_va_Atr, A_va_Btr], axis=1) @ C_proj  # [n_va, r]
         P_B = np.concatenate([B_va_Atr, B_va_Btr], axis=1) @ C_proj  # [n_va, r]
