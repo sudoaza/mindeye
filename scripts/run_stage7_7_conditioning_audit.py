@@ -519,8 +519,9 @@ def main() -> None:
     # Stage 7.2 locked mapper (CPU) for exact Stage 7.2 locked reference column
     s72_run_dir = Path(args.s72_dir) / "run"
     mapper_72 = GlobalToSpatialBaseMapper.load(s72_run_dir / "phase_d" / "mapper")
-    s72_g_scale = float(s73.LOCKED_G_FRAC) * float(mapper_72.metadata["global_scale_uncapped"])
-    s72_s_scale = float(s73.LOCKED_S_FRAC) * float(mapper_72.metadata["spatial_scale_uncapped"])
+    r_amp_72 = mapper_72.metadata["amplitude_calibration"]
+    s72_g_scale = float(s73.LOCKED_G_FRAC) * float(r_amp_72["global_scale_uncapped"])
+    s72_s_scale = float(s73.LOCKED_S_FRAC) * float(r_amp_72["spatial_scale_uncapped"])
 
     # Extract first-trial predictions for the target subjects
     pred_g_by_subj: dict[str, torch.Tensor] = {}
