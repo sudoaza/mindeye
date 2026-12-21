@@ -408,14 +408,14 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Stage 7.8 Phase B & C Spectral & Spatial Reconstruction Audit")
     p.add_argument("--repr-dir", type=Path, default=Path("/workspace/things-eeg2/stage7_6b_repair/dev_representations"))
     p.add_argument("--repair-report", type=Path, default=Path("/workspace/things-eeg2/stage7_6b_repair/run/stage7_6b_repair_report.json"))
-    p.add_argument("--s72-dir", type=Path, default=Path("/workspace/things-eeg2/stage7_2"))
-    p.add_argument("--s70-dir", type=Path, default=Path("/workspace/things-eeg2/stage7_0"))
-    p.add_argument("--neuro-cache-dir", type=Path, default=Path("/workspace/things-eeg2/stage6_2/neuro_cache"))
-    p.add_argument("--cache-tag", type=str, default="_s62_ubm_base")
-    p.add_argument("--sub01-s5-neuro-cache-json", type=Path, default=Path("/workspace/things-eeg2/stage5/neuro_cache/sub-01_s5_ubm_base.json"))
-    p.add_argument("--things-root", type=Path, default=Path("/workspace/things-eeg2"))
-    p.add_argument("--dit-cache-dir", type=Path, default=Path("/workspace/rae_base_dit"))
-    p.add_argument("--dit-subpath", type=str, default="models/DiTs/Dinov2/wReg_base/ImageNet256/DiTDH-XL/stage2_model.pt")
+    p.add_argument("--s72-dir", type=Path, default=s73.DEFAULT_S72_DIR)
+    p.add_argument("--s70-dir", type=Path, default=s71.DEFAULT_S70_DIR)
+    p.add_argument("--neuro-cache-dir", type=Path, default=s71.DEFAULT_NEURO_DIR)
+    p.add_argument("--cache-tag", type=str, default=s71.DEFAULT_CACHE_TAG)
+    p.add_argument("--sub01-s5-neuro-cache-json", type=Path, default=s71.DEFAULT_SUB01_S5_JSON)
+    p.add_argument("--things-root", type=Path, default=s71.DEFAULT_THINGS_ROOT)
+    p.add_argument("--dit-cache-dir", type=Path, default=s71.DEFAULT_DIT_CACHE_DIR)
+    p.add_argument("--dit-subpath", type=str, default=s71.DEFAULT_DIT_SUBPATH)
     p.add_argument("--out-dir", type=Path, default=Path("/workspace/things-eeg2/stage7_8"))
     p.add_argument("--split-seed", type=int, default=20260501)
     p.add_argument("--k-per-electrode", type=int, default=32)
@@ -432,7 +432,7 @@ def main() -> None:
     out_dir = Path(args.out_dir)
     unit_dir = out_dir / "phase_bc_units"
     out_dir.mkdir(parents=True, exist_ok=True)
-    workspace_root = Path(args.things_root)
+    workspace_root = args.repr_dir.parent.parent
 
     subjects = [args.subjects[0]] if args.smoke else list(args.subjects)
     seeds = [int(args.seeds[0])] if args.smoke else [int(s) for s in args.seeds]
