@@ -1,0 +1,17 @@
+{
+  "gate": {
+    "combined_ceiling_convnext_2way": 0.9798843503937009,
+    "global_only_ceiling_convnext_2way": 0.9162155511811023,
+    "l06_spatial_only_ceiling_convnext_2way": 0.5490895669291338,
+    "l12_spatial_only_ceiling_convnext_2way": 0.8968996062992125,
+    "proceed_to_sealed_512c": true,
+    "stop_before_sealed": false,
+    "thresholds": {
+      "hard_stop": 0.75,
+      "sufficient": 0.9
+    },
+    "tier": "proceed_as_designed"
+  },
+  "ids_digest": "1c34bc9967c202403602672ff4725e0ddecc4a6b5a66ef1dffcb4f3f0e972281",
+  "n_images": 128
+}
