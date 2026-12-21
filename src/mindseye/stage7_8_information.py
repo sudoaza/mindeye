@@ -24,6 +24,7 @@ import math
 from typing import Any, Mapping, Sequence
 
 import numpy as np
+from scipy import linalg as scipy_linalg
 import torch
 
 from mindseye.stage7_7_diagnostics import (
@@ -397,10 +398,10 @@ def cross_repetition_covariance_audit_dual(
     - Reports uncertainty (mean & std across `n_splits` repetition partitions) and null
       significance across `n_perm` matched stimulus-shuffled permutations.
     """
-    Xf = np.asarray(X, dtype=np.float32)
-    if Xf.ndim > 2:
-        Xf = Xf.reshape(Xf.shape[0], -1)
-    n_rows, d = Xf.shape
+    if X.ndim > 2:
+        d = int(np.prod(X.shape[1:]))
+    else:
+        d = int(X.shape[1])
 
     multi_stim = [list(r) for r in by_stim_rows if len(r) >= 2]
     m = len(multi_stim)
@@ -412,11 +413,16 @@ def cross_repetition_covariance_audit_dual(
         if precomputed_gram is not None:
             G_full = np.asarray(precomputed_gram, dtype=np.float64)
         else:
+            Xf = np.asarray(X, dtype=np.float32)
+            if Xf.ndim > 2:
+                Xf = Xf.reshape(Xf.shape[0], -1)
             # Float32 BLAS GEMM promoted to float64 (~10x faster than f64 for 4612x48384, <1e-6 rel err)
             G_full = (Xf @ Xf.T).astype(np.float64)
             G_full = 0.5 * (G_full + G_full.T)
     else:
-        X64 = Xf.astype(np.float64)
+        X64 = np.asarray(X, dtype=np.float64)
+        if X64.ndim > 2:
+            X64 = X64.reshape(X64.shape[0], -1)
         G_full = None
 
     rng = np.random.default_rng(int(seed))
@@ -645,10 +651,19 @@ def compute_cross_session_reliability(
     repetitions from the earlier session(s) and half-B averages all repetitions from the later
     session(s), guaranteeing zero within-session drift overlap.
     """
-    X64 = np.asarray(X, dtype=np.float64)
-    n_rows, d = X64.shape
+    d = int(np.prod(X.shape[1:])) if X.ndim > 1 else 1
     use_dual = precomputed_gram is not None or d > 768
-    G_full = np.asarray(precomputed_gram, dtype=np.float64) if precomputed_gram is not None else (X64 @ X64.T if use_dual else None)
+    if use_dual:
+        X64 = None
+        if precomputed_gram is not None:
+            G_full = np.asarray(precomputed_gram, dtype=np.float64)
+        else:
+            Xf = np.asarray(X, dtype=np.float32).reshape(X.shape[0], -1)
+            G_full = (Xf @ Xf.T).astype(np.float64)
+            G_full = 0.5 * (G_full + G_full.T)
+    else:
+        X64 = np.asarray(X, dtype=np.float64).reshape(X.shape[0], -1)
+        G_full = None
 
     gA_cross: list[np.ndarray] = []
     gB_cross: list[np.ndarray] = []
@@ -767,6 +782,34 @@ def _center_kernel_from_raw_gram(
     K_tr_w = 0.5 * (K_tr_w + K_tr_w.T)
     K_te_w = (K_te_c * sw[None, :]) / scale
     return K_tr_w, K_te_w, scale
+
+
+def _solve_dual_ridge_single_alpha(
+    K_tr_n: np.ndarray,
+    Y_tr: np.ndarray,
+    alpha: float,
+    weights_tr: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Solve `(K_tr_n + alpha I) U = Yw` once via Cholesky/linear solve (exact, avoids explicit inverse)."""
+    Y = np.asarray(Y_tr, dtype=np.float64)
+    if weights_tr is None:
+        mu_y = Y.mean(axis=0, keepdims=True)
+        Yw = Y - mu_y
+    else:
+        w = np.asarray(weights_tr, dtype=np.float64)
+        p = w / max(float(np.sum(w)), 1e-18)
+        mu_y = (p @ Y)[None, :]
+        Yw = np.sqrt(w)[:, None] * (Y - mu_y)
+    n = K_tr_n.shape[0]
+    A = 0.5 * (K_tr_n + K_tr_n.T)
+    A = A.copy()
+    A[np.diag_indices(n)] += float(alpha)
+    try:
+        c, low = scipy_linalg.cho_factor(A, lower=True, check_finite=False)
+        U = scipy_linalg.cho_solve((c, low), Yw, check_finite=False)
+    except scipy_linalg.LinAlgError:
+        U = np.linalg.solve(A, Yw)
+    return U, mu_y
 
 
 def fit_predict_dual_kernel_ridge_multi_alpha(
@@ -1006,28 +1049,20 @@ def cross_fit_visual_probe_from_grams(
                 best_as, _ = select_alpha_inner_cv_from_gram(G_tr, Y_spatial_dct15[tr], in_f, alphas=alphas)
 
         chosen_alphas_g.append(float(best_ag))
-        oof_avg_g[te] = fit_predict_dual_kernel_ridge_multi_alpha(
-            K_tr_n, K_te_avg_n, Y_global[tr], alphas=(best_ag,)
-        )[best_ag]
-        oof_first_g[te] = fit_predict_dual_kernel_ridge_multi_alpha(
-            K_tr_n, K_te_first_n, Y_global[tr], alphas=(best_ag,)
-        )[best_ag]
+        U_g, mu_g = _solve_dual_ridge_single_alpha(K_tr_n, Y_global[tr], best_ag)
+        oof_avg_g[te] = K_te_avg_n @ U_g + mu_g
+        oof_first_g[te] = K_te_first_n @ U_g + mu_g
         if has_all and oof_all_g is not None and K_te_all_n is not None:
             assert row_stim_indices is not None
             te_rows = expand_stimulus_mask_to_rows(row_stim_indices, te)
-            oof_all_g[te_rows] = fit_predict_dual_kernel_ridge_multi_alpha(
-                K_tr_n, K_te_all_n, Y_global[tr], alphas=(best_ag,)
-            )[best_ag]
+            oof_all_g[te_rows] = K_te_all_n @ U_g + mu_g
 
         if has_spatial and oof_avg_s is not None and oof_first_s is not None:
             assert Y_spatial_dct15 is not None
             chosen_alphas_s.append(float(best_as))
-            oof_avg_s[te] = fit_predict_dual_kernel_ridge_multi_alpha(
-                K_tr_n, K_te_avg_n, Y_spatial_dct15[tr], alphas=(best_as,)
-            )[best_as]
-            oof_first_s[te] = fit_predict_dual_kernel_ridge_multi_alpha(
-                K_tr_n, K_te_first_n, Y_spatial_dct15[tr], alphas=(best_as,)
-            )[best_as]
+            U_s, mu_s = _solve_dual_ridge_single_alpha(K_tr_n, Y_spatial_dct15[tr], best_as)
+            oof_avg_s[te] = K_te_avg_n @ U_s + mu_s
+            oof_first_s[te] = K_te_first_n @ U_s + mu_s
 
     return {
         "oof_first_global": oof_first_g,
@@ -1040,6 +1075,40 @@ def cross_fit_visual_probe_from_grams(
     }
 
 
+def _primal_weighted_ridge_multi_alpha(
+    X_tr: np.ndarray,
+    X_te: np.ndarray,
+    Y_tr: np.ndarray,
+    weights_tr: np.ndarray,
+    alphas: Sequence[float],
+) -> dict[float, np.ndarray]:
+    """Exact primal weighted ridge matching `_center_kernel_from_raw_gram` + dual kernel ridge to <1e-12."""
+    w = np.asarray(weights_tr, dtype=np.float64)
+    p = w / max(float(np.sum(w)), 1e-18)
+    mu_x = (p @ X_tr)[None, :]
+    mu_y = (p @ Y_tr)[None, :]
+    Xc_tr = X_tr - mu_x
+    Xc_te = X_te - mu_x
+    scale = max(float(np.sum(p * np.sum(Xc_tr * Xc_tr, axis=1))), 1e-12)
+    inv_sqrt = 1.0 / math.sqrt(scale)
+    sw = np.sqrt(w)[:, None]
+    Xw = sw * (Xc_tr * inv_sqrt)
+    Xte_s = Xc_te * inv_sqrt
+    Yw = sw * (Y_tr - mu_y)
+    C = Xw.T @ Xw
+    C = 0.5 * (C + C.T)
+    R = Xw.T @ Yw
+    lam, Q = np.linalg.eigh(C)
+    lam = np.maximum(lam, 0.0)
+    Qt_R = Q.T @ R
+    Xte_Q = Xte_s @ Q
+    out: dict[float, np.ndarray] = {}
+    for a in alphas:
+        af = float(a)
+        out[af] = (Xte_Q * (1.0 / (lam + af))[None, :]) @ Qt_R + mu_y
+    return out
+
+
 def cross_fit_weighted_repetition_probe_from_gram(
     *,
     G_all_all: np.ndarray,
@@ -1049,8 +1118,14 @@ def cross_fit_weighted_repetition_probe_from_gram(
     Y_global: np.ndarray,
     folds_pack: Mapping[str, Any],
     alphas: Sequence[float] = STAGE7_8_RIDGE_ALPHAS,
+    X_all_primal: np.ndarray | None = None,
+    X_avg_primal: np.ndarray | None = None,
 ) -> dict[str, Any]:
-    """Secondary probe: fit on individual training-fold repetitions with equal total weight per stimulus."""
+    """Secondary probe: fit on individual training-fold repetitions with equal total weight per stimulus.
+
+    When `X_all_primal` (and `X_avg_primal`) is provided with `D <= 1024`, solves the mathematically
+    identical primal `[D, D]` problem (~40x faster than `[N_rows, N_rows]` dual for D=768).
+    """
     n_stim = int(Y_global.shape[0])
     d_g = int(Y_global.shape[1])
     row_stims = np.asarray(row_stim_indices, dtype=np.int64)
@@ -1059,6 +1134,15 @@ def cross_fit_weighted_repetition_probe_from_gram(
     # Equal total weight 1.0 per stimulus -> weight per row = 1 / n_reps(stim)
     counts = np.bincount(row_stims, minlength=n_stim).astype(np.float64)
     row_weights = 1.0 / np.maximum(counts[row_stims], 1.0)
+
+    use_primal = (
+        X_all_primal is not None
+        and X_avg_primal is not None
+        and X_all_primal.ndim == 2
+        and int(X_all_primal.shape[1]) <= 1024
+    )
+    X_all_64 = np.asarray(X_all_primal, dtype=np.float64) if use_primal else None
+    X_avg_64 = np.asarray(X_avg_primal, dtype=np.float64) if use_primal else None
 
     oof_first_g = np.zeros((n_stim, d_g), dtype=np.float64)
     oof_avg_g = np.zeros((n_stim, d_g), dtype=np.float64)
@@ -1075,28 +1159,60 @@ def cross_fit_weighted_repetition_probe_from_gram(
         stim_to_inf[tr_stim] = in_f_stim
         in_f_rows = stim_to_inf[row_stims[tr_rows]]
 
-        G_tr = G_all_all[np.ix_(tr_rows, tr_rows)]
         Y_tr_rows = Y_global[row_stims[tr_rows]]
         w_tr = row_weights[tr_rows]
+        te_first_rows = first_rows[te_stim]
 
+        if use_primal and X_all_64 is not None and X_avg_64 is not None:
+            X_tr_rows = X_all_64[tr_rows]
+            # Inner CV in primal [D, D] space (exact match to dual)
+            uniq_in = np.unique(in_f_rows)
+            mse_by_a = {float(a): 0.0 for a in alphas}
+            for inf in uniq_in:
+                va_m = in_f_rows == inf
+                tr_m = ~va_m
+                preds = _primal_weighted_ridge_multi_alpha(
+                    X_tr_rows[tr_m], X_tr_rows[va_m], Y_tr_rows[tr_m], w_tr[tr_m], alphas
+                )
+                y_va = Y_tr_rows[va_m]
+                for a, yh in preds.items():
+                    mse_by_a[float(a)] += float(np.sum((yh - y_va) ** 2))
+            best_a = min(mse_by_a.keys(), key=lambda a: mse_by_a[a])
+            chosen_alphas.append(float(best_a))
+
+            # Single Cholesky outer solve in [D, D]
+            p = w_tr / max(float(np.sum(w_tr)), 1e-18)
+            mu_x = (p @ X_tr_rows)[None, :]
+            mu_y = (p @ Y_tr_rows)[None, :]
+            Xc_tr = X_tr_rows - mu_x
+            scale = max(float(np.sum(p * np.sum(Xc_tr * Xc_tr, axis=1))), 1e-12)
+            inv_sqrt = 1.0 / math.sqrt(scale)
+            sw = np.sqrt(w_tr)[:, None]
+            Xw = sw * (Xc_tr * inv_sqrt)
+            Yw = sw * (Y_tr_rows - mu_y)
+            d = Xw.shape[1]
+            A = Xw.T @ Xw
+            A[np.diag_indices(d)] += float(best_a)
+            B = np.linalg.solve(A, Xw.T @ Yw)
+            oof_first_g[te_stim] = ((X_all_64[te_first_rows] - mu_x) * inv_sqrt) @ B + mu_y
+            oof_avg_g[te_stim] = ((X_avg_64[te_stim] - mu_x) * inv_sqrt) @ B + mu_y
+            continue
+
+        G_tr = G_all_all[np.ix_(tr_rows, tr_rows)]
         best_a, _ = select_alpha_inner_cv_from_gram(
             G_tr, Y_tr_rows, in_f_rows, alphas=alphas, weights_tr=w_tr
         )
         chosen_alphas.append(float(best_a))
 
-        te_first_rows = first_rows[te_stim]
         K_tr_n, K_te_first_n, _ = _center_kernel_from_raw_gram(
             G_tr, G_all_all[np.ix_(te_first_rows, tr_rows)], weights_tr=w_tr
         )
         _, K_te_avg_n, _ = _center_kernel_from_raw_gram(
             G_tr, G_avg_all[np.ix_(te_stim, tr_rows)], weights_tr=w_tr
         )
-        oof_first_g[te_stim] = fit_predict_dual_kernel_ridge_multi_alpha(
-            K_tr_n, K_te_first_n, Y_tr_rows, alphas=(best_a,), weights_tr=w_tr
-        )[best_a]
-        oof_avg_g[te_stim] = fit_predict_dual_kernel_ridge_multi_alpha(
-            K_tr_n, K_te_avg_n, Y_tr_rows, alphas=(best_a,), weights_tr=w_tr
-        )[best_a]
+        U_w, mu_w = _solve_dual_ridge_single_alpha(K_tr_n, Y_tr_rows, best_a, weights_tr=w_tr)
+        oof_first_g[te_stim] = K_te_first_n @ U_w + mu_w
+        oof_avg_g[te_stim] = K_te_avg_n @ U_w + mu_w
 
     return {
         "oof_first_global": oof_first_g,

@@ -120,13 +120,37 @@ def test_linear_kernel_and_primal_ridge_equivalence_unweighted_and_weighted() ->
         primal = fit_predict_primal_ridge_reference(X_tr, X_te, Y_tr, alpha=a, weights_tr=None)
         assert float(np.max(np.abs(dual_preds[a] - primal))) < 1e-10
 
-    # 2. Stimulus-weighted repetitions
+    # 2. Stimulus-weighted repetitions (dual vs primal reference AND cross-fit fast primal path)
     w = rng.uniform(0.2, 1.0, size=n_tr)
     K_tr_w, K_te_w, _ = _center_kernel_from_raw_gram(G_tr, G_te, weights_tr=w)
     dual_w = fit_predict_dual_kernel_ridge_multi_alpha(K_tr_w, K_te_w, Y_tr, alphas=(0.1, 3.0), weights_tr=w)
     for a in (0.1, 3.0):
         primal_w = fit_predict_primal_ridge_reference(X_tr, X_te, Y_tr, alpha=a, weights_tr=w)
         assert float(np.max(np.abs(dual_w[a] - primal_w))) < 1e-10
+
+    # 3. Full cross_fit_weighted_repetition_probe_from_gram primal vs dual exact equivalence
+    n_stim = 30
+    reps_per = 3
+    row_stims = np.repeat(np.arange(n_stim, dtype=np.int64), reps_per)
+    first_rows = np.arange(0, n_stim * reps_per, reps_per, dtype=np.int64)
+    X_all = rng.normal(size=(n_stim * reps_per, 24))
+    X_avg = np.stack([X_all[row_stims == s].mean(axis=0) for s in range(n_stim)], axis=0)
+    Y_g = rng.normal(size=(n_stim, 8))
+    folds = make_stimulus_disjoint_folds([f"s_{i:03d}" for i in range(n_stim)], n_outer=5, n_inner=3, seed=99)
+    G_aa = X_all @ X_all.T
+    G_ga = X_avg @ X_all.T
+    res_dual = cross_fit_weighted_repetition_probe_from_gram(
+        G_all_all=G_aa, G_avg_all=G_ga, first_row_indices=first_rows,
+        row_stim_indices=row_stims, Y_global=Y_g, folds_pack=folds, alphas=(0.1, 1.0, 10.0),
+    )
+    res_primal = cross_fit_weighted_repetition_probe_from_gram(
+        G_all_all=G_aa, G_avg_all=G_ga, first_row_indices=first_rows,
+        row_stim_indices=row_stims, Y_global=Y_g, folds_pack=folds, alphas=(0.1, 1.0, 10.0),
+        X_all_primal=X_all, X_avg_primal=X_avg,
+    )
+    assert res_dual["chosen_alphas_global"] == res_primal["chosen_alphas_global"]
+    assert float(np.max(np.abs(res_dual["oof_first_global"] - res_primal["oof_first_global"]))) < 1e-10
+    assert float(np.max(np.abs(res_dual["oof_avg_global"] - res_primal["oof_avg_global"]))) < 1e-10
 
 
 def test_training_only_normalization_and_matched_capacity_pca_isolation() -> None:

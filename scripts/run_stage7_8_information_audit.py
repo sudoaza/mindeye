@@ -790,6 +790,16 @@ def _analyze_one_subject_worker(subj: str) -> tuple[str, dict[str, Any]]:
         "P6_direct_dino_linear": _grams_from_lowd(a5),
     }
 
+    probe_primal_all = {
+        "P1_frozen_mean": a1_mean,
+        "P3_adapted_mean": a3,
+        "P5_attentive_pool": a4,
+        "P6_direct_dino_linear": a5,
+    }
+    probe_primal_avg = {
+        pid: _agg_first_and_avg(arr)[1] for pid, arr in probe_primal_all.items()
+    }
+
     probes_primary: dict[str, Any] = {}
     probes_secondary: dict[str, Any] = {}
     probes_k256: dict[str, Any] = {}
@@ -845,6 +855,8 @@ def _analyze_one_subject_worker(subj: str) -> tuple[str, dict[str, Any]]:
             Y_global=Y_g,
             folds_pack=folds,
             alphas=STAGE7_8_RIDGE_ALPHAS,
+            X_all_primal=probe_primal_all.get(pid),
+            X_avg_primal=probe_primal_avg.get(pid),
         )
         sec_f = evaluate_visual_predictions(sec["oof_first_global"], Y_g, mu_tr, U_gt)
         sec_a = evaluate_visual_predictions(sec["oof_avg_global"], Y_g, mu_tr, U_gt)
