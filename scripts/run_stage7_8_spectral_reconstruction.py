@@ -556,30 +556,37 @@ def main() -> None:
             ]
             native_global_audit[mode][gid] = {"macro": macro_g, "per_subject": per_s}
 
+        ps_by_s: dict[str, torch.Tensor] = {}
+        for subj in all_subjects:
+            idx_s = subj_index[subj]
+            s_all = st_76["pred_dino_l12_spatial_4x4"][idx_s["row_indices"]].float().numpy()
+            ps = enforce_zero_spatial_mean(torch.from_numpy(aggregate_subject_reps(s_all, idx_s, mode=mode)))
+            ps_by_s[subj] = ps
+            if mode == "first":
+                pdct = dct2_spatial_4x4(ps.numpy().astype(np.float64))
+                pe4 = np.mean(pdct ** 2, axis=(0, 3))
+                pe4[0, 0] = 0.0
+                spatial_dct_energy_pred_list.append(pe4 / max(float(pe4.sum()), 1e-18))
+
+        yf = gt_s12_gal.flatten(1).numpy().astype(np.float64)
+        yf_var = max(float(np.sum((yf - yf.mean(0, keepdims=True)) ** 2)), 1e-18)
+        yf_norm = np.linalg.norm(yf, axis=1)
+        gt_tot_e = max(float(np.sum(yf ** 2)), 1e-18)
         for sid in ("S0", "S1", "S2"):
             cos_list, r2_list, efrac_list = [], [], []
             for subj in all_subjects:
-                idx_s = subj_index[subj]
-                s_all = st_76["pred_dino_l12_spatial_4x4"][idx_s["row_indices"]].float().numpy()
-                ps = enforce_zero_spatial_mean(torch.from_numpy(aggregate_subject_reps(s_all, idx_s, mode=mode)))
-                if mode == "first" and sid == "S0":
-                    pdct = dct2_spatial_4x4(ps.numpy().astype(np.float64))
-                    pe4 = np.mean(pdct ** 2, axis=(0, 3))
-                    pe4[0, 0] = 0.0
-                    spatial_dct_energy_pred_list.append(pe4 / max(float(pe4.sum()), 1e-18))
+                ps = ps_by_s[subj]
                 ps_m = apply_spatial_dct_mask(ps, sid)
                 pf = ps_m.flatten(1).numpy().astype(np.float64)
-                yf = gt_s12_gal.flatten(1).numpy().astype(np.float64)
-                cos_list.append(float(np.mean(np.sum(pf * yf, axis=1) / np.maximum(np.linalg.norm(pf, axis=1) * np.linalg.norm(yf, axis=1), 1e-12))))
-                r2_list.append(float(1.0 - np.sum((pf - yf) ** 2) / max(np.sum((yf - yf.mean(0, keepdims=True)) ** 2), 1e-18)))
+                cos_list.append(float(np.mean(np.sum(pf * yf, axis=1) / np.maximum(np.linalg.norm(pf, axis=1) * yf_norm, 1e-12))))
+                r2_list.append(float(1.0 - np.sum((pf - yf) ** 2) / yf_var))
                 efrac_list.append(float(np.sum(pf ** 2) / max(float(np.sum(ps.flatten(1).numpy().astype(np.float64) ** 2)), 1e-18)))
             spatial_mask_audit[mode][sid] = {
                 "spatial_cosine_macro": float(np.mean(cos_list)),
                 "spatial_oos_r2_macro": float(np.mean(r2_list)),
                 "retained_pred_energy_frac": float(np.mean(efrac_list)),
                 "retained_gt_energy_frac": float(
-                    np.sum(apply_spatial_dct_mask(gt_s12_gal, sid).flatten(1).numpy().astype(np.float64) ** 2)
-                    / max(float(np.sum(gt_s12_gal.flatten(1).numpy().astype(np.float64) ** 2)), 1e-18)
+                    np.sum(apply_spatial_dct_mask(gt_s12_gal, sid).flatten(1).numpy().astype(np.float64) ** 2) / gt_tot_e
                 ),
             }
     pred_s_e4_frac = np.mean(np.stack(spatial_dct_energy_pred_list, axis=0), axis=0)

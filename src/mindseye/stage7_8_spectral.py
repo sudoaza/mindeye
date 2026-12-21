@@ -361,14 +361,15 @@ def apply_spatial_dct_mask(
     device = spatial_4x4.device
     s_zm = spatial_4x4.detach().float().cpu()
     s_zm = s_zm - s_zm.mean(dim=1, keepdim=True)
-    arr = s_zm.numpy().astype(np.float64)
+    arr = s_zm.numpy().astype(np.float64)  # [B, 16, C]
 
-    coeff = dct2_spatial_4x4(arr)  # [B, 4, 4, C]
-    mask = make_spatial_dct_mask(spatial_id)
-    coeff_masked = coeff * mask[None, :, :, None]
-    coeff_masked[:, 0, 0, :] = 0.0  # Explicitly enforce zero DC
-
-    rec = idct2_spatial_4x4(coeff_masked).reshape(spatial_4x4.shape[0], 16, spatial_4x4.shape[2])  # [B, 16, C]
+    c = make_orthonormal_dct2_matrix(4)
+    ck = np.kron(c, c)  # [16, 16] exact orthonormal 2D DCT-II operator (vec(D S D^T) = (D kron D) vec(S))
+    mask = make_spatial_dct_mask(spatial_id).reshape(16)
+    mask[0] = 0.0  # Explicitly enforce zero DC (0, 0)
+    # Combined orthonormal projection operator P = ck.T @ diag(mask) @ ck (exact D^T (M * (D S D^T)) D)
+    proj = (ck.T * mask[None, :]) @ ck  # [16, 16]
+    rec = np.moveaxis(np.moveaxis(arr, 1, -1) @ proj.T, -1, 1)  # [B, 16, C]
     # Re-zero tiny floating-point numerical residual (~1e-16)
     rec = rec - rec.mean(axis=1, keepdims=True)
     return torch.from_numpy(rec.astype(np.float32)).to(device=device)

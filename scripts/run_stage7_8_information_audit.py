@@ -85,6 +85,7 @@ from mindseye.stage7_8_information import (  # noqa: E402
     STAGE7_8_RIDGE_ALPHAS,
     benjamini_hochberg_fdr,
     build_matched_distractor_sets,
+    compute_cross_session_reliability,
     cross_fit_descriptor_predictability_from_gram,
     cross_fit_visual_probe_from_grams,
     cross_fit_weighted_repetition_probe_from_gram,
@@ -137,13 +138,29 @@ def _collect_sealed_id_sets(workspace_root: Path) -> dict[str, list[str]]:
 
 
 def _inspect_session_metadata(metas: Mapping[str, Mapping[str, Any]], things_root: Path) -> dict[str, Any]:
-    """Attempt to recover recording session / run metadata from neuro-cache JSONs and raw dataset dir."""
+    """Recover recording session / run metadata from neuro-cache JSONs (`recording_id`)."""
     sample_subj = sorted(metas.keys())[0]
     m0 = metas[sample_subj]
     top_keys = sorted(m0.keys())
     val_rows = m0.get("val_multirep_rows", [])
     row_keys = sorted(val_rows[0].keys()) if val_rows else []
-    sess_keys = [k for k in row_keys if any(tok in k.lower() for tok in ("session", "run", "block", "day", "file"))]
+    sess_keys = [
+        k for k in row_keys if any(tok in k.lower() for tok in ("session", "run", "block", "day", "file", "recording_id"))
+    ]
+
+    # Inspect recording_id structure: e.g. ['things-eeg2', 'sub-01', 'ses-01', 'task-train_run-01']
+    has_recording_session = False
+    unique_sessions: set[str] = set()
+    unique_runs: set[str] = set()
+    if val_rows and "recording_id" in val_rows[0]:
+        rec0 = val_rows[0]["recording_id"]
+        if isinstance(rec0, (list, tuple)) and len(rec0) >= 3 and str(rec0[2]).startswith("ses-"):
+            has_recording_session = True
+            for r in val_rows:
+                rec = r["recording_id"]
+                unique_sessions.add(str(rec[2]))
+                if len(rec) >= 4:
+                    unique_runs.add(f"{rec[2]}/{rec[3]}")
 
     raw_candidates = []
     if things_root.is_dir():
@@ -152,17 +169,18 @@ def _inspect_session_metadata(metas: Mapping[str, Mapping[str, Any]], things_roo
                 raw_candidates.append(p.name)
 
     return {
-        "session_metadata_available": bool(sess_keys),
+        "session_metadata_available": bool(has_recording_session),
         "neuro_cache_top_keys": top_keys,
         "val_multirep_row_keys": row_keys,
         "session_like_row_keys": sess_keys,
+        "example_sessions_sub01": sorted(unique_sessions),
+        "n_unique_runs_sub01": len(unique_runs),
         "things_root_inspected_entries": raw_candidates[:25],
         "note": (
-            "Cross-session reliability computed."
-            if sess_keys
-            else "Verified: neuro-cache row metadata contains no session/run/block index; "
-            "THINGS-EEG2 preprocessed trial arrays pool presentations across 4 recording sessions "
-            "without per-trial session labels in the locked cache."
+            "Recovered per-trial session (ses-01..ses-04) and run (task-train_run-XX) directly from "
+            "neuro-cache `recording_id`; cross-session and within-session reliability reported separately for A0..A6."
+            if has_recording_session
+            else "No per-trial session/run index found in neuro-cache row metadata."
         ),
     }
 
@@ -275,12 +293,14 @@ def run_extract_mode(args: argparse.Namespace) -> dict[str, Any]:
     assert iso_max_diff > 1e-3, f"Frozen and adapted UBM tokens appear identical (max_diff={iso_max_diff})!"
 
     # Inspect channel names & MNI305 positions across all 9 subjects
-    ch_names_ref = metas[all_subjects[0]].get("channel_names", metas[all_subjects[0]].get("ch_names", []))
+    ch_names_ref = metas[all_subjects[0]].get(
+        "channels", metas[all_subjects[0]].get("channel_names", metas[all_subjects[0]].get("ch_names", []))
+    )
     pos_ref = rows[all_subjects[0]].positions.cpu().numpy().astype(np.float64)
     ch_names_identical = True
     max_pos_diff_across_subj = 0.0
     for s in all_subjects[1:]:
-        cn = metas[s].get("channel_names", metas[s].get("ch_names", []))
+        cn = metas[s].get("channels", metas[s].get("channel_names", metas[s].get("ch_names", [])))
         if cn != ch_names_ref:
             ch_names_identical = False
         pos_s = rows[s].positions.cpu().numpy().astype(np.float64)
@@ -538,8 +558,9 @@ def run_extract_mode(args: argparse.Namespace) -> dict[str, Any]:
         ),
         "temporal_position": (
             f"Single temporal patch (T=1) covering all {geom_frozen['n_samples']} preprocessed EEG samples "
-            f"(sfreq={metas[all_subjects[0]].get('sfreq_hz', metas[all_subjects[0]].get('frequency_hz', 'see_meta'))}, "
-            f"window_s={metas[all_subjects[0]].get('window_s', metas[all_subjects[0]].get('tmin_tmax', '0.0-1.0s'))})."
+            f"(sfreq={metas[all_subjects[0]].get('frequency_hz', 200.0)} Hz, "
+            f"onset_offset_s={metas[all_subjects[0]].get('onset_offset_s', 0.0)}, "
+            f"duration_s={metas[all_subjects[0]].get('duration_s', 0.5)}s -> window 0.0–0.5s)."
         ),
         "special_tokens_present": False,
         "special_tokens_verification": (
@@ -606,7 +627,7 @@ def _analyze_one_subject_worker(subj: str) -> tuple[str, dict[str, Any]]:
     unit_dir.mkdir(parents=True, exist_ok=True)
 
     cfg_hash = digest({
-        "schema": "stage7_8_subj_ad_v1",
+        "schema": "stage7_8_subj_ad_v2_cross_session",
         "subj": subj,
         "smoke": sh["smoke"],
         "n_splits": sh["n_splits"],
@@ -701,6 +722,7 @@ def _analyze_one_subject_worker(subj: str) -> tuple[str, dict[str, Any]]:
         ("A5_direct_dino_l12_global", a5, None),
         ("A6_direct_dino_l12_spatial", a6_flat, G_a6_all),
     ]
+    row_sessions = sh["subj_row_sessions"].get(subj)
     reliability: dict[str, Any] = {}
     for rep_id, arr, g_pre in reps_for_rel:
         vd = decompose_repetition_variance(arr, row_stims)
@@ -714,7 +736,19 @@ def _analyze_one_subject_worker(subj: str) -> tuple[str, dict[str, Any]]:
             seed=20260782 + hash(rep_id) % 997,
             precomputed_gram=g_pre,
         )
-        reliability[rep_id] = {"variance_decomposition": vd_clean, "cross_repetition_covariance": cov}
+        cs_rel = (
+            compute_cross_session_reliability(
+                arr, by_stim, row_sessions,
+                n_cv_folds=5, seed=20260785 + hash(rep_id) % 997, precomputed_gram=g_pre,
+            )
+            if row_sessions is not None
+            else None
+        )
+        reliability[rep_id] = {
+            "variance_decomposition": vd_clean,
+            "cross_repetition_covariance": cov,
+            "cross_session_reliability": cs_rel,
+        }
     _log(f"  [{subj}] §4 reliability complete ({time.time() - t0:.1f}s)")
 
     # ------------------------------------------------------------------
@@ -1288,6 +1322,40 @@ def run_analyze_mode(args: argparse.Namespace) -> dict[str, Any]:
 
     folds_pack = make_stimulus_disjoint_folds(sel_ids, n_outer=5, n_inner=3, seed=20260780)
     subj_index = build_subject_stimulus_index(manifest["all_rep_row_alignment"], all_subjects, sel_ids)
+    all_rows_meta = manifest["all_rep_row_alignment"]
+
+    # Recover exact 10-20 channel names + per-row recording session (`ses-01..ses-04`) from neuro-cache JSONs
+    subj_row_sessions: dict[str, list[str]] = {}
+    recovered_channels: list[str] = []
+    nc_metas_for_session: dict[str, Any] = {}
+    for s in subjects:
+        mp_json = args.neuro_cache_dir / f"{s}{args.cache_tag}.json"
+        if mp_json.is_file():
+            m_s = json.loads(mp_json.read_text(encoding="utf-8"))
+            if not recovered_channels and m_s.get("channels"):
+                recovered_channels = [str(c) for c in m_s["channels"]]
+            if s == subjects[0]:
+                nc_metas_for_session[s] = m_s
+            vr_s = m_s.get("val_multirep_rows", [])
+            g_rows = subj_index[s]["row_indices"].tolist()
+            sess_list: list[str] = []
+            for gr in g_rows:
+                vr_i = int(all_rows_meta[gr]["val_multirep_row_idx"])
+                rec = vr_s[vr_i].get("recording_id", ["", "", "unknown", ""])
+                sess_list.append(str(rec[2]) if isinstance(rec, (list, tuple)) and len(rec) >= 3 else str(rec))
+            subj_row_sessions[s] = sess_list
+    if recovered_channels:
+        token_audit["consistent_token_identity_across_subjects"]["channel_names"] = recovered_channels
+        token_audit["consistent_token_identity_across_subjects"]["n_channel_names"] = len(recovered_channels)
+    if nc_metas_for_session:
+        token_audit["session_metadata_audit"] = _inspect_session_metadata(nc_metas_for_session, Path(args.things_root))
+        m0_nc = next(iter(nc_metas_for_session.values()))
+        token_audit["temporal_position"] = (
+            f"Single temporal patch (T=1) covering all {token_audit.get('time_patch_samples', 100)} preprocessed EEG samples "
+            f"(sfreq={m0_nc.get('frequency_hz', 200.0)} Hz, onset_offset_s={m0_nc.get('onset_offset_s', 0.0)}, "
+            f"duration_s={m0_nc.get('duration_s', 0.5)}s -> window 0.0–0.5s)."
+        )
+        write_json(audit_path, _json_safe(token_audit))
 
     n_splits = 4 if args.smoke else int(args.n_splits)
     n_perm = 10 if args.smoke else int(args.n_perm)
@@ -1306,6 +1374,7 @@ def run_analyze_mode(args: argparse.Namespace) -> dict[str, Any]:
         "sel_digest": digest(sel_ids),
         "shards_manifest": token_audit["shards_manifest"],
         "subj_index": subj_index,
+        "subj_row_sessions": subj_row_sessions,
         "gt_l12_global": gt_l12_global,
         "gt_s12_dct15_flat": gt_s12_dct15_flat,
         "mu_l12_tr": mu_l12_tr,
@@ -1340,6 +1409,11 @@ def run_analyze_mode(args: argparse.Namespace) -> dict[str, Any]:
     for rid in rep_ids:
         vds = [per_subj_out[s]["reliability"][rid]["variance_decomposition"] for s in subjects]
         covs = [per_subj_out[s]["reliability"][rid]["cross_repetition_covariance"] for s in subjects]
+        css = [
+            per_subj_out[s]["reliability"][rid]["cross_session_reliability"]
+            for s in subjects
+            if per_subj_out[s]["reliability"][rid].get("cross_session_reliability") is not None
+        ]
         rel_macro[rid] = {
             "single_trial_reliability": float(np.mean([v["single_trial_reliability"] for v in vds])),
             "single_trial_reliability_subj_std": float(np.std([v["single_trial_reliability"] for v in vds])),
@@ -1366,6 +1440,15 @@ def run_analyze_mode(args: argparse.Namespace) -> dict[str, Any]:
             },
             "null_split_half_2way_mean": float(np.mean([c["null_summary"]["split_half_2way_mean"] for c in covs])),
             "null_raw_eff_rank_mean": float(np.mean([c["null_summary"]["raw_eff_rank_mean"] for c in covs])),
+            "cross_session_n_stimuli": float(np.mean([c["cross_session"]["n_stimuli"] for c in css])) if css else 0.0,
+            "cross_session_split_half_cosine": float(np.mean([c["cross_session"]["split_half_cosine"] for c in css])) if css else None,
+            "cross_session_split_half_cosine_subj_std": float(np.std([c["cross_session"]["split_half_cosine"] for c in css])) if css else None,
+            "cross_session_split_half_2way": float(np.mean([c["cross_session"]["split_half_2way"] for c in css])) if css else None,
+            "cross_session_split_half_2way_subj_std": float(np.std([c["cross_session"]["split_half_2way"] for c in css])) if css else None,
+            "cross_session_cv_eff_rank": float(np.mean([c["cross_session"]["cv_eff_rank"] for c in css])) if css else None,
+            "within_session_n_stimuli": float(np.mean([c["within_session"]["n_stimuli"] for c in css])) if css else 0.0,
+            "within_session_split_half_cosine": float(np.mean([c["within_session"]["split_half_cosine"] for c in css])) if css else None,
+            "within_session_split_half_2way": float(np.mean([c["within_session"]["split_half_2way"] for c in css])) if css else None,
         }
 
     # 2. §5-6 Probes macro helper

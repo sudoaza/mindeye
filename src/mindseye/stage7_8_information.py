@@ -591,6 +591,102 @@ def cross_repetition_covariance_audit_dual(
     }
 
 
+def compute_cross_session_reliability(
+    X: np.ndarray,
+    by_stim: Sequence[np.ndarray],
+    row_sessions: Sequence[str],
+    *,
+    n_cv_folds: int = 5,
+    seed: int = 20260785,
+    precomputed_gram: np.ndarray | None = None,
+) -> dict[str, Any]:
+    """Compute strict cross-session vs within-session split-half reliability using dual Gram algebra.
+
+    For each stimulus whose repetitions span >= 2 distinct recording sessions, half-A averages all
+    repetitions from the earlier session(s) and half-B averages all repetitions from the later
+    session(s), guaranteeing zero within-session drift overlap.
+    """
+    X64 = np.asarray(X, dtype=np.float64)
+    n_rows, d = X64.shape
+    use_dual = precomputed_gram is not None or d > 768
+    G_full = np.asarray(precomputed_gram, dtype=np.float64) if precomputed_gram is not None else (X64 @ X64.T if use_dual else None)
+
+    gA_cross: list[np.ndarray] = []
+    gB_cross: list[np.ndarray] = []
+    gA_within: list[np.ndarray] = []
+    gB_within: list[np.ndarray] = []
+
+    for r_arr in by_stim:
+        r_list = [int(i) for i in r_arr]
+        by_ses: dict[str, list[int]] = {}
+        for idx in r_list:
+            ses = str(row_sessions[idx])
+            by_ses.setdefault(ses, []).append(idx)
+        uniq_ses = sorted(by_ses.keys())
+        if len(uniq_ses) >= 2:
+            mid = len(uniq_ses) // 2
+            ra = [idx for s in uniq_ses[:mid] for idx in by_ses[s]]
+            rb = [idx for s in uniq_ses[mid:] for idx in by_ses[s]]
+            gA_cross.append(np.asarray(ra, dtype=np.int64))
+            gB_cross.append(np.asarray(rb, dtype=np.int64))
+        # Within-session pair (first session with >= 2 repetitions for this stimulus)
+        for s in uniq_ses:
+            if len(by_ses[s]) >= 2:
+                half = len(by_ses[s]) // 2
+                gA_within.append(np.asarray(by_ses[s][:half], dtype=np.int64))
+                gB_within.append(np.asarray(by_ses[s][half:], dtype=np.int64))
+                break
+
+    def _eval_split(gA: list[np.ndarray], gB: list[np.ndarray], compute_cv_rank: bool) -> dict[str, Any]:
+        m = len(gA)
+        if m < 10:
+            return {"n_stimuli": m, "split_half_cosine": 0.0, "split_half_2way": 0.5, "cv_eff_rank": 0.0}
+        if use_dual:
+            assert G_full is not None
+            W_A = np.zeros((m, n_rows), dtype=np.float64)
+            W_B = np.zeros((m, n_rows), dtype=np.float64)
+            for i, (ra, rb) in enumerate(zip(gA, gB)):
+                W_A[i, ra] = 1.0 / float(len(ra))
+                W_B[i, rb] = 1.0 / float(len(rb))
+            WA_G = W_A @ G_full
+            G_AA = WA_G @ W_A.T
+            G_AB = WA_G @ W_B.T
+            G_BB = (W_B @ G_full) @ W_B.T
+            G_AA_c = _center_gram_block(G_AA)
+            G_BB_c = _center_gram_block(G_BB)
+            G_AB_c = _center_gram_block(G_AB)
+            cos_v, tw_v = _split_half_cos_and_2way_from_gram(G_AA_c, G_BB_c, G_AB_c)
+            cv_er = 0.0
+            if compute_cv_rank:
+                eigs_cv = _dual_cv_cross_cov_spectrum_from_gram(G_AA, G_BB, G_AB, n_folds=n_cv_folds, seed=seed)
+                pos_cv = eigs_cv[eigs_cv > 0.0]
+                cv_er, _ = _effective_rank_and_pr(pos_cv)
+        else:
+            A = np.stack([X64[ra].mean(axis=0) for ra in gA], axis=0)
+            B = np.stack([X64[rb].mean(axis=0) for rb in gB], axis=0)
+            Ac = A - A.mean(axis=0, keepdims=True)
+            Bc = B - B.mean(axis=0, keepdims=True)
+            cos_v, tw_v = _split_half_cos_and_2way_from_gram(Ac @ Ac.T, Bc @ Bc.T, Ac @ Bc.T)
+            cv_er = 0.0
+            if compute_cv_rank:
+                eigs_cv = _primal_cv_cross_cov_spectrum(A, B, n_folds=n_cv_folds, seed=seed)
+                pos_cv = eigs_cv[eigs_cv > 0.0]
+                cv_er, _ = _effective_rank_and_pr(pos_cv)
+        return {
+            "n_stimuli": int(m),
+            "split_half_cosine": float(cos_v),
+            "split_half_2way": float(tw_v),
+            "cv_eff_rank": float(cv_er),
+        }
+
+    cross = _eval_split(gA_cross, gB_cross, compute_cv_rank=True)
+    within = _eval_split(gA_within, gB_within, compute_cv_rank=False)
+    return {
+        "cross_session": cross,
+        "within_session": within,
+    }
+
+
 # ---------------------------------------------------------------------------
 # §5. Dual Linear Kernel Ridge, Weighted Rep Ridge, & Matched-Capacity PCA
 # ---------------------------------------------------------------------------
