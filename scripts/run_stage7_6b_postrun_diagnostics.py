@@ -981,10 +981,10 @@ def main() -> None:
         "train_fit_mean_dino_l12": mu_l12_tr,
         "train_fit_mean_clip_vith": mu_clip_tr,
         "train_fit_mean_dino_l12_spatial_pos": mu_s12_pos_tr,
-        "scaler6_mean": scaler6.mean.float(), "scaler6_std": scaler6.std.float(),
-        "scaler12_mean": scaler12.mean.float(), "scaler12_std": scaler12.std.float(),
-        "scaler_s12_mean": scaler_s12.mean.float(), "scaler_s12_std": scaler_s12.std.float(),
-        "scaler_clip_mean": scaler_clip.mean.float(), "scaler_clip_std": scaler_clip.std.float(),
+        "scaler6_mean": scaler6.mean.float(), "scaler6_scale": scaler6.scale.float(),
+        "scaler12_mean": scaler12.mean.float(), "scaler12_scale": scaler12.scale.float(),
+        "scaler_s12_mean": scaler_s12.mean.float(), "scaler_s12_scale": scaler_s12.scale.float(),
+        "scaler_clip_mean": scaler_clip.mean.float(), "scaler_clip_scale": scaler_clip.scale.float(),
     })
     repr_manifest = {
         "schema": "stage7_6b_repair_dev_representations_v1",
