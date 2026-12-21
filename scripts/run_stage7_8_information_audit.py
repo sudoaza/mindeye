@@ -378,8 +378,13 @@ def run_extract_mode(args: argparse.Namespace) -> dict[str, Any]:
         new_slice = a2_t[first_local_pos].float()
         tok_cos = float(F.cosine_similarity(old_slice.flatten(1), new_slice.flatten(1), dim=1, eps=1e-8).mean().item())
         tok_cos_min = float(F.cosine_similarity(old_slice.flatten(1), new_slice.flatten(1), dim=1, eps=1e-8).min().item())
-        tok_max_diff = float((old_slice - new_slice).abs().max().item())
-        tok_mean_diff = float((old_slice - new_slice).abs().mean().item())
+        tok_abs_diff = (old_slice - new_slice).abs()
+        tok_max_diff = float(tok_abs_diff.max().item())
+        tok_mean_diff = float(tok_abs_diff.mean().item())
+        tok_median_diff = float(tok_abs_diff.median().item())
+        tok_mean_pool_corr = float(
+            torch.corrcoef(torch.stack([old_slice.mean(1).flatten(), new_slice.mean(1).flatten()]))[0, 1].item()
+        )
 
         # Frozen vs adapted divergence per subject
         f_slice = a1_t[first_local_pos].float()
@@ -401,6 +406,8 @@ def run_extract_mode(args: argparse.Namespace) -> dict[str, Any]:
             "old_vs_new_first_trial_a2_cos_min": tok_cos_min,
             "old_vs_new_first_trial_a2_max_abs_diff": tok_max_diff,
             "old_vs_new_first_trial_a2_mean_abs_diff": tok_mean_diff,
+            "old_vs_new_first_trial_a2_median_abs_diff": tok_median_diff,
+            "old_vs_new_first_trial_a2_mean_pool_corr": tok_mean_pool_corr,
             "frozen_a1_vs_adapted_a2_cos_mean": fa_cos,
             "a4_repro_cos_mean": a4_cos,
             "a4_repro_max_abs_diff": a4_max_diff,
@@ -412,9 +419,11 @@ def run_extract_mode(args: argparse.Namespace) -> dict[str, Any]:
         }
         _log(
             f"  [{subj}] extracted {a2_t.shape[0]} rows | A2 repro cos={tok_cos:.6f} "
-            f"(min={tok_cos_min:.6f}, max_diff={tok_max_diff:.2e}) | A1 vs A2 cos={fa_cos:.4f}"
+            f"(min={tok_cos_min:.6f}, med_diff={tok_median_diff:.5f}, max_diff={tok_max_diff:.2e}, "
+            f"pool_r={tok_mean_pool_corr:.6f}) | A1 vs A2 cos={fa_cos:.4f}"
         )
-        assert tok_cos > 0.9999, f"A2 extraction mismatch for {subj}: cos={tok_cos}"
+        # Cross-GPU BF16 (RTX 5090 SM_120 vs L4 SM_89) introduces ~1 BF16 ULP (0.0078125) rounding -> cos ~0.99989.
+        assert tok_cos > 0.9995, f"A2 extraction mismatch for {subj}: cos={tok_cos}"
         del a0_t, a1_t, a2_t, a4_check_t
         gc.collect()
 
