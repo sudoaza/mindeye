@@ -1,0 +1,1330 @@
+{
+  "consistent_token_identity_across_subjects": {
+    "channel_names": [
+      "Fp1",
+      "F3",
+      "F7",
+      "FT9",
+      "FC5",
+      "FC1",
+      "C3",
+      "T7",
+      "TP9",
+      "CP5",
+      "CP1",
+      "Pz",
+      "P3",
+      "P7",
+      "O1",
+      "Oz",
+      "O2",
+      "P4",
+      "P8",
+      "TP10",
+      "CP6",
+      "CP2",
+      "Cz",
+      "C4",
+      "T8",
+      "FT10",
+      "FC6",
+      "FC2",
+      "F4",
+      "F8",
+      "Fp2",
+      "AF7",
+      "AF3",
+      "AFz",
+      "F1",
+      "F5",
+      "FT7",
+      "FC3",
+      "FCz",
+      "C1",
+      "C5",
+      "TP7",
+      "CP3",
+      "P1",
+      "P5",
+      "PO7",
+      "PO3",
+      "POz",
+      "PO4",
+      "PO8",
+      "P6",
+      "P2",
+      "CPz",
+      "CP4",
+      "TP8",
+      "C6",
+      "C2",
+      "FC4",
+      "FT8",
+      "F6",
+      "F2",
+      "AF4",
+      "AF8"
+    ],
+    "channel_names_identical_all_9": true,
+    "channel_positions_mni_m": [
+      [
+        -0.029436705633997917,
+        0.08391708135604858,
+        -0.006989993620663881
+      ],
+      [
+        -0.0502438098192215,
+        0.05311116576194763,
+        0.0421920046210289
+      ],
+      [
+        -0.07026290893554688,
+        0.04247428476810455,
+        -0.011419994756579399
+      ],
+      [
+        -0.0840759128332138,
+        0.014567299745976925,
+        -0.05042899399995804
+      ],
+      [
+        -0.07721491158008575,
+        0.018643276765942574,
+        0.024459997192025185
+      ],
+      [
+        -0.03406190499663353,
+        0.02601105347275734,
+        0.07998699694871902
+      ],
+      [
+        -0.06535810977220535,
+        -0.011631736531853676,
+        0.06435799598693848
+      ],
+      [
+        -0.08416111022233963,
+        -0.016018712893128395,
+        -0.009345999918878078
+      ],
+      [
+        -0.08561921119689941,
+        -0.04651470109820366,
+        -0.04570699855685234
+      ],
+      [
+        -0.07959221303462982,
+        -0.046550724655389786,
+        0.030948994681239128
+      ],
+      [
+        -0.03551310673356056,
+        -0.04729194566607475,
+        0.09131499379873276
+      ],
+      [
+        0.00032470011501573026,
+        -0.08111503720283508,
+        0.08261498808860779
+      ],
+      [
+        -0.05300730839371681,
+        -0.07878783345222473,
+        0.055939991027116776
+      ],
+      [
+        -0.07243431359529495,
+        -0.07345271110534668,
+        -0.002487005665898323
+      ],
+      [
+        -0.029413403943181038,
+        -0.11244901269674301,
+        0.008838992565870285
+      ],
+      [
+        0.00010759817814687267,
+        -0.11489202082157135,
+        0.01465698890388012
+      ],
+      [
+        0.029842602089047432,
+        -0.11215601116418839,
+        0.008799989707767963
+      ],
+      [
+        0.05566670745611191,
+        -0.0785602331161499,
+        0.05656098946928978
+      ],
+      [
+        0.0730557069182396,
+        -0.07306831330060959,
+        -0.0025400049053132534
+      ],
+      [
+        0.08616180717945099,
+        -0.047035302966833115,
+        -0.045869000256061554
+      ],
+      [
+        0.08332180976867676,
+        -0.04610132798552513,
+        0.03120599314570427
+      ],
+      [
+        0.03838380426168442,
+        -0.04707314819097519,
+        0.09069499373435974
+      ],
+      [
+        0.0004009008116554469,
+        -0.009167050942778587,
+        0.10024399310350418
+      ],
+      [
+        0.06711790710687637,
+        -0.010900340043008327,
+        0.0635799914598465
+      ],
+      [
+        0.08507990837097168,
+        -0.01502031646668911,
+        -0.009490001946687698
+      ],
+      [
+        0.08411310613155365,
+        0.01436469703912735,
+        -0.050537995994091034
+      ],
+      [
+        0.07953410595655441,
+        0.019935671240091324,
+        0.024437997490167618
+      ],
+      [
+        0.03478410467505455,
+        0.026437852531671524,
+        0.07880799472332001
+      ],
+      [
+        0.05183620750904083,
+        0.054304759949445724,
+        0.040814001113176346
+      ],
+      [
+        0.07304311543703079,
+        0.04442168027162552,
+        -0.011999998241662979
+      ],
+      [
+        0.02987230382859707,
+        0.08489587903022766,
+        -0.007079993840306997
+      ],
+      [
+        -0.05483970791101456,
+        0.06857218593358994,
+        -0.010589993558824062
+      ],
+      [
+        -0.03370070457458496,
+        0.07683707773685455,
+        0.021227004006505013
+      ],
+      [
+        0.00023129954934120178,
+        0.08077096194028854,
+        0.03541699796915054
+      ],
+      [
+        -0.02749580331146717,
+        0.056931059807538986,
+        0.06034200266003609
+      ],
+      [
+        -0.06446581333875656,
+        0.04803527146577835,
+        0.01692100241780281
+      ],
+      [
+        -0.08077501505613327,
+        0.014120286330580711,
+        -0.011134997010231018
+      ],
+      [
+        -0.060181908309459686,
+        0.022716164588928223,
+        0.05554400011897087
+      ],
+      [
+        0.00037610065191984177,
+        0.027389951050281525,
+        0.08866799622774124
+      ],
+      [
+        -0.0361580029129982,
+        -0.00998394563794136,
+        0.08975198864936829
+      ],
+      [
+        -0.0802801102399826,
+        -0.013759725727140903,
+        0.029159994795918465
+      ],
+      [
+        -0.08483021706342697,
+        -0.0460217110812664,
+        -0.007056002505123615
+      ],
+      [
+        -0.06355620920658112,
+        -0.04700883477926254,
+        0.06562399864196777
+      ],
+      [
+        -0.02862030453979969,
+        -0.08052493631839752,
+        0.07543598860502243
+      ],
+      [
+        -0.06727231293916702,
+        -0.07629071921110153,
+        0.028381990268826485
+      ],
+      [
+        -0.05484040826559067,
+        -0.09752791374921799,
+        0.002791992388665676
+      ],
+      [
+        -0.03651140630245209,
+        -0.10085292160511017,
+        0.037166986614465714
+      ],
+      [
+        0.000215599182411097,
+        -0.10217802971601486,
+        0.050607986748218536
+      ],
+      [
+        0.03678160533308983,
+        -0.10084912180900574,
+        0.03639699146151543
+      ],
+      [
+        0.05566660314798355,
+        -0.09762511402368546,
+        0.0027299930807203054
+      ],
+      [
+        0.06788770854473114,
+        -0.07590432465076447,
+        0.02809099107980728
+      ],
+      [
+        0.031919702887535095,
+        -0.08048713952302933,
+        0.07671598345041275
+      ],
+      [
+        0.000385800696676597,
+        -0.047318048775196075,
+        0.09943198412656784
+      ],
+      [
+        0.06661180406808853,
+        -0.04663723707199097,
+        0.06557999551296234
+      ],
+      [
+        0.08554881066083908,
+        -0.045545317232608795,
+        -0.007130003999918699
+      ],
+      [
+        0.08345591276884079,
+        -0.0127763282507658,
+        0.029207993298768997
+      ],
+      [
+        0.0376720055937767,
+        -0.009624147787690163,
+        0.08841198682785034
+      ],
+      [
+        0.06229310855269432,
+        0.023722762241959572,
+        0.05563000217080116
+      ],
+      [
+        0.08181510865688324,
+        0.01541668176651001,
+        -0.01133000012487173
+      ],
+      [
+        0.0679142102599144,
+        0.049829673022031784,
+        0.016367003321647644
+      ],
+      [
+        0.02951420471072197,
+        0.05760186165571213,
+        0.059539999812841415
+      ],
+      [
+        0.03571230545639992,
+        0.0777258649468422,
+        0.021956006065011024
+      ],
+      [
+        0.05574330687522888,
+        0.06965678185224533,
+        -0.010754995048046112
+      ]
+    ],
+    "max_mni_pos_diff_across_9_subjects_m": 0.0,
+    "n_channel_names": 63
+  },
+  "dev_representations_verified": {
+    "manifest_sha256": "45df7db2a72e6017fbe37228632334d7b5c057f4dcad1cee416ddc22742d76d9",
+    "n_all_rep_rows": 41506,
+    "n_first_trial_rows": 10296,
+    "n_stimuli": 1144,
+    "n_subjects": 9,
+    "rep_count_hist_by_subject": {
+      "sub-01": {
+        "3": 28,
+        "4": 1079,
+        "5": 37
+      },
+      "sub-02": {
+        "3": 25,
+        "4": 1072,
+        "5": 45,
+        "6": 2
+      },
+      "sub-03": {
+        "3": 9,
+        "4": 1096,
+        "5": 39
+      },
+      "sub-04": {
+        "3": 28,
+        "4": 1074,
+        "5": 40,
+        "6": 2
+      },
+      "sub-05": {
+        "4": 1091,
+        "5": 53
+      },
+      "sub-06": {
+        "4": 1098,
+        "5": 45,
+        "6": 1
+      },
+      "sub-07": {
+        "3": 2,
+        "4": 1086,
+        "5": 56
+      },
+      "sub-08": {
+        "4": 1090,
+        "5": 53,
+        "6": 1
+      },
+      "sub-09": {
+        "3": 1,
+        "4": 1109,
+        "5": 33,
+        "6": 1
+      }
+    },
+    "repr_dir": "/workspace/things-eeg2/stage7_6b_repair/dev_representations",
+    "schema": "stage7_6b_repair_dev_representations_v1",
+    "sealed_disjointness_checked": {
+      "sealed_512c": 512,
+      "sealed_512d": 512
+    },
+    "sel_ids_digest": "f1810e5650ddb9338ca679c3542bc2babcc8fe884cdea31972d431c508b1d230",
+    "split": "dev_select",
+    "subjects": [
+      "sub-01",
+      "sub-02",
+      "sub-03",
+      "sub-04",
+      "sub-05",
+      "sub-06",
+      "sub-07",
+      "sub-08",
+      "sub-09"
+    ],
+    "verified_files": {
+      "dev_targets_and_stats.safetensors": {
+        "sha256": "f39e3c9a5fccb850f7ddac1224e77002b6a36c1caad174a87b89d7a56e9e64b2",
+        "size_bytes": 68124128,
+        "tensors": {
+          "gt_clip_vith": {
+            "dtype": "torch.float32",
+            "shape": [
+              1144,
+              1024
+            ]
+          },
+          "gt_dino_l06": {
+            "dtype": "torch.float32",
+            "shape": [
+              1144,
+              768
+            ]
+          },
+          "gt_dino_l06_spatial_4x4": {
+            "dtype": "torch.float16",
+            "shape": [
+              1144,
+              16,
+              768
+            ]
+          },
+          "gt_dino_l12_global": {
+            "dtype": "torch.float32",
+            "shape": [
+              1144,
+              768
+            ]
+          },
+          "gt_dino_l12_spatial_4x4": {
+            "dtype": "torch.float16",
+            "shape": [
+              1144,
+              16,
+              768
+            ]
+          },
+          "scaler12_mean": {
+            "dtype": "torch.float32",
+            "shape": [
+              768
+            ]
+          },
+          "scaler12_scale": {
+            "dtype": "torch.float32",
+            "shape": [
+              768
+            ]
+          },
+          "scaler6_mean": {
+            "dtype": "torch.float32",
+            "shape": [
+              768
+            ]
+          },
+          "scaler6_scale": {
+            "dtype": "torch.float32",
+            "shape": [
+              768
+            ]
+          },
+          "scaler_clip_mean": {
+            "dtype": "torch.float32",
+            "shape": [
+              1024
+            ]
+          },
+          "scaler_clip_scale": {
+            "dtype": "torch.float32",
+            "shape": [
+              1024
+            ]
+          },
+          "scaler_s12_mean": {
+            "dtype": "torch.float32",
+            "shape": [
+              12288
+            ]
+          },
+          "scaler_s12_scale": {
+            "dtype": "torch.float32",
+            "shape": [
+              12288
+            ]
+          },
+          "train_fit_mean_clip_vith": {
+            "dtype": "torch.float32",
+            "shape": [
+              1024
+            ]
+          },
+          "train_fit_mean_dino_l06": {
+            "dtype": "torch.float32",
+            "shape": [
+              768
+            ]
+          },
+          "train_fit_mean_dino_l12": {
+            "dtype": "torch.float32",
+            "shape": [
+              768
+            ]
+          },
+          "train_fit_mean_dino_l12_spatial_pos": {
+            "dtype": "torch.float32",
+            "shape": [
+              16,
+              768
+            ]
+          }
+        }
+      },
+      "stage72_dev_predictions.safetensors": {
+        "sha256": "277fcdf8b0e7563923d2378e93e858dfaebb856885256f0e0a26a0abee990362",
+        "size_bytes": 488775024,
+        "tensors": {
+          "pred_clip_vith": {
+            "dtype": "torch.float32",
+            "shape": [
+              41506,
+              1024
+            ]
+          },
+          "pred_dino_l06": {
+            "dtype": "torch.float32",
+            "shape": [
+              41506,
+              768
+            ]
+          },
+          "pred_dino_l12_ridge": {
+            "dtype": "torch.float32",
+            "shape": [
+              41506,
+              768
+            ]
+          },
+          "shared_pooled": {
+            "dtype": "torch.float16",
+            "shape": [
+              41506,
+              768
+            ]
+          }
+        }
+      },
+      "stage76b_repair_dev_predictions.safetensors": {
+        "sha256": "1bcd1b41ed7f1b5705cc86a7bd19e9fffe761737d2fa9988f6fd33a8b1dfabcd",
+        "size_bytes": 2528878144,
+        "tensors": {
+          "pred_clip_vith": {
+            "dtype": "torch.float32",
+            "shape": [
+              41506,
+              1024
+            ]
+          },
+          "pred_dino_l06": {
+            "dtype": "torch.float32",
+            "shape": [
+              41506,
+              768
+            ]
+          },
+          "pred_dino_l06_spatial_4x4": {
+            "dtype": "torch.float16",
+            "shape": [
+              41506,
+              16,
+              768
+            ]
+          },
+          "pred_dino_l12": {
+            "dtype": "torch.float32",
+            "shape": [
+              41506,
+              768
+            ]
+          },
+          "pred_dino_l12_spatial_4x4": {
+            "dtype": "torch.float16",
+            "shape": [
+              41506,
+              16,
+              768
+            ]
+          },
+          "shared_pooled": {
+            "dtype": "torch.float16",
+            "shape": [
+              41506,
+              768
+            ]
+          }
+        }
+      },
+      "stage76b_repair_ubm_tokens_first_trial.safetensors": {
+        "sha256": "9754203f58261c0533f3d00d175003fb5247aba1b1278d57d33c3eef517d225f",
+        "size_bytes": 996323432,
+        "tensors": {
+          "ubm_tokens_pre_pool": {
+            "dtype": "torch.float16",
+            "shape": [
+              10296,
+              63,
+              768
+            ]
+          }
+        }
+      }
+    }
+  },
+  "extraction_reproduction_checks": {
+    "sub-01": {
+      "a0_shape": [
+        4585,
+        63,
+        100
+      ],
+      "a1_shape": [
+        4585,
+        63,
+        768
+      ],
+      "a2_shape": [
+        4585,
+        63,
+        768
+      ],
+      "a4_repro_cos_mean": null,
+      "a4_repro_max_abs_diff": null,
+      "frozen_a1_vs_adapted_a2_cos_mean": 0.7232217788696289,
+      "n_rows": 4585,
+      "old_vs_new_first_trial_a2_cos_mean": 0.9998922348022461,
+      "old_vs_new_first_trial_a2_cos_min": 0.9998341798782349,
+      "old_vs_new_first_trial_a2_max_abs_diff": 0.171875,
+      "old_vs_new_first_trial_a2_mean_abs_diff": 0.00838492065668106,
+      "old_vs_new_first_trial_a2_mean_pool_corr": 0.9999819397926331,
+      "old_vs_new_first_trial_a2_median_abs_diff": 0.0078125
+    },
+    "sub-02": {
+      "a0_shape": [
+        4600,
+        63,
+        100
+      ],
+      "a1_shape": [
+        4600,
+        63,
+        768
+      ],
+      "a2_shape": [
+        4600,
+        63,
+        768
+      ],
+      "a4_repro_cos_mean": 0.9997038245201111,
+      "a4_repro_max_abs_diff": 0.1328125,
+      "frozen_a1_vs_adapted_a2_cos_mean": 0.771917462348938,
+      "n_rows": 4600,
+      "old_vs_new_first_trial_a2_cos_mean": 0.9998893737792969,
+      "old_vs_new_first_trial_a2_cos_min": 0.9998217821121216,
+      "old_vs_new_first_trial_a2_max_abs_diff": 0.21875,
+      "old_vs_new_first_trial_a2_mean_abs_diff": 0.008220712654292583,
+      "old_vs_new_first_trial_a2_mean_pool_corr": 0.9999857544898987,
+      "old_vs_new_first_trial_a2_median_abs_diff": 0.0078125
+    },
+    "sub-03": {
+      "a0_shape": [
+        4606,
+        63,
+        100
+      ],
+      "a1_shape": [
+        4606,
+        63,
+        768
+      ],
+      "a2_shape": [
+        4606,
+        63,
+        768
+      ],
+      "a4_repro_cos_mean": 0.9997690320014954,
+      "a4_repro_max_abs_diff": 0.09765625,
+      "frozen_a1_vs_adapted_a2_cos_mean": 0.7664299011230469,
+      "n_rows": 4606,
+      "old_vs_new_first_trial_a2_cos_mean": 0.9999008774757385,
+      "old_vs_new_first_trial_a2_cos_min": 0.9998499751091003,
+      "old_vs_new_first_trial_a2_max_abs_diff": 0.1875,
+      "old_vs_new_first_trial_a2_mean_abs_diff": 0.007816585712134838,
+      "old_vs_new_first_trial_a2_mean_pool_corr": 0.9999822378158569,
+      "old_vs_new_first_trial_a2_median_abs_diff": 0.00640869140625
+    },
+    "sub-04": {
+      "a0_shape": [
+        4592,
+        63,
+        100
+      ],
+      "a1_shape": [
+        4592,
+        63,
+        768
+      ],
+      "a2_shape": [
+        4592,
+        63,
+        768
+      ],
+      "a4_repro_cos_mean": 0.9997713565826416,
+      "a4_repro_max_abs_diff": 0.109375,
+      "frozen_a1_vs_adapted_a2_cos_mean": 0.7527260184288025,
+      "n_rows": 4592,
+      "old_vs_new_first_trial_a2_cos_mean": 0.999900758266449,
+      "old_vs_new_first_trial_a2_cos_min": 0.9998350143432617,
+      "old_vs_new_first_trial_a2_max_abs_diff": 0.1875,
+      "old_vs_new_first_trial_a2_mean_abs_diff": 0.007877642288804054,
+      "old_vs_new_first_trial_a2_mean_pool_corr": 0.9999847412109375,
+      "old_vs_new_first_trial_a2_median_abs_diff": 0.0068359375
+    },
+    "sub-05": {
+      "a0_shape": [
+        4629,
+        63,
+        100
+      ],
+      "a1_shape": [
+        4629,
+        63,
+        768
+      ],
+      "a2_shape": [
+        4629,
+        63,
+        768
+      ],
+      "a4_repro_cos_mean": 0.9998043179512024,
+      "a4_repro_max_abs_diff": 0.109375,
+      "frozen_a1_vs_adapted_a2_cos_mean": 0.793189287185669,
+      "n_rows": 4629,
+      "old_vs_new_first_trial_a2_cos_mean": 0.9999119639396667,
+      "old_vs_new_first_trial_a2_cos_min": 0.9998655319213867,
+      "old_vs_new_first_trial_a2_max_abs_diff": 0.15625,
+      "old_vs_new_first_trial_a2_mean_abs_diff": 0.007382960058748722,
+      "old_vs_new_first_trial_a2_mean_pool_corr": 0.9999842643737793,
+      "old_vs_new_first_trial_a2_median_abs_diff": 0.005859375
+    },
+    "sub-06": {
+      "a0_shape": [
+        4623,
+        63,
+        100
+      ],
+      "a1_shape": [
+        4623,
+        63,
+        768
+      ],
+      "a2_shape": [
+        4623,
+        63,
+        768
+      ],
+      "a4_repro_cos_mean": 0.9998265504837036,
+      "a4_repro_max_abs_diff": 0.12744140625,
+      "frozen_a1_vs_adapted_a2_cos_mean": 0.8131605386734009,
+      "n_rows": 4623,
+      "old_vs_new_first_trial_a2_cos_mean": 0.999917209148407,
+      "old_vs_new_first_trial_a2_cos_min": 0.9998722076416016,
+      "old_vs_new_first_trial_a2_max_abs_diff": 0.25,
+      "old_vs_new_first_trial_a2_mean_abs_diff": 0.007255356293171644,
+      "old_vs_new_first_trial_a2_mean_pool_corr": 0.9999899864196777,
+      "old_vs_new_first_trial_a2_median_abs_diff": 0.005859375
+    },
+    "sub-07": {
+      "a0_shape": [
+        4630,
+        63,
+        100
+      ],
+      "a1_shape": [
+        4630,
+        63,
+        768
+      ],
+      "a2_shape": [
+        4630,
+        63,
+        768
+      ],
+      "a4_repro_cos_mean": 0.9997764229774475,
+      "a4_repro_max_abs_diff": 0.09765625,
+      "frozen_a1_vs_adapted_a2_cos_mean": 0.7569729089736938,
+      "n_rows": 4630,
+      "old_vs_new_first_trial_a2_cos_mean": 0.9998971223831177,
+      "old_vs_new_first_trial_a2_cos_min": 0.9998478293418884,
+      "old_vs_new_first_trial_a2_max_abs_diff": 0.1875,
+      "old_vs_new_first_trial_a2_mean_abs_diff": 0.0081017492339015,
+      "old_vs_new_first_trial_a2_mean_pool_corr": 0.9999849796295166,
+      "old_vs_new_first_trial_a2_median_abs_diff": 0.0078125
+    },
+    "sub-08": {
+      "a0_shape": [
+        4631,
+        63,
+        100
+      ],
+      "a1_shape": [
+        4631,
+        63,
+        768
+      ],
+      "a2_shape": [
+        4631,
+        63,
+        768
+      ],
+      "a4_repro_cos_mean": 0.999798595905304,
+      "a4_repro_max_abs_diff": 0.10546875,
+      "frozen_a1_vs_adapted_a2_cos_mean": 0.7758910059928894,
+      "n_rows": 4631,
+      "old_vs_new_first_trial_a2_cos_mean": 0.999902606010437,
+      "old_vs_new_first_trial_a2_cos_min": 0.9998430013656616,
+      "old_vs_new_first_trial_a2_max_abs_diff": 0.1875,
+      "old_vs_new_first_trial_a2_mean_abs_diff": 0.007865512743592262,
+      "old_vs_new_first_trial_a2_mean_pool_corr": 0.999985933303833,
+      "old_vs_new_first_trial_a2_median_abs_diff": 0.0068359375
+    },
+    "sub-09": {
+      "a0_shape": [
+        4610,
+        63,
+        100
+      ],
+      "a1_shape": [
+        4610,
+        63,
+        768
+      ],
+      "a2_shape": [
+        4610,
+        63,
+        768
+      ],
+      "a4_repro_cos_mean": 0.9997554421424866,
+      "a4_repro_max_abs_diff": 0.107421875,
+      "frozen_a1_vs_adapted_a2_cos_mean": 0.7853354215621948,
+      "n_rows": 4610,
+      "old_vs_new_first_trial_a2_cos_mean": 0.9999102354049683,
+      "old_vs_new_first_trial_a2_cos_min": 0.999850332736969,
+      "old_vs_new_first_trial_a2_max_abs_diff": 0.1875,
+      "old_vs_new_first_trial_a2_mean_abs_diff": 0.007492267061024904,
+      "old_vs_new_first_trial_a2_mean_pool_corr": 0.999986469745636,
+      "old_vs_new_first_trial_a2_median_abs_diff": 0.005859375
+    }
+  },
+  "flattening_order": "channel_then_time",
+  "flattening_order_verified_adapted": {
+    "n_channels": 63,
+    "n_samples": 100,
+    "n_times": 1,
+    "n_tokens": 63,
+    "patch_size": 100,
+    "perturbation_diagnostics": {
+      "c0_peak_over_median": 23.71802545917507,
+      "clast_peak_over_median": 8.771075544975297,
+      "peak_c0_t0": 0,
+      "peak_clast_t0": 62
+    },
+    "token_dim": 768,
+    "token_order": "channel_then_time"
+  },
+  "flattening_order_verified_frozen": {
+    "n_channels": 63,
+    "n_samples": 100,
+    "n_times": 1,
+    "n_tokens": 63,
+    "patch_size": 100,
+    "perturbation_diagnostics": {
+      "c0_peak_over_median": 31.34202638318852,
+      "clast_peak_over_median": 9.974035444609074,
+      "peak_c0_t0": 0,
+      "peak_clast_t0": 62
+    },
+    "token_dim": 768,
+    "token_order": "channel_then_time"
+  },
+  "frozen_vs_adapted_probe_isolation": {
+    "all_models_eval_dropout_disabled": true,
+    "frozen_has_zero_lora_params": true,
+    "frozen_has_zero_subject_affine": true,
+    "probe_cosine_mean": 0.725020170211792,
+    "probe_max_abs_diff": 6.84375
+  },
+  "n_channels": 63,
+  "n_time_patches": 1,
+  "n_transformer_blocks": null,
+  "original_ubm_output_shape_per_obs": [
+    63,
+    768
+  ],
+  "padding_and_masking_rules": "AttentivePool masks tokens where x.abs().amax(dim=-1) == 0; observed zero-token fraction across all extracted observations: A1=0.000000, A2=0.000000.",
+  "preprocessed_eeg_shape_per_obs": [
+    63,
+    100
+  ],
+  "schema": "stage7_8_token_audit_v1",
+  "session_metadata_audit": {
+    "example_sessions_sub01": [
+      "ses-01",
+      "ses-02",
+      "ses-03",
+      "ses-04"
+    ],
+    "n_unique_runs_sub01": 20,
+    "neuro_cache_top_keys": [
+      "adjacent_context_audit",
+      "cache_digest",
+      "channel_positions_sha256",
+      "channels",
+      "complete_reserved_image_ids",
+      "cross_subject_reserved_digest",
+      "dataset",
+      "duration_s",
+      "frequency_hz",
+      "holdout",
+      "leakage_audit",
+      "manifest",
+      "manifest_sha256",
+      "n_channels",
+      "n_samples",
+      "n_train",
+      "n_val_holdout",
+      "n_val_multirep",
+      "onset_offset_s",
+      "recording_fif_sha256",
+      "safetensors_path",
+      "schema",
+      "split_meta",
+      "subject",
+      "tensor_sha256",
+      "train_rows",
+      "ubm_contract",
+      "ubm_revision",
+      "val_holdout_rows",
+      "val_multirep_rows"
+    ],
+    "note": "Recovered per-trial session (ses-01..ses-04) and run (task-train_run-XX) directly from neuro-cache `recording_id`; cross-session and within-session reliability reported separately for A0..A6.",
+    "session_like_row_keys": [
+      "recording_id"
+    ],
+    "session_metadata_available": true,
+    "things_root_inspected_entries": [],
+    "val_multirep_row_keys": [
+      "image_id",
+      "onset_sample",
+      "recording_id",
+      "start_sample",
+      "stimulus_path"
+    ]
+  },
+  "shards_manifest": {
+    "sub-01": {
+      "a0": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a0_eeg_sub-01.safetensors",
+        "sha256": "46fdd0bfabda2fad46562929736edaa3fa18f869b54cb36aabdc0d35e3947acb",
+        "shape": [
+          4585,
+          63,
+          100
+        ]
+      },
+      "a1": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a1_frozen_ubm_sub-01.safetensors",
+        "sha256": "bcab9a11a87d2546a44aa2b363c0714babef5d36655b3d95dda929e8bb3b2abe",
+        "shape": [
+          4585,
+          63,
+          768
+        ]
+      },
+      "a2": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a2_adapted_ubm_sub-01.safetensors",
+        "sha256": "01fcc7d56c9feb033152a3e2490d5aabf7edd1e4446e40b69288418f72ece38c",
+        "shape": [
+          4585,
+          63,
+          768
+        ]
+      }
+    },
+    "sub-02": {
+      "a0": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a0_eeg_sub-02.safetensors",
+        "sha256": "7e9ba7a70e054ba4d08fbc0fadbaeab1075d0416f323f032624cd5b2f7963bf2",
+        "shape": [
+          4600,
+          63,
+          100
+        ]
+      },
+      "a1": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a1_frozen_ubm_sub-02.safetensors",
+        "sha256": "b8e9eade7c98eea3f7e085617585522c0b8f843470bde37ff8bb7adfe6400025",
+        "shape": [
+          4600,
+          63,
+          768
+        ]
+      },
+      "a2": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a2_adapted_ubm_sub-02.safetensors",
+        "sha256": "a6834bec4a08202d99df5330737e7a26361bc3664bd29f85ef76476dbe7fd987",
+        "shape": [
+          4600,
+          63,
+          768
+        ]
+      }
+    },
+    "sub-03": {
+      "a0": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a0_eeg_sub-03.safetensors",
+        "sha256": "e4b28f78179065c32040cdabc8203d52e3b3853464d6ed6e4a5b336379382320",
+        "shape": [
+          4606,
+          63,
+          100
+        ]
+      },
+      "a1": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a1_frozen_ubm_sub-03.safetensors",
+        "sha256": "0afd02dc80813edb484851f54a3f61ce1125339e6111ec17ecc1bb32754e2388",
+        "shape": [
+          4606,
+          63,
+          768
+        ]
+      },
+      "a2": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a2_adapted_ubm_sub-03.safetensors",
+        "sha256": "19f23017d6d2c8e4ba3364e6e6a6fc43046fb5d472520c4cfce9de4732b308de",
+        "shape": [
+          4606,
+          63,
+          768
+        ]
+      }
+    },
+    "sub-04": {
+      "a0": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a0_eeg_sub-04.safetensors",
+        "sha256": "b9e3e683baa32a99db027b1de88140e12933564c5765cb9361538b340385c55b",
+        "shape": [
+          4592,
+          63,
+          100
+        ]
+      },
+      "a1": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a1_frozen_ubm_sub-04.safetensors",
+        "sha256": "6d40c3cc07354903473ad5d1756e62525c3f635b98d7fd4f6277a60976495eb5",
+        "shape": [
+          4592,
+          63,
+          768
+        ]
+      },
+      "a2": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a2_adapted_ubm_sub-04.safetensors",
+        "sha256": "8d54e6890961cac52987ea743f8335cd501c048cf7b7f22cd0faa0087f9a9d47",
+        "shape": [
+          4592,
+          63,
+          768
+        ]
+      }
+    },
+    "sub-05": {
+      "a0": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a0_eeg_sub-05.safetensors",
+        "sha256": "4af5acf190af2a3c7ce1d2d10fa4551713ae806077ad470bdf98c8cabc60596c",
+        "shape": [
+          4629,
+          63,
+          100
+        ]
+      },
+      "a1": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a1_frozen_ubm_sub-05.safetensors",
+        "sha256": "83a7b8befd3c239a5428f8ff6a3f683dd7012118cf93d539dae34a23fcc3c47f",
+        "shape": [
+          4629,
+          63,
+          768
+        ]
+      },
+      "a2": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a2_adapted_ubm_sub-05.safetensors",
+        "sha256": "a885cb1eb25c79b2800c6e6c81eb336c505ce8a4b5383a7ea3f94b33a0fe5580",
+        "shape": [
+          4629,
+          63,
+          768
+        ]
+      }
+    },
+    "sub-06": {
+      "a0": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a0_eeg_sub-06.safetensors",
+        "sha256": "b48ce00b7c6442cc201129f8cc261286e26ded3a7da6593031ff63cc4150616c",
+        "shape": [
+          4623,
+          63,
+          100
+        ]
+      },
+      "a1": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a1_frozen_ubm_sub-06.safetensors",
+        "sha256": "76802303e3ac6bc901a8e7b100a61c63daeb81fabaa4c060f03e4340b8137d1a",
+        "shape": [
+          4623,
+          63,
+          768
+        ]
+      },
+      "a2": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a2_adapted_ubm_sub-06.safetensors",
+        "sha256": "40215d34fa854da8427be50c443035864b1db82e97224149061cdacd808a5bbc",
+        "shape": [
+          4623,
+          63,
+          768
+        ]
+      }
+    },
+    "sub-07": {
+      "a0": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a0_eeg_sub-07.safetensors",
+        "sha256": "e8d5cb512496d14e4cc89412ee14638274e3210d3d1d5374752a0ad4e7ac4a75",
+        "shape": [
+          4630,
+          63,
+          100
+        ]
+      },
+      "a1": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a1_frozen_ubm_sub-07.safetensors",
+        "sha256": "9cd03e6369e60aae6e49e8f214393680620bb19d041a7a835aef68918be32691",
+        "shape": [
+          4630,
+          63,
+          768
+        ]
+      },
+      "a2": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a2_adapted_ubm_sub-07.safetensors",
+        "sha256": "6637d81e59c8fc407043971bc2ed55b8de4ce4a9effae719bc555ebcf2b224a6",
+        "shape": [
+          4630,
+          63,
+          768
+        ]
+      }
+    },
+    "sub-08": {
+      "a0": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a0_eeg_sub-08.safetensors",
+        "sha256": "49657ff5959a4b113b149ae472456acf414c3db66ca0d2304e497bd9ed857116",
+        "shape": [
+          4631,
+          63,
+          100
+        ]
+      },
+      "a1": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a1_frozen_ubm_sub-08.safetensors",
+        "sha256": "77591313dad9af618d3b1673192ce0546c2bf8d042346e05158584421f09d941",
+        "shape": [
+          4631,
+          63,
+          768
+        ]
+      },
+      "a2": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a2_adapted_ubm_sub-08.safetensors",
+        "sha256": "2c7fefdc381fad9d97418bbae5af865df00e0a6cd1f8e1f037dca04e1e565ddd",
+        "shape": [
+          4631,
+          63,
+          768
+        ]
+      }
+    },
+    "sub-09": {
+      "a0": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a0_eeg_sub-09.safetensors",
+        "sha256": "5d08fa21b027f459073beb9cc5cf7f753a8277a3f5b15ad274e65d2ec23d4ea0",
+        "shape": [
+          4610,
+          63,
+          100
+        ]
+      },
+      "a1": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a1_frozen_ubm_sub-09.safetensors",
+        "sha256": "37971210600a74c18a02754e768f40295e8a0719d4fd0adcd04f80f8907c1429",
+        "shape": [
+          4610,
+          63,
+          768
+        ]
+      },
+      "a2": {
+        "path": "/workspace/things-eeg2/stage7_8/representations/a2_adapted_ubm_sub-09.safetensors",
+        "sha256": "8f8f2cd6c98346e04cc2e6d169ced888696ab8b071626883478c061f7f766d35",
+        "shape": [
+          4610,
+          63,
+          768
+        ]
+      }
+    }
+  },
+  "smoke": false,
+  "special_tokens_present": false,
+  "special_tokens_verification": "n_tokens (63) == n_channels (63) * n_times (1); no CLS or register tokens.",
+  "systematically_invalid_tokens": false,
+  "temporal_position": "Single temporal patch (T=1) covering all 100 preprocessed EEG samples (sfreq=200.0 Hz, onset_offset_s=0.0, duration_s=0.5s -> window 0.0\u20130.5s).",
+  "time_patch_samples": 100,
+  "token_axis_meaning": "Axis 1 has 63 tokens = 63 EEG electrodes x 1 temporal patch (100 samples, patch_size=100). Each token index c in [0..62] corresponds 1-to-1 to EEG electrode c across the entire stimulus trial window.",
+  "ubm_model": "facebook/universal-brain-base",
+  "ubm_revision": "v0.1",
+  "validity_stats": {
+    "a0_nonfinite_count": 0,
+    "a1_nonfinite_count": 0,
+    "a1_zero_token_frac": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "a2_nonfinite_count": 0,
+    "a2_zero_token_frac": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "wall_seconds": 253.98
+}
