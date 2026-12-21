@@ -29,6 +29,7 @@ for _k, _v in (("OPENBLAS_NUM_THREADS", "1"), ("OMP_NUM_THREADS", "8"), ("MKL_NU
 import argparse
 import json
 import math
+import multiprocessing as mp
 import sys
 import time
 from pathlib import Path
@@ -72,6 +73,91 @@ from mindseye.stage7_7_diagnostics import (  # noqa: E402
 
 def _log(msg: str) -> None:
     print(f"[Stage7.7-A] {msg}", flush=True)
+
+
+_FORK_CTX: dict[str, Any] = {}
+
+
+def _sec3_worker(item: tuple[int, str]) -> tuple[str, dict[str, Any], dict[str, Any], bool]:
+    s_i, subj = item
+    ctx = _FORK_CTX
+    idx_s = ctx["subj_index"][subj]
+    rows_s = idx_s["row_indices"]
+    x_s = ctx["tensor"][rows_s].float().numpy()
+    if ctx["is_spatial"]:
+        x_s = (x_s - x_s.mean(axis=1, keepdims=True)).reshape(len(rows_s), -1)
+
+    val_row_ids = [ctx["all_rep_alignment"][int(r)]["val_multirep_row_idx"] for r in rows_s]
+    sess_ids = _try_load_session_ids(ctx["neuro_cache_dir"], ctx["cache_tag"], subj, val_row_ids)
+    has_sess = sess_ids is not None
+
+    vd = decompose_repetition_variance(x_s, idx_s["stim_indices"])
+    vd_clean = {k: v for k, v in vd.items() if k not in ("per_dim_signal_var", "per_dim_noise_var")}
+
+    cov_res = cross_repetition_covariance_audit(
+        x_s,
+        idx_s["by_stim"],
+        n_splits=int(ctx["n_splits"]),
+        n_spec_splits=5 if ctx["is_spatial"] else 10,
+        n_null_shuffles=int(ctx["n_null_shuffles"]),
+        seed=20260707 + 101 * s_i,
+        cov_ks=STAGE7_7_COV_KS,
+        session_ids=sess_ids,
+    )
+    return subj, vd_clean, cov_res, has_sess
+
+
+def _sec4_worker(item: tuple[int, str]) -> tuple[str, dict[str, Any], dict[str, Any], dict[str, Any]]:
+    s_i, subj = item
+    ctx = _FORK_CTX
+    idx_s = ctx["subj_index"][subj]
+    mode = ctx["mode"]
+    x_all = ctx["tensor"][idx_s["row_indices"]].float().numpy()
+    x_agg = aggregate_subject_reps(x_all, idx_s, mode=mode)
+    pca_res = evaluate_pca_subspace_alignment(
+        x_agg, ctx["gt_l12_sel"], ctx["pca_gt"], ks=STAGE7_7_PCA_KS,
+        all_reps_pred=x_all if mode == "first" else None,
+        all_reps_stim_indices=idx_s["stim_indices"] if mode == "first" else None,
+    )
+    dir_res = directional_alignment_audit(x_agg, ctx["gt_l12_sel"], ctx["mu_l12_tr"])
+    geom_res = representation_geometry_audit(
+        x_agg, ctx["gt_l12_sel"], ctx["mu_l12_tr"], n_folds=5, seed=20260707 + 37 * s_i
+    )
+    return subj, pca_res, dir_res, geom_res
+
+
+def _sec5_worker(item: tuple[int, str]) -> tuple[str, dict[str, Any], dict[str, Any]]:
+    s_i, subj = item
+    ctx = _FORK_CTX
+    idx_s = ctx["subj_index"][subj]
+    mode = ctx["mode"]
+    g_all = ctx["st_76_g"][idx_s["row_indices"]].float().numpy()
+    s_all = ctx["st_76_s"][idx_s["row_indices"]].float().numpy()
+    g_agg = aggregate_subject_reps(g_all, idx_s, mode=mode)
+    s_agg = aggregate_subject_reps(s_all, idx_s, mode=mode)
+    ind_res = spatial_global_independence_audit(
+        g_agg, s_agg, ctx["gt_s12_sel"],
+        train_pos_mean_s4=ctx["mu_s12_pos_tr"],
+        all_reps_g=g_all if mode == "first" else None,
+        all_reps_s=s_all if mode == "first" else None,
+        all_reps_stim_indices=idx_s["stim_indices"] if mode == "first" else None,
+        n_folds=5, seed=20260707 + 53 * s_i,
+    )
+    dct_res = spatial_dct_frequency_audit(
+        s_agg, ctx["gt_s12_sel"],
+        train_pos_mean_s4=ctx["mu_s12_pos_tr"],
+        all_reps_s=s_all if mode == "first" else None,
+        all_reps_stim_indices=idx_s["stim_indices"] if mode == "first" else None,
+    )
+    return subj, ind_res, dct_res
+
+
+def _run_subject_jobs(worker_fn: Any, items: Sequence[tuple[int, str]], workers: int) -> list[Any]:
+    n_w = min(int(workers), len(items))
+    if n_w <= 1:
+        return [worker_fn(it) for it in items]
+    with mp.get_context("fork").Pool(processes=n_w) as pool:
+        return list(pool.map(worker_fn, items))
 
 
 def _macro_mean_dict(dicts: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
@@ -224,6 +310,7 @@ def main() -> None:
     p.add_argument("--split-seed", type=int, default=20260501)
     p.add_argument("--n-splits", type=int, default=100)
     p.add_argument("--n-null-shuffles", type=int, default=20)
+    p.add_argument("--workers", type=int, default=9)
     p.add_argument("--output-dir", type=Path, default=Path("/workspace/things-eeg2/stage7_7/phase_a"))
     args = p.parse_args()
 
@@ -290,7 +377,12 @@ def main() -> None:
     # ------------------------------------------------------------------
     # §3. Repetition Reliability & Signal Decomposition (8 reps x 9 subjects)
     # ------------------------------------------------------------------
-    _log(f"§3 Running repetition variance decomposition & {args.n_splits}-split cross-repetition covariance...")
+    torch.set_num_threads(1)
+    subj_items = list(enumerate(subjects))
+    _log(
+        f"§3 Running repetition variance decomposition & {args.n_splits}-split cross-repetition covariance "
+        f"(workers={args.workers})..."
+    )
     rep_specs: list[tuple[str, torch.Tensor, bool]] = [
         ("stage72_shared_pooled", st_72["shared_pooled"], False),
         ("stage72_dino_l06", st_72["pred_dino_l06"], False),
@@ -306,36 +398,23 @@ def main() -> None:
     session_meta_available = False
     for rep_name, tensor, is_spatial in rep_specs:
         t_r = time.time()
+        _FORK_CTX.clear()
+        _FORK_CTX.update({
+            "subj_index": subj_index,
+            "tensor": tensor,
+            "is_spatial": is_spatial,
+            "all_rep_alignment": all_rep_alignment,
+            "neuro_cache_dir": args.neuro_cache_dir,
+            "cache_tag": args.cache_tag,
+            "n_splits": int(args.n_splits),
+            "n_null_shuffles": int(args.n_null_shuffles),
+        })
         per_subj_var: dict[str, Any] = {}
         per_subj_cov: dict[str, Any] = {}
-        for s_i, subj in enumerate(subjects):
-            idx_s = subj_index[subj]
-            rows_s = idx_s["row_indices"]
-            x_s = tensor[rows_s].float().numpy()
-            if is_spatial:
-                # Zero-mean spatial residual per image, flattened [N_obs, 12288]
-                x_s = (x_s - x_s.mean(axis=1, keepdims=True)).reshape(len(rows_s), -1)
-
-            val_row_ids = [all_rep_alignment[int(r)]["val_multirep_row_idx"] for r in rows_s]
-            sess_ids = _try_load_session_ids(args.neuro_cache_dir, args.cache_tag, subj, val_row_ids)
-            if sess_ids is not None:
+        for subj, vd_clean, cov_res, has_sess in _run_subject_jobs(_sec3_worker, subj_items, args.workers):
+            if has_sess:
                 session_meta_available = True
-
-            vd = decompose_repetition_variance(x_s, idx_s["stim_indices"])
-            # Strip large per-dim arrays before JSON serialization
-            vd_clean = {k: v for k, v in vd.items() if k not in ("per_dim_signal_var", "per_dim_noise_var")}
             per_subj_var[subj] = vd_clean
-
-            cov_res = cross_repetition_covariance_audit(
-                x_s,
-                idx_s["by_stim"],
-                n_splits=int(args.n_splits),
-                n_spec_splits=5 if is_spatial else 10,
-                n_null_shuffles=int(args.n_null_shuffles),
-                seed=20260707 + 101 * s_i,
-                cov_ks=STAGE7_7_COV_KS,
-                session_ids=sess_ids,
-            )
             per_subj_cov[subj] = cov_res
 
         macro_var = _macro_mean_dict(list(per_subj_var.values()))
@@ -378,23 +457,22 @@ def main() -> None:
     for model_tag, tensor in align_specs:
         for mode in ("first", "avg"):
             key = f"{model_tag}_{mode}"
+            _FORK_CTX.clear()
+            _FORK_CTX.update({
+                "subj_index": subj_index,
+                "tensor": tensor,
+                "mode": mode,
+                "gt_l12_sel": gt_l12_sel,
+                "pca_gt": pca_gt,
+                "mu_l12_tr": mu_l12_tr,
+            })
             per_s_pca: dict[str, Any] = {}
             per_s_dir: dict[str, Any] = {}
             per_s_geom: dict[str, Any] = {}
-            for s_i, subj in enumerate(subjects):
-                idx_s = subj_index[subj]
-                x_all = tensor[idx_s["row_indices"]].float().numpy()
-                x_agg = aggregate_subject_reps(x_all, idx_s, mode=mode)
-
-                per_s_pca[subj] = evaluate_pca_subspace_alignment(
-                    x_agg, gt_l12_sel, pca_gt, ks=STAGE7_7_PCA_KS,
-                    all_reps_pred=x_all if mode == "first" else None,
-                    all_reps_stim_indices=idx_s["stim_indices"] if mode == "first" else None,
-                )
-                per_s_dir[subj] = directional_alignment_audit(x_agg, gt_l12_sel, mu_l12_tr)
-                per_s_geom[subj] = representation_geometry_audit(
-                    x_agg, gt_l12_sel, mu_l12_tr, n_folds=5, seed=20260707 + 37 * s_i
-                )
+            for subj, pca_res, dir_res, geom_res in _run_subject_jobs(_sec4_worker, subj_items, args.workers):
+                per_s_pca[subj] = pca_res
+                per_s_dir[subj] = dir_res
+                per_s_geom[subj] = geom_res
             sec4_pca[key] = {"train_macro": _macro_mean_dict(list(per_s_pca.values())), "per_subject": per_s_pca}
             sec4_dir[key] = {"train_macro": _macro_mean_dict(list(per_s_dir.values())), "per_subject": per_s_dir}
             sec4_geom[key] = {"train_macro": _macro_mean_dict(list(per_s_geom.values())), "per_subject": per_s_geom}
@@ -419,29 +497,20 @@ def main() -> None:
     sec5_indep: dict[str, Any] = {}
     sec5_dct: dict[str, Any] = {}
     for mode in ("first", "avg"):
+        _FORK_CTX.clear()
+        _FORK_CTX.update({
+            "subj_index": subj_index,
+            "mode": mode,
+            "st_76_g": st_76["pred_dino_l12"],
+            "st_76_s": st_76["pred_dino_l12_spatial_4x4"],
+            "gt_s12_sel": gt_s12_sel,
+            "mu_s12_pos_tr": mu_s12_pos_tr,
+        })
         per_s_ind: dict[str, Any] = {}
         per_s_dct: dict[str, Any] = {}
-        for s_i, subj in enumerate(subjects):
-            idx_s = subj_index[subj]
-            g_all = st_76["pred_dino_l12"][idx_s["row_indices"]].float().numpy()
-            s_all = st_76["pred_dino_l12_spatial_4x4"][idx_s["row_indices"]].float().numpy()
-            g_agg = aggregate_subject_reps(g_all, idx_s, mode=mode)
-            s_agg = aggregate_subject_reps(s_all, idx_s, mode=mode)
-
-            per_s_ind[subj] = spatial_global_independence_audit(
-                g_agg, s_agg, gt_s12_sel,
-                train_pos_mean_s4=mu_s12_pos_tr,
-                all_reps_g=g_all if mode == "first" else None,
-                all_reps_s=s_all if mode == "first" else None,
-                all_reps_stim_indices=idx_s["stim_indices"] if mode == "first" else None,
-                n_folds=5, seed=20260707 + 53 * s_i,
-            )
-            per_s_dct[subj] = spatial_dct_frequency_audit(
-                s_agg, gt_s12_sel,
-                train_pos_mean_s4=mu_s12_pos_tr,
-                all_reps_s=s_all if mode == "first" else None,
-                all_reps_stim_indices=idx_s["stim_indices"] if mode == "first" else None,
-            )
+        for subj, ind_res, dct_res in _run_subject_jobs(_sec5_worker, subj_items, args.workers):
+            per_s_ind[subj] = ind_res
+            per_s_dct[subj] = dct_res
         sec5_indep[mode] = {"train_macro": _macro_mean_dict(list(per_s_ind.values())), "per_subject": per_s_ind}
         sec5_dct[mode] = {"train_macro": _macro_mean_dict(list(per_s_dct.values())), "per_subject": per_s_dct}
         im = sec5_indep[mode]["train_macro"]
@@ -454,6 +523,7 @@ def main() -> None:
             f"dR2={im['incremental_r2_from_spatial_over_global']:+.5f} "
             f"(G->S R2={im['r2_global_predicting_pred_spatial']:.4f})"
         )
+    _FORK_CTX.clear()
 
     _plot_dct_heatmaps(
         sec5_dct["first"]["train_macro"],
