@@ -51,7 +51,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import run_stage7_05_feasibility as s705  # noqa: E402
 import run_stage7_1_unified_base as s71  # noqa: E402
-import run_stage7_3 as s73  # noqa: E402
+
+DEFAULT_S72_DIR = Path("/workspace/things-eeg2/stage7_2_dual_teacher")
 from mindseye.cache import atomic_path, digest, sha256_file, write_json  # noqa: E402
 from mindseye.stage5_ubm import TargetStandardScaler  # noqa: E402
 from mindseye.stage6_2_rae import (  # noqa: E402
@@ -256,6 +257,7 @@ def run_extract_mode(args: argparse.Namespace) -> dict[str, Any]:
     assert not any("lora_" in n for n, _ in frozen_ubm.named_parameters()), "Frozen UBM must have zero LoRA params!"
 
     _log("Loading ADAPTED Stage 7.6b-repair C2 ep04 stack...")
+    import run_stage7_3 as s73
     stack_76 = s73._build_fresh_stack_from_s67(
         args=args, store=store, rows=rows, train_subjects=all_subjects, device=device
     )
@@ -616,6 +618,13 @@ def run_extract_mode(args: argparse.Namespace) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 _G_SHARED: dict[str, Any] = {}
+
+
+def _init_spawn_worker(shared_path: str) -> None:
+    """Load shared read-only Phase A/D context into a spawned worker (no OpenMP fork deadlock)."""
+    global _G_SHARED
+    torch.set_num_threads(1)
+    _G_SHARED = torch.load(shared_path, map_location="cpu", weights_only=False)
 
 
 def _analyze_one_subject_worker(subj: str) -> tuple[str, dict[str, Any]]:
@@ -1392,8 +1401,12 @@ def run_analyze_mode(args: argparse.Namespace) -> dict[str, Any]:
     )
     per_subj_out: dict[str, dict[str, Any]] = {}
     if n_workers > 1 and len(subjects) > 1:
-        ctx = mp.get_context("fork")
-        with ctx.Pool(processes=n_workers) as pool:
+        shared_path = out_root / "phase_ad_units" / "_shared_ctx.pt"
+        shared_path.parent.mkdir(parents=True, exist_ok=True)
+        with atomic_path(shared_path) as tmp:
+            torch.save(_G_SHARED, tmp)
+        ctx = mp.get_context("spawn")
+        with ctx.Pool(processes=n_workers, initializer=_init_spawn_worker, initargs=(str(shared_path),)) as pool:
             for subj, res in pool.imap_unordered(_analyze_one_subject_worker, subjects):
                 per_subj_out[subj] = res
     else:
@@ -1665,7 +1678,7 @@ def main() -> None:
     p.add_argument("--workspace-root", type=Path, default=Path("/workspace/things-eeg2"))
     p.add_argument("--repr-dir", type=Path, default=Path("/workspace/things-eeg2/stage7_6b_repair/dev_representations"))
     p.add_argument("--repair-run-dir", type=Path, default=Path("/workspace/things-eeg2/stage7_6b_repair/run"))
-    p.add_argument("--s72-dir", type=Path, default=s73.DEFAULT_S72_DIR)
+    p.add_argument("--s72-dir", type=Path, default=DEFAULT_S72_DIR)
     p.add_argument("--s70-dir", type=Path, default=s71.DEFAULT_S70_DIR)
     p.add_argument("--s67-dir", type=Path, default=s71.DEFAULT_S67_DIR)
     p.add_argument("--a0-artifact-dir", type=Path, default=s71.DEFAULT_A0_DIR)
