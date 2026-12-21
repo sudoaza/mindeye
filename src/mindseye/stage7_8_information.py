@@ -986,6 +986,8 @@ def select_alpha_inner_cv_from_gram(
     mse_acc: dict[float, float] = {float(a): 0.0 for a in alphas}
     n_tot = 0
 
+    use_cuda = _EIGH_DEVICE == "cuda" and G_tr_tr.shape[0] >= 512 and torch.cuda.is_available()
+
     for f in uniq_f:
         va = np.flatnonzero(folds == f)
         tr = np.flatnonzero(folds != f)
@@ -993,14 +995,38 @@ def select_alpha_inner_cv_from_gram(
         K_tr_n, K_va_n, _ = _center_kernel_from_raw_gram(
             G_tr_tr[np.ix_(tr, tr)], G_tr_tr[np.ix_(va, tr)], weights_tr=w_in
         )
-        preds = fit_predict_dual_kernel_ridge_multi_alpha(
-            K_tr_n, K_va_n, Y_tr[tr], alphas=alphas, weights_tr=w_in
-        )
         Y_va = Y_tr[va]
         n_va = len(va)
         n_tot += n_va
-        for a, yhat in preds.items():
-            mse_acc[float(a)] += float(np.sum((yhat - Y_va) ** 2))
+        if use_cuda:
+            Y_t = torch.from_numpy(np.ascontiguousarray(Y_tr[tr], dtype=np.float64)).to("cuda")
+            Y_va_t = torch.from_numpy(np.ascontiguousarray(Y_va, dtype=np.float64)).to("cuda")
+            if w_in is None:
+                mu_y = Y_t.mean(dim=0, keepdim=True)
+                Yw = Y_t - mu_y
+            else:
+                w_t = torch.from_numpy(np.ascontiguousarray(w_in, dtype=np.float64)).to("cuda")
+                p_t = w_t / max(float(w_t.sum().item()), 1e-18)
+                mu_y = (p_t @ Y_t).unsqueeze(0)
+                Yw = torch.sqrt(w_t)[:, None] * (Y_t - mu_y)
+            K_t = torch.from_numpy(np.ascontiguousarray(0.5 * (K_tr_n + K_tr_n.T), dtype=np.float64)).to("cuda")
+            K_va_t = torch.from_numpy(np.ascontiguousarray(K_va_n, dtype=np.float64)).to("cuda")
+            lam_t, Q_t = torch.linalg.eigh(K_t)
+            lam_t = torch.clamp(lam_t, min=0.0)
+            Qt_Y = Q_t.T @ Yw
+            K_va_Q = K_va_t @ Q_t
+            diff_base = Y_va_t - mu_y
+            for a in alphas:
+                af = float(a)
+                inv = 1.0 / (lam_t + af)
+                pred_c = (K_va_Q * inv[None, :]) @ Qt_Y
+                mse_acc[af] += float(torch.sum((pred_c - diff_base) ** 2).item())
+        else:
+            preds = fit_predict_dual_kernel_ridge_multi_alpha(
+                K_tr_n, K_va_n, Y_tr[tr], alphas=alphas, weights_tr=w_in
+            )
+            for a, yhat in preds.items():
+                mse_acc[float(a)] += float(np.sum((yhat - Y_va) ** 2))
 
     mse_mean = {a: v / max(float(n_tot * Y_tr.shape[1]), 1.0) for a, v in mse_acc.items()}
     best_alpha = min(mse_mean.keys(), key=lambda a: mse_mean[a])

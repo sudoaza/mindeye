@@ -937,11 +937,13 @@ def _analyze_one_subject_worker(subj: str) -> tuple[str, dict[str, Any]]:
 
     for t_idx in range(n_tok_eval):
         xt = a2[:, t_idx, :]  # [N_rows, 768]
-        gm_t = _grams_from_lowd(xt)
+        xt_f, xt_a = _agg_first_and_avg(xt)
+        gm_t_avg_avg = xt_a @ xt_a.T
+        gm_t_first_avg = xt_f @ xt_a.T
         # Standalone token probe
         pt = cross_fit_visual_probe_from_grams(
-            G_avg_avg=gm_t["G_avg_avg"],
-            G_first_avg=gm_t["G_first_avg"],
+            G_avg_avg=gm_t_avg_avg,
+            G_first_avg=gm_t_first_avg,
             Y_global=Y_g,
             Y_spatial_dct15=Y_s15,
             folds_pack=folds,
@@ -960,8 +962,8 @@ def _analyze_one_subject_worker(subj: str) -> tuple[str, dict[str, Any]]:
 
         # Incremental probe: [mean_pool, token_t] -> exact sum of raw Gram matrices!
         pt_inc = cross_fit_visual_probe_from_grams(
-            G_avg_avg=gm_p3["G_avg_avg"] + gm_t["G_avg_avg"],
-            G_first_avg=gm_p3["G_first_avg"] + gm_t["G_first_avg"],
+            G_avg_avg=gm_p3["G_avg_avg"] + gm_t_avg_avg,
+            G_first_avg=gm_p3["G_first_avg"] + gm_t_first_avg,
             Y_global=Y_g,
             Y_spatial_dct15=None,
             folds_pack=folds,
