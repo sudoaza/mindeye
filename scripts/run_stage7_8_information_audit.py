@@ -692,20 +692,29 @@ def _analyze_one_subject_worker(subj: str) -> tuple[str, dict[str, Any]]:
         xa = np.stack([X[r].mean(axis=0) for r in by_stim], axis=0).astype(np.float64, copy=False)
         return xf, xa
 
-    # Precompute sample-space Gram matrices ONCE for high-D representations (reused across §4, §5, §11!)
-    G_a0_all = (a0_flat @ a0_flat.T).astype(np.float64)
-    G_a1_all = (a1_flat @ a1_flat.T).astype(np.float64)
-    G_a2_all = (a2_flat @ a2_flat.T).astype(np.float64)
-    G_a6_all = (a6_flat @ a6_flat.T).astype(np.float64)
-
-    # Sparse averaging matrix W_avg [n_stim, n_rows] for fast exact Gram projection
-    W_avg = np.zeros((n_stim, len(global_rows)), dtype=np.float64)
-    for si, rlist in enumerate(by_stim):
-        W_avg[si, rlist] = 1.0 / float(len(rlist))
+    # Load GPU-precomputed sample-space Gram matrices if available, else compute on CPU
+    p_gram = repr_out / f"grams_{subj}.safetensors"
+    if p_gram.is_file():
+        gs = load_safetensors_pt(str(p_gram), device="cpu")
+        G_a0_all = gs["G_a0"].double().numpy()
+        G_a1_all = gs["G_a1"].double().numpy()
+        G_a2_all = gs["G_a2"].double().numpy()
+        G_a6_all = gs["G_a6"].double().numpy()
+        del gs
+    else:
+        G_a0_all = (a0_flat @ a0_flat.T).astype(np.float64)
+        G_a1_all = (a1_flat @ a1_flat.T).astype(np.float64)
+        G_a2_all = (a2_flat @ a2_flat.T).astype(np.float64)
+        G_a6_all = (a6_flat @ a6_flat.T).astype(np.float64)
 
     def _grams_from_all(G_all: np.ndarray) -> dict[str, np.ndarray]:
-        G_all_avg = G_all @ W_avg.T          # [N_rows, n_stim]
-        G_avg_avg = W_avg @ G_all_avg        # [n_stim, n_stim]
+        n_r = G_all.shape[0]
+        G_all_avg = np.empty((n_r, n_stim), dtype=np.float64)
+        for si, rlist in enumerate(by_stim):
+            G_all_avg[:, si] = G_all[:, rlist].mean(axis=1)
+        G_avg_avg = np.empty((n_stim, n_stim), dtype=np.float64)
+        for si, rlist in enumerate(by_stim):
+            G_avg_avg[si, :] = G_all_avg[rlist, :].mean(axis=0)
         G_first_avg = G_all_avg[first_local] # [n_stim, n_stim]
         return {
             "G_all_all": G_all,

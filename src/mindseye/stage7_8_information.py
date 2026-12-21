@@ -192,6 +192,29 @@ def _center_gram_block(M: np.ndarray) -> np.ndarray:
     return M - M.mean(axis=0, keepdims=True) - M.mean(axis=1, keepdims=True) + M.mean()
 
 
+def _partition_gram_blocks_sparse(
+    G_full: np.ndarray,
+    gA: Sequence[np.ndarray],
+    gB: Sequence[np.ndarray],
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Compute exact block-averaged Gram matrices (G_AA, G_BB, G_AB) via sparse gather (zero dense W @ G)."""
+    m = len(gA)
+    n_rows = G_full.shape[0]
+    GA_rows = np.empty((m, n_rows), dtype=np.float64)
+    GB_rows = np.empty((m, n_rows), dtype=np.float64)
+    for i, (ra, rb) in enumerate(zip(gA, gB)):
+        GA_rows[i] = G_full[ra].mean(axis=0)
+        GB_rows[i] = G_full[rb].mean(axis=0)
+    G_AA = np.empty((m, m), dtype=np.float64)
+    G_AB = np.empty((m, m), dtype=np.float64)
+    G_BB = np.empty((m, m), dtype=np.float64)
+    for j, (ra, rb) in enumerate(zip(gA, gB)):
+        G_AA[:, j] = GA_rows[:, ra].mean(axis=1)
+        G_AB[:, j] = GA_rows[:, rb].mean(axis=1)
+        G_BB[:, j] = GB_rows[:, rb].mean(axis=1)
+    return G_AA, G_BB, G_AB
+
+
 def _dual_sym_cross_cov_eigenvalues_from_gram(
     G_AA_c: np.ndarray,
     G_BB_c: np.ndarray,
@@ -413,16 +436,8 @@ def cross_repetition_covariance_audit_dual(
         gB: list[np.ndarray],
     ) -> tuple[np.ndarray | None, np.ndarray | None, np.ndarray, np.ndarray, np.ndarray]:
         if use_dual:
-            W_A = np.zeros((m, n_rows), dtype=np.float64)
-            W_B = np.zeros((m, n_rows), dtype=np.float64)
-            for i, (ra, rb) in enumerate(zip(gA, gB)):
-                W_A[i, ra] = 1.0 / float(len(ra))
-                W_B[i, rb] = 1.0 / float(len(rb))
             assert G_full is not None
-            WA_G = W_A @ G_full
-            G_AA = WA_G @ W_A.T
-            G_AB = WA_G @ W_B.T
-            G_BB = (W_B @ G_full) @ W_B.T
+            G_AA, G_BB, G_AB = _partition_gram_blocks_sparse(G_full, gA, gB)
             return None, None, G_AA, G_BB, G_AB
         else:
             A = np.empty((m, d), dtype=np.float64)
@@ -509,6 +524,24 @@ def cross_repetition_covariance_audit_dual(
         G_AA0_c = _center_gram_block(G_AA0)
         G_BB0_c = _center_gram_block(G_BB0)
         G_AB0_c = _center_gram_block(G_AB0)
+        # Hoist eigendecomposition of K_H0 ONCE: permuting B by p preserves span([A0_c; B0_c]) identically!
+        K_H0 = np.empty((2 * m, 2 * m), dtype=np.float64)
+        K_H0[:m, :m] = G_AA0_c
+        K_H0[:m, m:] = G_AB0_c
+        K_H0[m:, :m] = G_AB0_c.T
+        K_H0[m:, m:] = G_BB0_c
+        K_H0 = 0.5 * (K_H0 + K_H0.T)
+        lam0, Q0 = np.linalg.eigh(K_H0)
+        lmax0 = float(lam0[-1]) if lam0.size else 0.0
+        keep0 = lam0 > (1e-11 * lmax0) if lmax0 > 1e-18 else np.zeros(0, dtype=bool)
+        if np.any(keep0):
+            R0 = np.sqrt(lam0[keep0])[:, None] * Q0[:, keep0].T
+            R0_top = R0[:, :m]
+            R0_bot = R0[:, m:]
+        else:
+            R0_top = np.zeros((0, m), dtype=np.float64)
+            R0_bot = np.zeros((0, m), dtype=np.float64)
+        denom_null = float(max(2 * (m - 1), 1))
     else:
         assert A0 is not None and B0 is not None
         A0_c = A0 - A0.mean(axis=0, keepdims=True)
@@ -521,7 +554,13 @@ def cross_repetition_covariance_audit_dual(
             g_ab_p = G_AB0_c[:, p]
             g_bb_p = G_BB0_c[np.ix_(p, p)]
             nc, n2 = _split_half_cos_and_2way_from_gram(G_AA0_c, g_bb_p, g_ab_p)
-            neigs = _dual_sym_cross_cov_eigenvalues_from_gram(G_AA0_c, g_bb_p, g_ab_p, m)
+            if R0_top.shape[0] > 0:
+                rb_p = R0_bot[:, p]
+                m_p = (R0_top @ rb_p.T + rb_p @ R0_top.T) / denom_null
+                m_p = 0.5 * (m_p + m_p.T)
+                neigs = np.linalg.eigvalsh(m_p)[::-1]
+            else:
+                neigs = np.zeros(0, dtype=np.float64)
         else:
             Bp = B0_c[p]
             nc, n2 = _split_half_cos_and_2way_from_gram(
@@ -643,15 +682,7 @@ def compute_cross_session_reliability(
             return {"n_stimuli": m, "split_half_cosine": 0.0, "split_half_2way": 0.5, "cv_eff_rank": 0.0}
         if use_dual:
             assert G_full is not None
-            W_A = np.zeros((m, n_rows), dtype=np.float64)
-            W_B = np.zeros((m, n_rows), dtype=np.float64)
-            for i, (ra, rb) in enumerate(zip(gA, gB)):
-                W_A[i, ra] = 1.0 / float(len(ra))
-                W_B[i, rb] = 1.0 / float(len(rb))
-            WA_G = W_A @ G_full
-            G_AA = WA_G @ W_A.T
-            G_AB = WA_G @ W_B.T
-            G_BB = (W_B @ G_full) @ W_B.T
+            G_AA, G_BB, G_AB = _partition_gram_blocks_sparse(G_full, gA, gB)
             G_AA_c = _center_gram_block(G_AA)
             G_BB_c = _center_gram_block(G_BB)
             G_AB_c = _center_gram_block(G_AB)
