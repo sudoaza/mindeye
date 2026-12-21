@@ -18,6 +18,7 @@ from mindseye.stage7_8_information import (
     _primal_sym_cross_cov_eigenvalues,
     benjamini_hochberg_fdr,
     build_matched_distractor_sets,
+    compute_cross_session_reliability,
     cross_fit_descriptor_predictability_from_gram,
     cross_fit_visual_probe_from_grams,
     cross_fit_weighted_repetition_probe_from_gram,
@@ -316,3 +317,26 @@ def test_zero_sealed_evaluation_and_fdr() -> None:
     q = benjamini_hochberg_fdr({"t0": 0.001, "t1": 0.02, "t2": 0.50})
     assert q["t0"] <= q["t1"] <= q["t2"]
     assert q["t0"] == pytest.approx(0.003, abs=1e-9)
+
+
+def test_cross_session_reliability_primal_and_dual() -> None:
+    """Cross-session reliability matches between primal and precomputed dual Gram paths."""
+    rng = np.random.default_rng(789)
+    n_stim, n_reps, d = 40, 4, 24
+    latent = rng.normal(size=(n_stim, 5)) @ rng.normal(size=(5, d))
+    rows, by_stim, sessions = [], [], []
+    for i in range(n_stim):
+        idxs = []
+        for r in range(n_reps):
+            idxs.append(len(rows))
+            rows.append(latent[i] + 0.25 * rng.normal(size=d))
+            sessions.append("ses-01" if r < 2 else "ses-02")
+        by_stim.append(np.asarray(idxs, dtype=np.int64))
+    X = np.asarray(rows, dtype=np.float64)
+    pr = compute_cross_session_reliability(X, by_stim, sessions, n_cv_folds=5, seed=7)
+    du = compute_cross_session_reliability(X, by_stim, sessions, n_cv_folds=5, seed=7, precomputed_gram=X @ X.T)
+    assert pr["cross_session"]["n_stimuli"] == n_stim
+    assert pr["within_session"]["n_stimuli"] == n_stim
+    assert pr["cross_session"]["split_half_2way"] > 0.90
+    assert pr["cross_session"]["split_half_cosine"] == pytest.approx(du["cross_session"]["split_half_cosine"], abs=1e-10)
+    assert pr["cross_session"]["cv_eff_rank"] == pytest.approx(du["cross_session"]["cv_eff_rank"], abs=1e-9)

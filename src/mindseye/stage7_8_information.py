@@ -660,7 +660,7 @@ def compute_cross_session_reliability(
             if compute_cv_rank:
                 eigs_cv = _dual_cv_cross_cov_spectrum_from_gram(G_AA, G_BB, G_AB, n_folds=n_cv_folds, seed=seed)
                 pos_cv = eigs_cv[eigs_cv > 0.0]
-                cv_er, _ = _effective_rank_and_pr(pos_cv)
+                cv_er, _ = _eff_rank_and_pr(pos_cv)
         else:
             A = np.stack([X64[ra].mean(axis=0) for ra in gA], axis=0)
             B = np.stack([X64[rb].mean(axis=0) for rb in gB], axis=0)
@@ -671,7 +671,7 @@ def compute_cross_session_reliability(
             if compute_cv_rank:
                 eigs_cv = _primal_cv_cross_cov_spectrum(A, B, n_folds=n_cv_folds, seed=seed)
                 pos_cv = eigs_cv[eigs_cv > 0.0]
-                cv_er, _ = _effective_rank_and_pr(pos_cv)
+                cv_er, _ = _eff_rank_and_pr(pos_cv)
         return {
             "n_stimuli": int(m),
             "split_half_cosine": float(cos_v),
