@@ -620,6 +620,7 @@ _G_SHARED: dict[str, Any] = {}
 
 def _analyze_one_subject_worker(subj: str) -> tuple[str, dict[str, Any]]:
     """Run complete §4, §5, §6, §11 CPU diagnostics for one subject (cached by config hash)."""
+    torch.set_num_threads(1)
     t0 = time.time()
     sh = _G_SHARED
     out_root = Path(sh["out_dir"])

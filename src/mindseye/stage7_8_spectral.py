@@ -369,7 +369,10 @@ def apply_spatial_dct_mask(
     mask[0] = 0.0  # Explicitly enforce zero DC (0, 0)
     # Combined orthonormal projection operator P = ck.T @ diag(mask) @ ck (exact D^T (M * (D S D^T)) D)
     proj = (ck.T * mask[None, :]) @ ck  # [16, 16]
-    rec = np.moveaxis(np.moveaxis(arr, 1, -1) @ proj.T, -1, 1)  # [B, 16, C]
+    b, _, ch = arr.shape
+    # Single 2D BLAS matmul (avoids OpenMP thrashing on batched 3D [B, C, 16] @ [16, 16])
+    flat = np.transpose(arr, (0, 2, 1)).reshape(b * ch, 16)
+    rec = np.transpose((flat @ proj.T).reshape(b, ch, 16), (0, 2, 1))
     # Re-zero tiny floating-point numerical residual (~1e-16)
     rec = rec - rec.mean(axis=1, keepdims=True)
     return torch.from_numpy(rec.astype(np.float32)).to(device=device)
