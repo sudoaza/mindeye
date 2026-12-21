@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import os as _os
 
-for _k, _v in (("OPENBLAS_NUM_THREADS", "1"), ("OMP_NUM_THREADS", "8"), ("MKL_NUM_THREADS", "8")):
+for _k, _v in (("OPENBLAS_NUM_THREADS", "1"), ("OMP_NUM_THREADS", "1"), ("MKL_NUM_THREADS", "1")):
     _os.environ.setdefault(_k, _v)
 
 import argparse
@@ -51,7 +51,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import run_stage7_05_feasibility as s705  # noqa: E402
 import run_stage7_1_unified_base as s71  # noqa: E402
-import run_stage7_3 as s73  # noqa: E402
+
+DEFAULT_S72_DIR = Path("/workspace/things-eeg2/stage7_2_dual_teacher")
+LOCKED_S72_G_FRAC = 0.50
+LOCKED_S72_S_FRAC = 1.00
 from run_stage7_7_conditioning_audit import (  # noqa: E402
     _across_seed_consistency,
     _collect_sealed_id_sets,
@@ -162,7 +165,7 @@ def _eval_or_load_unit_s78(
     grid_rgb_u8_by_seed: list[torch.Tensor] = []
 
     for s_val in seeds:
-        rgb = decoder.decode_native_latents(z_native, strength=float(strength), seed=int(s_val))
+        rgb = decoder.decode(z_native, strength=float(strength), seed=int(s_val))  # [N, 3, 256, 256] CPU
         summ, per_img, pred_cn = score_decoded_images_stage71(
             rgb, gt_rgb_eval, mu_rgb, gt_cn_eval, eval_ids, cn_eval
         )
@@ -408,7 +411,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Stage 7.8 Phase B & C Spectral & Spatial Reconstruction Audit")
     p.add_argument("--repr-dir", type=Path, default=Path("/workspace/things-eeg2/stage7_6b_repair/dev_representations"))
     p.add_argument("--repair-report", type=Path, default=Path("/workspace/things-eeg2/stage7_6b_repair/run/stage7_6b_repair_report.json"))
-    p.add_argument("--s72-dir", type=Path, default=s73.DEFAULT_S72_DIR)
+    p.add_argument("--s72-dir", type=Path, default=DEFAULT_S72_DIR)
     p.add_argument("--s70-dir", type=Path, default=s71.DEFAULT_S70_DIR)
     p.add_argument("--neuro-cache-dir", type=Path, default=s71.DEFAULT_NEURO_DIR)
     p.add_argument("--cache-tag", type=str, default=s71.DEFAULT_CACHE_TAG)
@@ -528,7 +531,9 @@ def main() -> None:
     spatial_dct_energy_pred_list: list[np.ndarray] = []
     spatial_mask_audit: dict[str, dict[str, Any]] = {"first": {}, "avg": {}}
 
-    gt_s_dct = dct2_spatial_4x4(gt_s12_gal.numpy().astype(np.float64))
+    from mindseye.stage7_7_diagnostics import make_orthonormal_dct2_matrix
+    _ck_dct = np.kron(make_orthonormal_dct2_matrix(4), make_orthonormal_dct2_matrix(4))
+    gt_s_dct = np.matmul(_ck_dct, gt_s12_gal.numpy().astype(np.float64)).reshape(-1, 4, 4, 768)
     gt_s_e4 = np.mean(gt_s_dct ** 2, axis=(0, 3))
     gt_s_e4[0, 0] = 0.0
     gt_s_e4_frac = gt_s_e4 / max(float(gt_s_e4.sum()), 1e-18)
@@ -563,7 +568,7 @@ def main() -> None:
             ps = enforce_zero_spatial_mean(torch.from_numpy(aggregate_subject_reps(s_all, idx_s, mode=mode)))
             ps_by_s[subj] = ps
             if mode == "first":
-                pdct = dct2_spatial_4x4(ps.numpy().astype(np.float64))
+                pdct = np.matmul(_ck_dct, ps.numpy().astype(np.float64)).reshape(-1, 4, 4, 768)
                 pe4 = np.mean(pdct ** 2, axis=(0, 3))
                 pe4[0, 0] = 0.0
                 spatial_dct_energy_pred_list.append(pe4 / max(float(pe4.sum()), 1e-18))
@@ -657,8 +662,8 @@ def main() -> None:
 
     mapper_72 = GlobalToSpatialBaseMapper.load(Path(args.s72_dir) / "run" / "phase_d" / "mapper")
     r_amp_72 = mapper_72.metadata["amplitude_calibration"]
-    s72_g_scale = float(s73.LOCKED_G_FRAC) * float(r_amp_72["global_scale_uncapped"])
-    s72_s_scale = float(s73.LOCKED_S_FRAC) * float(r_amp_72["spatial_scale_uncapped"])
+    s72_g_scale = float(LOCKED_S72_G_FRAC) * float(r_amp_72["global_scale_uncapped"])
+    s72_s_scale = float(LOCKED_S72_S_FRAC) * float(r_amp_72["spatial_scale_uncapped"])
 
     rae_base = RecoveryRAE("base", device=str(device)).load()
     dit, stat, _ = load_rae_base_dit_and_stats(args.dit_cache_dir, device=device, dit_subpath=args.dit_subpath)
