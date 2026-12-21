@@ -167,11 +167,27 @@ def _gallery_retrieval_and_hubness(
     }
 
 
-def _across_seed_consistency(embs_by_seed: Sequence[torch.Tensor]) -> tuple[float, np.ndarray]:
+def _json_safe(obj: Any) -> Any:
+    """Convert non-finite floats (NaN/Inf, e.g. 1-seed smoke across-seed metric) to None."""
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    if isinstance(obj, (np.floating,)):
+        v = float(obj)
+        return v if math.isfinite(v) else None
+    if isinstance(obj, (np.integer,)):
+        return int(obj)
+    if isinstance(obj, Mapping):
+        return {k: _json_safe(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_json_safe(v) for v in obj]
+    return obj
+
+
+def _across_seed_consistency(embs_by_seed: Sequence[torch.Tensor]) -> tuple[float | None, np.ndarray]:
     """Mean pairwise cosine across seeds for each stimulus (`[S, N, D]` -> scalar, `[N]`)."""
     if len(embs_by_seed) < 2:
         n = int(embs_by_seed[0].shape[0])
-        return float("nan"), np.full(n, np.nan, dtype=np.float64)
+        return None, np.full(n, np.nan, dtype=np.float64)
     normed = [F.normalize(e.detach().float().cpu(), dim=1, eps=1e-8) for e in embs_by_seed]
     pairs = []
     for i in range(len(normed)):
@@ -615,11 +631,12 @@ def main() -> None:
     def _run_unit(unit_key: str, cfg: Mapping[str, Any], z: torch.Tensor) -> dict[str, Any]:
         res = _eval_or_load_unit(unit_key=unit_key, unit_cfg=cfg, z_native=z, **common_kw)
         sm = res["summary"]
+        sc_txt = f"{sm['across_seed_cn_cos']:.4f}" if sm.get("across_seed_cn_cos") is not None else "n/a"
         _log(
             f"  [{unit_key:<22}] c2w={sm['convnext_2way']*100:5.2f}% cn_cos={sm['convnext_cos']:.4f} "
             f"pix={sm['pixel_residual_pearson_r']:.4f} ssim={sm['ssim']:.4f} "
             f"d12_cos={sm['dino_l12_target_cos']:.4f} d12_rk={sm['dino_l12_median_rank']:5.1f} "
-            f"seed_cn={sm['across_seed_cn_cos']:.4f} ({sm['wall_seconds']:.1f}s)"
+            f"seed_cn={sc_txt} ({sm['wall_seconds']:.1f}s)"
         )
         return res
 
@@ -827,7 +844,10 @@ def main() -> None:
     # ------------------------------------------------------------------
     def _agg_variant(by_subj: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
         metric_keys = [k for k in by_subj[subjects[0]]["summary"].keys() if k != "wall_seconds"]
-        macro = {k: float(np.mean([by_subj[s]["summary"][k] for s in subjects])) for k in metric_keys}
+        macro: dict[str, Any] = {}
+        for k in metric_keys:
+            vals = [by_subj[s]["summary"][k] for s in subjects if by_subj[s]["summary"][k] is not None]
+            macro[k] = float(np.mean(vals)) if vals else None
         per_s = {s: {k: by_subj[s]["summary"][k] for k in metric_keys} for s in subjects}
         return {"macro": macro, "per_subject": per_s}
 
@@ -983,7 +1003,7 @@ def main() -> None:
         "figure_curves": str(fig_curves),
     }
     report_path = out_dir / "phase_b_conditioning_audit.json"
-    write_json(report_path, report)
+    write_json(report_path, _json_safe(report))
     _log(
         f"Phase B {'SMOKE' if args.smoke else 'FULL'} COMPLETE in {wall:.1f}s "
         f"(decoded={decoded_imgs} imgs @ {ips:.2f} img/s; est_full={est_full_mins:.1f} min) -> {report_path}"
