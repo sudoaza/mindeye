@@ -602,7 +602,7 @@ def main() -> None:
     p.add_argument("--cache-tag", type=str, default=s71.DEFAULT_CACHE_TAG)
     p.add_argument("--sub01-s5-neuro-cache-json", type=Path, default=s71.DEFAULT_SUB01_S5_JSON)
     p.add_argument("--things-root", type=Path, default=s71.DEFAULT_THINGS_ROOT)
-    p.add_argument("--atm-train-pt", type=Path, default=s71.DEFAULT_ATM_TRAIN_PT)
+    p.add_argument("--atm-train-pt", type=Path, default=Path("/workspace/things-eeg2/atm-train.pt"))
     p.add_argument("--s67-dir", type=Path, default=s71.DEFAULT_S67_DIR)
     p.add_argument("--a0-artifact-dir", type=Path, default=s71.DEFAULT_A0_DIR)
     p.add_argument("--split-seed", type=int, default=20260501)
