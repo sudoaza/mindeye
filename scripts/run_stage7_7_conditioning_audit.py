@@ -116,7 +116,7 @@ def _encode_rgb_to_dino_l12_global(
     pos_dev = pos_mean_256.to(device=device, dtype=torch.float32)
     for start in range(0, len(rgb_01), int(batch_size)):
         x = rgb_01[start : start + int(batch_size)].to(device=device, dtype=torch.float32).clamp(0.0, 1.0)
-        z = rae_base.encode_raw(x).float()  # [B, 768, 16, 16]
+        z = rae_base._encode_rgb(x).float()  # [B, 768, 16, 16]
         b, c, h, w = z.shape
         patches = z.view(b, c, h * w).transpose(1, 2).contiguous()  # [B, 256, 768]
         g, _ = decompose_dino_patches(patches, pos_dev)
@@ -568,7 +568,10 @@ def main() -> None:
     id_to_concept = {iid: Path(p_str).parent.name for iid, p_str in image_paths.items()}
 
     mu_rgb, _ = compute_or_load_train_mean_rgb(
-        tr_ids, image_paths, Path(args.s72_dir) / "base_bank", split_digest=canon["split_digest"]
+        tr_ids,
+        image_paths,
+        Path(args.s72_dir) / "base_bank",
+        split_digest=digest({"train": canon["train_fit_ids"], "select": canon["dev_select_ids"], "calib": canon["dev_calib_ids"]}),
     )
     gt_rgb_eval = s71.load_gt_rgb_256(image_paths, eval_ids)
 
