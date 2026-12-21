@@ -96,6 +96,7 @@ from mindseye.stage7_8_information import (  # noqa: E402
     extract_low_level_rgb_descriptors,
     make_stimulus_disjoint_folds,
     paired_stimulus_bootstrap_ci,
+    set_eigh_device,
 )
 
 
@@ -625,6 +626,7 @@ def _init_spawn_worker(shared_path: str) -> None:
     global _G_SHARED
     torch.set_num_threads(1)
     _G_SHARED = torch.load(shared_path, map_location="cpu", weights_only=False)
+    set_eigh_device(str(_G_SHARED.get("eigh_device", "cpu")))
 
 
 def _analyze_one_subject_worker(subj: str) -> tuple[str, dict[str, Any]]:
@@ -1395,9 +1397,11 @@ def run_analyze_mode(args: argparse.Namespace) -> dict[str, Any]:
     n_workers = min(int(args.workers), len(subjects))
 
     _G_SHARED.clear()
+    set_eigh_device(str(args.eigh_device))
     _G_SHARED.update({
         "out_dir": str(out_root),
         "repr_dir": str(repr_dir),
+        "eigh_device": str(args.eigh_device),
         "smoke": bool(args.smoke),
         "force_analyze": bool(args.force_analyze),
         "n_splits": n_splits,
@@ -1714,6 +1718,7 @@ def main() -> None:
     p.add_argument("--n-splits", type=int, default=20)
     p.add_argument("--n-perm", type=int, default=100)
     p.add_argument("--workers", type=int, default=9)
+    p.add_argument("--eigh-device", choices=("cpu", "cuda"), default="cpu")
     p.add_argument("--smoke", action="store_true")
     p.add_argument("--force-extract", action="store_true")
     p.add_argument("--force-analyze", action="store_true")

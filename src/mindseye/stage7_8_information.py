@@ -55,6 +55,31 @@ STAGE7_8_N_OUTER_FOLDS: int = 5
 STAGE7_8_N_INNER_FOLDS: int = 3
 STAGE7_8_MATCHED_CAPACITY_K: int = 256
 
+_EIGH_DEVICE: str = "cpu"
+
+
+def set_eigh_device(device: str) -> None:
+    """Configure exact float64 symmetric eigensolver device ('cpu' or 'cuda')."""
+    global _EIGH_DEVICE
+    _EIGH_DEVICE = str(device)
+
+
+def _eigh_f64(A: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Exact float64 symmetric eigendecomposition on CPU or CUDA (`>= 512` threshold)."""
+    if _EIGH_DEVICE == "cuda" and A.shape[0] >= 512 and torch.cuda.is_available():
+        t = torch.from_numpy(np.ascontiguousarray(A, dtype=np.float64)).to("cuda")
+        lam, Q = torch.linalg.eigh(t)
+        return lam.cpu().numpy(), Q.cpu().numpy()
+    return np.linalg.eigh(A)
+
+
+def _eigvalsh_f64(A: np.ndarray) -> np.ndarray:
+    """Exact float64 symmetric eigenvalues on CPU or CUDA (`>= 512` threshold)."""
+    if _EIGH_DEVICE == "cuda" and A.shape[0] >= 512 and torch.cuda.is_available():
+        t = torch.from_numpy(np.ascontiguousarray(A, dtype=np.float64)).to("cuda")
+        return torch.linalg.eigvalsh(t).cpu().numpy()
+    return np.linalg.eigvalsh(A)
+
 DESCRIPTOR_NAMES: tuple[str, ...] = (
     "mean_r",
     "mean_g",
@@ -236,7 +261,7 @@ def _dual_sym_cross_cov_eigenvalues_from_gram(
     K_H[m:, m:] = G_BB_c
     K_H = 0.5 * (K_H + K_H.T)
 
-    lam, Q = np.linalg.eigh(K_H)
+    lam, Q = _eigh_f64(K_H)
     lmax = float(lam[-1]) if lam.size else 0.0
     if lmax <= 1e-18:
         return np.zeros(0, dtype=np.float64)
@@ -250,7 +275,7 @@ def _dual_sym_cross_cov_eigenvalues_from_gram(
     R_bot = R[:, m:]
     M_sym = (R_top @ R_bot.T + R_bot @ R_top.T) / denom
     M_sym = 0.5 * (M_sym + M_sym.T)
-    eigs = np.linalg.eigvalsh(M_sym)
+    eigs = _eigvalsh_f64(M_sym)
     return eigs[::-1]
 
 
@@ -289,7 +314,7 @@ def _dual_cv_cross_cov_spectrum_from_gram(
         K_tr[n_tr:, n_tr:] = G_BB_tr
         K_tr = 0.5 * (K_tr + K_tr.T)
 
-        lam, Q = np.linalg.eigh(K_tr)
+        lam, Q = _eigh_f64(K_tr)
         lmax = float(lam[-1]) if lam.size else 0.0
         if lmax <= 1e-18:
             continue
@@ -301,7 +326,7 @@ def _dual_cv_cross_cov_spectrum_from_gram(
         R = s[:, None] * Qk.T
         M_tr = (R[:, :n_tr] @ R[:, n_tr:].T + R[:, n_tr:] @ R[:, :n_tr].T) / float(max(2 * (n_tr - 1), 1))
         M_tr = 0.5 * (M_tr + M_tr.T)
-        d_tr, E_tr = np.linalg.eigh(M_tr)
+        d_tr, E_tr = _eigh_f64(M_tr)
         order = np.argsort(d_tr)[::-1]
         E_tr = E_tr[:, order]
 
@@ -329,7 +354,7 @@ def _primal_sym_cross_cov_eigenvalues(A_c: np.ndarray, B_c: np.ndarray) -> np.nd
     denom = float(max(2 * (A_c.shape[0] - 1), 1))
     C = (A_c.T @ B_c + B_c.T @ A_c) / denom
     C = 0.5 * (C + C.T)
-    return np.linalg.eigvalsh(C)[::-1]
+    return _eigvalsh_f64(C)[::-1]
 
 
 def _primal_cv_cross_cov_spectrum(
@@ -352,7 +377,7 @@ def _primal_cv_cross_cov_spectrum(
         Bva = B[va] - B[va].mean(axis=0, keepdims=True)
         C_tr = (Atr.T @ Btr + Btr.T @ Atr) / float(max(2 * (len(tr) - 1), 1))
         C_tr = 0.5 * (C_tr + C_tr.T)
-        d, U = np.linalg.eigh(C_tr)
+        d, U = _eigh_f64(C_tr)
         U = U[:, np.argsort(d)[::-1]]
         PA = Ava @ U
         PB = Bva @ U
@@ -537,7 +562,7 @@ def cross_repetition_covariance_audit_dual(
         K_H0[m:, :m] = G_AB0_c.T
         K_H0[m:, m:] = G_BB0_c
         K_H0 = 0.5 * (K_H0 + K_H0.T)
-        lam0, Q0 = np.linalg.eigh(K_H0)
+        lam0, Q0 = _eigh_f64(K_H0)
         lmax0 = float(lam0[-1]) if lam0.size else 0.0
         keep0 = lam0 > (1e-11 * lmax0) if lmax0 > 1e-18 else np.zeros(0, dtype=bool)
         if np.any(keep0):
@@ -548,10 +573,16 @@ def cross_repetition_covariance_audit_dual(
             R0_top = np.zeros((0, m), dtype=np.float64)
             R0_bot = np.zeros((0, m), dtype=np.float64)
         denom_null = float(max(2 * (m - 1), 1))
+        use_cuda_null = _EIGH_DEVICE == "cuda" and R0_top.shape[0] >= 512 and torch.cuda.is_available()
+        R0_top_t = torch.from_numpy(np.ascontiguousarray(R0_top)).to("cuda") if use_cuda_null else None
+        R0_bot_t = torch.from_numpy(np.ascontiguousarray(R0_bot)).to("cuda") if use_cuda_null else None
     else:
         assert A0 is not None and B0 is not None
         A0_c = A0 - A0.mean(axis=0, keepdims=True)
         B0_c = B0 - B0.mean(axis=0, keepdims=True)
+        use_cuda_null = False
+        R0_top_t = None
+        R0_bot_t = None
 
     rng_perm = np.random.default_rng(int(seed) + 77777)
     for _ in range(int(n_perm)):
@@ -561,10 +592,17 @@ def cross_repetition_covariance_audit_dual(
             g_bb_p = G_BB0_c[np.ix_(p, p)]
             nc, n2 = _split_half_cos_and_2way_from_gram(G_AA0_c, g_bb_p, g_ab_p)
             if R0_top.shape[0] > 0:
-                rb_p = R0_bot[:, p]
-                m_p = (R0_top @ rb_p.T + rb_p @ R0_top.T) / denom_null
-                m_p = 0.5 * (m_p + m_p.T)
-                neigs = np.linalg.eigvalsh(m_p)[::-1]
+                if use_cuda_null and R0_top_t is not None and R0_bot_t is not None:
+                    p_t = torch.from_numpy(p).to("cuda")
+                    rb_t = R0_bot_t.index_select(1, p_t)
+                    m_t = (R0_top_t @ rb_t.T + rb_t @ R0_top_t.T) / denom_null
+                    m_t = 0.5 * (m_t + m_t.T)
+                    neigs = torch.linalg.eigvalsh(m_t).cpu().numpy()[::-1]
+                else:
+                    rb_p = R0_bot[:, p]
+                    m_p = (R0_top @ rb_p.T + rb_p @ R0_top.T) / denom_null
+                    m_p = 0.5 * (m_p + m_p.T)
+                    neigs = _eigvalsh_f64(m_p)[::-1]
             else:
                 neigs = np.zeros(0, dtype=np.float64)
         else:
@@ -834,7 +872,7 @@ def fit_predict_dual_kernel_ridge_multi_alpha(
         mu_y = (p @ Y)[None, :]
         Yw = np.sqrt(w)[:, None] * (Y - mu_y)
 
-    lam, Q = np.linalg.eigh(0.5 * (K_tr_n + K_tr_n.T))
+    lam, Q = _eigh_f64(0.5 * (K_tr_n + K_tr_n.T))
     lam = np.maximum(lam, 0.0)
     Qt_Y = Q.T @ Yw  # [n_tr, D_y]
     K_te_Q = K_te_n @ Q  # [n_te, n_tr]
@@ -941,7 +979,7 @@ def _dual_unsupervised_pca_kernel(
     """
     K_tr_c, K_te_c, _ = _center_kernel_from_raw_gram(G_tr_tr, G_te_tr, weights_tr=None)
     # Note: K_tr_c is already scaled by tr average diagonal; rescale back doesn't affect eigenvectors
-    lam, Q = np.linalg.eigh(0.5 * (K_tr_c + K_tr_c.T))
+    lam, Q = _eigh_f64(0.5 * (K_tr_c + K_tr_c.T))
     order = np.argsort(lam)[::-1]
     lam = np.maximum(lam[order], 0.0)
     Q = Q[:, order]
@@ -1098,7 +1136,7 @@ def _primal_weighted_ridge_multi_alpha(
     C = Xw.T @ Xw
     C = 0.5 * (C + C.T)
     R = Xw.T @ Yw
-    lam, Q = np.linalg.eigh(C)
+    lam, Q = _eigh_f64(C)
     lam = np.maximum(lam, 0.0)
     Qt_R = Q.T @ R
     Xte_Q = Xte_s @ Q
