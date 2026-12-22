@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import time
+from collections import Counter
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -54,15 +55,15 @@ def load_events(meta: Mapping[str, Any], roles: Mapping[str, str], images: dict[
     rows = s711.manifest_rows(meta)
     rows.sort(key=lambda r: (r["session_id"], str(r["run_id"]), r["onset_sample"]))
     recs = {k: i for i, k in enumerate(sorted({(r["session_id"], str(r["run_id"])) for r in rows}))}
-    rates, durations = {float(r["sfreq"]) for r in rows}, {round(r["duration_s"] * r["sfreq"]) for r in rows}
-    if len(rates) != 1 or len(durations) != 1 or any(r["official_split"] != "train" for r in rows):
-        raise ValueError(f"unexpected timing or official test rows: {rates}, {durations}")
+    rates, durations = {float(r["sfreq"]) for r in rows}, [round(r["duration_s"] * r["sfreq"]) for r in rows]
+    if len(rates) != 1 or any(r["official_split"] != "train" for r in rows):
+        raise ValueError(f"unexpected sampling rates {rates} or official test rows")
     return Events(
         rec=np.array([recs[r["session_id"], str(r["run_id"])] for r in rows]),
         onset=np.array([r["onset_sample"] for r in rows]),
         role=np.array([ROLE["catch" if r["image_id"] is None else roles.get(r["image_id"], "unused")] for r in rows]),
         image=np.array([-1 if r["image_id"] is None else images.setdefault(r["image_id"], len(images)) for r in rows]),
-        n_samples=np.array([r["n_samples"] for r in rows]), sfreq=rates.pop(), duration=durations.pop(),
+        n_samples=np.array([r["n_samples"] for r in rows]), sfreq=rates.pop(), duration=int(np.median(durations)),
     ), rows
 
 
@@ -96,7 +97,7 @@ def inventory(args: Any) -> None:
         by_image = [np.unique(ev.rec[ev.image == i]) for i in np.unique(ev.image[ev.image >= 0])[:2000]]
         paths = sorted({r["recording_path"] for r in rows})
         source[s] = {
-            "recordings": len(paths), "sfreq": ev.sfreq, "stimulus_duration_ms": ev.duration / ev.sfreq * 1000,
+            "recordings": len(paths), "sfreq": ev.sfreq, "stimulus_duration_ms_counts": dict(Counter(str(round(1000 * r["duration_s"])) for r in rows)),
             "presentations": len(ev), "by_role": {r: int((ev.role == c).sum()) for r, c in ROLE.items()},
             "source_files_present": sum(Path(p).is_file() for p in paths), "example_path": paths[0],
             "soa_ms_counts": {str(k): int(v) for k, v in zip(*np.unique(soa[soa < 260], return_counts=True))},
