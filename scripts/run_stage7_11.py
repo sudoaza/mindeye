@@ -671,7 +671,7 @@ def temporal(ctx: s710.Context) -> None:
     plot_temporal(report, lag, args.out_dir)
 
 
-def _read_events(meta: Mapping[str, Any]) -> tuple[list[tuple[tuple[str, ...], float, str | None]], dict[tuple[str, ...], float]]:
+def manifest_rows(meta: Mapping[str, Any]) -> list[dict[str, Any]]:
     """Every presentation in the manifest the EEG cache was built from; later subjects are archived gzipped."""
     path = Path(meta["manifest"])
     if path.is_file():
@@ -680,9 +680,12 @@ def _read_events(meta: Mapping[str, Any]) -> tuple[list[tuple[tuple[str, ...], f
         raw = gzip.decompress((W / "stage6_7_manifests" / f"{path.name}.gz").read_bytes())
     if hashlib.sha256(raw).hexdigest() != meta["manifest_sha256"]:
         raise ValueError(f"Manifest {path.name} differs from the one the EEG cache was built from")
+    return [json.loads(line) for line in raw.splitlines()]
+
+
+def _read_events(meta: Mapping[str, Any]) -> tuple[list[tuple[tuple[str, ...], float, str | None]], dict[tuple[str, ...], float]]:
     events, rate = [], {}
-    for line in raw.splitlines():
-        r = json.loads(line)
+    for r in manifest_rows(meta):
         rec = tuple(str(r[k]) for k in ("dataset", "subject_id", "session_id", "run_id"))
         rate[rec] = float(r["sfreq"])
         events.append((rec, r["onset_sample"] / rate[rec], r["image_id"]))
