@@ -296,7 +296,7 @@ def _evaluate_checkpoint_full(
     per_subj_lat: dict[str, Any] = {}
 
     for subj in train_subjects:
-        by_id = stack.rows[subj].val_img_to_trials
+        by_id = stack.rows[subj].sel_by_id
         present = [i for i in sel_ids if i in by_id]
         out_s = stack.predict_by_id(subj, "val_multirep_x", by_id, present, mode="first")
         g_nat = scaler12.inverse_transform(out_s["reg"]).float()
@@ -356,7 +356,7 @@ def _evaluate_checkpoint_full(
     grid_rgb_sub01: list[torch.Tensor] = []
 
     for subj in eval_subjects:
-        by_id = stack.rows[subj].val_img_to_trials
+        by_id = stack.rows[subj].sel_by_id
         out_e = stack.predict_by_id(subj, "val_multirep_x", by_id, eval_ids, mode="first")
         g_e = scaler12.inverse_transform(out_e["reg"]).float()
         s_e = enforce_zero_spatial_mean(scaler_s12.inverse_transform(out_e["spatial"].reshape(len(eval_ids), -1)).float().view(-1, 16, 768))
