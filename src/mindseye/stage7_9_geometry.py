@@ -745,7 +745,7 @@ def score_clip_text_semantic_tasks(
     if animacy_text_embeds is not None:
         def _binary_task(pos_cats: frozenset[str], pos_key: str, neg_key: str) -> dict[str, Any]:
             if pos_key not in animacy_text_embeds or neg_key not in animacy_text_embeds:
-                return {"n_pos": 0, "n_neg": 0, "balanced_acc": 0.5, "pairwise_auc": 0.5}
+                return {"n_pos": 0, "n_neg": 0, "zero_shot_balanced_acc": 0.5, "pairwise_auc": 0.5}
             tp = np.asarray(animacy_text_embeds[pos_key], dtype=np.float64)
             tn = np.asarray(animacy_text_embeds[neg_key], dtype=np.float64)
             tp = tp / max(float(np.linalg.norm(tp)), 1e-12)
@@ -755,7 +755,7 @@ def score_clip_text_semantic_tasks(
             n_pos = int(np.sum(is_pos))
             n_neg = int(np.sum(~is_pos))
             if n_pos == 0 or n_neg == 0:
-                return {"n_pos": n_pos, "n_neg": n_neg, "balanced_acc": 0.5, "pairwise_auc": 0.5}
+                return {"n_pos": n_pos, "n_neg": n_neg, "zero_shot_balanced_acc": 0.5, "pairwise_auc": 0.5}
             # Direct zero-shot accuracy + threshold-free pairwise ROC-AUC (pos vs neg pairs)
             pos_m = margin[is_pos]
             neg_m = margin[~is_pos]
