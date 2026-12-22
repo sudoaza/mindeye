@@ -30,6 +30,7 @@ from mindseye.stage7_8_information import (
     fit_predict_dual_kernel_ridge_multi_alpha,
     fit_predict_primal_ridge_reference,
     make_stimulus_disjoint_folds,
+    run_cv_probe_null_controls,
 )
 
 
@@ -364,3 +365,38 @@ def test_cross_session_reliability_primal_and_dual() -> None:
     assert pr["cross_session"]["split_half_2way"] > 0.90
     assert pr["cross_session"]["split_half_cosine"] == pytest.approx(du["cross_session"]["split_half_cosine"], abs=1e-10)
     assert pr["cross_session"]["cv_eff_rank"] == pytest.approx(du["cross_session"]["cv_eff_rank"], abs=1e-9)
+
+
+def test_cv_fold_intercept_null_controls_fix() -> None:
+    """Confirm legacy full-gallery fold-intercept depression (<0.45) and fixed 0.50 null floor."""
+    rng = np.random.default_rng(20260791)
+    n_stim, d_y = 200, 96
+    spec = np.exp(-np.arange(d_y) / 12.0)
+    Y = rng.standard_normal((n_stim, d_y)) * np.sqrt(spec)[None, :]
+    mu_tr = np.zeros(d_y, dtype=np.float64)
+    U = np.eye(d_y, dtype=np.float64)
+    stim_ids = [f"s{i:03d}" for i in range(n_stim)]
+    folds = make_stimulus_disjoint_folds(stim_ids, n_outer=5, n_inner=3, seed=11)
+
+    X_real = rng.standard_normal((n_stim, 64))
+    ctrls = run_cv_probe_null_controls(
+        G_avg_avg=X_real @ X_real.T,
+        Y_global=Y,
+        train_fit_mean=mu_tr,
+        U_gt_pca=U,
+        folds_pack=folds,
+        alphas=(1.0, 100.0, 1e4),
+        gaussian_dim=64,
+        seed=20260791,
+    )
+    # 1. Legacy full-gallery path reproduces the systematic below-chance bug (<0.45)
+    assert ctrls["constant_fold_mean"]["legacy_full_gallery_2way"] < 0.45
+    assert ctrls["random_gaussian_features"]["legacy_full_gallery_2way"] < 0.45
+    # 2. Fixed fold-centered & within-fold scoring restore the exact 0.50 chance floor
+    assert ctrls["constant_fold_mean"]["fixed_fold_centered_full_gallery_2way"] == pytest.approx(0.50, abs=1e-9)
+    assert ctrls["constant_fold_mean"]["fixed_infold_2way"] == pytest.approx(0.50, abs=1e-9)
+    assert abs(ctrls["random_gaussian_features"]["fixed_fold_centered_full_gallery_2way"] - 0.50) < 0.04
+    assert abs(ctrls["random_gaussian_features"]["fixed_infold_2way"] - 0.50) < 0.04
+    assert abs(ctrls["permuted_stimulus_labels"]["fixed_fold_centered_full_gallery_2way"] - 0.50) < 0.04
+    assert abs(ctrls["permuted_stimulus_labels"]["fixed_infold_2way"] - 0.50) < 0.04
+

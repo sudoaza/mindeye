@@ -1086,6 +1086,9 @@ def cross_fit_visual_probe_from_grams(
     d_g = int(Y_global.shape[1])
     oof_first_g = np.zeros((n_stim, d_g), dtype=np.float64)
     oof_avg_g = np.zeros((n_stim, d_g), dtype=np.float64)
+    oof_first_g_fc = np.zeros((n_stim, d_g), dtype=np.float64)
+    oof_avg_g_fc = np.zeros((n_stim, d_g), dtype=np.float64)
+    fold_mu_g = np.zeros((n_stim, d_g), dtype=np.float64)
 
     has_spatial = Y_spatial_dct15 is not None
     if has_spatial:
@@ -1093,9 +1096,13 @@ def cross_fit_visual_probe_from_grams(
         d_s = int(Y_spatial_dct15.shape[1])
         oof_first_s = np.zeros((n_stim, d_s), dtype=np.float64)
         oof_avg_s = np.zeros((n_stim, d_s), dtype=np.float64)
+        oof_first_s_fc = np.zeros((n_stim, d_s), dtype=np.float64)
+        oof_avg_s_fc = np.zeros((n_stim, d_s), dtype=np.float64)
     else:
         oof_first_s = None
         oof_avg_s = None
+        oof_first_s_fc = None
+        oof_avg_s_fc = None
 
     has_all = G_all_avg is not None and row_stim_indices is not None
     oof_all_g = np.zeros((len(row_stim_indices), d_g), dtype=np.float64) if has_all else None
@@ -1158,8 +1165,13 @@ def cross_fit_visual_probe_from_grams(
 
         chosen_alphas_g.append(float(best_ag))
         U_g, mu_g = _solve_dual_ridge_single_alpha(K_tr_n, Y_global[tr], best_ag)
-        oof_avg_g[te] = K_te_avg_n @ U_g + mu_g
-        oof_first_g[te] = K_te_first_n @ U_g + mu_g
+        pred_avg_c = K_te_avg_n @ U_g
+        pred_first_c = K_te_first_n @ U_g
+        oof_avg_g_fc[te] = pred_avg_c
+        oof_first_g_fc[te] = pred_first_c
+        fold_mu_g[te] = mu_g
+        oof_avg_g[te] = pred_avg_c + mu_g
+        oof_first_g[te] = pred_first_c + mu_g
         if has_all and oof_all_g is not None and K_te_all_n is not None:
             assert row_stim_indices is not None
             te_rows = expand_stimulus_mask_to_rows(row_stim_indices, te)
@@ -1167,17 +1179,27 @@ def cross_fit_visual_probe_from_grams(
 
         if has_spatial and oof_avg_s is not None and oof_first_s is not None:
             assert Y_spatial_dct15 is not None
+            assert oof_avg_s_fc is not None and oof_first_s_fc is not None
             chosen_alphas_s.append(float(best_as))
             U_s, mu_s = _solve_dual_ridge_single_alpha(K_tr_n, Y_spatial_dct15[tr], best_as)
-            oof_avg_s[te] = K_te_avg_n @ U_s + mu_s
-            oof_first_s[te] = K_te_first_n @ U_s + mu_s
+            ps_avg_c = K_te_avg_n @ U_s
+            ps_first_c = K_te_first_n @ U_s
+            oof_avg_s_fc[te] = ps_avg_c
+            oof_first_s_fc[te] = ps_first_c
+            oof_avg_s[te] = ps_avg_c + mu_s
+            oof_first_s[te] = ps_first_c + mu_s
 
     return {
         "oof_first_global": oof_first_g,
         "oof_avg_global": oof_avg_g,
+        "oof_first_global_fold_centered": oof_first_g_fc,
+        "oof_avg_global_fold_centered": oof_avg_g_fc,
+        "fold_intercepts_global": fold_mu_g,
         "oof_all_reps_global": oof_all_g,
         "oof_first_spatial_dct15": oof_first_s,
         "oof_avg_spatial_dct15": oof_avg_s,
+        "oof_first_spatial_dct15_fold_centered": oof_first_s_fc,
+        "oof_avg_spatial_dct15_fold_centered": oof_avg_s_fc,
         "chosen_alphas_global": chosen_alphas_g,
         "chosen_alphas_spatial": chosen_alphas_s,
     }
@@ -1254,6 +1276,9 @@ def cross_fit_weighted_repetition_probe_from_gram(
 
     oof_first_g = np.zeros((n_stim, d_g), dtype=np.float64)
     oof_avg_g = np.zeros((n_stim, d_g), dtype=np.float64)
+    oof_first_g_fc = np.zeros((n_stim, d_g), dtype=np.float64)
+    oof_avg_g_fc = np.zeros((n_stim, d_g), dtype=np.float64)
+    fold_mu_g = np.zeros((n_stim, d_g), dtype=np.float64)
     chosen_alphas: list[float] = []
 
     for f_pack in folds_pack["folds"]:
@@ -1302,8 +1327,13 @@ def cross_fit_weighted_repetition_probe_from_gram(
             A = Xw.T @ Xw
             A[np.diag_indices(d)] += float(best_a)
             B = np.linalg.solve(A, Xw.T @ Yw)
-            oof_first_g[te_stim] = ((X_all_64[te_first_rows] - mu_x) * inv_sqrt) @ B + mu_y
-            oof_avg_g[te_stim] = ((X_avg_64[te_stim] - mu_x) * inv_sqrt) @ B + mu_y
+            pf_c = ((X_all_64[te_first_rows] - mu_x) * inv_sqrt) @ B
+            pa_c = ((X_avg_64[te_stim] - mu_x) * inv_sqrt) @ B
+            oof_first_g_fc[te_stim] = pf_c
+            oof_avg_g_fc[te_stim] = pa_c
+            fold_mu_g[te_stim] = mu_y
+            oof_first_g[te_stim] = pf_c + mu_y
+            oof_avg_g[te_stim] = pa_c + mu_y
             continue
 
         G_tr = G_all_all[np.ix_(tr_rows, tr_rows)]
@@ -1319,12 +1349,20 @@ def cross_fit_weighted_repetition_probe_from_gram(
             G_tr, G_avg_all[np.ix_(te_stim, tr_rows)], weights_tr=w_tr
         )
         U_w, mu_w = _solve_dual_ridge_single_alpha(K_tr_n, Y_tr_rows, best_a, weights_tr=w_tr)
-        oof_first_g[te_stim] = K_te_first_n @ U_w + mu_w
-        oof_avg_g[te_stim] = K_te_avg_n @ U_w + mu_w
+        pf_c = K_te_first_n @ U_w
+        pa_c = K_te_avg_n @ U_w
+        oof_first_g_fc[te_stim] = pf_c
+        oof_avg_g_fc[te_stim] = pa_c
+        fold_mu_g[te_stim] = mu_w
+        oof_first_g[te_stim] = pf_c + mu_w
+        oof_avg_g[te_stim] = pa_c + mu_w
 
     return {
         "oof_first_global": oof_first_g,
         "oof_avg_global": oof_avg_g,
+        "oof_first_global_fold_centered": oof_first_g_fc,
+        "oof_avg_global_fold_centered": oof_avg_g_fc,
+        "fold_intercepts_global": fold_mu_g,
         "chosen_alphas_global": chosen_alphas,
     }
 
@@ -1345,14 +1383,38 @@ def evaluate_visual_predictions(
     oof_all_reps_global: np.ndarray | None = None,
     by_stim_rows: Sequence[Sequence[int]] | None = None,
     pca_bands: Sequence[tuple[int, int]] = STAGE7_8_PCA_BANDS,
+    pred_centering_mean: np.ndarray | None = None,
+    pred_spatial_dct15_fold_centered: np.ndarray | None = None,
+    folds_pack: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Compute complete §6 metrics on the full 1,144-image development gallery."""
-    mu = np.asarray(train_fit_mean, dtype=np.float64).reshape(1, -1)
-    pc = np.asarray(pred_global, dtype=np.float64) - mu
-    gc = np.asarray(gt_global, dtype=np.float64) - mu
-    n = pc.shape[0]
+    """Compute complete §6 metrics on the development gallery.
 
-    pn = pc / np.maximum(np.linalg.norm(pc, axis=1, keepdims=True), 1e-12)
+    Important Stage 7.9A fix for cross-validated probes:
+    - When `pred_global` was produced by K-fold CV with a fold-specific target intercept `mu_g`,
+      subtracting a single `train_fit_mean` leaves `mu_g - train_fit_mean`, which carries a
+      negative correlation with the held-out fold (`te`) and positive correlation with the
+      competing `80%` training-fold gallery (`tr`). Passing `pred_centering_mean=fold_mu_g`
+      removes this fold-intercept bias for directional retrieval and PCA correlations while
+      preserving native `mse` and `oos_r2` on `pred_global - gt_global`.
+    - When `folds_pack` is provided, also computes strict within-held-out-fold retrieval
+      (`infold_*`) comparing each held-out prediction exclusively against held-out targets
+      in the same fold (`E_f` vs `E_f`), guaranteeing an exact `50.0%` chance floor.
+    """
+    mu = np.asarray(train_fit_mean, dtype=np.float64).reshape(1, -1)
+    pred_raw = np.asarray(pred_global, dtype=np.float64)
+    gt_raw = np.asarray(gt_global, dtype=np.float64)
+    gc = gt_raw - mu
+    if pred_centering_mean is not None:
+        pc_mu = np.asarray(pred_centering_mean, dtype=np.float64)
+        if pc_mu.ndim == 1:
+            pc_mu = pc_mu.reshape(1, -1)
+        pc_dir = pred_raw - pc_mu
+    else:
+        pc_dir = pred_raw - mu
+    n = pc_dir.shape[0]
+
+    pn_norm = np.linalg.norm(pc_dir, axis=1, keepdims=True)
+    pn = np.where(pn_norm > 1e-12, pc_dir / np.maximum(pn_norm, 1e-12), 0.0)
     gn = gc / np.maximum(np.linalg.norm(gc, axis=1, keepdims=True), 1e-12)
     sim = pn @ gn.T
     diag = np.diag(sim)
@@ -1360,27 +1422,31 @@ def evaluate_visual_predictions(
     n_wins = np.sum(diag[:, None] > sim, axis=1) + 0.5 * (np.sum(diag[:, None] == sim, axis=1) - 1.0)
     two_way_per_stim = n_wins / float(max(n - 1, 1))
 
-    mse = float(np.mean((pc - gc) ** 2))
-    ss_res = float(np.sum((pc - gc) ** 2))
+    # Native MSE / OOS R^2 ALWAYS evaluated on unmodified native predictions vs native targets
+    diff_nat = pred_raw - gt_raw
+    mse = float(np.mean(diff_nat ** 2))
+    ss_res = float(np.sum(diff_nat ** 2))
     ss_tot = float(np.sum((gc - gc.mean(axis=0, keepdims=True)) ** 2))
     oos_r2 = float(1.0 - ss_res / max(ss_tot, 1e-18))
 
-    # PCA band correlations & R^2
+    # PCA band correlations (on fold-centered pc_dir) & native R^2
     U64 = np.asarray(U_gt_pca, dtype=np.float64)
-    p_pca = pc @ U64
+    p_pca_dir = pc_dir @ U64
+    p_pca_nat = (pred_raw - mu) @ U64
     g_pca = gc @ U64
     band_corrs: dict[str, float] = {}
     band_r2s: dict[str, float] = {}
     for lo, hi in pca_bands:
         key = f"{lo}_{hi}"
-        pb = p_pca[:, lo:hi]
+        pb = p_pca_dir[:, lo:hi]
+        pb_nat = p_pca_nat[:, lo:hi]
         gb = g_pca[:, lo:hi]
         pb_c = pb - pb.mean(axis=0, keepdims=True)
         gb_c = gb - gb.mean(axis=0, keepdims=True)
         num = float(np.sum(pb_c * gb_c))
         den = float(np.sqrt(max(np.sum(pb_c ** 2) * np.sum(gb_c ** 2), 1e-24)))
-        band_corrs[key] = float(num / den)
-        b_res = float(np.sum((pb - gb) ** 2))
+        band_corrs[key] = float(num / den) if den > 1e-18 else 0.0
+        b_res = float(np.sum((pb_nat - gb) ** 2))
         b_tot = float(np.sum((gb - gb.mean(axis=0, keepdims=True)) ** 2))
         band_r2s[key] = float(1.0 - b_res / max(b_tot, 1e-18))
 
@@ -1401,31 +1467,79 @@ def evaluate_visual_predictions(
         "per_stim_2way": two_way_per_stim.astype(np.float64),
     }
 
+    if folds_pack is not None:
+        infold_tw_per_stim = np.zeros(n, dtype=np.float64)
+        infold_cos_per_stim = np.zeros(n, dtype=np.float64)
+        infold_t1_vals: list[float] = []
+        infold_t10_vals: list[float] = []
+        infold_band_corrs: dict[str, list[float]] = {f"{lo}_{hi}": [] for lo, hi in pca_bands}
+        for f_pack in folds_pack["folds"]:
+            te = np.asarray(f_pack["test_stim_idx"], dtype=np.int64)
+            m_f = len(te)
+            if m_f < 2:
+                continue
+            # Strictly compare held-out fold predictions against held-out fold targets only
+            sf = pn[te] @ gn[te].T
+            df = np.diag(sf)
+            infold_cos_per_stim[te] = df
+            wins_f = np.sum(df[:, None] > sf, axis=1) + 0.5 * (np.sum(df[:, None] == sf, axis=1) - 1.0)
+            infold_tw_per_stim[te] = wins_f / float(max(m_f - 1, 1))
+            rk_f = 1 + np.sum(sf > df[:, None], axis=1)
+            infold_t1_vals.append(float(np.mean(rk_f <= 1)))
+            infold_t10_vals.append(float(np.mean(rk_f <= 10)))
+            for lo, hi in pca_bands:
+                key = f"{lo}_{hi}"
+                pbf = p_pca_dir[te, lo:hi]
+                gbf = g_pca[te, lo:hi]
+                pbf_c = pbf - pbf.mean(axis=0, keepdims=True)
+                gbf_c = gbf - gbf.mean(axis=0, keepdims=True)
+                num_f = float(np.sum(pbf_c * gbf_c))
+                den_f = float(np.sqrt(max(np.sum(pbf_c ** 2) * np.sum(gbf_c ** 2), 1e-24)))
+                infold_band_corrs[key].append(float(num_f / den_f) if den_f > 1e-18 else 0.0)
+        out["infold_pairwise_2way"] = float(np.mean(infold_tw_per_stim))
+        out["infold_centered_cosine"] = float(np.mean(infold_cos_per_stim))
+        out["infold_top1"] = float(np.mean(infold_t1_vals)) if infold_t1_vals else 0.0
+        out["infold_top10"] = float(np.mean(infold_t10_vals)) if infold_t10_vals else 0.0
+        out["infold_pca_band_corr"] = {k: float(np.mean(v)) if v else 0.0 for k, v in infold_band_corrs.items()}
+        out["per_stim_infold_2way"] = infold_tw_per_stim
+
     if pred_spatial_dct15 is not None and gt_spatial_dct15 is not None:
-        ps = np.asarray(pred_spatial_dct15, dtype=np.float64).reshape(n, 15, -1)
+        ps_nat = np.asarray(pred_spatial_dct15, dtype=np.float64).reshape(n, 15, -1)
+        ps_dir = (
+            np.asarray(pred_spatial_dct15_fold_centered, dtype=np.float64).reshape(n, 15, -1)
+            if pred_spatial_dct15_fold_centered is not None
+            else ps_nat
+        )
         gs = np.asarray(gt_spatial_dct15, dtype=np.float64).reshape(n, 15, -1)
         mode_corrs: dict[str, float] = {}
         s2_set = set(MODES_S2)
         s2_vals: list[float] = []
         for idx, (u, v) in enumerate(NON_DC_MODES_15):
-            pm = ps[:, idx, :]
+            pm = ps_dir[:, idx, :]
             gm = gs[:, idx, :]
             pm_c = pm - pm.mean(axis=0, keepdims=True)
             gm_c = gm - gm.mean(axis=0, keepdims=True)
-            c = float(np.sum(pm_c * gm_c) / np.sqrt(max(np.sum(pm_c ** 2) * np.sum(gm_c ** 2), 1e-24)))
+            den = float(np.sqrt(max(np.sum(pm_c ** 2) * np.sum(gm_c ** 2), 1e-24)))
+            c = float(np.sum(pm_c * gm_c) / den) if den > 1e-18 else 0.0
             mode_corrs[f"({u},{v})"] = c
             if (u, v) in s2_set:
                 s2_vals.append(c)
-        # Full spatial flattened cosine & OOS R^2
-        psf = ps.reshape(n, -1)
+        # Full spatial flattened cosine (fold-centered when provided) & native OOS R^2
+        psf_dir = ps_dir.reshape(n, -1)
+        psf_nat = ps_nat.reshape(n, -1)
         gsf = gs.reshape(n, -1)
+        psf_norm = np.linalg.norm(psf_dir, axis=1)
+        gsf_norm = np.linalg.norm(gsf, axis=1)
         s_cos = float(
             np.mean(
-                np.sum(psf * gsf, axis=1)
-                / np.maximum(np.linalg.norm(psf, axis=1) * np.linalg.norm(gsf, axis=1), 1e-12)
+                np.where(
+                    (psf_norm > 1e-12) & (gsf_norm > 1e-12),
+                    np.sum(psf_dir * gsf, axis=1) / np.maximum(psf_norm * gsf_norm, 1e-12),
+                    0.0,
+                )
             )
         )
-        s_r2 = float(1.0 - np.sum((psf - gsf) ** 2) / max(np.sum((gsf - gsf.mean(0, keepdims=True)) ** 2), 1e-18))
+        s_r2 = float(1.0 - np.sum((psf_nat - gsf) ** 2) / max(np.sum((gsf - gsf.mean(0, keepdims=True)) ** 2), 1e-18))
         out["spatial_cosine"] = s_cos
         out["spatial_oos_r2"] = s_r2
         out["spatial_dct_mode_corr"] = mode_corrs
@@ -1443,6 +1557,80 @@ def evaluate_visual_predictions(
         out["oof_avg_trial_reliability"] = float(vd["averaged_trial_reliability"])
 
     return out
+
+
+def run_cv_probe_null_controls(
+    *,
+    G_avg_avg: np.ndarray,
+    Y_global: np.ndarray,
+    train_fit_mean: np.ndarray,
+    U_gt_pca: np.ndarray,
+    folds_pack: Mapping[str, Any],
+    alphas: Sequence[float] = STAGE7_8_RIDGE_ALPHAS,
+    gaussian_dim: int = 768,
+    seed: int = 20260791,
+) -> dict[str, Any]:
+    """Run all four explicit Stage 7.9A CV probe verification controls side-by-side.
+
+    Controls:
+      1. `constant_fold_mean`: oof[te] = Y[tr].mean(0)
+      2. `random_gaussian_features`: i.i.d. N(0, 1) features through identical nested ridge CV
+      3. `permuted_stimulus_labels`: real Gram matrix with permuted stimulus target rows before ridge
+      4. `within_fold_retrieval`: every control evaluated both under the legacy full-gallery
+         `train_fit_mean` centering AND under fixed (`fold_centered` + `infold`) scoring.
+    """
+    rng = np.random.default_rng(int(seed))
+    n_stim, d_y = Y_global.shape
+
+    def _summarize(oof_raw: np.ndarray, fold_mu: np.ndarray) -> dict[str, float]:
+        legacy = evaluate_visual_predictions(
+            oof_raw, Y_global, train_fit_mean, U_gt_pca, folds_pack=folds_pack
+        )
+        fixed = evaluate_visual_predictions(
+            oof_raw, Y_global, train_fit_mean, U_gt_pca,
+            pred_centering_mean=fold_mu, folds_pack=folds_pack,
+        )
+        return {
+            "legacy_full_gallery_2way": float(legacy["pairwise_2way"]),
+            "legacy_full_gallery_cos": float(legacy["centered_cosine"]),
+            "legacy_infold_2way": float(legacy["infold_pairwise_2way"]),
+            "fixed_fold_centered_full_gallery_2way": float(fixed["pairwise_2way"]),
+            "fixed_fold_centered_cos": float(fixed["centered_cosine"]),
+            "fixed_infold_2way": float(fixed["infold_pairwise_2way"]),
+            "oos_r2": float(fixed["oos_r2"]),
+        }
+
+    # 1. Constant fold-mean predictions
+    oof_const = np.zeros((n_stim, d_y), dtype=np.float64)
+    for f_pack in folds_pack["folds"]:
+        tr = np.asarray(f_pack["train_stim_idx"], dtype=np.int64)
+        te = np.asarray(f_pack["test_stim_idx"], dtype=np.int64)
+        oof_const[te] = Y_global[tr].mean(axis=0, keepdims=True)
+    res_const = _summarize(oof_const, oof_const)
+
+    # 2. Random Gaussian input features through identical nested ridge CV
+    X_rand = rng.standard_normal((n_stim, int(gaussian_dim))).astype(np.float64)
+    G_rand = X_rand @ X_rand.T
+    fit_rand = cross_fit_visual_probe_from_grams(
+        G_avg_avg=G_rand, G_first_avg=G_rand, Y_global=Y_global,
+        Y_spatial_dct15=None, folds_pack=folds_pack, alphas=alphas,
+    )
+    res_rand = _summarize(fit_rand["oof_avg_global"], fit_rand["fold_intercepts_global"])
+
+    # 3. Permuted stimulus assignments before ridge fitting
+    perm = rng.permutation(n_stim)
+    G_perm = G_avg_avg[np.ix_(perm, perm)]
+    fit_perm = cross_fit_visual_probe_from_grams(
+        G_avg_avg=G_perm, G_first_avg=G_perm, Y_global=Y_global,
+        Y_spatial_dct15=None, folds_pack=folds_pack, alphas=alphas,
+    )
+    res_perm = _summarize(fit_perm["oof_avg_global"], fit_perm["fold_intercepts_global"])
+
+    return {
+        "constant_fold_mean": res_const,
+        "random_gaussian_features": res_rand,
+        "permuted_stimulus_labels": res_perm,
+    }
 
 
 def paired_stimulus_bootstrap_ci(

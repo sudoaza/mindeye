@@ -559,6 +559,7 @@ def train_stage(
     lambda_clip: float = 0.0,
     lambda_clip_cosine: float = 0.25,
     extra_loss_fn: Any | None = None,
+    batch_builder_fn: Any | None = None,
 ) -> dict[str, Any]:
     """ClipLoss(norm_kind=y) retrieval + 0.5 * CanonicalDINOLoss regression (+ 0.20 * L02 appearance).
 
@@ -575,8 +576,9 @@ def train_stage(
     img_to_trials = {
         s: filter_img_map(stack.rows[s].train_img_to_trials, readout_train_ids) for s in train_subjects
     }
+    _make_batches = batch_builder_fn or build_multisubject_unique_stimulus_batches
     steps_per_epoch = len(
-        build_multisubject_unique_stimulus_batches(
+        _make_batches(
             train_subjects, img_to_trials, epoch=1, batch_size=args.batch_size, base_seed=args.train_seed
         )
     )
@@ -615,7 +617,7 @@ def train_stage(
         stack.head.train()
         set_ubm_lora_trainable(stack.ubm, bool(lora_trainable))
         stack.ubm.backbone.train(bool(lora_trainable))
-        batches = build_multisubject_unique_stimulus_batches(
+        batches = _make_batches(
             train_subjects, img_to_trials, epoch=ep, batch_size=args.batch_size, base_seed=args.train_seed
         )
         if args.smoke:

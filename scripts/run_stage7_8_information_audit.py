@@ -823,19 +823,27 @@ def _analyze_one_subject_worker(subj: str) -> tuple[str, dict[str, Any]]:
             pr["oof_first_global"], Y_g, mu_tr, U_gt,
             pred_spatial_dct15=pr["oof_first_spatial_dct15"], gt_spatial_dct15=Y_s15,
             oof_all_reps_global=pr["oof_all_reps_global"], by_stim_rows=by_stim,
+            pred_centering_mean=pr["fold_intercepts_global"],
+            pred_spatial_dct15_fold_centered=pr["oof_first_spatial_dct15_fold_centered"],
+            folds_pack=folds,
         )
         ev_avg = evaluate_visual_predictions(
             pr["oof_avg_global"], Y_g, mu_tr, U_gt,
             pred_spatial_dct15=pr["oof_avg_spatial_dct15"], gt_spatial_dct15=Y_s15,
+            pred_centering_mean=pr["fold_intercepts_global"],
+            pred_spatial_dct15_fold_centered=pr["oof_avg_spatial_dct15_fold_centered"],
+            folds_pack=folds,
         )
         per_stim_store[f"{pid}_first"] = {
             "cosine": ev_first.pop("per_stim_cosine"),
             "two_way": ev_first.pop("per_stim_2way"),
         }
+        ev_first.pop("per_stim_infold_2way", None)
         per_stim_store[f"{pid}_avg"] = {
             "cosine": ev_avg.pop("per_stim_cosine"),
             "two_way": ev_avg.pop("per_stim_2way"),
         }
+        ev_avg.pop("per_stim_infold_2way", None)
         probes_primary[pid] = {
             "first": ev_first,
             "avg": ev_avg,
@@ -844,8 +852,8 @@ def _analyze_one_subject_worker(subj: str) -> tuple[str, dict[str, Any]]:
         }
         if pid in ("P4_adapted_full", "P5_attentive_pool"):
             oof_preds_for_distractor[pid] = {
-                "first": pr["oof_first_global"],
-                "avg": pr["oof_avg_global"],
+                "first": pr["oof_first_global_fold_centered"] + mu_tr.reshape(1, -1),
+                "avg": pr["oof_avg_global_fold_centered"] + mu_tr.reshape(1, -1),
             }
 
         # Secondary comparison: fit on individual repetitions with equal total weight per stimulus
@@ -860,10 +868,16 @@ def _analyze_one_subject_worker(subj: str) -> tuple[str, dict[str, Any]]:
             X_all_primal=probe_primal_all.get(pid),
             X_avg_primal=probe_primal_avg.get(pid),
         )
-        sec_f = evaluate_visual_predictions(sec["oof_first_global"], Y_g, mu_tr, U_gt)
-        sec_a = evaluate_visual_predictions(sec["oof_avg_global"], Y_g, mu_tr, U_gt)
-        sec_f.pop("per_stim_cosine"); sec_f.pop("per_stim_2way")
-        sec_a.pop("per_stim_cosine"); sec_a.pop("per_stim_2way")
+        sec_f = evaluate_visual_predictions(
+            sec["oof_first_global"], Y_g, mu_tr, U_gt,
+            pred_centering_mean=sec["fold_intercepts_global"], folds_pack=folds,
+        )
+        sec_a = evaluate_visual_predictions(
+            sec["oof_avg_global"], Y_g, mu_tr, U_gt,
+            pred_centering_mean=sec["fold_intercepts_global"], folds_pack=folds,
+        )
+        sec_f.pop("per_stim_cosine"); sec_f.pop("per_stim_2way"); sec_f.pop("per_stim_infold_2way", None)
+        sec_a.pop("per_stim_cosine"); sec_a.pop("per_stim_2way"); sec_a.pop("per_stim_infold_2way", None)
         probes_secondary[pid] = {
             "first": sec_f,
             "avg": sec_a,
@@ -882,19 +896,23 @@ def _analyze_one_subject_worker(subj: str) -> tuple[str, dict[str, Any]]:
         a5_first, Y_g, mu_tr, U_gt,
         pred_spatial_dct15=a6_f_15, gt_spatial_dct15=Y_s15,
         oof_all_reps_global=a5.astype(np.float64), by_stim_rows=by_stim,
+        folds_pack=folds,
     )
     p6_raw_a = evaluate_visual_predictions(
         a5_avg, Y_g, mu_tr, U_gt,
         pred_spatial_dct15=a6_a_15, gt_spatial_dct15=Y_s15,
+        folds_pack=folds,
     )
     per_stim_store["P6_direct_dino_raw_first"] = {
         "cosine": p6_raw_f.pop("per_stim_cosine"),
         "two_way": p6_raw_f.pop("per_stim_2way"),
     }
+    p6_raw_f.pop("per_stim_infold_2way", None)
     per_stim_store["P6_direct_dino_raw_avg"] = {
         "cosine": p6_raw_a.pop("per_stim_cosine"),
         "two_way": p6_raw_a.pop("per_stim_2way"),
     }
+    p6_raw_a.pop("per_stim_infold_2way", None)
     probes_primary["P6_direct_dino_raw"] = {"first": p6_raw_f, "avg": p6_raw_a}
 
     # Capacity control: matched input dimensionality K=256 (training-fold-only unsupervised PCA)
@@ -912,13 +930,20 @@ def _analyze_one_subject_worker(subj: str) -> tuple[str, dict[str, Any]]:
         ef = evaluate_visual_predictions(
             pr_k["oof_first_global"], Y_g, mu_tr, U_gt,
             pred_spatial_dct15=pr_k["oof_first_spatial_dct15"], gt_spatial_dct15=Y_s15,
+            pred_centering_mean=pr_k["fold_intercepts_global"],
+            pred_spatial_dct15_fold_centered=pr_k["oof_first_spatial_dct15_fold_centered"],
+            folds_pack=folds,
         )
         ea = evaluate_visual_predictions(
             pr_k["oof_avg_global"], Y_g, mu_tr, U_gt,
             pred_spatial_dct15=pr_k["oof_avg_spatial_dct15"], gt_spatial_dct15=Y_s15,
+            pred_centering_mean=pr_k["fold_intercepts_global"],
+            pred_spatial_dct15_fold_centered=pr_k["oof_avg_spatial_dct15_fold_centered"],
+            folds_pack=folds,
         )
         per_stim_store[f"{pid}_k256_first"] = {"cosine": ef.pop("per_stim_cosine"), "two_way": ef.pop("per_stim_2way")}
         per_stim_store[f"{pid}_k256_avg"] = {"cosine": ea.pop("per_stim_cosine"), "two_way": ea.pop("per_stim_2way")}
+        ef.pop("per_stim_infold_2way", None); ea.pop("per_stim_infold_2way", None)
         probes_k256[pid] = {"first": ef, "avg": ea, "chosen_alphas_global": pr_k["chosen_alphas_global"]}
     _log(f"  [{subj}] §5-6 probes + K=256 + weighted reps complete ({time.time() - t0:.1f}s)")
 
@@ -952,13 +977,19 @@ def _analyze_one_subject_worker(subj: str) -> tuple[str, dict[str, Any]]:
         et_f = evaluate_visual_predictions(
             pt["oof_first_global"], Y_g, mu_tr, U_gt,
             pred_spatial_dct15=pt["oof_first_spatial_dct15"], gt_spatial_dct15=Y_s15,
+            pred_centering_mean=pt["fold_intercepts_global"],
+            pred_spatial_dct15_fold_centered=pt["oof_first_spatial_dct15_fold_centered"],
+            folds_pack=folds,
         )
         et_a = evaluate_visual_predictions(
             pt["oof_avg_global"], Y_g, mu_tr, U_gt,
             pred_spatial_dct15=pt["oof_avg_spatial_dct15"], gt_spatial_dct15=Y_s15,
+            pred_centering_mean=pt["fold_intercepts_global"],
+            pred_spatial_dct15_fold_centered=pt["oof_avg_spatial_dct15_fold_centered"],
+            folds_pack=folds,
         )
-        et_f.pop("per_stim_cosine"); et_f.pop("per_stim_2way")
-        et_a.pop("per_stim_cosine"); et_a.pop("per_stim_2way")
+        et_f.pop("per_stim_cosine"); et_f.pop("per_stim_2way"); et_f.pop("per_stim_infold_2way", None)
+        et_a.pop("per_stim_cosine"); et_a.pop("per_stim_2way"); et_a.pop("per_stim_infold_2way", None)
 
         # Incremental probe: [mean_pool, token_t] -> exact sum of raw Gram matrices!
         pt_inc = cross_fit_visual_probe_from_grams(
@@ -969,12 +1000,20 @@ def _analyze_one_subject_worker(subj: str) -> tuple[str, dict[str, Any]]:
             folds_pack=folds,
             alphas=STAGE7_8_RIDGE_ALPHAS,
         )
-        inc_f = evaluate_visual_predictions(pt_inc["oof_first_global"], Y_g, mu_tr, U_gt)
-        inc_a = evaluate_visual_predictions(pt_inc["oof_avg_global"], Y_g, mu_tr, U_gt)
+        inc_f = evaluate_visual_predictions(
+            pt_inc["oof_first_global"], Y_g, mu_tr, U_gt,
+            pred_centering_mean=pt_inc["fold_intercepts_global"], folds_pack=folds,
+        )
+        inc_a = evaluate_visual_predictions(
+            pt_inc["oof_avg_global"], Y_g, mu_tr, U_gt,
+            pred_centering_mean=pt_inc["fold_intercepts_global"], folds_pack=folds,
+        )
         inc_f_cos_arr = inc_f.pop("per_stim_cosine")
         inc_f_2w_arr = inc_f.pop("per_stim_2way")
+        inc_f.pop("per_stim_infold_2way", None)
         inc_a_cos_arr = inc_a.pop("per_stim_cosine")
         inc_a_2w_arr = inc_a.pop("per_stim_2way")
+        inc_a.pop("per_stim_infold_2way", None)
 
         token_per_stim_cos_inc[f"tok_{t_idx:02d}_first"] = inc_f_cos_arr - p3_first_cos
         token_per_stim_2w_inc[f"tok_{t_idx:02d}_first"] = inc_f_2w_arr - p3_first_2w
