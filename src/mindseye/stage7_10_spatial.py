@@ -86,7 +86,7 @@ ChunkFn = Callable[[slice], torch.Tensor]
 
 @dataclass
 class RidgeSystem:
-    """Weighted, standardized normal equations. `gram` is on CPU when it is too large to keep twice."""
+    """Weighted, standardized normal equations. Large systems live on CPU; solves run on `mu_x.device`."""
 
     gram: torch.Tensor
     cross: dict[str, torch.Tensor]
@@ -165,29 +165,29 @@ def build_ridge_system(
         for k, fn in target_fns.items():
             cross[k] += xw.T @ (fn(sl).to(device, torch.float32) - mu_y[k].float())
     if acc == torch.float32:
-        gram = gram.cpu()
+        gram, cross = gram.cpu(), {k: v.cpu() for k, v in cross.items()}
     return RidgeSystem(gram, cross, mu32, sd32, {k: v.float() for k, v in mu_y.items()})
 
 
 @torch.no_grad()
 def solve_ridge(system: RidgeSystem, target: str, relative_alpha: float) -> RidgeProbe:
     """Primal Cholesky solve with `lambda = relative_alpha * trace(G) / d`."""
-    cross = system.cross[target]
-    a = system.gram.to(cross.device, copy=True)
+    dev = system.mu_x.device
+    a = system.gram.to(dev, copy=True)
     diag = a.diagonal()
     diag += float(relative_alpha) * diag.mean()
     chol, info = torch.linalg.cholesky_ex(a)
     del a, diag
     if int(info) != 0:
         raise FloatingPointError(f"Cholesky failed at relative_alpha={relative_alpha} (info={int(info)})")
-    weight = torch.cholesky_solve(cross, chol).float()
+    weight = torch.cholesky_solve(system.cross[target].to(dev), chol).float()
     return RidgeProbe(system.mu_x, system.sd_x, weight, system.mu_y[target], float(relative_alpha))
 
 
 @torch.no_grad()
 def pca_basis(system: RidgeSystem, k: int, *, n_iter: int = 12, oversample: int = 64, seed: int = 0) -> torch.Tensor:
     """Top-`k` eigenvectors `[D, k]` of the training Gram by subspace iteration."""
-    dev = next(iter(system.cross.values())).device
+    dev = system.mu_x.device
     g = system.gram.to(dev)
     d = g.shape[0]
     gen = torch.Generator(device=dev).manual_seed(seed)
@@ -202,7 +202,7 @@ def pca_basis(system: RidgeSystem, k: int, *, n_iter: int = 12, oversample: int 
 def project_system(system: RidgeSystem, basis: torch.Tensor) -> RidgeSystem:
     g = system.gram.to(basis.device)
     return RidgeSystem(
-        basis.T @ (g @ basis), {k: basis.T @ c for k, c in system.cross.items()},
+        basis.T @ (g @ basis), {k: basis.T @ c.to(basis.device) for k, c in system.cross.items()},
         system.mu_x, system.sd_x, system.mu_y,
     )
 
@@ -251,8 +251,11 @@ def select_ridge(
         curve[float(a)] = sse / float(w.sum())
         if best is None or curve[float(a)] < curve[best.relative_alpha]:
             best = probe
+            best.weight = best.weight.to(system.gram.device)  # frees GPU memory between large solves
+        del probe
     if best is None:
         raise FloatingPointError("Every ridge strength failed")
+    best.weight = best.weight.to(dev)
     tried = sorted(curve)
     return best, {
         "relative_alpha": best.relative_alpha,
