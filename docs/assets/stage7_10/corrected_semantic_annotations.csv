@@ -1,0 +1,129 @@
+stimulus_id,concept_id,concept_name,supercategory,animate,animal,human_body,natural,manufactured,food,vehicle,tool,plant,annotation_source
+stim-train00243,anteater,anteater,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train00298,apple_tree,apple tree,plant,0,0,0,1,0,,0,0,1,THINGS+THINGSplus;image_inspected;curated:food
+stim-train01215,blanket,blanket,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train01279,blindfold,blindfold,,,0,,0,1,0,0,0,0,THINGS+THINGSplus;person_visible;image_inspected;curated:animate+human_body
+stim-train01286,block,block,,0,0,0,,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train02624,cereal,cereal,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train03567,coral,coral,animal,,1,0,1,0,0,0,0,0,THINGS+THINGSplus;image_inspected;curated:animate
+stim-train05215,firetruck,firetruck,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus;image_inspected
+stim-train05515,foot,foot,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train05824,gauze,gauze,medical equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train06017,goat,goat,animal,1,1,0,1,0,,0,0,0,THINGS+THINGSplus;image_inspected;curated:food+supercategory
+stim-train06540,handcuff,handcuff,,,0,,0,1,0,0,,0,THINGS+THINGSplus;person_visible;image_inspected;curated:animate+human_body+tool
+stim-train06547,handkerchief,handkerchief,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train06692,headband,headband,clothing,,0,,0,1,0,0,0,0,THINGS+THINGSplus;person_visible;image_inspected;curated:animate+human_body
+stim-train07916,lasagna,lasagna,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train09015,monkey,monkey,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train09702,paintbrush,paintbrush,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus;image_inspected
+stim-train10292,phone_booth,phone booth,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train10355,pig,pig,animal,1,1,0,1,0,,0,0,0,THINGS+THINGSplus;image_inspected;curated:food+supercategory
+stim-train12693,shovel,shovel,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus;image_inspected
+stim-train12886,ski,ski,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train13662,staple,staple,office supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train13991,string_cheese,string cheese,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train14162,sweater,sweater,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train14258,swizzle_stick,swizzle stick,,,0,,0,1,0,0,,0,THINGS+THINGSplus;person_visible;image_inspected;curated:animate+human_body+tool
+stim-train14377,taffy,taffy,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train14807,tiramisu,tiramisu,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train15496,tweezers,tweezers,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus;image_inspected;curated:supercategory
+stim-train15779,waffle,waffle,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train15898,washing_machine,washing machine,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train16162,whiteboard,whiteboard,office supply,,0,,0,1,0,0,0,0,THINGS+THINGSplus;person_visible;image_inspected;curated:animate+human_body
+stim-train16347,wooden_leg,wooden leg,,,0,,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected;curated:animate+human_body
+stim-train00527,bagel,bagel,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train01079,belt_buckle,belt buckle,clothing,,0,,0,1,0,0,0,0,THINGS+THINGSplus;person_visible;image_inspected;curated:animate+human_body
+stim-train02162,camel,camel,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train02884,chimney,chimney,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train02938,chipmunk,chipmunk,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train03548,coop,coop,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train03816,crayfish,crayfish,animal,1,1,0,1,0,,0,0,0,THINGS+THINGSplus;image_inspected;curated:food+supercategory
+stim-train03886,crouton,crouton,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train04304,diving_board,diving board,,,0,,0,1,0,0,0,0,THINGS+THINGSplus;person_visible;image_inspected;curated:animate+human_body
+stim-train04407,donkey,donkey,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train05035,fern,fern,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus;image_inspected
+stim-train05224,firewood,firewood,,0,0,0,1,0,0,0,0,,THINGS+THINGSplus;image_inspected;curated:plant
+stim-train06400,gutter,gutter,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train07235,icepick,icepick,tool,,0,,0,1,0,0,1,0,THINGS+THINGSplus;person_visible;image_inspected;curated:animate+human_body+supercategory
+stim-train07386,jackhammer,jackhammer,tool,,0,,0,1,0,0,1,0,THINGS+THINGSplus;person_visible;image_inspected;curated:animate+human_body+supercategory
+stim-train07832,ladybug,ladybug,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train08791,meerkat,meerkat,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train09442,notepad,notepad,office supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train09859,paper_plate,paper plate,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train10226,perfume,perfume,personal hygiene item,0,0,0,,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train12010,sandcastle,sandcastle,,,0,,,1,0,0,0,0,THINGS+THINGSplus;person_visible;image_inspected;curated:animate+human_body
+stim-train12581,ship,ship,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus;image_inspected
+stim-train12820,silicone,silicone,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train12925,skin,skin,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train13426,speedometer,speedometer,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train14042,sugar_cube,sugar cube,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train15241,trident,trident,,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus;image_inspected
+stim-train15315,trowel,trowel,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus;image_inspected
+stim-train15323,truck,truck,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus;image_inspected
+stim-train15634,vegetable,vegetable,food,0,0,0,1,0,1,0,0,,THINGS+THINGSplus;image_inspected;curated:animate+plant
+stim-train15748,visor,visor,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train15969,water_heater,water heater,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected;curated:supercategory
+stim-train00744,baseball_glove,baseball glove,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train01691,braid,braid,,,0,,,1,0,0,0,0,THINGS+THINGSplus;person_visible;image_inspected;curated:animate+human_body
+stim-train02071,cactus,cactus,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus;image_inspected
+stim-train02598,cement_mixer,cement mixer,construction equipment,0,0,0,0,1,0,,,0,THINGS+THINGSplus;image_inspected;curated:tool+vehicle
+stim-train03596,corkboard,corkboard,,,0,,,1,0,0,0,0,THINGS+THINGSplus;person_visible;image_inspected;curated:animate+human_body
+stim-train03947,crystal2,crystal,,0,0,0,1,0,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train04169,deodorant,deodorant,personal hygiene item,,0,,0,1,0,0,0,0,THINGS+THINGSplus;person_visible;image_inspected;curated:animate+human_body
+stim-train04296,diskette,diskette,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train04540,dresser,dresser,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected;curated:supercategory
+stim-train05873,gel,gel,,,0,,0,1,0,0,0,0,THINGS+THINGSplus;person_visible;image_inspected;curated:animate+human_body
+stim-train06415,gyroscope,gyroscope,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train06762,hearing_aid,hearing aid,medical equipment,,0,,0,1,0,0,0,0,THINGS+THINGSplus;person_visible;image_inspected;curated:animate+human_body
+stim-train06868,hippopotamus,hippopotamus,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train07118,hourglass,hourglass,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train07816,lab_coat,lab coat,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train08023,leek,leek,food,0,0,0,1,0,1,0,0,1,THINGS+THINGSplus;image_inspected;curated:supercategory
+stim-train08972,mold2,mold,,,0,0,1,0,0,0,0,,THINGS+THINGSplus;image_inspected;curated:animate+plant
+stim-train09045,mosquito_net,mosquito net,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train09340,neck,neck,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train09814,pantyhose,pantyhose,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train10110,pen,pen,office supply,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus;image_inspected;curated:supercategory
+stim-train10605,plate,plate,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train10768,polisher,polisher,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus;image_inspected
+stim-train11070,pulley,pulley,construction equipment,0,0,0,0,1,0,0,,0,THINGS+THINGSplus;image_inspected;curated:tool
+stim-train11351,ram,ram,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train12321,scuba,scuba,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train13615,stair,stair,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train13716,statue,statue,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train15056,towel,towel,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train15556,underwear,underwear,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train15722,viewfinder,viewfinder,,0,0,0,0,1,0,0,,0,THINGS+THINGSplus;image_inspected;curated:tool
+stim-train15894,washing_machine,washing machine,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train00708,barnacle,barnacle,animal,,1,0,1,0,0,0,0,0,THINGS+THINGSplus;image_inspected;curated:animate
+stim-train00902,beaker,beaker,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train01375,board_game,board game,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train02883,chimney,chimney,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train02910,chinaware,chinaware,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train03068,cinnamon,cinnamon,food,0,0,0,1,0,1,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train03306,coffee,coffee,food,0,0,0,1,1,,0,0,0,THINGS+THINGSplus;image_inspected;curated:food
+stim-train03488,contact_lens,contact lens,,,0,,0,1,0,0,0,0,THINGS+THINGSplus;person_visible;image_inspected;curated:animate+human_body
+stim-train03493,container,container,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train03951,crystal_ball,crystal ball,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train03956,crystal_ball,crystal ball,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train04061,cutting_board,cutting board,,0,0,0,,1,0,0,,0,THINGS+THINGSplus;image_inspected;curated:tool
+stim-train04285,dishwashing_liquid,dishwashing liquid,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train05028,fencepost,fencepost,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train06693,headband,headband,clothing,,0,,0,1,0,0,0,0,THINGS+THINGSplus;person_visible;image_inspected;curated:animate+human_body
+stim-train07501,jigsaw_puzzle,jigsaw puzzle,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train07677,keyboard,keyboard,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected;curated:supercategory
+stim-train07837,ladybug,ladybug,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train08367,loom,loom,arts and crafts supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train09291,nail_polish,nail polish,personal hygiene item,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train09945,pastry,pastry,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train10537,pitcher,pitcher,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train11689,rock,rock,,0,0,0,1,0,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train12761,shuffleboard,shuffleboard,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train12903,ski_lift,ski lift,,,0,,0,1,0,,0,0,THINGS+THINGSplus;person_visible;image_inspected;curated:animate+human_body+vehicle
+stim-train13446,spider_web,spider web,,0,0,0,1,0,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train13831,stingray,stingray,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train14370,tadpole,tadpole,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train14656,thermometer,thermometer,,0,0,0,0,1,0,0,,0,THINGS+THINGSplus;image_inspected;curated:tool
+stim-train14828,toast,toast,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus;image_inspected
+stim-train15914,watch,watch,clothing,,0,,0,1,0,0,0,0,THINGS+THINGSplus;person_visible;image_inspected;curated:animate+human_body
+stim-train16060,wedding_cake,wedding cake,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus;image_inspected

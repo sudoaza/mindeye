@@ -1,0 +1,80 @@
+{
+  "cohort_flag_counts": {
+    "animal": {
+      "0": 111,
+      "1": 17
+    },
+    "animate": {
+      "": 23,
+      "0": 87,
+      "1": 18
+    },
+    "food": {
+      "": 5,
+      "0": 108,
+      "1": 15
+    },
+    "human_body": {
+      "": 20,
+      "0": 105,
+      "1": 3
+    },
+    "manufactured": {
+      "0": 31,
+      "1": 97
+    },
+    "natural": {
+      "": 16,
+      "0": 80,
+      "1": 32
+    },
+    "plant": {
+      "": 3,
+      "0": 121,
+      "1": 4
+    },
+    "tool": {
+      "": 7,
+      "0": 112,
+      "1": 9
+    },
+    "vehicle": {
+      "": 2,
+      "0": 123,
+      "1": 3
+    }
+  },
+  "cohort_ids_digest": "1488ca553a318e7389ec847ab8f1144430e7b170ea7d676e424072669d47a7e8",
+  "cohort_order_digest": "1488ca553a318e7389ec847ab8f1144430e7b170ea7d676e424072669d47a7e8",
+  "cohort_supercategory_counts": {
+    "(blank)": 36,
+    "animal": 17,
+    "arts and crafts supply": 1,
+    "body part": 3,
+    "clothing": 10,
+    "construction equipment": 2,
+    "container": 4,
+    "electronic device": 4,
+    "food": 16,
+    "furniture": 1,
+    "home decor": 4,
+    "medical equipment": 2,
+    "office supply": 4,
+    "part of car": 1,
+    "personal hygiene item": 3,
+    "plant": 3,
+    "sports equipment": 3,
+    "tool": 7,
+    "toy or game": 4,
+    "vehicle": 3
+  },
+  "corrected_semantic_annotations.csv": "411a51337cf8cde5b7fe79d984a6052aeb3499ab3276881b122e794f2288126d",
+  "schema": "stage7_10_annotation_freeze_v1",
+  "source_sha256": {
+    "cat53_wide.tsv": "66d40b4aac45f3d7a986d242e6679bb83a44acb5a5b857f4147fc9e75c807900",
+    "concepts-metadata_things.tsv": "3f05b6b748d1e1b685e15130d2487bff63f86e1f4da94a2a5d9e7dec073a48eb",
+    "prop.tsv": "06c1209c0681f66b262bdf72105ab83556ca1f38c2b2eb9ce73b55a1136a4a30",
+    "stimuli.tsv": "9669cd5ec4cb544e82e74c5fbd80b88e60197c30c663768dfc684aa112a55715"
+  },
+  "things_concept_annotations.csv": "f74b3dcad380ba64d25a3bb0ba932291db3e689af2a6e28885ed8c2669de16d7"
+}

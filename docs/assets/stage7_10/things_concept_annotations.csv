@@ -1,0 +1,1655 @@
+concept_id,concept_name,supercategory,animate,animal,human_body,natural,manufactured,food,vehicle,tool,plant,annotation_source
+aardvark,aardvark,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+abacus,abacus,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+accordion,accordion,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+acorn,acorn,,,,,1,0,,,,,THINGS+THINGSplus
+air_conditioner,air conditioner,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+air_mattress,air mattress,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+air_pump,air pump,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+airbag,airbag,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+airboat,airboat,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+airplane,airplane,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+album,album,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+alligator,alligator,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+almond,almond,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+aloe,aloe,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+alpaca,alpaca,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+altar,altar,,0,,,0,1,,,,,THINGS+THINGSplus
+aluminum_foil,aluminum foil,,0,,,0,1,,,,,THINGS+THINGSplus
+amber,amber,,0,,,1,0,,,,,THINGS+THINGSplus
+ambulance,ambulance,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+amplifier,amplifier,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+anchor,anchor,,0,,,0,1,,,,,THINGS+THINGSplus
+ankle,ankle,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+anklet,anklet,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+ant,ant,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+anteater,anteater,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+antenna,antenna,,0,,,0,1,,,,,THINGS+THINGSplus
+anvil,anvil,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+appetizer,appetizer,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+apple,apple,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+apple_tree,apple tree,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+applesauce,applesauce,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+apron,apron,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+aquarium,aquarium,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+arch,arch,,0,,,0,1,,,,,THINGS+THINGSplus
+arm,arm,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+armor,armor,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+arrow,arrow,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+artichoke,artichoke,,0,0,0,1,0,1,0,0,1,THINGS+THINGSplus
+arugula,arugula,,0,0,0,1,0,1,0,0,1,THINGS+THINGSplus
+ashtray,ashtray,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+asparagus,asparagus,,0,0,0,1,0,1,0,0,1,THINGS+THINGSplus
+avocado,avocado,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+awning,awning,,0,,,0,1,,,,,THINGS+THINGSplus
+axe,axe,,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+baby,baby,,,,,1,,,,,,THINGS+THINGSplus
+backdrop,backdrop,,0,,,0,1,,,,,THINGS+THINGSplus
+backgammon,backgammon,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+backpack,backpack,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bacon,bacon,food,0,0,0,,,1,0,0,0,THINGS+THINGSplus
+badge,badge,,0,,,0,1,,,,,THINGS+THINGSplus
+badger,badger,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+bag,bag,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bagel,bagel,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+bagpipe,bagpipe,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+baklava,baklava,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+ball,ball,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+balloon,balloon,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+ballot_box,ballot box,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bamboo,bamboo,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+banana_peel,banana peel,,,,,1,0,,,,,THINGS+THINGSplus
+banana_split,banana split,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+bandage,bandage,medical equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bandanna,bandanna,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+banjo,banjo,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bank,bank,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+banner,banner,,0,,,0,1,,,,,THINGS+THINGSplus
+barbed_wire,barbed wire,,0,,,0,1,,,,,THINGS+THINGSplus
+barbell,barbell,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+barcode,barcode,,0,,,0,1,,,,,THINGS+THINGSplus
+bark,bark,,,,,1,0,,,,,THINGS+THINGSplus
+barnacle,barnacle,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+barrel,barrel,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+barrette,barrette,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+baseball,baseball,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+baseball_glove,baseball glove,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+basket,basket,container,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+basketball_hoop,basketball hoop,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bassinet,bassinet,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bat1,bat,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+bat2,bat,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bathmat,bathmat,,0,,,0,1,,,,,THINGS+THINGSplus
+bathrobe,bathrobe,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bathtub,bathtub,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+baton1,baton,,0,,,0,1,,,,,THINGS+THINGSplus
+baton2,baton,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+baton3,baton,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+battery,battery,,0,,,0,1,,,,,THINGS+THINGSplus
+bazooka,bazooka,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+beachball,beachball,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bead,bead,arts and crafts supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+beaker,beaker,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bean,bean,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+beanbag,beanbag,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+beanie,beanie,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bear,bear,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+beard,beard,body part,1,0,1,1,,0,0,0,0,THINGS+THINGSplus
+bed,bed,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bedpan,bedpan,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bedpost,bedpost,,0,,,,1,,,,,THINGS+THINGSplus
+bee,bee,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+beehive,beehive,,,,,1,0,,,,,THINGS+THINGSplus
+beer,beer,food,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+beet,beet,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+beetle,beetle,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+bell,bell,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bell_pepper,bell pepper,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+belt,belt,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+belt_buckle,belt buckle,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+berry,berry,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+bib,bib,,0,,,0,1,,,,,THINGS+THINGSplus
+bikini,bikini,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bin,bin,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+binder,binder,office supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+binoculars,binoculars,,0,,,0,1,,,,,THINGS+THINGSplus
+bird,bird,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+birdbath,birdbath,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+birdcage,birdcage,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+birdhouse,birdhouse,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+biscuit,biscuit,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+bison,bison,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+blackberry,blackberry,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+blanket,blanket,,0,,,0,1,,,,,THINGS+THINGSplus
+blazer,blazer,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+blender,blender,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+blimp,blimp,,0,,,0,1,,,,,THINGS+THINGSplus
+blind,blind,,0,,,0,1,,,,,THINGS+THINGSplus
+blinder,blinder,,0,,,0,1,,,,,THINGS+THINGSplus
+blindfold,blindfold,,0,,,0,1,,,,,THINGS+THINGSplus
+block,block,,0,,,,1,,,,,THINGS+THINGSplus
+blouse,blouse,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+blower,blower,,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+blowfish,blowfish,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+blowgun,blowgun,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+blueberry,blueberry,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+boa,boa,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+boar,boar,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+board,board,,0,,,,1,,,,,THINGS+THINGSplus
+board_game,board game,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bobsled,bobsled,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bolo_tie,bolo tie,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bologna,bologna,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+bolt,bolt,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bomb,bomb,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bone,bone,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+bongo,bongo,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bonsai,bonsai,,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+book,book,office supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bookmark,bookmark,,0,,,0,1,,,,,THINGS+THINGSplus
+bookshelf,bookshelf,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+boomerang,boomerang,,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+boot,boot,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bottle,bottle,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+boulder,boulder,,0,,,1,0,,,,,THINGS+THINGSplus
+bouquet,bouquet,,,,,1,1,,,,,THINGS+THINGSplus
+bow1,bow,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bow2,bow,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bow3,bow,,0,,,0,1,,,,,THINGS+THINGSplus
+bowl,bowl,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bowler_hat,bowler hat,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bowling_ball,bowling ball,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bowtie,bowtie,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+box,box,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+boxer_shorts,boxer shorts,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+boxing_gloves,boxing gloves,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+boy,boy,,,,,1,,,,,,THINGS+THINGSplus
+bra,bra,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bracelet1,bracelet,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bracelet2,bracelet,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bracket,bracket,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+braid,braid,,0,,,,1,,,,,THINGS+THINGSplus
+brake,brake,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+branch,branch,,,,,1,0,,,,,THINGS+THINGSplus
+brass_knuckles,brass knuckles,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+breadstick,breadstick,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+breakfast,breakfast,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+breathalyzer,breathalyzer,,0,,,0,1,,,,,THINGS+THINGSplus
+brick,brick,,0,,,0,1,,,,,THINGS+THINGSplus
+briefcase,briefcase,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+broccoli,broccoli,,0,0,0,1,0,1,0,0,1,THINGS+THINGSplus
+brooch,brooch,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+broom,broom,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+brownie,brownie,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+brush,brush,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+brussels_sprouts,brussels sprouts,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+bubble,bubble,,0,,,,,,,,,THINGS+THINGSplus
+bubble_wrap,bubble wrap,,0,,,0,1,,,,,THINGS+THINGSplus
+bucket,bucket,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+buckle,buckle,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+buffet,buffet,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+bull,bull,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+bulldozer,bulldozer,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+bulletin_board,bulletin board,,0,,,0,1,,,,,THINGS+THINGSplus
+bulletproof_vest,bulletproof vest,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bumper,bumper,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+bungee,bungee,,0,,,0,1,,,,,THINGS+THINGSplus
+bunkbed,bunkbed,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+buoy,buoy,,0,,,0,1,,,,,THINGS+THINGSplus
+burner,burner,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+burrito,burrito,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+bus,bus,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+butter,butter,food,0,0,0,1,1,1,0,0,0,THINGS+THINGSplus
+butterfly,butterfly,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+button1,button,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+button2,button,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cabbage,cabbage,,0,0,0,1,0,1,0,0,1,THINGS+THINGSplus
+cabinet,cabinet,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cable,cable,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cactus,cactus,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+cage,cage,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cake,cake,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+cake_mix,cake mix,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+calculator,calculator,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+calf1,calf,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+calf2,calf,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+calzone,calzone,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+camcorder,camcorder,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+camel,camel,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+camera1,camera,,0,,,0,1,,,,,THINGS+THINGSplus
+camera2,camera,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+camera_lens,camera lens,,0,,,0,1,,,,,THINGS+THINGSplus
+camper,camper,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+can,can,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+can_opener,can opener,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+candelabra,candelabra,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+candle,candle,home decor,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+candy,candy,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+candy_bar,candy bar,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+candy_cane,candy cane,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+cane,cane,medical equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+canister,canister,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cannon,cannon,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cannonball,cannonball,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+canoe,canoe,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+cantaloupe,cantaloupe,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+canvas,canvas,arts and crafts supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cap,cap,,0,,,0,1,,,,,THINGS+THINGSplus
+cape,cape,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+car,car,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+car_door,car door,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+car_seat,car seat,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+caramel,caramel,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+card,card,,0,,,0,1,,,,,THINGS+THINGSplus
+cardboard,cardboard,arts and crafts supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cardigan,cardigan,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cardinal,cardinal,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+carousel,carousel,,0,,,0,1,,,,,THINGS+THINGSplus
+carriage,carriage,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+carrot,carrot,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+cash_machine,cash machine,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cash_register,cash register,,0,,,0,1,,,,,THINGS+THINGSplus
+casserole,casserole,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+cassette,cassette,,0,,,0,1,,,,,THINGS+THINGSplus
+catapult,catapult,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+catfish,catfish,,1,1,0,1,0,1,0,0,0,THINGS+THINGSplus
+cauliflower,cauliflower,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+caviar,caviar,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+celery,celery,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+cello,cello,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cellphone,cellphone,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cement_mixer,cement mixer,construction equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+centerpiece,centerpiece,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+centrifuge,centrifuge,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cereal,cereal,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+chainsaw,chainsaw,,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+chair,chair,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+chalice,chalice,,0,,,0,1,,,,,THINGS+THINGSplus
+chalk,chalk,,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+chalkboard,chalkboard,office supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+champagne,champagne,food,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+chandelier,chandelier,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+charcoal,charcoal,arts and crafts supply,0,0,0,1,,0,0,0,0,THINGS+THINGSplus
+charger,charger,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+chariot,chariot,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+checkbook,checkbook,,0,,,0,1,,,,,THINGS+THINGSplus
+checkers,checkers,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cheeseburger,cheeseburger,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+cheesecake,cheesecake,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+cherry,cherry,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+chess_piece,chess piece,,0,,,0,1,,,,,THINGS+THINGSplus
+chessboard,chessboard,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+chest1,chest,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+chick,chick,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+chicken1,chicken,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+chicken2,chicken,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+chicken_wire,chicken wire,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+chickpea,chickpea,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+chihuahua,chihuahua,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+chili,chili,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+chimney,chimney,,0,,,0,1,,,,,THINGS+THINGSplus
+chin,chin,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+chinaware,chinaware,,0,,,0,1,,,,,THINGS+THINGSplus
+chinchilla,chinchilla,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+chip,chip,,0,,,0,1,,,,,THINGS+THINGSplus
+chipmunk,chipmunk,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+chips,chips,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+chisel,chisel,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+chive,chive,,0,0,0,1,0,1,0,0,1,THINGS+THINGSplus
+chocolate,chocolate,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+christmas_card,christmas card,,0,,,0,1,,,,,THINGS+THINGSplus
+christmas_tree,christmas tree,home decor,,0,0,1,,0,0,0,0,THINGS+THINGSplus
+chute,chute,,0,,,0,1,,,,,THINGS+THINGSplus
+cigar,cigar,,0,,,,1,,,,,THINGS+THINGSplus
+cigarette,cigarette,,0,,,0,1,,,,,THINGS+THINGSplus
+cigarette_butt,cigarette butt,,0,,,0,1,,,,,THINGS+THINGSplus
+cigarette_holder,cigarette holder,,0,,,0,1,,,,,THINGS+THINGSplus
+cilantro,cilantro,,0,0,0,1,0,1,0,0,1,THINGS+THINGSplus
+cinnamon,cinnamon,food,0,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+clam,clam,,1,1,0,1,0,1,0,0,0,THINGS+THINGSplus
+clarinet,clarinet,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+clasp,clasp,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+clay,clay,arts and crafts supply,0,0,0,1,,0,0,0,0,THINGS+THINGSplus
+clipboard,clipboard,office supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+clipper1,clipper,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+clipper2,clipper,personal hygiene item,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cloak,cloak,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+clock,clock,,0,,,0,1,,,,,THINGS+THINGSplus
+closet,closet,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+clothes,clothes,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+clothesline,clothesline,,0,,,0,1,,,,,THINGS+THINGSplus
+clothespin,clothespin,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cloud,cloud,,0,,,1,0,,,,,THINGS+THINGSplus
+clove,clove,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+clover,clover,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+coal,coal,,0,,,1,,,,,,THINGS+THINGSplus
+coaster,coaster,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+coat_rack,coat rack,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cockatoo,cockatoo,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+cockroach,cockroach,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+cocktail,cocktail,food,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cocoon,cocoon,,,,,1,0,,,,,THINGS+THINGSplus
+coffee,coffee,food,0,0,0,1,1,0,0,0,0,THINGS+THINGSplus
+coffee_filter,coffee filter,,0,,,0,1,,,,,THINGS+THINGSplus
+coffee_pot,coffee pot,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+coffee_table,coffee table,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+coffin,coffin,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+coil,coil,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+coin,coin,,0,,,0,1,,,,,THINGS+THINGSplus
+coleslaw,coleslaw,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+collar,collar,,0,,,0,1,,,,,THINGS+THINGSplus
+column,column,,0,,,0,1,,,,,THINGS+THINGSplus
+comb,comb,personal hygiene item,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+combination_lock,combination lock,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+comic_book,comic book,,0,,,0,1,,,,,THINGS+THINGSplus
+compass,compass,,0,,,0,1,,,,,THINGS+THINGSplus
+compost,compost,,,,,1,,,,,,THINGS+THINGSplus
+computer,computer,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+computer_screen,computer screen,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+confetti,confetti,,0,,,0,1,,,,,THINGS+THINGSplus
+contact_lens,contact lens,,0,,,0,1,,,,,THINGS+THINGSplus
+container,container,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cooker,cooker,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cookie_cutter,cookie cutter,,0,,,0,1,,,,,THINGS+THINGSplus
+cookie_sheet,cookie sheet,,0,,,0,1,,,,,THINGS+THINGSplus
+cooler,cooler,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+coop,coop,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+copier,copier,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+coral,coral,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+cord,cord,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cork,cork,,0,,,,1,,,,,THINGS+THINGSplus
+corkboard,corkboard,,0,,,,1,,,,,THINGS+THINGSplus
+corkscrew,corkscrew,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+corn,corn,,0,0,0,1,0,1,0,0,1,THINGS+THINGSplus
+cornbread,cornbread,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+cornhusk,cornhusk,,,,,1,0,,,,,THINGS+THINGSplus
+cornmeal,cornmeal,food,0,0,0,1,,1,0,0,0,THINGS+THINGSplus
+cornucopia,cornucopia,home decor,0,0,0,1,,0,0,0,0,THINGS+THINGSplus
+corsage,corsage,clothing,,0,0,,1,0,0,0,0,THINGS+THINGSplus
+corset,corset,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+costume,costume,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cot,cot,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cotton_candy,cotton candy,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+couch,couch,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cougar,cougar,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+counter,counter,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cow,cow,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+coyote,coyote,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+cracker,cracker,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+cranberry,cranberry,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+crane,crane,construction equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+crank,crank,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+crate,crate,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+crayfish,crayfish,,1,1,0,1,0,1,0,0,0,THINGS+THINGSplus
+crayon,crayon,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cream,cream,,0,,,,1,,,,,THINGS+THINGSplus
+cream_cheese,cream cheese,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+credit_card,credit card,,0,,,0,1,,,,,THINGS+THINGSplus
+cross,cross,,0,,,0,1,,,,,THINGS+THINGSplus
+crossbow,crossbow,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+crouton,crouton,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+crowbar,crowbar,,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+crown,crown,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+crucifix,crucifix,,0,,,0,1,,,,,THINGS+THINGSplus
+crutch,crutch,medical equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+crystal1,crystal,,0,,,1,,,,,,THINGS+THINGSplus
+crystal2,crystal,,0,,,1,0,,,,,THINGS+THINGSplus
+crystal_ball,crystal ball,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cuckoo_clock,cuckoo clock,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cucumber,cucumber,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+cufflink,cufflink,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cummerbund,cummerbund,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cup,cup,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+curb,curb,,0,,,0,1,,,,,THINGS+THINGSplus
+curling_iron,curling iron,,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+curry,curry,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+curtain,curtain,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+cushion,cushion,,0,,,0,1,,,,,THINGS+THINGSplus
+cutting_board,cutting board,,0,,,,1,,,,,THINGS+THINGSplus
+cymbal,cymbal,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+daisy,daisy,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+dandelion,dandelion,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+dart,dart,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+dartboard,dartboard,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+dashboard,dashboard,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+deer,deer,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+defibrillator,defibrillator,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+denture,denture,,0,,,0,1,,,,,THINGS+THINGSplus
+deodorant,deodorant,personal hygiene item,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+desk,desk,furniture,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+detonator,detonator,,0,,,0,1,,,,,THINGS+THINGSplus
+dial,dial,,0,,,0,1,,,,,THINGS+THINGSplus
+diamond,diamond,,0,,,1,,,,,,THINGS+THINGSplus
+diaper,diaper,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+dice,dice,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+dip,dip,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+dirt_bike,dirt bike,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+dish,dish,,0,,,0,1,,,,,THINGS+THINGSplus
+dishrag,dishrag,,0,,,0,1,,,,,THINGS+THINGSplus
+dishwasher,dishwasher,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+dishwashing_liquid,dishwashing liquid,,0,,,0,1,,,,,THINGS+THINGSplus
+diskette,diskette,,0,,,0,1,,,,,THINGS+THINGSplus
+diving_board,diving board,,0,,,0,1,,,,,THINGS+THINGSplus
+dog,dog,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+dogfood,dogfood,,0,,,,1,,,,,THINGS+THINGSplus
+doghouse,doghouse,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+doily,doily,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+doll,doll,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+dollhouse,dollhouse,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+dolly,dolly,,0,,,0,1,,,,,THINGS+THINGSplus
+dolphin,dolphin,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+domino,domino,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+donkey,donkey,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+donut,donut,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+door,door,,0,,,,1,,,,,THINGS+THINGSplus
+doorbell,doorbell,,0,,,0,1,,,,,THINGS+THINGSplus
+doorhandle,doorhandle,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+doorknob,doorknob,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+doorknocker,doorknocker,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+doormat,doormat,,0,,,0,1,,,,,THINGS+THINGSplus
+doorstop,doorstop,,0,,,0,1,,,,,THINGS+THINGSplus
+dough,dough,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+drain,drain,,0,,,0,1,,,,,THINGS+THINGSplus
+drawer,drawer,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+dress,dress,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+dresser,dresser,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+drill,drill,,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+drink,drink,food,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+drumstick,drumstick,,0,,,,1,,,,,THINGS+THINGSplus
+dryer,dryer,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+duck,duck,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+duckling,duckling,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+duct,duct,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+duct_tape,duct tape,,0,,,0,1,,,,,THINGS+THINGSplus
+dumbbell,dumbbell,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+dumbwaiter,dumbwaiter,,0,,,0,1,,,,,THINGS+THINGSplus
+dumpling,dumpling,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+dumpster,dumpster,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+duster,duster,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+dustpan,dustpan,,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+dynamite,dynamite,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+ear,ear,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+earplug,earplug,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+earring,earring,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+earwig,earwig,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+easel,easel,arts and crafts supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+easter_egg,easter egg,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+eclair,eclair,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+egg_roll,egg roll,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+eggbeater,eggbeater,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+eggnog,eggnog,food,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+eggplant,eggplant,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+eggshell,eggshell,,0,,,1,0,,,,,THINGS+THINGSplus
+elbow,elbow,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+electric_chair,electric chair,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+emerald,emerald,,0,,,1,0,,,,,THINGS+THINGSplus
+enchilada,enchilada,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+engine,engine,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+envelope,envelope,office supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+eraser,eraser,office supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+exerciser,exerciser,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+exhaust_pipe,exhaust pipe,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+extinguisher,extinguisher,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+eye,eye,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+eye_patch,eye patch,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+eyedropper,eyedropper,medical equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+eyeliner,eyeliner,personal hygiene item,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+eyepiece,eyepiece,,0,,,0,1,,,,,THINGS+THINGSplus
+face,face,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+fan,fan,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+fast_food,fast food,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+faucet,faucet,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+feather,feather,,0,,,1,0,,,,,THINGS+THINGSplus
+fence,fence,,0,,,,1,,,,,THINGS+THINGSplus
+fencepost,fencepost,,0,,,0,1,,,,,THINGS+THINGSplus
+fern,fern,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+ferret,ferret,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+ferris_wheel,ferris wheel,,0,,,0,1,,,,,THINGS+THINGSplus
+fig,fig,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+figurine,figurine,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+file1,file,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+file2,file,office supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+filing_cabinet,filing cabinet,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+film,film,,0,,,0,1,,,,,THINGS+THINGSplus
+filter,filter,scientific equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+finger,finger,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+fingerprint,fingerprint,,0,,,1,,,,,,THINGS+THINGSplus
+fire,fire,,0,,,1,,,,,,THINGS+THINGSplus
+fire_alarm,fire alarm,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+fire_hydrant,fire hydrant,,0,,,0,1,,,,,THINGS+THINGSplus
+fire_pit,fire pit,,0,,,0,1,,,,,THINGS+THINGSplus
+firecracker,firecracker,,0,,,0,1,,,,,THINGS+THINGSplus
+fireplace,fireplace,,0,,,0,1,,,,,THINGS+THINGSplus
+firetruck,firetruck,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+firewood,firewood,,0,,,1,0,,,,,THINGS+THINGSplus
+fireworks,fireworks,,0,,,0,1,,,,,THINGS+THINGSplus
+first-aid_kit,first-aid kit,medical equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+fish,fish,,1,1,0,1,0,1,0,0,0,THINGS+THINGSplus
+fishbowl,fishbowl,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+fishhook,fishhook,,0,,,0,1,,,,,THINGS+THINGSplus
+fishing_pole,fishing pole,,0,,,0,1,,,,,THINGS+THINGSplus
+fishnet_stockings,fishnet stockings,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+flag,flag,,0,,,0,1,,,,,THINGS+THINGSplus
+flagpole,flagpole,,0,,,0,1,,,,,THINGS+THINGSplus
+flamethrower,flamethrower,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+flan,flan,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+flashbulb,flashbulb,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+flashlight,flashlight,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+flask,flask,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+flatiron,flatiron,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+flip_flop,flip-flop,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+flipper,flipper,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+float,float,,0,,,0,1,,,,,THINGS+THINGSplus
+floss,floss,personal hygiene item,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+flour,flour,food,0,0,0,1,1,1,0,0,0,THINGS+THINGSplus
+flower,flower,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+flute,flute,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+fly,fly,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+flypaper,flypaper,,0,,,0,1,,,,,THINGS+THINGSplus
+flyswatter,flyswatter,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+foam,foam,,0,,,0,1,,,,,THINGS+THINGSplus
+fondue,fondue,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+food_processor,food processor,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+foot,foot,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+football,football,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+football_helmet,football helmet,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+footbath,footbath,container,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+footprint,footprint,,0,,,1,1,,,,,THINGS+THINGSplus
+footrest,footrest,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+forklift,forklift,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+fossil,fossil,,0,,,1,0,,,,,THINGS+THINGSplus
+fountain_pen,fountain pen,,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+fox,fox,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+frame,frame,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+french_fries,french fries,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+frisbee,frisbee,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+frog,frog,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+fruitcake,fruitcake,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+fudge,fudge,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+fungus,fungus,,,,,1,0,,,,,THINGS+THINGSplus
+funnel,funnel,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+fur_coat,fur coat,clothing,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+furnace,furnace,,0,,,0,1,,,,,THINGS+THINGSplus
+fuse,fuse,,0,,,0,1,,,,,THINGS+THINGSplus
+gallows,gallows,,0,,,0,1,,,,,THINGS+THINGSplus
+game,game,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+garbage,garbage,,0,,,0,1,,,,,THINGS+THINGSplus
+garbage_truck,garbage truck,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+gargoyle,gargoyle,,0,,,0,1,,,,,THINGS+THINGSplus
+garter,garter,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+gas_mask,gas mask,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+gasket,gasket,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+gate,gate,,0,,,0,1,,,,,THINGS+THINGSplus
+gauge,gauge,scientific equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+gauze,gauze,medical equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+gavel,gavel,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+gazelle,gazelle,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+gear,gear,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+gearshift,gearshift,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+gel,gel,,0,,,0,1,,,,,THINGS+THINGSplus
+gem,gem,,0,,,1,,,,,,THINGS+THINGSplus
+generator,generator,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+gift,gift,,0,,,0,1,,,,,THINGS+THINGSplus
+ginger,ginger,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+gingerbread_man,gingerbread man,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+giraffe,giraffe,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+girl,girl,,,,,1,0,,,,,THINGS+THINGSplus
+glass,glass,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+glasses,glasses,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+globe,globe,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+glue,glue,office supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+go-kart,go-kart,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+goalpost,goalpost,,0,,,0,1,,,,,THINGS+THINGSplus
+goat,goat,,1,1,0,1,0,1,0,0,0,THINGS+THINGSplus
+goblet,goblet,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+goggles,goggles,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+gold,gold,,0,,,1,0,,,,,THINGS+THINGSplus
+goldfish,goldfish,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+golf_club,golf club,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+gong,gong,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+gourd,gourd,,,0,0,1,0,0,0,0,0,THINGS+THINGSplus
+graffiti,graffiti,,0,,,0,1,,,,,THINGS+THINGSplus
+grain,grain,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+gramophone,gramophone,,0,,,0,1,,,,,THINGS+THINGSplus
+granite,granite,,0,,,1,0,,,,,THINGS+THINGSplus
+granola,granola,food,0,0,0,1,1,1,0,0,0,THINGS+THINGSplus
+grape,grape,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+grapefruit,grapefruit,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+grapevine,grapevine,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+grass,grass,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+grate,grate,,0,,,0,1,,,,,THINGS+THINGSplus
+grater,grater,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+gravel,gravel,,0,,,1,,,,,,THINGS+THINGSplus
+gravestone,gravestone,,0,,,,1,,,,,THINGS+THINGSplus
+gravy,gravy,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+green_beans,green beans,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+grill,grill,,0,,,0,1,,,,,THINGS+THINGSplus
+grille,grille,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+grinder,grinder,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+grits,grits,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+groundhog,groundhog,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+guacamole,guacamole,food,0,0,0,1,1,1,0,0,0,THINGS+THINGSplus
+guardrail,guardrail,,0,,,0,1,,,,,THINGS+THINGSplus
+guillotine,guillotine,,0,,,0,1,,,,,THINGS+THINGSplus
+guinea_pig,guinea pig,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+guitar,guitar,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+gum,gum,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+gumball,gumball,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+gumdrop,gumdrop,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+gun,gun,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+gurney,gurney,medical equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+gutter,gutter,,0,,,0,1,,,,,THINGS+THINGSplus
+gyro,gyro,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+gyroscope,gyroscope,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hail,hail,,0,,,1,0,,,,,THINGS+THINGSplus
+hair,hair,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+hairbrush,hairbrush,personal hygiene item,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hairdryer,hairdryer,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hairnet,hairnet,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hairpin,hairpin,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hairspray,hairspray,personal hygiene item,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+ham,ham,food,0,0,0,1,,1,0,0,0,THINGS+THINGSplus
+hammock,hammock,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hamster,hamster,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+hand,hand,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+handcuff,handcuff,,0,,,0,1,,,,,THINGS+THINGSplus
+handkerchief,handkerchief,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+handle,handle,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+handlebar,handlebar,,0,,,0,1,,,,,THINGS+THINGSplus
+handprint,handprint,,0,,,,1,,,,,THINGS+THINGSplus
+hanger,hanger,,0,,,0,1,,,,,THINGS+THINGSplus
+hard_disk,hard disk,,0,,,0,1,,,,,THINGS+THINGSplus
+harmonica,harmonica,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+harness,harness,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+harp,harp,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hash,hash,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+hat,hat,clothing,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+hatbox,hatbox,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hatchet,hatchet,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hawk,hawk,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+hay,hay,,,,,1,0,,,,,THINGS+THINGSplus
+headband,headband,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+headdress,headdress,clothing,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+headlamp,headlamp,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+headlight,headlight,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+headphones,headphones,,0,,,0,1,,,,,THINGS+THINGSplus
+headrest,headrest,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+headset,headset,,0,,,0,1,,,,,THINGS+THINGSplus
+hearing_aid,hearing aid,medical equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hearse,hearse,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+heater,heater,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hedge,hedge,plant,0,0,0,1,,0,0,0,1,THINGS+THINGSplus
+hedgehog,hedgehog,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+helicopter,helicopter,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+helmet,helmet,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+highlighter,highlighter,office supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hinge,hinge,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hip,hip,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+hippopotamus,hippopotamus,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+hobbyhorse,hobbyhorse,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hockey_stick,hockey stick,sports equipment,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+hoe,hoe,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+hole,hole,,0,,,,,,,,,THINGS+THINGSplus
+holster,holster,,0,,,0,1,,,,,THINGS+THINGSplus
+home_plate,home plate,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+honey,honey,food,0,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+honeycomb,honeycomb,,0,,,1,0,,,,,THINGS+THINGSplus
+honeypot,honeypot,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hood,hood,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hook1,hook,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hook2,hook,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hookah,hookah,,0,,,0,1,,,,,THINGS+THINGSplus
+hopscotch,hopscotch,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+horn,horn,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+horse,horse,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+horseshoe,horseshoe,,0,,,0,1,,,,,THINGS+THINGSplus
+hose,hose,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+hot-air_balloon,hot-air balloon,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+hot-water_bottle,hot-water bottle,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hot_chocolate,hot chocolate,food,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+hot_tub,hot tub,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hotdog,hotdog,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+hotplate,hotplate,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hourglass,hourglass,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hovercraft,hovercraft,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+hubcap,hubcap,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hula_hoop,hula hoop,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+hummus,hummus,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+humvee,humvee,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+hydrant,hydrant,,0,,,0,1,,,,,THINGS+THINGSplus
+hyena,hyena,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+ice,ice,,0,,,1,0,,,,,THINGS+THINGSplus
+ice-cream_cone,ice-cream cone,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+ice_cream,ice cream,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+icemaker,icemaker,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+icepick,icepick,,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+iceskate,iceskate,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+icicle,icicle,,0,,,1,0,,,,,THINGS+THINGSplus
+iguana,iguana,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+incense,incense,,0,,,,1,,,,,THINGS+THINGSplus
+incubator,incubator,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+inhaler,inhaler,medical equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+ink,ink,office supply,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+inkwell,inkwell,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+insole,insole,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+iron,iron,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+ironing_board,ironing board,,0,,,0,1,,,,,THINGS+THINGSplus
+ivy,ivy,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+jack,jack,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+jacket,jacket,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+jackhammer,jackhammer,,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+jalapeno,jalapeno,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+jam,jam,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+jar,jar,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+javelin,javelin,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+jeans,jeans,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+jellyfish,jellyfish,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+jersey,jersey,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+jet,jet,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+jetski,jetski,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+jewel,jewel,,0,,,1,,,,,,THINGS+THINGSplus
+jewelry,jewelry,clothing,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+jigsaw_puzzle,jigsaw puzzle,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+joystick,joystick,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+jug,jug,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+juice,juice,food,0,0,0,1,1,0,0,0,0,THINGS+THINGSplus
+juicer1,juicer,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+juicer2,juicer,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+jump_rope,jump rope,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+jumpsuit,jumpsuit,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+kale,kale,,0,0,0,1,0,1,0,0,1,THINGS+THINGSplus
+kaleidoscope,kaleidoscope,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+kangaroo,kangaroo,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+kayak,kayak,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+kazoo,kazoo,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+kebab,kebab,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+keg,keg,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+ketchup,ketchup,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+key,key,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+keyboard,keyboard,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+keyhole,keyhole,,0,,,0,1,,,,,THINGS+THINGSplus
+kilt,kilt,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+kimono,kimono,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+kite,kite,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+kitten,kitten,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+kiwi,kiwi,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+knee,knee,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+knife,knife,,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+knitting,knitting,,0,,,0,1,,,,,THINGS+THINGSplus
+knitting_needle,knitting needle,arts and crafts supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+knob,knob,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+knot,knot,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+koala,koala,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+lab_coat,lab coat,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+ladder,ladder,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+ladybug,ladybug,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+lamb_chop,lamb chop,food,0,0,0,1,,1,0,0,0,THINGS+THINGSplus
+lamp,lamp,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+lamppost,lamppost,,0,,,0,1,,,,,THINGS+THINGSplus
+landmine,landmine,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+lantern,lantern,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+lanyard,lanyard,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+laptop,laptop,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+lasagna,lasagna,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+laser_pointer,laser pointer,,0,,,0,1,,,,,THINGS+THINGSplus
+latch,latch,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+latte,latte,food,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+lava,lava,,0,,,1,0,,,,,THINGS+THINGSplus
+lavender,lavender,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+lawnmower,lawnmower,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+leaf,leaf,,,,,1,0,,,,,THINGS+THINGSplus
+leash,leash,,0,,,0,1,,,,,THINGS+THINGSplus
+lectern,lectern,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+leech,leech,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+leek,leek,,0,0,0,1,0,1,0,0,1,THINGS+THINGSplus
+leg,leg,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+leggings,leggings,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+lego,lego,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+lemon,lemon,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+lemonade,lemonade,food,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+lens,lens,,0,,,0,1,,,,,THINGS+THINGSplus
+leopard,leopard,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+leotard,leotard,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+letter_opener,letter opener,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+license_plate,license plate,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+licorice,licorice,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+lid,lid,,0,,,0,1,,,,,THINGS+THINGSplus
+life_jacket,life jacket,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+lifesaver,lifesaver,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+light_switch,light switch,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+lightbulb,lightbulb,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+lighter,lighter,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+lime,lime,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+limousine,limousine,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+lingerie,lingerie,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+lion,lion,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+lip_balm,lip balm,personal hygiene item,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+lip_gloss,lip gloss,personal hygiene item,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+lipstick,lipstick,personal hygiene item,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+lizard,lizard,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+llama,llama,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+lobster,lobster,,1,1,0,1,0,1,0,0,0,THINGS+THINGSplus
+lock,lock,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+locker,locker,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+locket,locket,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+log,log,,0,,,1,0,,,,,THINGS+THINGSplus
+loincloth,loincloth,clothing,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+lollipop,lollipop,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+loom,loom,arts and crafts supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+loveseat,loveseat,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+luggage,luggage,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+lumber,lumber,,0,,,1,,,,,,THINGS+THINGSplus
+lunchbox,lunchbox,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+macadamia,macadamia,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+macaroni,macaroni,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+machete,machete,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+machine_gun,machine gun,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+maggot,maggot,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+magnet,magnet,scientific equipment,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+magnifier,magnifier,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+magnifying_glass,magnifying glass,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+mail,mail,,0,,,0,1,,,,,THINGS+THINGSplus
+mailbox,mailbox,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+makeup,makeup,personal hygiene item,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+mallet,mallet,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+man,man,,,,,1,,,,,,THINGS+THINGSplus
+mandolin,mandolin,musical instrument,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+mango,mango,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+manhole,manhole,,0,,,0,1,,,,,THINGS+THINGSplus
+mannequin,mannequin,,0,,,0,1,,,,,THINGS+THINGSplus
+mantle,mantle,,0,,,,1,,,,,THINGS+THINGSplus
+map,map,,0,,,0,1,,,,,THINGS+THINGSplus
+maple_syrup,maple syrup,food,0,0,0,1,,1,0,0,0,THINGS+THINGSplus
+marble,marble,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+margarita,margarita,food,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+marker,marker,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+marmalade,marmalade,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+marshmallow,marshmallow,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+mascara,mascara,personal hygiene item,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+mashed_potato,mashed potato,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+mask,mask,,0,,,0,1,,,,,THINGS+THINGSplus
+mast,mast,,0,,,0,1,,,,,THINGS+THINGSplus
+mat,mat,,0,,,0,1,,,,,THINGS+THINGSplus
+match,match,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+matchbox,matchbox,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+mattress,mattress,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+measuring_cup,measuring cup,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+meat,meat,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+meat_grinder,meat grinder,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+meatball,meatball,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+medal,medal,,0,,,0,1,,,,,THINGS+THINGSplus
+meerkat,meerkat,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+megaphone,megaphone,,0,,,0,1,,,,,THINGS+THINGSplus
+melon,melon,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+memory_stick,memory stick,,0,,,0,1,,,,,THINGS+THINGSplus
+metronome,metronome,,0,,,0,1,,,,,THINGS+THINGSplus
+microphone,microphone,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+microscope,microscope,scientific equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+microwave,microwave,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+milk,milk,food,0,0,0,1,0,0,0,0,0,THINGS+THINGSplus
+milkshake,milkshake,food,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+mint,mint,,0,0,0,1,0,1,0,0,1,THINGS+THINGSplus
+mirror,mirror,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+missile,missile,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+mistletoe,mistletoe,,,,,1,,,,,,THINGS+THINGSplus
+mitten,mitten,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+mixer,mixer,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+moccasin,moccasin,clothing,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+mold1,mold,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+mold2,mold,,,,,1,0,,,,,THINGS+THINGSplus
+mole,mole,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+money,money,,0,,,0,1,,,,,THINGS+THINGSplus
+mongoose,mongoose,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+monkey,monkey,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+moose,moose,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+mop,mop,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+mosquito_net,mosquito net,,0,,,0,1,,,,,THINGS+THINGSplus
+moss,moss,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+moth,moth,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+motherboard,motherboard,,0,,,0,1,,,,,THINGS+THINGSplus
+motorcycle,motorcycle,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+mouse1,mouse,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+mouse2,mouse,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+mousepad,mousepad,,0,,,0,1,,,,,THINGS+THINGSplus
+mousetrap,mousetrap,,0,,,0,1,,,,,THINGS+THINGSplus
+mousse,mousse,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+mouth,mouth,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+mouthpiece,mouthpiece,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+mud,mud,,0,,,1,0,,,,,THINGS+THINGSplus
+muffin,muffin,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+mug,mug,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+mulberry,mulberry,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+mulch,mulch,,0,,,1,,,,,,THINGS+THINGSplus
+mullet,mullet,,,,,,1,,,,,THINGS+THINGSplus
+mushroom,mushroom,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+mustache,mustache,body part,1,0,1,1,,0,0,0,0,THINGS+THINGSplus
+mustard,mustard,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+nacho,nacho,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+nail,nail,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+nail_clippers,nail clippers,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+nail_file,nail file,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+nail_polish,nail polish,personal hygiene item,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+napkin,napkin,,0,,,0,1,,,,,THINGS+THINGSplus
+napkin_ring,napkin ring,,0,,,0,1,,,,,THINGS+THINGSplus
+navel,navel,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+neck,neck,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+necklace,necklace,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+needle,needle,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+nest,nest,,0,,,1,0,,,,,THINGS+THINGSplus
+net,net,,0,,,0,1,,,,,THINGS+THINGSplus
+nightshirt,nightshirt,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+noisemaker,noisemaker,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+noodle,noodle,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+noose,noose,,0,,,0,1,,,,,THINGS+THINGSplus
+nose,nose,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+notebook,notebook,office supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+notepad,notepad,office supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+nut,nut,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+nutcracker,nutcracker,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+oar,oar,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+oatmeal,oatmeal,food,0,0,0,1,,1,0,0,0,THINGS+THINGSplus
+octopus,octopus,,1,1,0,1,0,1,0,0,0,THINGS+THINGSplus
+odometer,odometer,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+oil,oil,,0,,,1,,,,,,THINGS+THINGSplus
+oilcan,oilcan,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+olive,olive,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+orange_rind,orange rind,,0,,,1,0,,,,,THINGS+THINGSplus
+orangutan,orangutan,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+organ,organ,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+origami,origami,,0,,,0,1,,,,,THINGS+THINGSplus
+otter,otter,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+ottoman,ottoman,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+outfit,outfit,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+outlet,outlet,,0,,,0,1,,,,,THINGS+THINGSplus
+oven,oven,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+overalls,overalls,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+owl,owl,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+oyster,oyster,,1,1,0,1,0,1,0,0,0,THINGS+THINGSplus
+pacifier,pacifier,,0,,,0,1,,,,,THINGS+THINGSplus
+paddle,paddle,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+padlock,padlock,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+paint,paint,arts and crafts supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+paintbrush,paintbrush,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+painting,painting,,0,,,0,1,,,,,THINGS+THINGSplus
+palette,palette,arts and crafts supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pallet,pallet,,0,,,,1,,,,,THINGS+THINGSplus
+palm_tree,palm tree,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+pan,pan,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pancake,pancake,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+panda,panda,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+panties,panties,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pants,pants,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pantsuit,pantsuit,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pantyhose,pantyhose,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+papaya,papaya,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+paper,paper,office supply,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+paper_bag,paper bag,container,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+paper_plate,paper plate,,0,,,0,1,,,,,THINGS+THINGSplus
+paper_towel,paper towel,,0,,,0,1,,,,,THINGS+THINGSplus
+paperclip,paperclip,office supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+parachute,parachute,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+parfait,parfait,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+parking_meter,parking meter,,0,,,0,1,,,,,THINGS+THINGSplus
+parrot,parrot,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+parsley,parsley,,0,0,0,1,0,1,0,0,1,THINGS+THINGSplus
+pasta,pasta,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+pastry,pastry,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+patch,patch,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+patty,patty,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+payphone,payphone,,0,,,0,1,,,,,THINGS+THINGSplus
+pea,pea,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+peach,peach,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+peacock,peacock,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+peanut,peanut,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+peanut_butter,peanut butter,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+pearl,pearl,,0,,,1,0,,,,,THINGS+THINGSplus
+pecan,pecan,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+pedal,pedal,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pedometer,pedometer,,0,,,0,1,,,,,THINGS+THINGSplus
+peeler,peeler,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+peg,peg,tool,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+pelican,pelican,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+pen,pen,,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+pencil,pencil,,0,0,0,,1,0,0,1,0,THINGS+THINGSplus
+pencil_sharpener,pencil sharpener,,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+pendulum,pendulum,scientific equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+penguin,penguin,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+penholder,penholder,,0,,,0,1,,,,,THINGS+THINGSplus
+penlight,penlight,,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+pennant,pennant,,0,,,0,1,,,,,THINGS+THINGSplus
+pepper2,pepper,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+pepper_mill,pepper mill,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+peppermint,peppermint,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+pepperoni,pepperoni,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+perfume,perfume,personal hygiene item,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+periscope,periscope,,0,,,0,1,,,,,THINGS+THINGSplus
+pesto,pesto,food,0,0,0,1,1,1,0,0,0,THINGS+THINGSplus
+pet_food,pet food,,0,,,,1,,,,,THINGS+THINGSplus
+petal,petal,,,,,1,0,,,,,THINGS+THINGSplus
+petri_dish,petri dish,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+phone,phone,,0,,,0,1,,,,,THINGS+THINGSplus
+phone_booth,phone booth,,0,,,0,1,,,,,THINGS+THINGSplus
+photo_booth,photo booth,,0,,,0,1,,,,,THINGS+THINGSplus
+photograph,photograph,,0,,,0,1,,,,,THINGS+THINGSplus
+piano,piano,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pickle,pickle,food,0,0,0,1,,1,0,0,0,THINGS+THINGSplus
+piecrust,piecrust,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+pig,pig,,1,1,0,1,0,1,0,0,0,THINGS+THINGSplus
+piggy_bank,piggy bank,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pill,pill,,0,,,0,1,,,,,THINGS+THINGSplus
+pillbox,pillbox,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pillow,pillow,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pin,pin,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+pinball,pinball,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pincushion,pincushion,arts and crafts supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pine_needle,pine needle,,,,,1,0,,,,,THINGS+THINGSplus
+pine_tree,pine tree,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+pineapple,pineapple,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+pinecone,pinecone,home decor,,0,0,1,0,0,0,0,0,THINGS+THINGSplus
+ping-pong_table,ping-pong table,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pinwheel,pinwheel,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pipe1,pipe,,0,,,0,1,,,,,THINGS+THINGSplus
+pipe2,pipe,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pistachio,pistachio,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+pita,pita,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+pitcher,pitcher,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pitchfork,pitchfork,,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+pizza,pizza,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+place_mat,place mat,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+plant,plant,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+plaster_cast,plaster cast,medical equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+plastic_film,plastic film,,0,,,0,1,,,,,THINGS+THINGSplus
+plate,plate,,0,,,0,1,,,,,THINGS+THINGSplus
+platypus,platypus,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+playing_card,playing card,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+playpen,playpen,,0,,,0,1,,,,,THINGS+THINGSplus
+pliers,pliers,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+plug,plug,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+plum,plum,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+plunger,plunger,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+pocket_watch,pocket watch,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pogo_stick,pogo stick,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+poinsettia,poinsettia,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+poker,poker,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+polar_bear,polar bear,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+polaroid,polaroid,,0,,,0,1,,,,,THINGS+THINGSplus
+pole,pole,,0,,,0,1,,,,,THINGS+THINGSplus
+police_car,police car,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+polisher,polisher,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+polo_shirt,polo shirt,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+polygraph,polygraph,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pom-pom,pom-pom,arts and crafts supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pomegranate,pomegranate,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+pony,pony,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+poodle,poodle,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+pool_table,pool table,,0,,,0,1,,,,,THINGS+THINGSplus
+poppy,poppy,,0,0,0,1,0,1,0,0,1,THINGS+THINGSplus
+porcupine,porcupine,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+porthole,porthole,,0,,,0,1,,,,,THINGS+THINGSplus
+poster,poster,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pot,pot,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+potato,potato,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+potholder,potholder,,0,,,0,1,,,,,THINGS+THINGSplus
+pothole,pothole,,0,,,,1,,,,,THINGS+THINGSplus
+potpie,potpie,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+potpourri,potpourri,home decor,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+powder,powder,,0,,,,1,,,,,THINGS+THINGSplus
+power_line,power line,,0,,,0,1,,,,,THINGS+THINGSplus
+praying_mantis,praying mantis,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+printer,printer,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+prism,prism,scientific equipment,0,0,0,,,0,0,0,0,THINGS+THINGSplus
+projector,projector,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+propeller,propeller,,0,,,0,1,,,,,THINGS+THINGSplus
+prune,prune,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+puck,puck,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pudding,pudding,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+puddle,puddle,,0,,,1,0,,,,,THINGS+THINGSplus
+puffin,puffin,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+pulley,pulley,construction equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pulpit,pulpit,,0,,,0,1,,,,,THINGS+THINGSplus
+pump,pump,construction equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+pumpkin,pumpkin,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+punch1,punch,food,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+punching_bag,punching bag,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+puppet,puppet,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+puppy,puppy,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+quad,quad,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+quesadilla,quesadilla,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+quiche,quiche,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+quill,quill,tool,0,0,0,,1,0,0,1,0,THINGS+THINGSplus
+quilt,quilt,,0,,,0,1,,,,,THINGS+THINGSplus
+rabbit,rabbit,,1,1,0,1,0,1,0,0,0,THINGS+THINGSplus
+raccoon,raccoon,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+racehorse,racehorse,,,,,1,0,,,,,THINGS+THINGSplus
+rack1,rack,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+rack2,rack,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+racket,racket,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+radar,radar,scientific equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+radiator,radiator,,0,,,0,1,,,,,THINGS+THINGSplus
+radio,radio,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+raft,raft,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+rag,rag,,0,,,0,1,,,,,THINGS+THINGSplus
+railing,railing,,0,,,0,1,,,,,THINGS+THINGSplus
+rain_gauge,rain gauge,,0,,,0,1,,,,,THINGS+THINGSplus
+raincoat,raincoat,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+raisin,raisin,food,,0,0,1,,1,0,0,0,THINGS+THINGSplus
+rake,rake,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+ram,ram,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+ramp,ramp,,0,,,0,1,,,,,THINGS+THINGSplus
+rat,rat,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+ratchet,ratchet,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+rattle,rattle,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+rattlesnake,rattlesnake,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+ravioli,ravioli,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+razor,razor,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+razor_blade,razor blade,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+ready_meal,ready meal,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+rearview_mirror,rearview mirror,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+recliner,recliner,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+record,record,,0,,,0,1,,,,,THINGS+THINGSplus
+record_player,record player,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+red_carpet,red carpet,,0,,,0,1,,,,,THINGS+THINGSplus
+reel,reel,,0,,,0,1,,,,,THINGS+THINGSplus
+refrigerator,refrigerator,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+reindeer,reindeer,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+remote_control,remote control,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+retainer,retainer,,0,,,0,1,,,,,THINGS+THINGSplus
+revolver,revolver,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+revolving_door,revolving door,,0,,,0,1,,,,,THINGS+THINGSplus
+rhubarb,rhubarb,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+ribbon,ribbon,arts and crafts supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+rice,rice,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+rickshaw,rickshaw,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+rifle,rifle,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+rim,rim,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+ring,ring,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+riser,riser,,0,,,0,1,,,,,THINGS+THINGSplus
+road_sign,road sign,,0,,,0,1,,,,,THINGS+THINGSplus
+roadsweeper,roadsweeper,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+robe,robe,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+rock,rock,,0,,,1,0,,,,,THINGS+THINGSplus
+rocket,rocket,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+rocking_chair,rocking chair,furniture,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+rocking_horse,rocking horse,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+roll,roll,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+roller,roller,,0,,,0,1,,,,,THINGS+THINGSplus
+roller_coaster,roller coaster,,0,,,0,1,,,,,THINGS+THINGSplus
+rollerblade,rollerblade,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+rollerskate,rollerskate,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+rolling_pin,rolling pin,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+roof_rack,roof rack,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+root,root,,,,,1,0,,,,,THINGS+THINGSplus
+rope,rope,tool,0,0,0,,1,0,0,1,0,THINGS+THINGSplus
+rosary,rosary,,0,,,0,1,,,,,THINGS+THINGSplus
+rose,rose,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+roulette_wheel,roulette wheel,,0,,,0,1,,,,,THINGS+THINGSplus
+router,router,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+rubber_band,rubber band,office supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+ruby,ruby,,0,,,1,0,,,,,THINGS+THINGSplus
+rudder,rudder,,0,,,0,1,,,,,THINGS+THINGSplus
+ruler,ruler,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+rust,rust,,0,,,1,0,,,,,THINGS+THINGSplus
+saddle,saddle,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+safety_pin,safety pin,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+saffron,saffron,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+sail,sail,,0,,,0,1,,,,,THINGS+THINGSplus
+salad,salad,food,0,0,0,1,1,1,0,0,0,THINGS+THINGSplus
+salami,salami,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+saltshaker,saltshaker,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+sand,sand,,0,,,1,0,,,,,THINGS+THINGSplus
+sandbag,sandbag,container,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+sandbox,sandbox,,0,,,,1,,,,,THINGS+THINGSplus
+sandcastle,sandcastle,,0,,,,1,,,,,THINGS+THINGSplus
+sandwich,sandwich,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+sarcophagus,sarcophagus,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+sardine,sardine,,1,1,0,1,0,1,0,0,0,THINGS+THINGSplus
+satellite,satellite,,0,,,0,1,,,,,THINGS+THINGSplus
+satellite_dish,satellite dish,,0,,,0,1,,,,,THINGS+THINGSplus
+sauce,sauce,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+saucer,saucer,,0,,,0,1,,,,,THINGS+THINGSplus
+sauerkraut,sauerkraut,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+saw,saw,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+sawhorse,sawhorse,tool,0,0,0,,1,0,0,1,0,THINGS+THINGSplus
+saxophone,saxophone,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+scaffold,scaffold,construction equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+scaffolding,scaffolding,construction equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+scale,scale,scientific equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+scalpel,scalpel,,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+scanner,scanner,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+scarecrow,scarecrow,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+scarf,scarf,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+school_bus,school bus,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+scissors,scissors,,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+scone,scone,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+scoop,scoop,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+scoreboard,scoreboard,,0,,,0,1,,,,,THINGS+THINGSplus
+scorpion,scorpion,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+scrabble,scrabble,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+scrambled_egg,scrambled egg,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+scraper,scraper,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+screen1,screen,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+screen2,screen,,0,,,0,1,,,,,THINGS+THINGSplus
+screw,screw,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+screwdriver,screwdriver,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+scuba,scuba,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+sea_urchin,sea urchin,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+seafood,seafood,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+seahorse,seahorse,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+seal,seal,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+seaplane,seaplane,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+seatbelt,seatbelt,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+seesaw,seesaw,,0,,,0,1,,,,,THINGS+THINGSplus
+seismograph,seismograph,scientific equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+sequin,sequin,arts and crafts supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+sewage,sewage,,0,,,,1,,,,,THINGS+THINGSplus
+sewing_kit,sewing kit,arts and crafts supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+sewing_machine,sewing machine,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+shaker,shaker,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+shark,shark,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+shaving_cream,shaving cream,personal hygiene item,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+shawl,shawl,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+shears,shears,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+sheath,sheath,,0,,,0,1,,,,,THINGS+THINGSplus
+sheep,sheep,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+sheet,sheet,,0,,,0,1,,,,,THINGS+THINGSplus
+shelf,shelf,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+shell1,shell,,0,,,0,1,,,,,THINGS+THINGSplus
+shell2,shell,,,,,1,0,,,,,THINGS+THINGSplus
+shell3,shell,,0,,,1,0,,,,,THINGS+THINGSplus
+shield,shield,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+ship,ship,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+shirt,shirt,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+shoe,shoe,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+shoe_polish,shoe polish,,0,,,0,1,,,,,THINGS+THINGSplus
+shoehorn,shoehorn,,0,,,0,1,,,,,THINGS+THINGSplus
+shoelace,shoelace,,0,,,0,1,,,,,THINGS+THINGSplus
+shopping_basket,shopping basket,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+shopping_cart,shopping cart,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+shortbread,shortbread,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+shorts,shorts,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+shoulder,shoulder,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+shovel,shovel,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+shower,shower,,0,,,0,1,,,,,THINGS+THINGSplus
+shower_cap,shower cap,personal hygiene item,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+shower_curtain,shower curtain,,0,,,0,1,,,,,THINGS+THINGSplus
+showerhead,showerhead,,0,,,0,1,,,,,THINGS+THINGSplus
+shredder,shredder,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+shrimp,shrimp,,1,1,0,1,0,1,0,0,0,THINGS+THINGSplus
+shuffleboard,shuffleboard,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+shutter,shutter,,0,,,0,1,,,,,THINGS+THINGSplus
+sickle,sickle,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+sidecar,sidecar,,0,,,0,1,,,,,THINGS+THINGSplus
+sifter,sifter,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+silicone,silicone,,0,,,0,1,,,,,THINGS+THINGSplus
+silverware,silverware,,0,,,0,1,,,,,THINGS+THINGSplus
+sim_card,sim card,,0,,,0,1,,,,,THINGS+THINGSplus
+sink,sink,,0,,,0,1,,,,,THINGS+THINGSplus
+siren,siren,,0,,,0,1,,,,,THINGS+THINGSplus
+skeleton,skeleton,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+skewer,skewer,tool,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+ski,ski,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+ski_boots,ski boots,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+ski_lift,ski lift,,0,,,0,1,,,,,THINGS+THINGSplus
+ski_pole,ski pole,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+skin,skin,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+skirt,skirt,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+skull,skull,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+skunk,skunk,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+sledgehammer,sledgehammer,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+slicer,slicer,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+slime,slime,,0,,,0,1,,,,,THINGS+THINGSplus
+sling,sling,medical equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+slipper,slipper,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+slot,slot,,0,,,0,1,,,,,THINGS+THINGSplus
+slot_machine,slot machine,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+sloth,sloth,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+slug,slug,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+smoke_alarm,smoke alarm,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+smoothie,smoothie,food,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+snack,snack,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+snail,snail,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+snake,snake,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+snorkel,snorkel,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+snow,snow,,0,,,1,0,,,,,THINGS+THINGSplus
+snowball,snowball,,0,,,1,,,,,,THINGS+THINGSplus
+snowboard,snowboard,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+snowman,snowman,,0,,,,1,,,,,THINGS+THINGSplus
+snowmobile,snowmobile,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+snowplow,snowplow,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+snowsuit,snowsuit,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+soap,soap,personal hygiene item,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+soccer_ball,soccer ball,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+sock,sock,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+soda,soda,food,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+soda_fountain,soda fountain,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+sofa_bed,sofa bed,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+solar_panel,solar panel,,0,,,0,1,,,,,THINGS+THINGSplus
+soldering_iron,soldering iron,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+sombrero,sombrero,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+sonogram,sonogram,,0,,,,1,,,,,THINGS+THINGSplus
+sorbet,sorbet,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+souffle,souffle,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+soup,soup,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+soy_sauce,soy sauce,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+space_shuttle,space shuttle,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+spacesuit,spacesuit,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+spaghetti,spaghetti,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+spam,spam,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+spareribs,spareribs,food,0,0,0,1,,1,0,0,0,THINGS+THINGSplus
+spark_plug,spark plug,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+sparkler,sparkler,,0,,,0,1,,,,,THINGS+THINGSplus
+speaker,speaker,,0,,,0,1,,,,,THINGS+THINGSplus
+spear,spear,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+speedboat,speedboat,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+speedometer,speedometer,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+spider,spider,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+spider_web,spider web,,0,,,1,0,,,,,THINGS+THINGSplus
+spinach,spinach,,0,0,0,1,0,1,0,0,1,THINGS+THINGSplus
+splinter,splinter,,0,,,1,0,,,,,THINGS+THINGSplus
+sponge,sponge,,,,,1,,,,,,THINGS+THINGSplus
+spool,spool,,0,,,0,1,,,,,THINGS+THINGSplus
+spout,spout,,0,,,0,1,,,,,THINGS+THINGSplus
+spring_roll,spring roll,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+springboard,springboard,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+sprinkler,sprinkler,,0,,,0,1,,,,,THINGS+THINGSplus
+sprouts,sprouts,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+spur,spur,,0,,,0,1,,,,,THINGS+THINGSplus
+squash,squash,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+squeegee,squeegee,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+squid,squid,,1,1,0,1,0,1,0,0,0,THINGS+THINGSplus
+squirrel,squirrel,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+squirt_gun,squirt gun,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+stained_glass,stained glass,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+stair,stair,,0,,,0,1,,,,,THINGS+THINGSplus
+stake,stake,,0,,,0,1,,,,,THINGS+THINGSplus
+stalagmite,stalagmite,,0,,,1,0,,,,,THINGS+THINGSplus
+stamp1,stamp,,0,,,0,1,,,,,THINGS+THINGSplus
+stamp2,stamp,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+staple,staple,office supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+staple_gun,staple gun,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+stapler,stapler,office supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+star_fruit,star fruit,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+starfish,starfish,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+statue,statue,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+steak,steak,food,0,0,0,1,,1,0,0,0,THINGS+THINGSplus
+steamroller,steamroller,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+steering_wheel,steering wheel,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+stem,stem,,,,,1,0,,,,,THINGS+THINGSplus
+step_stool,step stool,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+stereo,stereo,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+stew,stew,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+stick,stick,,,,,1,0,,,,,THINGS+THINGSplus
+sticker,sticker,,0,,,0,1,,,,,THINGS+THINGSplus
+stiletto,stiletto,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+stilt,stilt,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+stingray,stingray,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+stir_fry,stir fry,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+stirrup,stirrup,,0,,,0,1,,,,,THINGS+THINGSplus
+stockings,stockings,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+stomach,stomach,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+stool,stool,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+stopwatch,stopwatch,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+stove1,stove,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+stove2,stove,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+straightjacket,straightjacket,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+strainer,strainer,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+strap,strap,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+straw1,straw,,0,,,1,0,,,,,THINGS+THINGSplus
+straw2,straw,,0,,,0,1,,,,,THINGS+THINGSplus
+streetlight,streetlight,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+stretcher,stretcher,medical equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+string_cheese,string cheese,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+stroller,stroller,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+stuffing,stuffing,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+stump,stump,,,,,1,0,,,,,THINGS+THINGSplus
+subway,subway,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+sugar_cube,sugar cube,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+suitcase,suitcase,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+sundae,sundae,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+sundial,sundial,,0,,,0,1,,,,,THINGS+THINGSplus
+sunflower,sunflower,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+sunglasses,sunglasses,,0,,,0,1,,,,,THINGS+THINGSplus
+sunroof,sunroof,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+surfboard,surfboard,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+sushi,sushi,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+suspenders,suspenders,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+swab,swab,medical equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+swan,swan,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+sweater,sweater,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+sweatsuit,sweatsuit,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+sweeper,sweeper,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+sweet_potato,sweet potato,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+swimming_pool,swimming pool,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+swimsuit,swimsuit,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+swing,swing,,0,,,0,1,,,,,THINGS+THINGSplus
+swing_set,swing set,,0,,,0,1,,,,,THINGS+THINGSplus
+switch,switch,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+swizzle_stick,swizzle stick,,0,,,0,1,,,,,THINGS+THINGSplus
+sword,sword,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+swordfish,swordfish,,1,1,0,1,0,1,0,0,0,THINGS+THINGSplus
+syringe,syringe,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+syrup,syrup,food,0,0,0,1,,1,0,0,0,THINGS+THINGSplus
+tab,tab,,0,,,0,1,,,,,THINGS+THINGSplus
+tablecloth,tablecloth,,0,,,0,1,,,,,THINGS+THINGSplus
+tablet,tablet,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tack,tack,office supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tackle,tackle,,0,,,0,1,,,,,THINGS+THINGSplus
+taco,taco,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+tadpole,tadpole,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+taffy,taffy,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+tag,tag,,0,,,0,1,,,,,THINGS+THINGSplus
+tamale,tamale,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+tambourine,tambourine,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tank1,tank,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tank2,tank,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tape,tape,office supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tape_measure,tape measure,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+tapestry,tapestry,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tarantula,tarantula,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+target,target,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tarp,tarp,construction equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tattoo,tattoo,,0,,,0,1,,,,,THINGS+THINGSplus
+taxi,taxi,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+tea,tea,food,0,0,0,1,1,0,0,0,0,THINGS+THINGSplus
+teabag,teabag,,0,,,,1,,,,,THINGS+THINGSplus
+teacup,teacup,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+teapot,teapot,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+teddy_bear,teddy bear,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tee,tee,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+teepee,teepee,,0,,,,1,,,,,THINGS+THINGSplus
+telegraph,telegraph,,0,,,0,1,,,,,THINGS+THINGSplus
+telephone_pole,telephone pole,,0,,,0,1,,,,,THINGS+THINGSplus
+telescope,telescope,scientific equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tennis_ball,tennis ball,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tent,tent,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+terrarium,terrarium,,,0,0,,1,0,0,0,0,THINGS+THINGSplus
+test_tube,test tube,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+thermometer,thermometer,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+thermos,thermos,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+thermostat,thermostat,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+thimble,thimble,arts and crafts supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+thorn,thorn,,,,,1,0,,,,,THINGS+THINGSplus
+thread,thread,arts and crafts supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+throne,throne,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+thumb,thumb,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+thumbtack,thumbtack,office supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+ticktacktoe,ticktacktoe,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tie,tie,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tiger,tiger,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+tile,tile,,0,,,0,1,,,,,THINGS+THINGSplus
+timer,timer,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tinsel,tinsel,,0,,,0,1,,,,,THINGS+THINGSplus
+tiramisu,tiramisu,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+toad,toad,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+toast,toast,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+toaster,toaster,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+toaster_oven,toaster oven,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+toe,toe,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+toga,toga,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+toilet,toilet,,0,,,0,1,,,,,THINGS+THINGSplus
+toilet_paper,toilet paper,personal hygiene item,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tomato,tomato,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+tongue,tongue,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+toolbox,toolbox,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tooth,tooth,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+toothbrush,toothbrush,personal hygiene item,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+toothpaste,toothpaste,personal hygiene item,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+toothpick,toothpick,personal hygiene item,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+torch,torch,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+torpedo,torpedo,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+torso,torso,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+tortellini,tortellini,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+tortilla,tortilla,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+tostada,tostada,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+totem_pole,totem pole,,0,,,,1,,,,,THINGS+THINGSplus
+toucan,toucan,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+touchpad,touchpad,,0,,,0,1,,,,,THINGS+THINGSplus
+towel,towel,,0,,,0,1,,,,,THINGS+THINGSplus
+towel_rack,towel rack,,0,,,0,1,,,,,THINGS+THINGSplus
+toy,toy,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tractor,tractor,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+traffic_light,traffic light,,0,,,0,1,,,,,THINGS+THINGSplus
+trailer,trailer,,0,,,0,1,,,,,THINGS+THINGSplus
+train,train,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+train_car,train car,,0,,,0,1,,,,,THINGS+THINGSplus
+train_set,train set,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+trampoline,trampoline,sports equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+trap,trap,,0,,,0,1,,,,,THINGS+THINGSplus
+trapdoor,trapdoor,,0,,,0,1,,,,,THINGS+THINGSplus
+trashcan,trashcan,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tray,tray,,0,,,0,1,,,,,THINGS+THINGSplus
+treasure,treasure,,0,,,,1,,,,,THINGS+THINGSplus
+tree,tree,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+tree_trunk,tree trunk,,,,,1,0,,,,,THINGS+THINGSplus
+triangle,triangle,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tricycle,tricycle,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+trident,trident,,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+trigger,trigger,,0,,,0,1,,,,,THINGS+THINGSplus
+tripod,tripod,,0,,,0,1,,,,,THINGS+THINGSplus
+trolley,trolley,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+trombone,trombone,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+trophy,trophy,,0,,,0,1,,,,,THINGS+THINGSplus
+trough,trough,,0,,,,1,,,,,THINGS+THINGSplus
+trowel,trowel,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+truck,truck,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+trumpet,trumpet,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+trunk,trunk,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tuba,tuba,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tugboat,tugboat,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+tulip,tulip,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+tumbleweed,tumbleweed,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+tuning_fork,tuning fork,,0,,,0,1,,,,,THINGS+THINGSplus
+tupperware,tupperware,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+turban,turban,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+turbine,turbine,,0,,,0,1,,,,,THINGS+THINGSplus
+turf,turf,,,,,,,,,,,THINGS+THINGSplus
+turnstile,turnstile,,0,,,0,1,,,,,THINGS+THINGSplus
+turntable,turntable,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+turtle,turtle,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+turtleneck,turtleneck,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tuxedo,tuxedo,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+tweezers,tweezers,,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+twig,twig,,,,,1,0,,,,,THINGS+THINGSplus
+typewriter,typewriter,,0,,,0,1,,,,,THINGS+THINGSplus
+ukulele,ukulele,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+umbrella,umbrella,,0,,,0,1,,,,,THINGS+THINGSplus
+undershirt,undershirt,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+underwear,underwear,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+uniform,uniform,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+urinal,urinal,,0,,,0,1,,,,,THINGS+THINGSplus
+urn,urn,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+vacuum,vacuum,,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+valve,valve,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+van,van,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+vase,vase,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+vegetable,vegetable,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+veil,veil,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+velcro,velcro,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+vending_machine,vending machine,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+vent,vent,,0,,,0,1,,,,,THINGS+THINGSplus
+vest,vest,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+vial,vial,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+videocassette,videocassette,,0,,,0,1,,,,,THINGS+THINGSplus
+videogame,videogame,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+viewfinder,viewfinder,,0,,,0,1,,,,,THINGS+THINGSplus
+violin,violin,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+visor,visor,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+vulture,vulture,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+wafer,wafer,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+waffle,waffle,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+waffle_iron,waffle iron,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+wagon,wagon,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+walker1,walker,medical equipment,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+walker2,walker,,0,,,0,1,,,,,THINGS+THINGSplus
+wall,wall,,0,,,0,1,,,,,THINGS+THINGSplus
+wallet,wallet,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+walrus,walrus,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+wand,wand,,0,,,,1,,,,,THINGS+THINGSplus
+warthog,warthog,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+washboard,washboard,,0,,,0,1,,,,,THINGS+THINGSplus
+washcloth,washcloth,personal hygiene item,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+washing_machine,washing machine,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+wasp,wasp,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+watch,watch,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+water_bottle,water bottle,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+water_cooler,water cooler,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+water_filter,water filter,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+water_fountain,water fountain,,0,,,0,1,,,,,THINGS+THINGSplus
+water_heater,water heater,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+watering_can,watering can,,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+watermelon,watermelon,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+waterwheel,waterwheel,,0,,,0,1,,,,,THINGS+THINGSplus
+wax,wax,,0,,,1,,,,,,THINGS+THINGSplus
+wax_paper,wax paper,,0,,,0,1,,,,,THINGS+THINGSplus
+weasel,weasel,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+weather_vane,weather vane,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+webcam,webcam,electronic device,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+wedding_cake,wedding cake,food,0,0,0,0,1,1,0,0,0,THINGS+THINGSplus
+wedge,wedge,tool,0,0,0,,1,0,0,1,0,THINGS+THINGSplus
+weed,weed,plant,0,0,0,1,0,0,0,0,1,THINGS+THINGSplus
+wetsuit,wetsuit,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+whale,whale,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+wheel,wheel,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+wheelbarrow,wheelbarrow,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+whip,whip,weapon,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+whipped_cream,whipped cream,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+whisk,whisk,tool,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+whistle,whistle,,0,,,0,1,,,,,THINGS+THINGSplus
+whiteboard,whiteboard,office supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+whoopee_cushion,whoopee cushion,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+wick,wick,,0,,,,1,,,,,THINGS+THINGSplus
+wig,wig,clothing,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+wind_chimes,wind chimes,home decor,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+window,window,,0,,,0,1,,,,,THINGS+THINGSplus
+windowsill,windowsill,,0,,,0,1,,,,,THINGS+THINGSplus
+windshield_wiper,windshield wiper,part of car,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+windsock,windsock,,0,,,0,1,,,,,THINGS+THINGSplus
+wine_bottle,wine bottle,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+wine_cooler,wine cooler,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+wineglass,wineglass,container,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+wing,wing,,0,,,0,1,,,,,THINGS+THINGSplus
+wire,wire,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+wire_cutters,wire cutters,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+wolf,wolf,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+woman,woman,,,,,1,0,,,,,THINGS+THINGSplus
+wood,wood,,,,,1,0,,,,,THINGS+THINGSplus
+wooden_leg,wooden leg,,0,,,0,1,,,,,THINGS+THINGSplus
+workbench,workbench,furniture,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+worm,worm,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+wrap,wrap,food,0,0,0,,1,1,0,0,0,THINGS+THINGSplus
+wrapping_paper,wrapping paper,arts and crafts supply,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+wreath,wreath,home decor,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+wreck,wreck,,0,,,,,,,,,THINGS+THINGSplus
+wrench,wrench,tool,0,0,0,0,1,0,0,1,0,THINGS+THINGSplus
+wrist,wrist,body part,1,0,1,1,0,0,0,0,0,THINGS+THINGSplus
+xylophone,xylophone,musical instrument,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+yacht,yacht,vehicle,0,0,0,0,1,0,1,0,0,THINGS+THINGSplus
+yak,yak,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+yarn,yarn,arts and crafts supply,0,0,0,,1,0,0,0,0,THINGS+THINGSplus
+yo-yo,yo-yo,toy or game,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+yogurt,yogurt,food,,0,0,,1,1,0,0,0,THINGS+THINGSplus
+yoke,yoke,,0,,,0,1,,,,,THINGS+THINGSplus
+yolk,yolk,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
+zebra,zebra,animal,1,1,0,1,0,0,0,0,0,THINGS+THINGSplus
+zipper,zipper,,0,0,0,0,1,0,0,0,0,THINGS+THINGSplus
+zucchini,zucchini,food,,0,0,1,0,1,0,0,0,THINGS+THINGSplus
