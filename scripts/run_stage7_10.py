@@ -15,6 +15,7 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("OMP_NUM_THREADS", "8")
 os.environ.setdefault("MKL_NUM_THREADS", "8")
 os.environ.setdefault("MPLBACKEND", "Agg")
+os.environ.setdefault("PYTORCH_ALLOC_CONF", "expandable_segments:True")
 
 import argparse
 import gc
@@ -540,6 +541,9 @@ def run_probes(ctx: Context) -> None:
     _log(f"probe rows: fit={len(fit)} alpha_select={len(val)} dev_select={len(sel)}")
 
     results: dict[str, Any] = {"S0": evaluate(ctx, sel, s0_predictor, gt, mu)}
+    m0 = results["S0"]["first"]["macro"]
+    _log(f"S0: cos={m0['cosine']:.4f} r2={m0['r2']:.5f} 2way={m0['two_way']:.4f} pos={m0['position_acc']:.4f} "
+         f"erank={m0['effective_rank']:.2f} avg_cos={results['S0']['avg']['macro']['cosine']:.4f}")
     fits: dict[str, Any] = {}
     records: dict[str, dict[str, Any]] = {}
     probe_dir = args.scratch / "probes"

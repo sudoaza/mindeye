@@ -13,6 +13,7 @@ from mindseye.stage7_10_semantic import score_semantics
 from mindseye.stage7_10_spatial import (
     average_by_group,
     build_ridge_system,
+    cholesky_solve_inplace,
     dct15_to_spatial,
     pca_basis,
     select_ridge,
@@ -61,6 +62,15 @@ def test_ridge_matches_direct_weighted_solution_and_linear_folding():
     assert torch.allclose(probe.weight.double(), ref, atol=1e-4)
     lin_w, lin_b = probe.folded_linear()
     torch.testing.assert_close(x @ lin_w.T + lin_b, probe(x), rtol=1e-4, atol=1e-4)
+
+
+def test_blocked_cholesky_matches_reference_and_rejects_indefinite():
+    x = torch.randn(80, 50, dtype=torch.float64, generator=torch.Generator().manual_seed(0))
+    a, b = x.T @ x + 0.1 * torch.eye(50), x[:50, :7].clone()
+    for block in (7, 25, 64):
+        assert torch.allclose(cholesky_solve_inplace(a.clone(), b.clone(), block), torch.linalg.solve(a, b), atol=1e-9)
+    with pytest.raises(FloatingPointError):
+        cholesky_solve_inplace(-a, b.clone(), 16)
 
 
 def test_fp32_path_and_pca_selection_and_offset():

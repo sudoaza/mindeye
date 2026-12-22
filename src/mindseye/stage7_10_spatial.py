@@ -170,17 +170,36 @@ def build_ridge_system(
 
 
 @torch.no_grad()
+def cholesky_solve_inplace(a: torch.Tensor, b: torch.Tensor, block: int = 6144) -> torch.Tensor:
+    """Solve `a x = b` for SPD `a`, overwriting both; extra memory is a few `block x D` panels."""
+    d = a.shape[0]
+    edges = [(i, min(i + block, d)) for i in range(0, d, block)]
+    for i, (s, e) in enumerate(edges):
+        chol, info = torch.linalg.cholesky_ex(a[s:e, s:e])
+        if int(info) != 0:
+            raise FloatingPointError(f"Cholesky failed in block {i} (info={int(info)})")
+        a[s:e, s:e] = chol
+        for s2, e2 in edges[i + 1 :]:
+            a[s2:e2, s:e] = torch.linalg.solve_triangular(chol, a[s2:e2, s:e].T, upper=False).T
+        for s2, e2 in edges[i + 1 :]:
+            a[s2:e2, e:e2] -= a[s2:e2, s:e] @ a[e:e2, s:e].T
+    for s, e in edges:
+        b[s:e] -= a[s:e, :s] @ b[:s]
+        b[s:e] = torch.linalg.solve_triangular(a[s:e, s:e], b[s:e], upper=False)
+    for s, e in reversed(edges):
+        b[s:e] -= a[e:, s:e].T @ b[e:]
+        b[s:e] = torch.linalg.solve_triangular(a[s:e, s:e].T, b[s:e], upper=True)
+    return b
+
+
+@torch.no_grad()
 def solve_ridge(system: RidgeSystem, target: str, relative_alpha: float) -> RidgeProbe:
     """Primal Cholesky solve with `lambda = relative_alpha * trace(G) / d`."""
     dev = system.mu_x.device
     a = system.gram.to(dev, copy=True)
     diag = a.diagonal()
     diag += float(relative_alpha) * diag.mean()
-    chol, info = torch.linalg.cholesky_ex(a)
-    del a, diag
-    if int(info) != 0:
-        raise FloatingPointError(f"Cholesky failed at relative_alpha={relative_alpha} (info={int(info)})")
-    weight = torch.cholesky_solve(system.cross[target].to(dev), chol).float()
+    weight = cholesky_solve_inplace(a, system.cross[target].to(dev, copy=True)).float()
     return RidgeProbe(system.mu_x, system.sd_x, weight, system.mu_y[target], float(relative_alpha))
 
 
