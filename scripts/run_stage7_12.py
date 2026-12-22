@@ -11,6 +11,7 @@ from __future__ import annotations
 import gc
 import json
 import multiprocessing as mp
+import os
 import pickle
 import time
 from collections import Counter
@@ -49,6 +50,7 @@ N_IMAGES = 16540
 UBM_HZ = 200
 FULL = (0, 500)
 CANDIDATES = ("P2", "P3", "P4")
+EXTRACT_WORKERS = 13
 
 
 def _log(msg: str) -> None:
@@ -163,7 +165,7 @@ def _init_worker(revision: str) -> None:
     global _PROCESSOR
     from mindseye.models.ubm import _loaders
 
-    torch.set_num_threads(2)
+    torch.set_num_threads(1)
     _PROCESSOR = _loaders()[0]("base", device="eeg", revision=revision)
 
 
@@ -204,7 +206,8 @@ def windows(args: Any) -> None:
             jobs.append({"bdf": str(volume if volume.is_file() else args.scratch / "nm000232" / rel), "out": str(out), "trial": trial,
                          "rows": rows, "starts": (ev.onset[rows] / ev.sfreq).tolist(), "clamp": info["ubm_contract"]["clamp"]})
     revision = info["ubm_contract"]["revision"]
-    with ProcessPoolExecutor(6, mp_context=mp.get_context("spawn"), initializer=_init_worker, initargs=(revision,)) as pool:
+    os.environ["LOKY_MAX_CPU_COUNT"] = "1"  # inherited by the workers; otherwise MNE starts a full process pool in each
+    with ProcessPoolExecutor(EXTRACT_WORKERS, mp_context=mp.get_context("spawn"), initializer=_init_worker, initargs=(revision,)) as pool:
         for k, name in enumerate(pool.map(_extract_recording, jobs)):
             _log(f"windows {k + 1}/{len(jobs)} {name}")
 
