@@ -606,10 +606,16 @@ def main() -> None:
         gt_cn_gal = cn_eval.encode_rgb_tensors(s71.load_gt_rgb_256(image_paths, sel_ids))
     gt_cn_eval = gt_cn_gal[list(eval_gal_idx)]
 
-    tokenizer = CLIPTokenizer.from_pretrained(args.clip_text_model_id)
-    text_model = CLIPTextModelWithProjection.from_pretrained(args.clip_text_model_id).to(device).eval()
-    clip_vision = CLIPVisionModelWithProjection.from_pretrained("h94/IP-Adapter", subfolder="models/image_encoder").to(device).eval()
-    clip_proc = CLIPImageProcessor.from_pretrained("h94/IP-Adapter", subfolder="models/image_encoder")
+    clip_cache_dir = Path("/tmp/hf_clip")
+    clip_cache_dir.mkdir(parents=True, exist_ok=True)
+    tokenizer = CLIPTokenizer.from_pretrained(args.clip_text_model_id, cache_dir=str(clip_cache_dir))
+    text_model = CLIPTextModelWithProjection.from_pretrained(args.clip_text_model_id, cache_dir=str(clip_cache_dir)).to(device).eval()
+    clip_vision = CLIPVisionModelWithProjection.from_pretrained(
+        "h94/IP-Adapter", subfolder="models/image_encoder", cache_dir=str(clip_cache_dir)
+    ).to(device).eval()
+    clip_proc = CLIPImageProcessor.from_pretrained(
+        "h94/IP-Adapter", subfolder="models/image_encoder", cache_dir=str(clip_cache_dir)
+    )
 
     clean_concepts = [clean_things_concept_name(_things_concept_from_path(image_paths[iid])) for iid in eval_ids]
     concept_text_embs = np.zeros((len(eval_ids), 1024), dtype=np.float64)
@@ -763,7 +769,7 @@ def main() -> None:
                 max_epochs=max_ep,
                 patience=max_ep + 10,  # Exact matched update count across all continuation runs!
                 warmup_frac=0.05,
-                out_dir=r_dir / "epochs",
+                out_dir=Path("/tmp/stage7_9_epochs") / run_name,
                 args=args,
                 device=device,
                 clip_bank=clip_bank,

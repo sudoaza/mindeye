@@ -364,21 +364,17 @@ def _run_block1_cv_fix_audit(
             gt_aa = xt_a @ xt_a.T
             gt_fa = xt_f @ xt_a.T
             pt = cross_fit_visual_probe_from_grams(
-                G_avg_avg=gt_aa, G_first_avg=gt_fa, Y_global=Y_g, Y_spatial_dct15=Y_s15,
+                G_avg_avg=gt_aa, G_first_avg=gt_fa, Y_global=Y_g, Y_spatial_dct15=None,
                 folds_pack=folds, alphas=STAGE7_8_RIDGE_ALPHAS,
             )
             etf = evaluate_visual_predictions(
                 pt["oof_first_global"], Y_g, mu_tr, U_gt,
-                pred_spatial_dct15=pt["oof_first_spatial_dct15"], gt_spatial_dct15=Y_s15,
                 pred_centering_mean=pt["fold_intercepts_global"],
-                pred_spatial_dct15_fold_centered=pt["oof_first_spatial_dct15_fold_centered"],
                 folds_pack=folds,
             )
             eta = evaluate_visual_predictions(
                 pt["oof_avg_global"], Y_g, mu_tr, U_gt,
-                pred_spatial_dct15=pt["oof_avg_spatial_dct15"], gt_spatial_dct15=Y_s15,
                 pred_centering_mean=pt["fold_intercepts_global"],
-                pred_spatial_dct15_fold_centered=pt["oof_avg_spatial_dct15_fold_centered"],
                 folds_pack=folds,
             )
             for d_ev in (etf, eta):
@@ -402,7 +398,7 @@ def _run_block1_cv_fix_audit(
                 "avg_2way_fixed": float(eta["pairwise_2way"]),
                 "avg_2way_infold": float(eta["infold_pairwise_2way"]),
                 "avg_cos_fixed": float(eta["centered_cosine"]),
-                "avg_dct5_r_fixed": float(eta["spatial_dct_mean_corr_s2_5modes"]),
+                "avg_dct5_r_fixed": float(eta.get("spatial_dct_mean_corr_s2_5modes", 0.0)),
                 "inc_avg_2way_vs_p3": float(inca["pairwise_2way"] - subj_probes["P3_adapted_mean"]["avg"]["pairwise_2way"]),
             })
 
@@ -825,12 +821,14 @@ def _run_block45_clip_text_and_sfrac(
     seeds = list(args.seeds[:1]) if args.smoke else list(args.seeds)
 
     _log(f"Loading CLIP ViT-H text encoder ({args.clip_text_model_id}) + h94/IP-Adapter vision encoder...")
-    tokenizer = CLIPTokenizer.from_pretrained(args.clip_text_model_id)
-    text_model = CLIPTextModelWithProjection.from_pretrained(args.clip_text_model_id).to(device).eval()
+    clip_cache_dir = Path("/tmp/hf_clip")
+    clip_cache_dir.mkdir(parents=True, exist_ok=True)
+    tokenizer = CLIPTokenizer.from_pretrained(args.clip_text_model_id, cache_dir=str(clip_cache_dir))
+    text_model = CLIPTextModelWithProjection.from_pretrained(args.clip_text_model_id, cache_dir=str(clip_cache_dir)).to(device).eval()
     vision_model = CLIPVisionModelWithProjection.from_pretrained(
-        "h94/IP-Adapter", subfolder="models/image_encoder"
+        "h94/IP-Adapter", subfolder="models/image_encoder", cache_dir=str(clip_cache_dir)
     ).to(device).eval()
-    img_proc = CLIPImageProcessor.from_pretrained("h94/IP-Adapter", subfolder="models/image_encoder")
+    img_proc = CLIPImageProcessor.from_pretrained("h94/IP-Adapter", subfolder="models/image_encoder", cache_dir=str(clip_cache_dir))
 
     # 1. Encode THINGS concepts & zero-leakage supercategories + animacy prompts
     raw_concepts = [_things_concept_from_path(image_paths[iid]) for iid in eval_ids]
