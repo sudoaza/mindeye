@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import csv
 import gc
+import gzip
+import hashlib
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -214,7 +216,6 @@ def extract(ctx: s710.Context) -> None:
     write_json(mpath, {
         "fingerprint": fingerprint, "files": files, "recordings": recordings,
         "token_pca_variance_kept": {k: b[3] for k, b in basis.items()},
-        "neuro_manifests": {s: [metas[s]["manifest"], metas[s]["manifest_sha256"]] for s in ctx.subjects},
     })
 
 
@@ -670,16 +671,21 @@ def temporal(ctx: s710.Context) -> None:
     plot_temporal(report, lag, args.out_dir)
 
 
-def _read_events(path: str, sha: str) -> tuple[list[tuple[tuple[str, ...], float, str | None]], dict[tuple[str, ...], float]]:
-    if sha256_file(Path(path)) != sha:
-        raise ValueError(f"Manifest {path} changed since the EEG cache was built")
+def _read_events(meta: Mapping[str, Any]) -> tuple[list[tuple[tuple[str, ...], float, str | None]], dict[tuple[str, ...], float]]:
+    """Every presentation in the manifest the EEG cache was built from; later subjects are archived gzipped."""
+    path = Path(meta["manifest"])
+    if path.is_file():
+        raw = path.read_bytes()
+    else:
+        raw = gzip.decompress((W / "stage6_7_manifests" / f"{path.name}.gz").read_bytes())
+    if hashlib.sha256(raw).hexdigest() != meta["manifest_sha256"]:
+        raise ValueError(f"Manifest {path.name} differs from the one the EEG cache was built from")
     events, rate = [], {}
-    with open(path, encoding="utf-8") as fh:
-        for line in fh:
-            r = json.loads(line)
-            rec = tuple(str(r[k]) for k in ("dataset", "subject_id", "session_id", "run_id"))
-            rate[rec] = float(r["sfreq"])
-            events.append((rec, r["onset_sample"] / rate[rec], r["image_id"]))
+    for line in raw.splitlines():
+        r = json.loads(line)
+        rec = tuple(str(r[k]) for k in ("dataset", "subject_id", "session_id", "run_id"))
+        rate[rec] = float(r["sfreq"])
+        events.append((rec, r["onset_sample"] / rate[rec], r["image_id"]))
     return events, rate
 
 
@@ -701,13 +707,14 @@ def sequence_probes(ctx: s710.Context, splits: Mapping[str, Split]) -> tuple[dic
     groups = {"dino_L12_global": range(DIM), "dino_L06_global": range(DIM, 2 * DIM)}
     mu = y[0].mean(0).cpu()
     train_ids = set(ctx.canon["train_fit_ids"])
-    reserved = {i for k in ("dev_select_ids", "dev_calib_ids", "dev_eval_ids", "val_holdout_ids") for i in ctx.canon[k]}
     wins = (*BINS_MS, (0, 500))
     acc: dict[str, list[dict[str, Any]]] = {}
     loss: dict[str, Any] = {}
     for si, s in enumerate(ctx.subjects):
         t0 = time.time()
-        events, rate = _read_events(*layers["neuro_manifests"][s])
+        meta = json.loads((ctx.args.neuro_cache_dir / f"{s}{ctx.args.cache_tag}.json").read_text())
+        events, rate = _read_events(meta)
+        reserved = set(meta["complete_reserved_image_ids"])
         recs = [tuple(str(v) for v in r) for r in layers["recordings"][s]]
         rows = np.flatnonzero(subj == si)
         queries = [(recs[rec_i[r]], onset[r] / rate[recs[rec_i[r]]]) for r in rows]
