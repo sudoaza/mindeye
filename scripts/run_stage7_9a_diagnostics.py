@@ -212,7 +212,9 @@ def _run_block1_cv_fix_audit(
     per_stim_fixed_cos: dict[str, dict[str, np.ndarray]] = {}
     tok_inc_2w: dict[str, dict[str, np.ndarray]] = {}
 
-    for subj in use_subjects:
+    from concurrent.futures import ThreadPoolExecutor
+
+    def _run_one_subject(subj_idx: int, subj: str) -> tuple[str, dict[str, Any], dict[str, Any] | None, dict[str, np.ndarray], dict[str, np.ndarray], dict[str, np.ndarray], dict[str, np.ndarray]]:
         ts = time.time()
         entry = subj_index[subj]
         global_rows = entry["row_indices"]
@@ -269,9 +271,9 @@ def _run_block1_cv_fix_audit(
         g_map["P5_attentive_pool"] = _grams_from_flat(a4)
         g_map["P6_direct_dino_linear"] = _grams_from_flat(a5)
 
-        # Run 4 explicit null controls on sub-01 (and sub-02..09) using P0_eeg Gram for permuted test
-        if subj == use_subjects[0] or not args.smoke:
-            null_controls_by_subj[subj] = run_cv_probe_null_controls(
+        subj_null = None
+        if subj_idx == 0 or not args.smoke:
+            subj_null = run_cv_probe_null_controls(
                 G_avg_avg=g_map["P4_adapted_full"][0],
                 Y_global=Y_g,
                 train_fit_mean=mu_tr,
@@ -279,11 +281,16 @@ def _run_block1_cv_fix_audit(
                 folds_pack=folds,
                 alphas=STAGE7_8_RIDGE_ALPHAS,
                 gaussian_dim=768,
-                seed=20260791 + use_subjects.index(subj),
+                seed=20260791 + subj_idx,
             )
 
         subj_probes: dict[str, Any] = {}
         subj_k256: dict[str, Any] = {}
+        loc_cos: dict[str, np.ndarray] = {}
+        loc_2w: dict[str, np.ndarray] = {}
+        loc_inf: dict[str, np.ndarray] = {}
+        loc_tok_inc: dict[str, np.ndarray] = {}
+
         for pid in ("P0_eeg", "P1_frozen_mean", "P2_frozen_full", "P3_adapted_mean", "P4_adapted_full", "P5_attentive_pool", "P6_direct_dino_linear"):
             gaa, gfa = g_map[pid]
             pr = cross_fit_visual_probe_from_grams(
@@ -304,21 +311,19 @@ def _run_block1_cv_fix_audit(
                 pred_spatial_dct15_fold_centered=pr["oof_avg_spatial_dct15_fold_centered"],
                 folds_pack=folds,
             )
-            # Legacy comparison side-by-side
             leg_f = evaluate_visual_predictions(pr["oof_first_global"], Y_g, mu_tr, U_gt)
             leg_a = evaluate_visual_predictions(pr["oof_avg_global"], Y_g, mu_tr, U_gt)
             ev_f["legacy_full_gallery_2way"] = float(leg_f["pairwise_2way"])
             ev_a["legacy_full_gallery_2way"] = float(leg_a["pairwise_2way"])
 
-            per_stim_fixed_cos.setdefault(f"{pid}_first", {})[subj] = ev_f.pop("per_stim_cosine")
-            per_stim_fixed_2w.setdefault(f"{pid}_first", {})[subj] = ev_f.pop("per_stim_2way")
-            per_stim_infold_2w.setdefault(f"{pid}_first", {})[subj] = ev_f.pop("per_stim_infold_2way")
-            per_stim_fixed_cos.setdefault(f"{pid}_avg", {})[subj] = ev_a.pop("per_stim_cosine")
-            per_stim_fixed_2w.setdefault(f"{pid}_avg", {})[subj] = ev_a.pop("per_stim_2way")
-            per_stim_infold_2w.setdefault(f"{pid}_avg", {})[subj] = ev_a.pop("per_stim_infold_2way")
+            loc_cos[f"{pid}_first"] = ev_f.pop("per_stim_cosine")
+            loc_2w[f"{pid}_first"] = ev_f.pop("per_stim_2way")
+            loc_inf[f"{pid}_first"] = ev_f.pop("per_stim_infold_2way")
+            loc_cos[f"{pid}_avg"] = ev_a.pop("per_stim_cosine")
+            loc_2w[f"{pid}_avg"] = ev_a.pop("per_stim_2way")
+            loc_inf[f"{pid}_avg"] = ev_a.pop("per_stim_infold_2way")
             subj_probes[pid] = {"first": ev_f, "avg": ev_a}
 
-        # P6_direct_dino_raw (not cross-fitted, evaluated on identical full + infold gallery)
         a5_f, a5_a = _agg(a5)
         a6_f, a6_a = _agg(a6)
         a6_f_d = dct2_spatial_4x4(a6_f)
@@ -329,15 +334,14 @@ def _run_block1_cv_fix_audit(
         p6a = evaluate_visual_predictions(a5_a, Y_g, mu_tr, U_gt, pred_spatial_dct15=a6_a15, gt_spatial_dct15=Y_s15, folds_pack=folds)
         p6f["legacy_full_gallery_2way"] = float(p6f["pairwise_2way"])
         p6a["legacy_full_gallery_2way"] = float(p6a["pairwise_2way"])
-        per_stim_fixed_cos.setdefault("P6_direct_dino_raw_first", {})[subj] = p6f.pop("per_stim_cosine")
-        per_stim_fixed_2w.setdefault("P6_direct_dino_raw_first", {})[subj] = p6f.pop("per_stim_2way")
-        per_stim_infold_2w.setdefault("P6_direct_dino_raw_first", {})[subj] = p6f.pop("per_stim_infold_2way")
-        per_stim_fixed_cos.setdefault("P6_direct_dino_raw_avg", {})[subj] = p6a.pop("per_stim_cosine")
-        per_stim_fixed_2w.setdefault("P6_direct_dino_raw_avg", {})[subj] = p6a.pop("per_stim_2way")
-        per_stim_infold_2w.setdefault("P6_direct_dino_raw_avg", {})[subj] = p6a.pop("per_stim_infold_2way")
+        loc_cos["P6_direct_dino_raw_first"] = p6f.pop("per_stim_cosine")
+        loc_2w["P6_direct_dino_raw_first"] = p6f.pop("per_stim_2way")
+        loc_inf["P6_direct_dino_raw_first"] = p6f.pop("per_stim_infold_2way")
+        loc_cos["P6_direct_dino_raw_avg"] = p6a.pop("per_stim_cosine")
+        loc_2w["P6_direct_dino_raw_avg"] = p6a.pop("per_stim_2way")
+        loc_inf["P6_direct_dino_raw_avg"] = p6a.pop("per_stim_infold_2way")
         subj_probes["P6_direct_dino_raw"] = {"first": p6f, "avg": p6a}
 
-        # K=256 matched-capacity control (P2, P4, P5)
         for pid in ("P2_frozen_full", "P4_adapted_full", "P5_attentive_pool"):
             gaa, gfa = g_map[pid]
             pk = cross_fit_visual_probe_from_grams(
@@ -346,17 +350,16 @@ def _run_block1_cv_fix_audit(
             )
             ekf = evaluate_visual_predictions(pk["oof_first_global"], Y_g, mu_tr, U_gt, pred_centering_mean=pk["fold_intercepts_global"], folds_pack=folds)
             eka = evaluate_visual_predictions(pk["oof_avg_global"], Y_g, mu_tr, U_gt, pred_centering_mean=pk["fold_intercepts_global"], folds_pack=folds)
-            per_stim_fixed_cos.setdefault(f"{pid}_k256_first", {})[subj] = ekf.pop("per_stim_cosine")
-            per_stim_fixed_2w.setdefault(f"{pid}_k256_first", {})[subj] = ekf.pop("per_stim_2way")
-            per_stim_infold_2w.setdefault(f"{pid}_k256_first", {})[subj] = ekf.pop("per_stim_infold_2way")
-            per_stim_fixed_cos.setdefault(f"{pid}_k256_avg", {})[subj] = eka.pop("per_stim_cosine")
-            per_stim_fixed_2w.setdefault(f"{pid}_k256_avg", {})[subj] = eka.pop("per_stim_2way")
-            per_stim_infold_2w.setdefault(f"{pid}_k256_avg", {})[subj] = eka.pop("per_stim_infold_2way")
+            loc_cos[f"{pid}_k256_first"] = ekf.pop("per_stim_cosine")
+            loc_2w[f"{pid}_k256_first"] = ekf.pop("per_stim_2way")
+            loc_inf[f"{pid}_k256_first"] = ekf.pop("per_stim_infold_2way")
+            loc_cos[f"{pid}_k256_avg"] = eka.pop("per_stim_cosine")
+            loc_2w[f"{pid}_k256_avg"] = eka.pop("per_stim_2way")
+            loc_inf[f"{pid}_k256_avg"] = eka.pop("per_stim_infold_2way")
             subj_k256[pid] = {"first": ekf, "avg": eka}
 
-        # Clean 63-token scalp ranking (fold-centered + infold)
         tok_rows: list[dict[str, Any]] = []
-        p3_avg_2w_arr = per_stim_fixed_2w["P3_adapted_mean_avg"][subj]
+        p3_avg_2w_arr = loc_2w["P3_adapted_mean_avg"]
         g_p3_aa, g_p3_fa = g_map["P3_adapted_mean"]
         for t_idx in range(n_tok_eval):
             xt = a2[:, t_idx, :]
@@ -379,7 +382,6 @@ def _run_block1_cv_fix_audit(
             )
             for d_ev in (etf, eta):
                 d_ev.pop("per_stim_cosine"); d_ev.pop("per_stim_2way"); d_ev.pop("per_stim_infold_2way", None)
-            # Incremental [P3, tok_t]
             pt_inc = cross_fit_visual_probe_from_grams(
                 G_avg_avg=g_p3_aa + gt_aa, G_first_avg=g_p3_fa + gt_fa,
                 Y_global=Y_g, Y_spatial_dct15=None, folds_pack=folds, alphas=STAGE7_8_RIDGE_ALPHAS,
@@ -388,7 +390,7 @@ def _run_block1_cv_fix_audit(
                 pt_inc["oof_avg_global"], Y_g, mu_tr, U_gt,
                 pred_centering_mean=pt_inc["fold_intercepts_global"], folds_pack=folds,
             )
-            tok_inc_2w.setdefault(f"tok_{t_idx:02d}", {})[subj] = inca["per_stim_2way"] - p3_avg_2w_arr
+            loc_tok_inc[f"tok_{t_idx:02d}"] = inca["per_stim_2way"] - p3_avg_2w_arr
             tok_rows.append({
                 "token_idx": int(t_idx),
                 "channel": str(channel_names[t_idx]),
@@ -402,7 +404,6 @@ def _run_block1_cv_fix_audit(
                 "inc_avg_2way_vs_p3": float(inca["pairwise_2way"] - subj_probes["P3_adapted_mean"]["avg"]["pairwise_2way"]),
             })
 
-        per_subject[subj] = {"probes": subj_probes, "probes_k256": subj_k256, "tokens": tok_rows}
         _log(
             f"  [Block1 CV-Fix {subj}] P0_avg={subj_probes['P0_eeg']['avg']['pairwise_2way']*100:.2f}% "
             f"(infold {subj_probes['P0_eeg']['avg']['infold_pairwise_2way']*100:.2f}%, leg {subj_probes['P0_eeg']['avg']['legacy_full_gallery_2way']*100:.2f}%) | "
@@ -410,7 +411,29 @@ def _run_block1_cv_fix_audit(
             f"P5_avg={subj_probes['P5_attentive_pool']['avg']['pairwise_2way']*100:.2f}% ({time.time()-ts:.1f}s)"
         )
         del a0, a1, a2, a4, a5, a6
-        gc.collect()
+        return subj, {"probes": subj_probes, "probes_k256": subj_k256, "tokens": tok_rows}, subj_null, loc_cos, loc_2w, loc_inf, loc_tok_inc
+
+    n_workers = 1 if args.smoke else min(len(use_subjects), 9)
+    _log(f"Running Block 1 across {len(use_subjects)} subjects with {n_workers} worker threads...")
+    if n_workers > 1:
+        with ThreadPoolExecutor(max_workers=n_workers) as ex:
+            subj_outputs = list(ex.map(lambda p: _run_one_subject(p[0], p[1]), list(enumerate(use_subjects))))
+    else:
+        subj_outputs = [_run_one_subject(i, s) for i, s in enumerate(use_subjects)]
+
+    for subj, s_pack, s_null, l_cos, l_2w, l_inf, l_tinc in subj_outputs:
+        per_subject[subj] = s_pack
+        if s_null is not None:
+            null_controls_by_subj[subj] = s_null
+        for k, v in l_cos.items():
+            per_stim_fixed_cos.setdefault(k, {})[subj] = v
+        for k, v in l_2w.items():
+            per_stim_fixed_2w.setdefault(k, {})[subj] = v
+        for k, v in l_inf.items():
+            per_stim_infold_2w.setdefault(k, {})[subj] = v
+        for k, v in l_tinc.items():
+            tok_inc_2w.setdefault(k, {})[subj] = v
+    gc.collect()
 
     # Macro summaries across subjects
     macro_probes: dict[str, Any] = {}
