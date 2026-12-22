@@ -1,0 +1,2243 @@
+{
+  "T4_subjects_seeds": {
+    "condition": "C0",
+    "seeds": [
+      20260705,
+      20260706,
+      20260707
+    ],
+    "subjects": [
+      "sub-01",
+      "sub-05",
+      "sub-09"
+    ]
+  },
+  "cohort_128": {
+    "T0_gt_image_clip": {
+      "animal_auc": {
+        "auc": 0.9252782193958664,
+        "ci95": [
+          0.834658187599364,
+          0.9872813990461049
+        ],
+        "majority_accuracy": 0.8671875,
+        "majority_auc": 0.5,
+        "n_missing": 0,
+        "n_neg": 111,
+        "n_pos": 17,
+        "p_shuffle": 0.000999000999000999,
+        "shuffled_label_auc_95": [
+          0.35344462109167996,
+          0.6518680445151034
+        ],
+        "shuffled_label_auc_mean": 0.4995463698993111
+      },
+      "animate_auc": {
+        "auc": 0.8780332056194126,
+        "ci95": [
+          0.775846104725415,
+          0.9604086845466155
+        ],
+        "majority_accuracy": 0.8285714285714286,
+        "majority_auc": 0.5,
+        "n_missing": 23,
+        "n_neg": 87,
+        "n_pos": 18,
+        "p_shuffle": 0.000999000999000999,
+        "shuffled_label_auc_95": [
+          0.3607918263090677,
+          0.6449712643678162
+        ],
+        "shuffled_label_auc_mean": 0.5018952745849298
+      },
+      "class_counts": {
+        "animal": 17,
+        "arts and crafts supply": 1,
+        "body part": 3,
+        "clothing": 10,
+        "construction equipment": 2,
+        "container": 4,
+        "electronic device": 4,
+        "food": 16,
+        "furniture": 1,
+        "home decor": 4,
+        "medical equipment": 2,
+        "office supply": 4,
+        "part of car": 1,
+        "personal hygiene item": 3,
+        "plant": 3,
+        "sports equipment": 3,
+        "tool": 7,
+        "toy or game": 4,
+        "vehicle": 3
+      },
+      "exact_concept": {
+        "chance": 0.5,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "pairwise": 1.0,
+        "shuffled_label_95": [
+          0.4589763437773403,
+          0.5381402764107611
+        ],
+        "shuffled_label_mean": 0.49745268657824027
+      },
+      "n_runs": 1,
+      "n_stimuli": 128,
+      "n_unlabelled_supercategory": 36,
+      "supercategory": {
+        "balanced_top1_prototype_centred": {
+          "ci95": [
+            0.6715733163894929,
+            0.8794357545649838
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.02304640606242497,
+            0.14156237494997997
+          ],
+          "shuffled_label_mean": 0.07158359093637455,
+          "value": 0.7844037615046018
+        },
+        "balanced_top1_raw": {
+          "ci95": [
+            0.6386372048819529,
+            0.8377537593984962
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.025991334033613447,
+            0.13176801970788315
+          ],
+          "shuffled_label_mean": 0.07067546268507402,
+          "value": 0.738953081232493
+        },
+        "chance_pairwise": 0.5,
+        "chance_top1": 0.07142857142857142,
+        "classes": [
+          "animal",
+          "body part",
+          "clothing",
+          "container",
+          "electronic device",
+          "food",
+          "home decor",
+          "office supply",
+          "personal hygiene item",
+          "plant",
+          "sports equipment",
+          "tool",
+          "toy or game",
+          "vehicle"
+        ],
+        "excluded_small_classes": [
+          "arts and crafts supply",
+          "construction equipment",
+          "furniture",
+          "medical equipment",
+          "part of car"
+        ],
+        "majority_accuracy": 0.2,
+        "majority_balanced_top1": 0.07142857142857142,
+        "n_stimuli": 85,
+        "pairwise_prototype_centred": {
+          "ci95": [
+            0.9338973954966601,
+            0.9842192871231333
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.42020476459814693,
+            0.5723994261166004
+          ],
+          "shuffled_label_mean": 0.50072115865577,
+          "value": 0.9632435666574322
+        },
+        "pairwise_raw": {
+          "ci95": [
+            0.9017368155348925,
+            0.9707728140176448
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.42744832548403977,
+            0.5706117446978792
+          ],
+          "shuffled_label_mean": 0.49974822024963833,
+          "value": 0.9377949256625727
+        }
+      },
+      "within_category_concept": {
+        "chance": 0.5,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "n_pairs": 726,
+        "n_stimuli": 85,
+        "pairwise": 1.0
+      }
+    },
+    "T1_gt_dino_ridge_clip": {
+      "animal_auc": {
+        "auc": 0.9841017488076311,
+        "ci95": [
+          0.9586512983571808,
+          0.9994700582935877
+        ],
+        "majority_accuracy": 0.8671875,
+        "majority_auc": 0.5,
+        "n_missing": 0,
+        "n_neg": 111,
+        "n_pos": 17,
+        "p_shuffle": 0.000999000999000999,
+        "shuffled_label_auc_95": [
+          0.35290143084260733,
+          0.6571277159512454
+        ],
+        "shuffled_label_auc_mean": 0.4994165341812401
+      },
+      "animate_auc": {
+        "auc": 0.8984674329501916,
+        "ci95": [
+          0.8147988505747126,
+          0.9725415070242657
+        ],
+        "majority_accuracy": 0.8285714285714286,
+        "majority_auc": 0.5,
+        "n_missing": 23,
+        "n_neg": 87,
+        "n_pos": 18,
+        "p_shuffle": 0.000999000999000999,
+        "shuffled_label_auc_95": [
+          0.36647509578544063,
+          0.6475095785440613
+        ],
+        "shuffled_label_auc_mean": 0.5013192848020434
+      },
+      "class_counts": {
+        "animal": 17,
+        "arts and crafts supply": 1,
+        "body part": 3,
+        "clothing": 10,
+        "construction equipment": 2,
+        "container": 4,
+        "electronic device": 4,
+        "food": 16,
+        "furniture": 1,
+        "home decor": 4,
+        "medical equipment": 2,
+        "office supply": 4,
+        "part of car": 1,
+        "personal hygiene item": 3,
+        "plant": 3,
+        "sports equipment": 3,
+        "tool": 7,
+        "toy or game": 4,
+        "vehicle": 3
+      },
+      "exact_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.9936631212114112,
+          0.9985216813718598
+        ],
+        "pairwise": 0.996550724128234,
+        "shuffled_label_95": [
+          0.46012388099925006,
+          0.5331454661917261
+        ],
+        "shuffled_label_mean": 0.4971754092261905
+      },
+      "n_runs": 1,
+      "n_stimuli": 128,
+      "n_unlabelled_supercategory": 36,
+      "supercategory": {
+        "balanced_top1_prototype_centred": {
+          "ci95": [
+            0.6609225399356978,
+            0.8237710522805612
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.021533613445378155,
+            0.14155999899959984
+          ],
+          "shuffled_label_mean": 0.07106528861544618,
+          "value": 0.745295618247299
+        },
+        "balanced_top1_raw": {
+          "ci95": [
+            0.5791503267973855,
+            0.7599206349206349
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.028398484393757507,
+            0.13003107492997198
+          ],
+          "shuffled_label_mean": 0.07105697278911563,
+          "value": 0.6663690476190476
+        },
+        "chance_pairwise": 0.5,
+        "chance_top1": 0.07142857142857142,
+        "classes": [
+          "animal",
+          "body part",
+          "clothing",
+          "container",
+          "electronic device",
+          "food",
+          "home decor",
+          "office supply",
+          "personal hygiene item",
+          "plant",
+          "sports equipment",
+          "tool",
+          "toy or game",
+          "vehicle"
+        ],
+        "excluded_small_classes": [
+          "arts and crafts supply",
+          "construction equipment",
+          "furniture",
+          "medical equipment",
+          "part of car"
+        ],
+        "majority_accuracy": 0.2,
+        "majority_balanced_top1": 0.07142857142857142,
+        "n_stimuli": 85,
+        "pairwise_prototype_centred": {
+          "ci95": [
+            0.9497907920452563,
+            0.9792270923520924
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.4233850751839197,
+            0.5742882489534276
+          ],
+          "shuffled_label_mean": 0.5015626614107181,
+          "value": 0.966046418567427
+        },
+        "pairwise_raw": {
+          "ci95": [
+            0.8778261600498188,
+            0.9543089351125066
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.424962028080463,
+            0.567191809416074
+          ],
+          "shuffled_label_mean": 0.4996345159217533,
+          "value": 0.9174908424908425
+        }
+      },
+      "within_category_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.9548367376464475,
+          0.9988908617424243
+        ],
+        "n_pairs": 726,
+        "n_stimuli": 85,
+        "pairwise": 0.9821345204748566
+      }
+    },
+    "T2_eeg_clip_avg": {
+      "animal_auc": {
+        "auc": 0.7313784372607903,
+        "ci95": [
+          0.656774421480304,
+          0.8008611552729199
+        ],
+        "majority_accuracy": 0.8671875,
+        "majority_auc": 0.5,
+        "n_missing": 0,
+        "n_neg": 111,
+        "n_pos": 17,
+        "p_shuffle": 0.000999000999000999,
+        "shuffled_label_auc_95": [
+          0.36360478125184004,
+          0.6242963551787081
+        ],
+        "shuffled_label_auc_mean": 0.49794659365247607
+      },
+      "animate_auc": {
+        "auc": 0.5539946076344543,
+        "ci95": [
+          0.4415176670923798,
+          0.6658879665105719
+        ],
+        "majority_accuracy": 0.8285714285714286,
+        "majority_auc": 0.5,
+        "n_missing": 23,
+        "n_neg": 87,
+        "n_pos": 18,
+        "p_shuffle": 0.22477522477522477,
+        "shuffled_label_auc_95": [
+          0.35985348375195114,
+          0.6295427132112954
+        ],
+        "shuffled_label_auc_mean": 0.5006924223073649
+      },
+      "class_counts": {
+        "animal": 17,
+        "arts and crafts supply": 1,
+        "body part": 3,
+        "clothing": 10,
+        "construction equipment": 2,
+        "container": 4,
+        "electronic device": 4,
+        "food": 16,
+        "furniture": 1,
+        "home decor": 4,
+        "medical equipment": 2,
+        "office supply": 4,
+        "part of car": 1,
+        "personal hygiene item": 3,
+        "plant": 3,
+        "sports equipment": 3,
+        "tool": 7,
+        "toy or game": 4,
+        "vehicle": 3
+      },
+      "exact_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.6347188589273562,
+          0.7094451979309878
+        ],
+        "pairwise": 0.6726630959324529,
+        "shuffled_label_95": [
+          0.4677227860080858,
+          0.5276594033601701
+        ],
+        "shuffled_label_mean": 0.4981662868855803
+      },
+      "n_runs": 9,
+      "n_stimuli": 128,
+      "n_unlabelled_supercategory": 36,
+      "supercategory": {
+        "balanced_top1_prototype_centred": {
+          "ci95": [
+            0.09737331299478855,
+            0.22058516918811039
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.03522953625894802,
+            0.11726608004312833
+          ],
+          "shuffled_label_mean": 0.07245129940865234,
+          "value": 0.15973667244675652
+        },
+        "balanced_top1_raw": {
+          "ci95": [
+            0.08365953815515219,
+            0.17084376189286896
+          ],
+          "p_shuffle": 0.003996003996003996,
+          "shuffled_label_95": [
+            0.03687413854430661,
+            0.10676037776221597
+          ],
+          "shuffled_label_mean": 0.0706187891823396,
+          "value": 0.1281420901694011
+        },
+        "chance_pairwise": 0.5,
+        "chance_top1": 0.07142857142857142,
+        "classes": [
+          "animal",
+          "body part",
+          "clothing",
+          "container",
+          "electronic device",
+          "food",
+          "home decor",
+          "office supply",
+          "personal hygiene item",
+          "plant",
+          "sports equipment",
+          "tool",
+          "toy or game",
+          "vehicle"
+        ],
+        "excluded_small_classes": [
+          "arts and crafts supply",
+          "construction equipment",
+          "furniture",
+          "medical equipment",
+          "part of car"
+        ],
+        "majority_accuracy": 0.2,
+        "majority_balanced_top1": 0.07142857142857142,
+        "n_stimuli": 85,
+        "pairwise_prototype_centred": {
+          "ci95": [
+            0.5805522064262667,
+            0.6865374924898734
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.438711350458987,
+            0.5614975183449448
+          ],
+          "shuffled_label_mean": 0.501031886835931,
+          "value": 0.6331123688791757
+        },
+        "pairwise_raw": {
+          "ci95": [
+            0.5810942636423406,
+            0.6889148775607108
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.44241005536830125,
+            0.5605708688389885
+          ],
+          "shuffled_label_mean": 0.5001223763009477,
+          "value": 0.6335709497474203
+        }
+      },
+      "within_category_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.5833657786579545,
+          0.7356420940925142
+        ],
+        "n_pairs": 726,
+        "n_stimuli": 85,
+        "pairwise": 0.6622906570035421
+      }
+    },
+    "T2_eeg_clip_first": {
+      "animal_auc": {
+        "auc": 0.7102985338279457,
+        "ci95": [
+          0.6451686981098745,
+          0.7687113584172408
+        ],
+        "majority_accuracy": 0.8671875,
+        "majority_auc": 0.5,
+        "n_missing": 0,
+        "n_neg": 111,
+        "n_pos": 17,
+        "p_shuffle": 0.000999000999000999,
+        "shuffled_label_auc_95": [
+          0.386961961961962,
+          0.6074898427839603
+        ],
+        "shuffled_label_auc_mean": 0.4989868103397515
+      },
+      "animate_auc": {
+        "auc": 0.5495246204058465,
+        "ci95": [
+          0.4518181495671918,
+          0.6475876259401164
+        ],
+        "majority_accuracy": 0.8285714285714286,
+        "majority_auc": 0.5,
+        "n_missing": 23,
+        "n_neg": 87,
+        "n_pos": 18,
+        "p_shuffle": 0.22077922077922077,
+        "shuffled_label_auc_95": [
+          0.3804455796792962,
+          0.6156715623669646
+        ],
+        "shuffled_label_auc_mean": 0.5016700723712219
+      },
+      "class_counts": {
+        "animal": 17,
+        "arts and crafts supply": 1,
+        "body part": 3,
+        "clothing": 10,
+        "construction equipment": 2,
+        "container": 4,
+        "electronic device": 4,
+        "food": 16,
+        "furniture": 1,
+        "home decor": 4,
+        "medical equipment": 2,
+        "office supply": 4,
+        "part of car": 1,
+        "personal hygiene item": 3,
+        "plant": 3,
+        "sports equipment": 3,
+        "tool": 7,
+        "toy or game": 4,
+        "vehicle": 3
+      },
+      "exact_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.6110842440810351,
+          0.679305332059187
+        ],
+        "pairwise": 0.6459292414837035,
+        "shuffled_label_95": [
+          0.47279055531470027,
+          0.5240888752838188
+        ],
+        "shuffled_label_mean": 0.4986685019407296
+      },
+      "n_runs": 9,
+      "n_stimuli": 128,
+      "n_unlabelled_supercategory": 36,
+      "supercategory": {
+        "balanced_top1_prototype_centred": {
+          "ci95": [
+            0.09509778416028415,
+            0.16905028741314165
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.04410740685162953,
+            0.11025551887421636
+          ],
+          "shuffled_label_mean": 0.07198879107198433,
+          "value": 0.13334972878040105
+        },
+        "balanced_top1_raw": {
+          "ci95": [
+            0.07882334183673467,
+            0.1533192999421991
+          ],
+          "p_shuffle": 0.004995004995004995,
+          "shuffled_label_95": [
+            0.044088711873638345,
+            0.10152341492152415
+          ],
+          "shuffled_label_mean": 0.0706833363901116,
+          "value": 0.11501739584722778
+        },
+        "chance_pairwise": 0.5,
+        "chance_top1": 0.07142857142857142,
+        "classes": [
+          "animal",
+          "body part",
+          "clothing",
+          "container",
+          "electronic device",
+          "food",
+          "home decor",
+          "office supply",
+          "personal hygiene item",
+          "plant",
+          "sports equipment",
+          "tool",
+          "toy or game",
+          "vehicle"
+        ],
+        "excluded_small_classes": [
+          "arts and crafts supply",
+          "construction equipment",
+          "furniture",
+          "medical equipment",
+          "part of car"
+        ],
+        "majority_accuracy": 0.2,
+        "majority_balanced_top1": 0.07142857142857142,
+        "n_stimuli": 85,
+        "pairwise_prototype_centred": {
+          "ci95": [
+            0.5747901101422292,
+            0.6556940085669077
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.44980454094030775,
+            0.5527477059199748
+          ],
+          "shuffled_label_mean": 0.5011715627917834,
+          "value": 0.6166495230570861
+        },
+        "pairwise_raw": {
+          "ci95": [
+            0.577116165138611,
+            0.6567789089549123
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.45011064575402804,
+            0.5512582474229007
+          ],
+          "shuffled_label_mean": 0.5002850593442505,
+          "value": 0.6166819933101445
+        }
+      },
+      "within_category_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.5579115838336138,
+          0.6877459950029393
+        ],
+        "n_pairs": 726,
+        "n_stimuli": 85,
+        "pairwise": 0.6271308523409364
+      }
+    },
+    "T3_eeg_dino_ridge_clip_avg": {
+      "animal_auc": {
+        "auc": 0.7803097214861922,
+        "ci95": [
+          0.7011585114526291,
+          0.8489783901548608
+        ],
+        "majority_accuracy": 0.8671875,
+        "majority_auc": 0.5,
+        "n_missing": 0,
+        "n_neg": 111,
+        "n_pos": 17,
+        "p_shuffle": 0.000999000999000999,
+        "shuffled_label_auc_95": [
+          0.3783033033033033,
+          0.6246908673379262
+        ],
+        "shuffled_label_auc_mean": 0.49957333804392623
+      },
+      "animate_auc": {
+        "auc": 0.6797218674613311,
+        "ci95": [
+          0.573359230878388,
+          0.7834025117071093
+        ],
+        "majority_accuracy": 0.8285714285714286,
+        "majority_auc": 0.5,
+        "n_missing": 23,
+        "n_neg": 87,
+        "n_pos": 18,
+        "p_shuffle": 0.002997002997002997,
+        "shuffled_label_auc_95": [
+          0.3643908755498794,
+          0.6282708954164892
+        ],
+        "shuffled_label_auc_mean": 0.5007063998864765
+      },
+      "class_counts": {
+        "animal": 17,
+        "arts and crafts supply": 1,
+        "body part": 3,
+        "clothing": 10,
+        "construction equipment": 2,
+        "container": 4,
+        "electronic device": 4,
+        "food": 16,
+        "furniture": 1,
+        "home decor": 4,
+        "medical equipment": 2,
+        "office supply": 4,
+        "part of car": 1,
+        "personal hygiene item": 3,
+        "plant": 3,
+        "sports equipment": 3,
+        "tool": 7,
+        "toy or game": 4,
+        "vehicle": 3
+      },
+      "exact_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.5495031816769432,
+          0.6390059057830444
+        ],
+        "pairwise": 0.592918289727673,
+        "shuffled_label_95": [
+          0.4835461553091454,
+          0.5150937079045674
+        ],
+        "shuffled_label_mean": 0.4994066361279493
+      },
+      "n_runs": 9,
+      "n_stimuli": 128,
+      "n_unlabelled_supercategory": 36,
+      "supercategory": {
+        "balanced_top1_prototype_centred": {
+          "ci95": [
+            0.1485873432674028,
+            0.25820100530465584
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.039213803576986346,
+            0.11340445205860121
+          ],
+          "shuffled_label_mean": 0.0723373607776444,
+          "value": 0.2062261015517318
+        },
+        "balanced_top1_raw": {
+          "ci95": [
+            0.09043610710277376,
+            0.12117281830823495
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.0569421518607443,
+            0.08303200446845403
+          ],
+          "shuffled_label_mean": 0.07118382186207817,
+          "value": 0.10069444444444445
+        },
+        "chance_pairwise": 0.5,
+        "chance_top1": 0.07142857142857142,
+        "classes": [
+          "animal",
+          "body part",
+          "clothing",
+          "container",
+          "electronic device",
+          "food",
+          "home decor",
+          "office supply",
+          "personal hygiene item",
+          "plant",
+          "sports equipment",
+          "tool",
+          "toy or game",
+          "vehicle"
+        ],
+        "excluded_small_classes": [
+          "arts and crafts supply",
+          "construction equipment",
+          "furniture",
+          "medical equipment",
+          "part of car"
+        ],
+        "majority_accuracy": 0.2,
+        "majority_balanced_top1": 0.07142857142857142,
+        "n_stimuli": 85,
+        "pairwise_prototype_centred": {
+          "ci95": [
+            0.6368175768092629,
+            0.7299675850119638
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.4430735499327937,
+            0.5586525400758595
+          ],
+          "shuffled_label_mean": 0.5012853359506196,
+          "value": 0.6820421972207686
+        },
+        "pairwise_raw": {
+          "ci95": [
+            0.5937873945763492,
+            0.6743777915206486
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.46031313112851974,
+            0.5393974902995387
+          ],
+          "shuffled_label_mean": 0.49933458295711447,
+          "value": 0.6258187890540832
+        }
+      },
+      "within_category_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.46785117343887317,
+          0.6801529290847202
+        ],
+        "n_pairs": 726,
+        "n_stimuli": 85,
+        "pairwise": 0.5740869495946527
+      }
+    },
+    "T3_eeg_dino_ridge_clip_first": {
+      "animal_auc": {
+        "auc": 0.7328504975563799,
+        "ci95": [
+          0.6722958252370017,
+          0.7912073838544427
+        ],
+        "majority_accuracy": 0.8671875,
+        "majority_auc": 0.5,
+        "n_missing": 0,
+        "n_neg": 111,
+        "n_pos": 17,
+        "p_shuffle": 0.000999000999000999,
+        "shuffled_label_auc_95": [
+          0.3988694576929871,
+          0.5999160925631514
+        ],
+        "shuffled_label_auc_mean": 0.5002120355649767
+      },
+      "animate_auc": {
+        "auc": 0.6458067262664964,
+        "ci95": [
+          0.5567493259543068,
+          0.7312579821200509
+        ],
+        "majority_accuracy": 0.8285714285714286,
+        "majority_auc": 0.5,
+        "n_missing": 23,
+        "n_neg": 87,
+        "n_pos": 18,
+        "p_shuffle": 0.002997002997002997,
+        "shuffled_label_auc_95": [
+          0.3881048673194267,
+          0.6053834965233432
+        ],
+        "shuffled_label_auc_mean": 0.5013446856818504
+      },
+      "class_counts": {
+        "animal": 17,
+        "arts and crafts supply": 1,
+        "body part": 3,
+        "clothing": 10,
+        "construction equipment": 2,
+        "container": 4,
+        "electronic device": 4,
+        "food": 16,
+        "furniture": 1,
+        "home decor": 4,
+        "medical equipment": 2,
+        "office supply": 4,
+        "part of car": 1,
+        "personal hygiene item": 3,
+        "plant": 3,
+        "sports equipment": 3,
+        "tool": 7,
+        "toy or game": 4,
+        "vehicle": 3
+      },
+      "exact_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.5480506654875607,
+          0.635076012362604
+        ],
+        "pairwise": 0.5900578616908998,
+        "shuffled_label_95": [
+          0.48576284599624703,
+          0.5137948156328549
+        ],
+        "shuffled_label_mean": 0.4995686745211536
+      },
+      "n_runs": 9,
+      "n_stimuli": 128,
+      "n_unlabelled_supercategory": 36,
+      "supercategory": {
+        "balanced_top1_prototype_centred": {
+          "ci95": [
+            0.1139462729536259,
+            0.1825121971091173
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.04517481992797119,
+            0.10257354330621134
+          ],
+          "shuffled_label_mean": 0.07194133959139211,
+          "value": 0.14942727090836336
+        },
+        "balanced_top1_raw": {
+          "ci95": [
+            0.09675684269434269,
+            0.13357504552550992
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.05665818410697612,
+            0.085999941643324
+          ],
+          "shuffled_label_mean": 0.07136983015428393,
+          "value": 0.11157129518474056
+        },
+        "chance_pairwise": 0.5,
+        "chance_top1": 0.07142857142857142,
+        "classes": [
+          "animal",
+          "body part",
+          "clothing",
+          "container",
+          "electronic device",
+          "food",
+          "home decor",
+          "office supply",
+          "personal hygiene item",
+          "plant",
+          "sports equipment",
+          "tool",
+          "toy or game",
+          "vehicle"
+        ],
+        "excluded_small_classes": [
+          "arts and crafts supply",
+          "construction equipment",
+          "furniture",
+          "medical equipment",
+          "part of car"
+        ],
+        "majority_accuracy": 0.2,
+        "majority_balanced_top1": 0.07142857142857142,
+        "n_stimuli": 85,
+        "pairwise_prototype_centred": {
+          "ci95": [
+            0.613081850694973,
+            0.6922281483270494
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.4531888166591423,
+            0.5478828892668179
+          ],
+          "shuffled_label_mean": 0.5010515346095703,
+          "value": 0.6534606577673804
+        },
+        "pairwise_raw": {
+          "ci95": [
+            0.580486407066936,
+            0.6556856092032374
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.4632900633544016,
+            0.5367797001279143
+          ],
+          "shuffled_label_mean": 0.49983168237380426,
+          "value": 0.6120501405690482
+        }
+      },
+      "within_category_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.45357180059523816,
+          0.6598910432846282
+        ],
+        "n_pairs": 726,
+        "n_stimuli": 85,
+        "pairwise": 0.5567444570420761
+      }
+    },
+    "T4_eeg_dino_recon_clip_first": {
+      "animal_auc": {
+        "auc": 0.6167343814402638,
+        "ci95": [
+          0.5489960548784079,
+          0.6858152269916976
+        ],
+        "majority_accuracy": 0.8671875,
+        "majority_auc": 0.5,
+        "n_missing": 0,
+        "n_neg": 111,
+        "n_pos": 17,
+        "p_shuffle": 0.006993006993006993,
+        "shuffled_label_auc_95": [
+          0.4156480009421186,
+          0.5903315079785668
+        ],
+        "shuffled_label_auc_mean": 0.5012386504151211
+      },
+      "animate_auc": {
+        "auc": 0.5541365119909182,
+        "ci95": [
+          0.4530899673619981,
+          0.6570544203207038
+        ],
+        "majority_accuracy": 0.8285714285714286,
+        "majority_auc": 0.5,
+        "n_missing": 23,
+        "n_neg": 87,
+        "n_pos": 18,
+        "p_shuffle": 0.16583416583416583,
+        "shuffled_label_auc_95": [
+          0.3981765290194409,
+          0.608650844330921
+        ],
+        "shuffled_label_auc_mean": 0.500412161203349
+      },
+      "class_counts": {
+        "animal": 17,
+        "arts and crafts supply": 1,
+        "body part": 3,
+        "clothing": 10,
+        "construction equipment": 2,
+        "container": 4,
+        "electronic device": 4,
+        "food": 16,
+        "furniture": 1,
+        "home decor": 4,
+        "medical equipment": 2,
+        "office supply": 4,
+        "part of car": 1,
+        "personal hygiene item": 3,
+        "plant": 3,
+        "sports equipment": 3,
+        "tool": 7,
+        "toy or game": 4,
+        "vehicle": 3
+      },
+      "exact_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.5654030184703474,
+          0.6406471407870891
+        ],
+        "pairwise": 0.6024519287519615,
+        "shuffled_label_95": [
+          0.4792288252379911,
+          0.5212306523750504
+        ],
+        "shuffled_label_mean": 0.49954757174450415
+      },
+      "n_runs": 9,
+      "n_stimuli": 128,
+      "n_unlabelled_supercategory": 36,
+      "supercategory": {
+        "balanced_top1_prototype_centred": {
+          "ci95": [
+            0.09126734376734377,
+            0.15046441471018532
+          ],
+          "p_shuffle": 0.002997002997002997,
+          "shuffled_label_95": [
+            0.03964539287937398,
+            0.10746204731892756
+          ],
+          "shuffled_label_mean": 0.07142861422346716,
+          "value": 0.12070078031212485
+        },
+        "balanced_top1_raw": {
+          "ci95": [
+            0.09951666567051182,
+            0.15755106151599366
+          ],
+          "p_shuffle": 0.002997002997002997,
+          "shuffled_label_95": [
+            0.04449241502156418,
+            0.10107768801965229
+          ],
+          "shuffled_label_mean": 0.07103142145747188,
+          "value": 0.12648865101596193
+        },
+        "chance_pairwise": 0.5,
+        "chance_top1": 0.07142857142857142,
+        "classes": [
+          "animal",
+          "body part",
+          "clothing",
+          "container",
+          "electronic device",
+          "food",
+          "home decor",
+          "office supply",
+          "personal hygiene item",
+          "plant",
+          "sports equipment",
+          "tool",
+          "toy or game",
+          "vehicle"
+        ],
+        "excluded_small_classes": [
+          "arts and crafts supply",
+          "construction equipment",
+          "furniture",
+          "medical equipment",
+          "part of car"
+        ],
+        "majority_accuracy": 0.2,
+        "majority_balanced_top1": 0.07142857142857142,
+        "n_stimuli": 85,
+        "pairwise_prototype_centred": {
+          "ci95": [
+            0.5582604309909537,
+            0.6509246110162463
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.4504186145612092,
+            0.5505156528423335
+          ],
+          "shuffled_label_mean": 0.5012188425156388,
+          "value": 0.6041240855316484
+        },
+        "pairwise_raw": {
+          "ci95": [
+            0.5408326667947776,
+            0.6256027896613735
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.4578752628188027,
+            0.5390855866919417
+          ],
+          "shuffled_label_mean": 0.4991784998187309,
+          "value": 0.5803505376509579
+        }
+      },
+      "within_category_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.47453401903692843,
+          0.6254160540714979
+        ],
+        "n_pairs": 726,
+        "n_stimuli": 85,
+        "pairwise": 0.5526680116491042
+      }
+    }
+  },
+  "contrast_prompts": {
+    "animal": [
+      "an animal",
+      "an object that is not an animal"
+    ],
+    "animate": [
+      "an animate being, such as an animal or a person",
+      "an inanimate object"
+    ]
+  },
+  "dev_select_all": {
+    "T0_gt_image_clip": {
+      "animal_auc": {
+        "auc": 0.9555620634300838,
+        "ci95": [
+          0.9335654475248384,
+          0.9729928630309341
+        ],
+        "majority_accuracy": 0.8707182320441988,
+        "majority_auc": 0.5,
+        "n_missing": 239,
+        "n_neg": 788,
+        "n_pos": 117,
+        "p_shuffle": 0.000999000999000999,
+        "shuffled_label_auc_95": [
+          0.44269274155060956,
+          0.5593002950236452
+        ],
+        "shuffled_label_auc_mean": 0.49990691570133194
+      },
+      "animate_auc": {
+        "auc": 0.8677676046210633,
+        "ci95": [
+          0.8310461706853298,
+          0.902746352843424
+        ],
+        "majority_accuracy": 0.8679425837320575,
+        "majority_auc": 0.5,
+        "n_missing": 99,
+        "n_neg": 907,
+        "n_pos": 138,
+        "p_shuffle": 0.000999000999000999,
+        "shuffled_label_auc_95": [
+          0.4466035105380055,
+          0.5483306169407027
+        ],
+        "shuffled_label_auc_mean": 0.49840031637984755
+      },
+      "class_counts": {
+        "animal": 108,
+        "arts and crafts supply": 20,
+        "body part": 23,
+        "clothing": 84,
+        "construction equipment": 5,
+        "container": 41,
+        "electronic device": 32,
+        "food": 169,
+        "furniture": 14,
+        "home decor": 29,
+        "medical equipment": 10,
+        "musical instrument": 15,
+        "office supply": 16,
+        "part of car": 14,
+        "personal hygiene item": 19,
+        "plant": 11,
+        "scientific equipment": 6,
+        "sports equipment": 28,
+        "tool": 78,
+        "toy or game": 27,
+        "vehicle": 37,
+        "weapon": 15
+      },
+      "exact_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.9991258069362005,
+          0.9996917172977072
+        ],
+        "pairwise": 0.9994375877896465,
+        "shuffled_label_95": [
+          0.48853358189787954,
+          0.5135655218082463
+        ],
+        "shuffled_label_mean": 0.4999500527598808
+      },
+      "n_runs": 1,
+      "n_stimuli": 1144,
+      "n_unlabelled_supercategory": 343,
+      "supercategory": {
+        "balanced_top1_prototype_centred": {
+          "ci95": [
+            0.6508558051793778,
+            0.7385690094950549
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.03054245300712642,
+            0.06326634514320165
+          ],
+          "shuffled_label_mean": 0.0459152014675756,
+          "value": 0.693313868804124
+        },
+        "balanced_top1_raw": {
+          "ci95": [
+            0.6052426003813344,
+            0.696879773147179
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.03212195245502583,
+            0.06193258405932402
+          ],
+          "shuffled_label_mean": 0.04559564792047379,
+          "value": 0.6513014567566366
+        },
+        "chance_pairwise": 0.5,
+        "chance_top1": 0.045454545454545456,
+        "classes": [
+          "animal",
+          "arts and crafts supply",
+          "body part",
+          "clothing",
+          "construction equipment",
+          "container",
+          "electronic device",
+          "food",
+          "furniture",
+          "home decor",
+          "medical equipment",
+          "musical instrument",
+          "office supply",
+          "part of car",
+          "personal hygiene item",
+          "plant",
+          "scientific equipment",
+          "sports equipment",
+          "tool",
+          "toy or game",
+          "vehicle",
+          "weapon"
+        ],
+        "excluded_small_classes": [],
+        "majority_accuracy": 0.21098626716604243,
+        "majority_balanced_top1": 0.045454545454545456,
+        "n_stimuli": 801,
+        "pairwise_prototype_centred": {
+          "ci95": [
+            0.93518350832825,
+            0.9607393507668481
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.47095507114482105,
+            0.5304459445619712
+          ],
+          "shuffled_label_mean": 0.5009377880685537,
+          "value": 0.9486697978254334
+        },
+        "pairwise_raw": {
+          "ci95": [
+            0.9129227177530915,
+            0.9539730505702424
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.47461618210045897,
+            0.5271072002907384
+          ],
+          "shuffled_label_mean": 0.5007547047728939,
+          "value": 0.934905685652346
+        }
+      },
+      "within_category_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.991512393874964,
+          0.9970735698009199
+        ],
+        "n_pairs": 61080,
+        "n_stimuli": 801,
+        "pairwise": 0.9945035526305979
+      }
+    },
+    "T1_gt_dino_ridge_clip": {
+      "animal_auc": {
+        "auc": 0.9706277929628183,
+        "ci95": [
+          0.9559148444617989,
+          0.9829743155885288
+        ],
+        "majority_accuracy": 0.8707182320441988,
+        "majority_auc": 0.5,
+        "n_missing": 239,
+        "n_neg": 788,
+        "n_pos": 117,
+        "p_shuffle": 0.000999000999000999,
+        "shuffled_label_auc_95": [
+          0.44879821250379626,
+          0.5544088138314027
+        ],
+        "shuffled_label_auc_mean": 0.5003225302616165
+      },
+      "animate_auc": {
+        "auc": 0.8865266925522906,
+        "ci95": [
+          0.8518846971222217,
+          0.9182653436236677
+        ],
+        "majority_accuracy": 0.8679425837320575,
+        "majority_auc": 0.5,
+        "n_missing": 99,
+        "n_neg": 907,
+        "n_pos": 138,
+        "p_shuffle": 0.000999000999000999,
+        "shuffled_label_auc_95": [
+          0.4475812121502645,
+          0.5503363533227874
+        ],
+        "shuffled_label_auc_mean": 0.4982151223175623
+      },
+      "class_counts": {
+        "animal": 108,
+        "arts and crafts supply": 20,
+        "body part": 23,
+        "clothing": 84,
+        "construction equipment": 5,
+        "container": 41,
+        "electronic device": 32,
+        "food": 169,
+        "furniture": 14,
+        "home decor": 29,
+        "medical equipment": 10,
+        "musical instrument": 15,
+        "office supply": 16,
+        "part of car": 14,
+        "personal hygiene item": 19,
+        "plant": 11,
+        "scientific equipment": 6,
+        "sports equipment": 28,
+        "tool": 78,
+        "toy or game": 27,
+        "vehicle": 37,
+        "weapon": 15
+      },
+      "exact_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.9940930906606293,
+          0.9966975043650711
+        ],
+        "pairwise": 0.9955169799878135,
+        "shuffled_label_95": [
+          0.487756525418647,
+          0.5125898504503477
+        ],
+        "shuffled_label_mean": 0.5002785898377948
+      },
+      "n_runs": 1,
+      "n_stimuli": 1144,
+      "n_unlabelled_supercategory": 343,
+      "supercategory": {
+        "balanced_top1_prototype_centred": {
+          "ci95": [
+            0.5623722985823916,
+            0.6455604009392305
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.030276212412804284,
+            0.06431410972817521
+          ],
+          "shuffled_label_mean": 0.04594748297998069,
+          "value": 0.6039693745356903
+        },
+        "balanced_top1_raw": {
+          "ci95": [
+            0.47141179539900013,
+            0.5436469152826392
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.032215140203199995,
+            0.06044272147516682
+          ],
+          "shuffled_label_mean": 0.04552404592216115,
+          "value": 0.507863279638066
+        },
+        "chance_pairwise": 0.5,
+        "chance_top1": 0.045454545454545456,
+        "classes": [
+          "animal",
+          "arts and crafts supply",
+          "body part",
+          "clothing",
+          "construction equipment",
+          "container",
+          "electronic device",
+          "food",
+          "furniture",
+          "home decor",
+          "medical equipment",
+          "musical instrument",
+          "office supply",
+          "part of car",
+          "personal hygiene item",
+          "plant",
+          "scientific equipment",
+          "sports equipment",
+          "tool",
+          "toy or game",
+          "vehicle",
+          "weapon"
+        ],
+        "excluded_small_classes": [],
+        "majority_accuracy": 0.21098626716604243,
+        "majority_balanced_top1": 0.045454545454545456,
+        "n_stimuli": 801,
+        "pairwise_prototype_centred": {
+          "ci95": [
+            0.9061462268608931,
+            0.9453912641660532
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.4710861232889268,
+            0.5289044059761008
+          ],
+          "shuffled_label_mean": 0.50058190870291,
+          "value": 0.9273748119673872
+        },
+        "pairwise_raw": {
+          "ci95": [
+            0.8764836234152698,
+            0.9215194212580002
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.4742697223448485,
+            0.526915824023985
+          ],
+          "shuffled_label_mean": 0.5003688989493577,
+          "value": 0.8997424702960616
+        }
+      },
+      "within_category_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.9813949754827861,
+          0.9896014441945888
+        ],
+        "n_pairs": 61080,
+        "n_stimuli": 801,
+        "pairwise": 0.9856130233869762
+      }
+    },
+    "T2_eeg_clip_avg": {
+      "animal_auc": {
+        "auc": 0.6966438650025791,
+        "ci95": [
+          0.6594201785085879,
+          0.7302029552981331
+        ],
+        "majority_accuracy": 0.8707182320441988,
+        "majority_auc": 0.5,
+        "n_missing": 239,
+        "n_neg": 788,
+        "n_pos": 117,
+        "p_shuffle": 0.000999000999000999,
+        "shuffled_label_auc_95": [
+          0.4528619583399618,
+          0.5457652115541287
+        ],
+        "shuffled_label_auc_mean": 0.5004853114861575
+      },
+      "animate_auc": {
+        "auc": 0.5859924686682753,
+        "ci95": [
+          0.5451903871658437,
+          0.6251731034519492
+        ],
+        "majority_accuracy": 0.8679425837320575,
+        "majority_auc": 0.5,
+        "n_missing": 99,
+        "n_neg": 907,
+        "n_pos": 138,
+        "p_shuffle": 0.000999000999000999,
+        "shuffled_label_auc_95": [
+          0.4556420628960296,
+          0.5459499784286468
+        ],
+        "shuffled_label_auc_mean": 0.5006094857140828
+      },
+      "class_counts": {
+        "animal": 108,
+        "arts and crafts supply": 20,
+        "body part": 23,
+        "clothing": 84,
+        "construction equipment": 5,
+        "container": 41,
+        "electronic device": 32,
+        "food": 169,
+        "furniture": 14,
+        "home decor": 29,
+        "medical equipment": 10,
+        "musical instrument": 15,
+        "office supply": 16,
+        "part of car": 14,
+        "personal hygiene item": 19,
+        "plant": 11,
+        "scientific equipment": 6,
+        "sports equipment": 28,
+        "tool": 78,
+        "toy or game": 27,
+        "vehicle": 37,
+        "weapon": 15
+      },
+      "exact_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.6360736807706492,
+          0.6628227215724368
+        ],
+        "pairwise": 0.6492815476115361,
+        "shuffled_label_95": [
+          0.4895367956691237,
+          0.5100607659136513
+        ],
+        "shuffled_label_mean": 0.5002211180002903
+      },
+      "n_runs": 9,
+      "n_stimuli": 1144,
+      "n_unlabelled_supercategory": 343,
+      "supercategory": {
+        "balanced_top1_prototype_centred": {
+          "ci95": [
+            0.09146494292915996,
+            0.12761190016724638
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.03486751759222766,
+            0.05714453401752655
+          ],
+          "shuffled_label_mean": 0.04530938787060314,
+          "value": 0.10896695911345054
+        },
+        "balanced_top1_raw": {
+          "ci95": [
+            0.06587621511203222,
+            0.09589519605007275
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.03532056681050272,
+            0.05614988101232891
+          ],
+          "shuffled_label_mean": 0.04552929238063042,
+          "value": 0.07991725734007979
+        },
+        "chance_pairwise": 0.5,
+        "chance_top1": 0.045454545454545456,
+        "classes": [
+          "animal",
+          "arts and crafts supply",
+          "body part",
+          "clothing",
+          "construction equipment",
+          "container",
+          "electronic device",
+          "food",
+          "furniture",
+          "home decor",
+          "medical equipment",
+          "musical instrument",
+          "office supply",
+          "part of car",
+          "personal hygiene item",
+          "plant",
+          "scientific equipment",
+          "sports equipment",
+          "tool",
+          "toy or game",
+          "vehicle",
+          "weapon"
+        ],
+        "excluded_small_classes": [],
+        "majority_accuracy": 0.21098626716604243,
+        "majority_balanced_top1": 0.045454545454545456,
+        "n_stimuli": 801,
+        "pairwise_prototype_centred": {
+          "ci95": [
+            0.592389365121537,
+            0.6319710617009802
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.47726002593668687,
+            0.5261876813039831
+          ],
+          "shuffled_label_mean": 0.5002906551832811,
+          "value": 0.6120511733904771
+        },
+        "pairwise_raw": {
+          "ci95": [
+            0.5943904023863955,
+            0.6309031761556064
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.4784700939494228,
+            0.5206090654684855
+          ],
+          "shuffled_label_mean": 0.5000300772309466,
+          "value": 0.6126788522117812
+        }
+      },
+      "within_category_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.5966153348875185,
+          0.6496804235769015
+        ],
+        "n_pairs": 61080,
+        "n_stimuli": 801,
+        "pairwise": 0.6228935759885372
+      }
+    },
+    "T2_eeg_clip_first": {
+      "animal_auc": {
+        "auc": 0.6447254882111058,
+        "ci95": [
+          0.6129715497418543,
+          0.6745555362729643
+        ],
+        "majority_accuracy": 0.8707182320441988,
+        "majority_auc": 0.5,
+        "n_missing": 239,
+        "n_neg": 788,
+        "n_pos": 117,
+        "p_shuffle": 0.000999000999000999,
+        "shuffled_label_auc_95": [
+          0.4620696065387267,
+          0.5389576735071658
+        ],
+        "shuffled_label_auc_mean": 0.5000298615027888
+      },
+      "animate_auc": {
+        "auc": 0.5630842241503283,
+        "ci95": [
+          0.528013486978182,
+          0.5980797057063775
+        ],
+        "majority_accuracy": 0.8679425837320575,
+        "majority_auc": 0.5,
+        "n_missing": 99,
+        "n_neg": 907,
+        "n_pos": 138,
+        "p_shuffle": 0.000999000999000999,
+        "shuffled_label_auc_95": [
+          0.4634404177918391,
+          0.5391393118827086
+        ],
+        "shuffled_label_auc_mean": 0.500598673406161
+      },
+      "class_counts": {
+        "animal": 108,
+        "arts and crafts supply": 20,
+        "body part": 23,
+        "clothing": 84,
+        "construction equipment": 5,
+        "container": 41,
+        "electronic device": 32,
+        "food": 169,
+        "furniture": 14,
+        "home decor": 29,
+        "medical equipment": 10,
+        "musical instrument": 15,
+        "office supply": 16,
+        "part of car": 14,
+        "personal hygiene item": 19,
+        "plant": 11,
+        "scientific equipment": 6,
+        "sports equipment": 28,
+        "tool": 78,
+        "toy or game": 27,
+        "vehicle": 37,
+        "weapon": 15
+      },
+      "exact_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.6123899544875763,
+          0.6356244656549072
+        ],
+        "pairwise": 0.6239978076421938,
+        "shuffled_label_95": [
+          0.49136801625410487,
+          0.5091755089357295
+        ],
+        "shuffled_label_mean": 0.5001999836539452
+      },
+      "n_runs": 9,
+      "n_stimuli": 1144,
+      "n_unlabelled_supercategory": 343,
+      "supercategory": {
+        "balanced_top1_prototype_centred": {
+          "ci95": [
+            0.079920148948437,
+            0.10853683230128593
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.03667952115485092,
+            0.0555398342022015
+          ],
+          "shuffled_label_mean": 0.04561870981319969,
+          "value": 0.09374045145238279
+        },
+        "balanced_top1_raw": {
+          "ci95": [
+            0.06536269411086187,
+            0.09194301003233289
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.03689795976487701,
+            0.05400816164762164
+          ],
+          "shuffled_label_mean": 0.045513466880092224,
+          "value": 0.07834143629311842
+        },
+        "chance_pairwise": 0.5,
+        "chance_top1": 0.045454545454545456,
+        "classes": [
+          "animal",
+          "arts and crafts supply",
+          "body part",
+          "clothing",
+          "construction equipment",
+          "container",
+          "electronic device",
+          "food",
+          "furniture",
+          "home decor",
+          "medical equipment",
+          "musical instrument",
+          "office supply",
+          "part of car",
+          "personal hygiene item",
+          "plant",
+          "scientific equipment",
+          "sports equipment",
+          "tool",
+          "toy or game",
+          "vehicle",
+          "weapon"
+        ],
+        "excluded_small_classes": [],
+        "majority_accuracy": 0.21098626716604243,
+        "majority_balanced_top1": 0.045454545454545456,
+        "n_stimuli": 801,
+        "pairwise_prototype_centred": {
+          "ci95": [
+            0.5731721851137538,
+            0.606740449983105
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.4819145574929944,
+            0.5203701337533874
+          ],
+          "shuffled_label_mean": 0.5002143961101844,
+          "value": 0.5905907098006171
+        },
+        "pairwise_raw": {
+          "ci95": [
+            0.5764597310026892,
+            0.6082754037840997
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.4815740283804357,
+            0.5186179101041324
+          ],
+          "shuffled_label_mean": 0.5000438866466981,
+          "value": 0.5926769806847753
+        }
+      },
+      "within_category_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.5773137004955752,
+          0.6231041291272599
+        ],
+        "n_pairs": 61080,
+        "n_stimuli": 801,
+        "pairwise": 0.5997658916396901
+      }
+    },
+    "T3_eeg_dino_ridge_clip_avg": {
+      "animal_auc": {
+        "auc": 0.7538890576115619,
+        "ci95": [
+          0.7196617050149199,
+          0.7840864691647264
+        ],
+        "majority_accuracy": 0.8707182320441988,
+        "majority_auc": 0.5,
+        "n_missing": 239,
+        "n_neg": 788,
+        "n_pos": 117,
+        "p_shuffle": 0.000999000999000999,
+        "shuffled_label_auc_95": [
+          0.455389363722697,
+          0.5454575638374284
+        ],
+        "shuffled_label_auc_mean": 0.5009139442058225
+      },
+      "animate_auc": {
+        "auc": 0.6805309216027783,
+        "ci95": [
+          0.640815175225079,
+          0.7175836489142418
+        ],
+        "majority_accuracy": 0.8679425837320575,
+        "majority_auc": 0.5,
+        "n_missing": 99,
+        "n_neg": 907,
+        "n_pos": 138,
+        "p_shuffle": 0.000999000999000999,
+        "shuffled_label_auc_95": [
+          0.4559337200198137,
+          0.5434645013644103
+        ],
+        "shuffled_label_auc_mean": 0.5003045919463397
+      },
+      "class_counts": {
+        "animal": 108,
+        "arts and crafts supply": 20,
+        "body part": 23,
+        "clothing": 84,
+        "construction equipment": 5,
+        "container": 41,
+        "electronic device": 32,
+        "food": 169,
+        "furniture": 14,
+        "home decor": 29,
+        "medical equipment": 10,
+        "musical instrument": 15,
+        "office supply": 16,
+        "part of car": 14,
+        "personal hygiene item": 19,
+        "plant": 11,
+        "scientific equipment": 6,
+        "sports equipment": 28,
+        "tool": 78,
+        "toy or game": 27,
+        "vehicle": 37,
+        "weapon": 15
+      },
+      "exact_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.5647483808221947,
+          0.5947273483475487
+        ],
+        "pairwise": 0.5796466239292558,
+        "shuffled_label_95": [
+          0.4950090539885623,
+          0.5046900123627677
+        ],
+        "shuffled_label_mean": 0.4999364290424484
+      },
+      "n_runs": 9,
+      "n_stimuli": 1144,
+      "n_unlabelled_supercategory": 343,
+      "supercategory": {
+        "balanced_top1_prototype_centred": {
+          "ci95": [
+            0.12028026120888125,
+            0.15454691559123343
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.03601971662874217,
+            0.05589199299582917
+          ],
+          "shuffled_label_mean": 0.045407391003365646,
+          "value": 0.13645227734275484
+        },
+        "balanced_top1_raw": {
+          "ci95": [
+            0.059582795536049914,
+            0.06550683321463893
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.04288500554526196,
+            0.04789226877902091
+          ],
+          "shuffled_label_mean": 0.04546956697776326,
+          "value": 0.06247721545008799
+        },
+        "chance_pairwise": 0.5,
+        "chance_top1": 0.045454545454545456,
+        "classes": [
+          "animal",
+          "arts and crafts supply",
+          "body part",
+          "clothing",
+          "construction equipment",
+          "container",
+          "electronic device",
+          "food",
+          "furniture",
+          "home decor",
+          "medical equipment",
+          "musical instrument",
+          "office supply",
+          "part of car",
+          "personal hygiene item",
+          "plant",
+          "scientific equipment",
+          "sports equipment",
+          "tool",
+          "toy or game",
+          "vehicle",
+          "weapon"
+        ],
+        "excluded_small_classes": [],
+        "majority_accuracy": 0.21098626716604243,
+        "majority_balanced_top1": 0.045454545454545456,
+        "n_stimuli": 801,
+        "pairwise_prototype_centred": {
+          "ci95": [
+            0.6267092123194363,
+            0.6635884560254804
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.4774417502100663,
+            0.5234885537005529
+          ],
+          "shuffled_label_mean": 0.5002088986628411,
+          "value": 0.6455644186049013
+        },
+        "pairwise_raw": {
+          "ci95": [
+            0.5859638442006091,
+            0.6091342152129446
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.4880399807952729,
+            0.5118427531997869
+          ],
+          "shuffled_label_mean": 0.500104818483646,
+          "value": 0.5968039713728278
+        }
+      },
+      "within_category_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.5111923036846273,
+          0.5800156073367193
+        ],
+        "n_pairs": 61080,
+        "n_stimuli": 801,
+        "pairwise": 0.5456825969527554
+      }
+    },
+    "T3_eeg_dino_ridge_clip_first": {
+      "animal_auc": {
+        "auc": 0.6770238284620688,
+        "ci95": [
+          0.6469546461403484,
+          0.7034674919615699
+        ],
+        "majority_accuracy": 0.8707182320441988,
+        "majority_auc": 0.5,
+        "n_missing": 239,
+        "n_neg": 788,
+        "n_pos": 117,
+        "p_shuffle": 0.000999000999000999,
+        "shuffled_label_auc_95": [
+          0.46558205104101885,
+          0.5361688383684999
+        ],
+        "shuffled_label_auc_mean": 0.5003832173967538
+      },
+      "animate_auc": {
+        "auc": 0.6271839885520917,
+        "ci95": [
+          0.5953793806269718,
+          0.6578315108646828
+        ],
+        "majority_accuracy": 0.8679425837320575,
+        "majority_auc": 0.5,
+        "n_missing": 99,
+        "n_neg": 907,
+        "n_pos": 138,
+        "p_shuffle": 0.000999000999000999,
+        "shuffled_label_auc_95": [
+          0.4650209410791359,
+          0.5363293990025689
+        ],
+        "shuffled_label_auc_mean": 0.5004478177424825
+      },
+      "class_counts": {
+        "animal": 108,
+        "arts and crafts supply": 20,
+        "body part": 23,
+        "clothing": 84,
+        "construction equipment": 5,
+        "container": 41,
+        "electronic device": 32,
+        "food": 169,
+        "furniture": 14,
+        "home decor": 29,
+        "medical equipment": 10,
+        "musical instrument": 15,
+        "office supply": 16,
+        "part of car": 14,
+        "personal hygiene item": 19,
+        "plant": 11,
+        "scientific equipment": 6,
+        "sports equipment": 28,
+        "tool": 78,
+        "toy or game": 27,
+        "vehicle": 37,
+        "weapon": 15
+      },
+      "exact_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.5617193168338637,
+          0.5910356496944245
+        ],
+        "pairwise": 0.5764658611028857,
+        "shuffled_label_95": [
+          0.49534246722028047,
+          0.5047841072256448
+        ],
+        "shuffled_label_mean": 0.49988150619420746
+      },
+      "n_runs": 9,
+      "n_stimuli": 1144,
+      "n_unlabelled_supercategory": 343,
+      "supercategory": {
+        "balanced_top1_prototype_centred": {
+          "ci95": [
+            0.09566864892954113,
+            0.1200454413428662
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.03796275523399218,
+            0.05360074065377124
+          ],
+          "shuffled_label_mean": 0.04546861575571688,
+          "value": 0.10738561773900349
+        },
+        "balanced_top1_raw": {
+          "ci95": [
+            0.0675398033870562,
+            0.07753970413330052
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.04266839691226154,
+            0.04831065620736344
+          ],
+          "shuffled_label_mean": 0.04544289303239812,
+          "value": 0.07229348322438503
+        },
+        "chance_pairwise": 0.5,
+        "chance_top1": 0.045454545454545456,
+        "classes": [
+          "animal",
+          "arts and crafts supply",
+          "body part",
+          "clothing",
+          "construction equipment",
+          "container",
+          "electronic device",
+          "food",
+          "furniture",
+          "home decor",
+          "medical equipment",
+          "musical instrument",
+          "office supply",
+          "part of car",
+          "personal hygiene item",
+          "plant",
+          "scientific equipment",
+          "sports equipment",
+          "tool",
+          "toy or game",
+          "vehicle",
+          "weapon"
+        ],
+        "excluded_small_classes": [],
+        "majority_accuracy": 0.21098626716604243,
+        "majority_balanced_top1": 0.045454545454545456,
+        "n_stimuli": 801,
+        "pairwise_prototype_centred": {
+          "ci95": [
+            0.6001825851225447,
+            0.630176563214145
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.4833248465463813,
+            0.5176540330684098
+          ],
+          "shuffled_label_mean": 0.5001063997277719,
+          "value": 0.6152701413134973
+        },
+        "pairwise_raw": {
+          "ci95": [
+            0.5745657622214001,
+            0.5977817763212276
+          ],
+          "p_shuffle": 0.000999000999000999,
+          "shuffled_label_95": [
+            0.48870813232304744,
+            0.5118632450878657
+          ],
+          "shuffled_label_mean": 0.5000285469312878,
+          "value": 0.5855192718143002
+        }
+      },
+      "within_category_concept": {
+        "chance": 0.5,
+        "ci95": [
+          0.5165528925553183,
+          0.5791954946212038
+        ],
+        "n_pairs": 61080,
+        "n_stimuli": 801,
+        "pairwise": 0.5477896437789095
+      }
+    }
+  },
+  "dino_to_clip_alpha": 300.0,
+  "schema": "stage7_10_semantic_v1",
+  "subjects": [
+    "sub-01",
+    "sub-02",
+    "sub-03",
+    "sub-04",
+    "sub-05",
+    "sub-06",
+    "sub-07",
+    "sub-08",
+    "sub-09"
+  ]
+}
