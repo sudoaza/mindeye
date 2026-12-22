@@ -1321,7 +1321,7 @@ def main() -> None:
         load_l02=False, load_l06=True, load_l12=True, load_native_cohort=False,
     )
     ta_manifest = json.loads((Path(args.s78_dir) / "token_audit_and_extract_manifest.json").read_text())
-    channel_names = list(ta_manifest["consistent_token_identity_across_subjects"]["channel_names_sub01"])
+    channel_names = list(ta_manifest["consistent_token_identity_across_subjects"]["channel_names"])
 
     manifest = json.loads((Path(args.repr_dir) / "manifest.json").read_text(encoding="utf-8"))
     sel_ids = [str(i) for i in manifest["sel_image_ids"]]

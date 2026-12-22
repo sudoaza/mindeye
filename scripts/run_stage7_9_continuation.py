@@ -558,7 +558,7 @@ def main() -> None:
 
     # 4. Exact Stage 7.7/7.8 stratified 128-stimulus dev_select cohort
     ta_manifest = json.loads((Path(args.s78_dir) / "token_audit_and_extract_manifest.json").read_text())
-    channel_names = list(ta_manifest["consistent_token_identity_across_subjects"]["channel_names_sub01"])
+    channel_names = list(ta_manifest["consistent_token_identity_across_subjects"]["channel_names"])
     manifest = json.loads((Path(args.repr_dir) / "manifest.json").read_text(encoding="utf-8"))
     sel_ids = [str(i) for i in manifest["sel_image_ids"]]
     subj_index = build_subject_stimulus_index(manifest["all_rep_row_alignment"], list(STAGE7_1_TRAIN_SUBJECTS), sel_ids)
