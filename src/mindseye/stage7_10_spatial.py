@@ -135,8 +135,12 @@ def build_ridge_system(
     device: torch.device,
     chunk: int = 4096,
     fp64_max_dim: int = 8192,
+    per_feature_scale: bool = True,
 ) -> RidgeSystem:
-    """Accumulate `X'WX` and `X'WY` in chunks. Statistics come only from the rows passed in."""
+    """Accumulate `X'WX` and `X'WY` in chunks. Statistics come only from the rows passed in.
+
+    `per_feature_scale=False` divides by one common scale, which keeps the variance profile of PCA scores.
+    """
     n = len(weights)
     w_all = torch.as_tensor(weights / weights.sum(), device=device, dtype=torch.float64)
     m1 = m2 = None
@@ -148,6 +152,8 @@ def build_ridge_system(
         for k, fn in target_fns.items():
             mu_y[k] = (w * fn(sl).to(device, torch.float64)).sum(0) + mu_y.get(k, 0)
     sd = (m2 - m1 * m1).clamp_min(0).sqrt()
+    if not per_feature_scale:
+        sd = sd.pow(2).mean().sqrt().expand_as(sd).clone()
     sd = torch.where(sd > 1e-8, sd, torch.ones_like(sd))
 
     d = len(m1)

@@ -110,13 +110,12 @@ def _log(msg: str) -> None:
     print(f"[Stage7.10 {time.strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
-def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--phases", nargs="+", default=["extract", "semantic", "probes", "recon"],
-                   choices=["extract", "semantic", "probes", "recon", "confirm"])
+def parse_args(phases: Sequence[str], out_dir: Path, scratch: Path, doc: str | None = __doc__) -> argparse.Namespace:
+    p = argparse.ArgumentParser(description=doc, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--phases", nargs="+", required=True, choices=list(phases))
     p.add_argument("--confirm-probe", default=None)
-    p.add_argument("--out-dir", type=Path, default=W / "stage7_10")
-    p.add_argument("--scratch", type=Path, default=Path("/tmp/stage7_10"))
+    p.add_argument("--out-dir", type=Path, default=out_dir)
+    p.add_argument("--scratch", type=Path, default=scratch)
     p.add_argument("--checkpoint", type=Path, default=W / "stage7_6b_repair/run/selected_76b.pt")
     p.add_argument("--s72-dir", type=Path, default=W / "stage7_2_dual_teacher")
     p.add_argument("--s77-dir", type=Path, default=W / "stage7_7")
@@ -176,7 +175,7 @@ class Context:
         return c
 
 
-def load_context(args: argparse.Namespace) -> Context:
+def load_context(args: argparse.Namespace, *, load_l06: bool = False) -> Context:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     subjects = list(STAGE7_1_TRAIN_SUBJECTS)[: 2 if args.smoke else None]
     s705_args = argparse.Namespace(**{k: getattr(args, k) for k in (
@@ -204,7 +203,7 @@ def load_context(args: argparse.Namespace) -> Context:
         raise ValueError("Stage 7.10 splits overlap")
     assert_zero_sealed_access(all_ids, _collect_sealed_id_sets(W))
 
-    bank = load_stage71_base_bank(args.s72_dir / "base_bank/base_bank_manifest.json", load_l02=False, load_l06=False)
+    bank = load_stage71_base_bank(args.s72_dir / "base_bank/base_bank_manifest.json", load_l02=False, load_l06=load_l06)
     clip_bank = build_or_load_stage72_clip_bank(
         required_image_ids=list(bank["image_ids"]), atm_train_pt=args.atm_train_pt,
         cache_dir=args.s72_dir / "stage7_2_clip_bank", image_paths=image_paths, device=device,
@@ -264,6 +263,42 @@ class Reps:
         }[name]
 
 
+def load_stack(ctx: Context) -> tuple[Any, dict[str, Any], DiskStreamingSubjectEEGStore, dict[str, Any]]:
+    """Frozen Stage 7.6b-repair stack, per-subject rows, EEG store and cache metadata."""
+    args, canon = ctx.args, ctx.canon
+    paths, rows, metas = {}, {}, {}
+    for s in ctx.subjects:
+        metas[s] = meta = json.loads((args.neuro_cache_dir / f"{s}{args.cache_tag}.json").read_text())
+        paths[s] = args.neuro_cache_dir / f"{s}{args.cache_tag}.safetensors"
+        verify_tensor_cache_sha256(paths[s], meta["tensor_sha256"], label=f"neuro cache ({s})")
+        rows[s] = s71.build_subject_rows(
+            meta, s, tr_set=set(canon["train_fit_ids"]), sel_set=set(canon["dev_select_ids"]),
+            cal_set=set(canon["dev_calib_ids"]), eval_set=set(canon["dev_eval_ids"]),
+            vh_set=set(canon["val_holdout_ids"]), is_train=True,
+        )
+    store = DiskStreamingSubjectEEGStore(paths)
+    for s in ctx.subjects:
+        rows[s].positions = store.read_positions(s)
+    stack = s73._build_fresh_stack_from_s67(args=args, store=store, rows=rows, train_subjects=ctx.subjects, device=ctx.device)
+    attach_direct_l12_heads(stack.head)
+    stack.head.to(ctx.device)
+    s71.load_stage_checkpoint(args.checkpoint, stack)
+    for m in (stack.head, stack.affine, stack.ubm.backbone):
+        m.eval()
+    return stack, rows, store, metas
+
+
+def split_observations(ctx: Context, rows: Mapping[str, Any], split: str) -> tuple[str, dict[str, list[tuple[int, int, int]]]]:
+    """EEG cache key and `{subject: [(stimulus, cache row, repetition)]}` in the stored order of `Reps`."""
+    key, attr = {
+        "dev_select": ("val_multirep_x", "sel_by_id"), "dev_calib": ("val_multirep_x", "cal_by_id"),
+    }.get(split, ("train_x", "train_img_to_trials"))
+    return key, {
+        s: [(k, r, j) for k, i in enumerate(ctx.split_ids[split]) for j, r in enumerate(getattr(rows[s], attr).get(i, []))]
+        for s in ctx.subjects
+    }
+
+
 def extract(ctx: Context) -> None:
     args, dev = ctx.args, ctx.device
     fingerprint = {
@@ -275,34 +310,12 @@ def extract(ctx: Context) -> None:
         old = json.loads(fp_path.read_text())
         if old["fingerprint"] == fingerprint and all(sha256_file(args.scratch / "reps" / f) == h for f, h in old["files"].items()):
             return _log("Reusing verified representations")
-    paths, rows = {}, {}
-    canon = ctx.canon
-    for s in ctx.subjects:
-        meta = json.loads((args.neuro_cache_dir / f"{s}{args.cache_tag}.json").read_text())
-        paths[s] = args.neuro_cache_dir / f"{s}{args.cache_tag}.safetensors"
-        verify_tensor_cache_sha256(paths[s], meta["tensor_sha256"], label=f"neuro cache ({s})")
-        rows[s] = s71.build_subject_rows(
-            meta, s, tr_set=set(canon["train_fit_ids"]), sel_set=set(canon["dev_select_ids"]),
-            cal_set=set(canon["dev_calib_ids"]), eval_set=set(canon["dev_eval_ids"]),
-            vh_set=set(canon["val_holdout_ids"]), is_train=True,
-        )
-    store = DiskStreamingSubjectEEGStore(paths)
-    for s in ctx.subjects:
-        rows[s].positions = store.read_positions(s)
-    stack = s73._build_fresh_stack_from_s67(args=args, store=store, rows=rows, train_subjects=ctx.subjects, device=dev)
-    attach_direct_l12_heads(stack.head)
-    stack.head.to(dev)
-    s71.load_stage_checkpoint(args.checkpoint, stack)
-    for m in (stack.head, stack.affine, stack.ubm.backbone):
-        m.eval()
-
+    stack, rows, store, _ = load_stack(ctx)
     sv = torch.linalg.svdvals(stack.head.reg_proj.weight.detach().double().cpu())
     files, counts = {}, {}
     (args.scratch / "reps").mkdir(parents=True, exist_ok=True)
     for split, ids in ctx.split_ids.items():
-        key, attr = {
-            "dev_select": ("val_multirep_x", "sel_by_id"), "dev_calib": ("val_multirep_x", "cal_by_id"),
-        }.get(split, ("train_x", "train_img_to_trials"))
+        key, observations = split_observations(ctx, rows, split)
         stim, subj, rep = [], [], []
         buf: dict[str, list[torch.Tensor]] = {k: [] for k in ("pooled", "global", "tokens")}
         if split != "readout_train":
@@ -310,9 +323,8 @@ def extract(ctx: Context) -> None:
         if split == "dev_select":
             buf["clip"] = []
         for si, s in enumerate(ctx.subjects):
-            by_id = getattr(rows[s], attr)
             pos = rows[s].positions.to(dev)
-            flat = [(k, r, j) for k, i in enumerate(ids) for j, r in enumerate(by_id.get(i, []))]
+            flat = observations[s]
             stim += [f[0] for f in flat]
             subj += [si] * len(flat)
             rep += [f[2] for f in flat]
@@ -365,16 +377,19 @@ def load_reps(ctx: Context, split: str, *, drop: Sequence[str] = ()) -> Reps:
     return Reps(**idx, t=t, posterior=[ctx.channel_names.index(c) for c in POSTERIOR_CHANNELS])
 
 
-def by_subject(ctx: Context, reps: Reps, values: torch.Tensor, n_stim: int) -> dict[str, dict[str, torch.Tensor]]:
-    """`{mode: {subject: [n_stim, ...]}}` for the first trial and for the repetition average."""
-    out: dict[str, dict[str, torch.Tensor]] = {"first": {}, "avg": {}}
+def by_subject(
+    ctx: Context, reps: Reps, values: torch.Tensor, n_stim: int, budgets: Mapping[str, int] | None = None
+) -> dict[str, dict[str, torch.Tensor]]:
+    """`{mode: {subject: [n_stim, ...]}}`, averaging at most `budgets[mode]` repetitions per stimulus."""
+    budgets = budgets or {"first": 1, "avg": 10**6}
+    out: dict[str, dict[str, torch.Tensor]] = {m: {} for m in budgets}
     for si, s in enumerate(ctx.subjects):
         rows = np.flatnonzero(reps.subj == si)
-        first = rows[reps.rep[rows] == 0]
-        if not np.array_equal(reps.stim[first], np.arange(n_stim)):
+        if not np.array_equal(reps.stim[rows[reps.rep[rows] == 0]], np.arange(n_stim)):
             raise ValueError(f"{s}: evaluation stimuli incomplete or out of order")
-        out["first"][s] = values[torch.as_tensor(first)].float()
-        out["avg"][s] = average_by_group(values[torch.as_tensor(rows)], reps.stim[rows], n_stim)
+        for mode, k in budgets.items():
+            keep = rows[reps.rep[rows] < k]
+            out[mode][s] = average_by_group(values[torch.as_tensor(keep)], reps.stim[keep], n_stim)
     return out
 
 
@@ -699,22 +714,8 @@ def _rms_scale(pred: torch.Tensor, gt: torch.Tensor, stim: np.ndarray) -> dict[s
     return {k: c[k] for k in ("global_scale_uncapped", "pred_rms", "target_rms", "centered_cosine", "n_observations")}
 
 
-def run_recon(ctx: Context) -> None:
-    from transformers import CLIPImageProcessor, CLIPVisionModelWithProjection
-
-    from mindseye.generation.recovery_rae import RecoveryRAE
-    from mindseye.stage7_05_dit import load_rae_base_dit_and_stats, verify_base_rae_dit_compatibility
-
-    args, dev = ctx.args, ctx.device
-    names = json.loads((args.out_dir / "spatial_probe_results.json").read_text())["reconstruction_candidates"]
-    subjects = ctx.subjects[:1] if args.smoke else list(STAGE7_7_PHASE_B_SUBJECTS)
-    seeds = list(STAGE7_1_SEEDS)[: 1 if args.smoke else None]
-    eval_ids = [r["stimulus_id"] for r in ctx.cohort]
-    sel_ids = ctx.split_ids["dev_select"]
-    gal_idx = [sel_ids.index(i) for i in eval_ids]
-    pos_mean = ctx.bank["l12_train_position_mean"].float()
-
-    # Calibration on encoder-unseen stimuli, first trial, equal weight per stimulus.
+def locked_calibration(ctx: Context) -> tuple[dict[str, Any], dict[str, Reps], dict[str, np.ndarray]]:
+    """C0 scales from encoder-unseen stimuli: first trial, equal weight per stimulus."""
     hold = {k: load_reps(ctx, k, drop=("tokens",) if k == "alpha_select" else ()) for k in ("alpha_select", "scale_calib")}
     first = {k: np.flatnonzero(r.rep == 0) for k, r in hold.items()}
     obs_ids = np.concatenate([np.array(ctx.split_ids[k])[hold[k].stim[first[k]]] for k in hold])
@@ -727,8 +728,134 @@ def run_recon(ctx: Context) -> None:
     raw_ms = torch.cat([hold[k].t["s0_raw_ms"][torch.as_tensor(first[k])] for k in hold])
     gt_ms = ctx.dct_targets(obs_ids.tolist()).pow(2).sum((1, 2)) / (16 * DIM)
     s_locked = float((((w * gt_ms).sum()) / ((w * raw_ms).sum())).sqrt())
-    g_scale = args.g_frac * g_cal["global_scale_uncapped"]
-    calib: dict[str, Any] = {"global": g_cal | {"applied": g_scale}, "S0_locked_spatial_scale": s_locked}
+    applied = ctx.args.g_frac * g_cal["global_scale_uncapped"]
+    return {"global": g_cal | {"applied": applied}, "S0_locked_spatial_scale": s_locked}, hold, first
+
+
+class ReconScorer:
+    """Frozen DiT + RAE decoding and scoring of one stimulus cohort; one `score` call per condition."""
+
+    def __init__(self, ctx: Context, subjects: Sequence[str], seeds: Sequence[int]) -> None:
+        from transformers import CLIPImageProcessor, CLIPVisionModelWithProjection
+
+        from mindseye.generation.recovery_rae import RecoveryRAE
+        from mindseye.stage7_05_dit import load_rae_base_dit_and_stats, verify_base_rae_dit_compatibility
+
+        args, dev = ctx.args, ctx.device
+        self.ctx, self.subjects, self.seeds = ctx, list(subjects), [int(v) for v in seeds]
+        self.ids = [r["stimulus_id"] for r in ctx.cohort]
+        self.concepts = [r["concept_id"] for r in ctx.cohort]
+        self.pos_mean = ctx.bank["l12_train_position_mean"].float()
+        sel_ids = ctx.split_ids["dev_select"]
+        self.gal_idx = [sel_ids.index(i) for i in self.ids]
+        self.gt_gal = ctx.bank["l12_global"][ctx.bank_rows(sel_ids)]
+        self.rae = RecoveryRAE("base", device=str(dev)).load()
+        dit, stat, _ = load_rae_base_dit_and_stats(args.dit_cache_dir, device=dev, dit_subpath=args.dit_subpath)
+        freeze_module(dit)
+        freeze_module(self.rae.model)
+        dit.eval()
+        compat = verify_base_rae_dit_compatibility(
+            self.rae, stat, s71.load_gt_rgb_256(ctx.image_paths, self.ids[:8]), device=dev
+        )
+        self.decoder = s71.BaseDecoder(self.rae, dit, stat, bool(compat["rae_already_dit_normalized"]), dev)
+        self.cn = ConvNeXtEvaluator(device=dev)
+        tr = list(ctx.canon["train_fit_ids"])
+        self.mu_rgb, _ = compute_or_load_train_mean_rgb(
+            tr, ctx.image_paths, args.s72_dir / "calibration",
+            split_digest=digest({"train": tr, "select": list(ctx.canon["dev_select_ids"]), "calib": list(ctx.canon["dev_calib_ids"])}),
+        )
+        self.gt_rgb = s71.load_gt_rgb_256(ctx.image_paths, self.ids)
+        self.gt_cn = self.cn.encode_rgb_tensors(self.gt_rgb)
+        st_tgt = load_file(str(W / "stage7_6b_repair/dev_representations/dev_targets_and_stats.safetensors"))
+        self.mu_dino = st_tgt["train_fit_mean_dino_l12"].float()
+        self.clip_model = CLIPVisionModelWithProjection.from_pretrained(
+            "h94/IP-Adapter", subfolder="models/image_encoder", cache_dir=str(args.clip_cache_dir)
+        ).to(dev).eval()
+        self.clip_proc = CLIPImageProcessor(
+            size={"shortest_edge": 224}, crop_size={"height": 224, "width": 224},
+            image_mean=[0.48145466, 0.4578275, 0.40821073], image_std=[0.26862954, 0.26130258, 0.27577711],
+        )
+        self.setup = semantic_setup(ctx, ctx.cohort)
+        self.grid_pos = np.linspace(0, len(self.ids) - 1, min(12, len(self.ids))).astype(int).tolist()
+        self.grids: dict[str, list[torch.Tensor]] = {"GT": [self.gt_rgb[p] for p in self.grid_pos]}
+        self.per_stim: dict[str, dict[str, dict[str, np.ndarray]]] = {}
+        self.macro: dict[str, Any] = {}
+        self.clip: dict[str, np.ndarray] = {}  # [subjects x seeds, N, 1024] per condition
+        self.first_run: dict[str, torch.Tensor] = {}  # images of the first subject and seed, uint8
+
+    def score(self, cname: str, latents: Mapping[str, torch.Tensor], info: Mapping[str, Any]) -> None:
+        t0 = time.time()
+        dev = self.ctx.device
+        acc: dict[str, dict[str, np.ndarray]] = {}
+        extra: dict[str, list[float]] = {"diversity": [], "seed_consistency": []}
+        clips: list[np.ndarray] = []
+        for s in self.subjects:
+            runs: dict[str, list[np.ndarray]] = {}
+            embs = []
+            for sv in self.seeds:
+                rgb = self.decoder.decode(latents[s], strength=self.ctx.args.strength, seed=sv)
+                if s == self.subjects[0] and sv == self.seeds[0]:
+                    self.grids[cname] = [rgb[p].clone() for p in self.grid_pos]
+                    self.first_run[cname] = (rgb.clamp(0, 1) * 255).round().to(torch.uint8).cpu()
+                summ, img, pred_cn = score_decoded_images_stage71(
+                    rgb, self.gt_rgb, self.mu_rgb, self.gt_cn, self.ids, self.cn
+                )
+                d = _gallery_retrieval_and_hubness(
+                    _encode_rgb_to_dino_l12_global(self.rae, rgb, self.pos_mean, device=dev), self.gt_gal, self.gal_idx,
+                    center_mean=self.mu_dino,
+                )
+                c = _encode_clip_vith_images(self.clip_model, self.clip_proc, rgb, dev)
+                clips.append(c)
+                for k, v in {
+                    "convnext_2way": img["convnext_2way"], "dino_2way": d["gallery_2way_arr"],
+                    "dino_top1": (d["rank_arr"] <= 1).astype(float), "dino_top10": (d["rank_arr"] <= 10).astype(float),
+                    "dino_centered_cosine": d["target_cos_arr"], "pixel_r": img["pixel_residual_pearson_r"],
+                    "ssim": img["ssim"], "clip_concept_2way": exact_concept_wins(c, self.setup.concept_text, self.concepts),
+                }.items():
+                    runs.setdefault(k, []).append(v)
+                extra["diversity"].append(float(summ["convnext_pairwise_cos_diversity"]))
+                embs.append(pred_cn)
+            if len(embs) > 1:
+                extra["seed_consistency"].append(_across_seed_consistency(embs)[0])
+            for k, v in runs.items():
+                acc.setdefault(k, {})[s] = np.mean(v, axis=0)
+        self.clip[cname] = np.stack(clips)
+        self.per_stim[cname] = acc
+        self.macro[cname] = dict(info) | {
+            **{k: float(np.mean([a.mean() for a in v.values()])) for k, v in acc.items()},
+            **{k: float(np.mean(v)) if v else None for k, v in extra.items()},
+            "per_subject": {s: {k: float(v[s].mean()) for k, v in acc.items()} for s in self.subjects},
+        }
+        m = self.macro[cname]
+        _log(f"{cname} {dict(info)} cn={m['convnext_2way']:.4f} dino={m['dino_2way']:.4f} "
+             f"clip={m['clip_concept_2way']:.4f} pix={m['pixel_r']:.4f} ssim={m['ssim']:.4f} {time.time() - t0:.0f}s")
+
+    def paired(self, a: str, b: str) -> dict[str, Any]:
+        return {k: paired_stimulus_bootstrap_ci(self.per_stim[a][k], self.per_stim[b][k]) for k in self.per_stim[a]}
+
+    def save_per_stimulus(self, path: Path) -> None:
+        np.savez_compressed(path, **{
+            f"{c}|{k}": np.stack([v[s] for s in self.subjects]) for c, a in self.per_stim.items() for k, v in a.items()
+        })
+
+    def render(self, path: Path, cols: Sequence[str]) -> None:
+        labels = [self.ctx.cohort[p]["concept_name"][:16] for p in self.grid_pos]
+        rows = [[self.grids[c][r] for c in cols] for r in range(len(self.grid_pos))]
+        _render_contact_grid(rows, labels, cols, path, tile=160)
+
+
+def run_recon(ctx: Context) -> None:
+    args, dev = ctx.args, ctx.device
+    names = json.loads((args.out_dir / "spatial_probe_results.json").read_text())["reconstruction_candidates"]
+    subjects = ctx.subjects[:1] if args.smoke else list(STAGE7_7_PHASE_B_SUBJECTS)
+    seeds = list(STAGE7_1_SEEDS)[: 1 if args.smoke else None]
+    eval_ids = [r["stimulus_id"] for r in ctx.cohort]
+    sel_ids = ctx.split_ids["dev_select"]
+    gal_idx = [sel_ids.index(i) for i in eval_ids]
+    pos_mean = ctx.bank["l12_train_position_mean"].float()
+
+    calib, hold, first = locked_calibration(ctx)
+    g_scale, s_locked = calib["global"]["applied"], calib["S0_locked_spatial_scale"]
 
     sc, rows_b = hold["scale_calib"], first["scale_calib"]
     gt_b = ctx.dct_targets(np.array(ctx.split_ids["scale_calib"])[sc.stim[rows_b]].tolist())
@@ -759,87 +886,16 @@ def run_recon(ctx: Context) -> None:
         "C4": ("pred", "GT"), "C5": ("GT", "S0"), "C6": ("GT", names[0]),
     }
 
-    rae = RecoveryRAE("base", device=str(dev)).load()
-    dit, stat, _ = load_rae_base_dit_and_stats(args.dit_cache_dir, device=dev, dit_subpath=args.dit_subpath)
-    freeze_module(dit)
-    freeze_module(rae.model)
-    dit.eval()
-    compat = verify_base_rae_dit_compatibility(rae, stat, s71.load_gt_rgb_256(ctx.image_paths, eval_ids[:8]), device=dev)
-    decoder = s71.BaseDecoder(rae, dit, stat, bool(compat["rae_already_dit_normalized"]), dev)
-    cn = ConvNeXtEvaluator(device=dev)
-    tr = list(ctx.canon["train_fit_ids"])
-    mu_rgb, _ = compute_or_load_train_mean_rgb(
-        tr, ctx.image_paths, args.s72_dir / "calibration",
-        split_digest=digest({"train": tr, "select": list(ctx.canon["dev_select_ids"]), "calib": list(ctx.canon["dev_calib_ids"])}),
-    )
-    gt_rgb = s71.load_gt_rgb_256(ctx.image_paths, eval_ids)
-    gt_cn = cn.encode_rgb_tensors(gt_rgb)
-    st_tgt = load_file(str(W / "stage7_6b_repair/dev_representations/dev_targets_and_stats.safetensors"))
-    mu_dino = st_tgt["train_fit_mean_dino_l12"].float()
-    clip_model = CLIPVisionModelWithProjection.from_pretrained(
-        "h94/IP-Adapter", subfolder="models/image_encoder", cache_dir=str(args.clip_cache_dir)
-    ).to(dev).eval()
-    clip_proc = CLIPImageProcessor(
-        size={"shortest_edge": 224}, crop_size={"height": 224, "width": 224},
-        image_mean=[0.48145466, 0.4578275, 0.40821073], image_std=[0.26862954, 0.26130258, 0.27577711],
-    )
-    setup = semantic_setup(ctx, ctx.cohort)
-    concepts = [r["concept_id"] for r in ctx.cohort]
-    grid_pos = np.linspace(0, len(eval_ids) - 1, min(12, len(eval_ids))).astype(int).tolist()
-
-    per_stim: dict[str, dict[str, dict[str, np.ndarray]]] = {}
-    macro: dict[str, Any] = {}
-    grids: dict[str, list[torch.Tensor]] = {"GT": [gt_rgb[p] for p in grid_pos]}
-    c0_clip: list[np.ndarray] = []
+    scorer = ReconScorer(ctx, subjects, seeds)
     for cname, (gsrc, ssrc) in conditions.items():
-        t0 = time.time()
-        acc: dict[str, dict[str, np.ndarray]] = {}
-        extra: dict[str, list[float]] = {"diversity": [], "seed_consistency": []}
-        for s in subjects:
-            s4 = gt_s if ssrc in ("GT", "zero") else spatial[ssrc][s]
-            z = reconstruct_native_base_latent(
-                gt_g if gsrc == "GT" else glob[s], s4, pos_mean,
+        latents = {
+            s: reconstruct_native_base_latent(
+                gt_g if gsrc == "GT" else glob[s], gt_s if ssrc in ("GT", "zero") else spatial[ssrc][s], pos_mean,
                 global_scale=1.0 if gsrc == "GT" else g_scale, spatial_scale=scales[ssrc],
-            )
-            runs: dict[str, list[np.ndarray]] = {}
-            embs = []
-            for sv in seeds:
-                rgb = decoder.decode(z, strength=args.strength, seed=int(sv))
-                if s == subjects[0] and sv == seeds[0]:
-                    grids[cname] = [rgb[p].clone() for p in grid_pos]
-                summ, img, pred_cn = score_decoded_images_stage71(rgb, gt_rgb, mu_rgb, gt_cn, eval_ids, cn)
-                d = _gallery_retrieval_and_hubness(
-                    _encode_rgb_to_dino_l12_global(rae, rgb, pos_mean, device=dev), gt_gal, gal_idx, center_mean=mu_dino
-                )
-                c = _encode_clip_vith_images(clip_model, clip_proc, rgb, dev)
-                if cname == "C0":
-                    c0_clip.append(c)
-                for k, v in {
-                    "convnext_2way": img["convnext_2way"], "dino_2way": d["gallery_2way_arr"],
-                    "dino_top1": (d["rank_arr"] <= 1).astype(float), "dino_top10": (d["rank_arr"] <= 10).astype(float),
-                    "dino_centered_cosine": d["target_cos_arr"], "pixel_r": img["pixel_residual_pearson_r"],
-                    "ssim": img["ssim"], "clip_concept_2way": exact_concept_wins(c, setup.concept_text, concepts),
-                }.items():
-                    runs.setdefault(k, []).append(v)
-                extra["diversity"].append(float(summ["convnext_pairwise_cos_diversity"]))
-                embs.append(pred_cn)
-            if len(embs) > 1:
-                extra["seed_consistency"].append(_across_seed_consistency(embs)[0])
-            for k, v in runs.items():
-                acc.setdefault(k, {})[s] = np.mean(v, axis=0)
-        per_stim[cname] = acc
-        macro[cname] = {
-            "global": gsrc, "spatial": ssrc, "spatial_scale": scales[ssrc],
-            **{k: float(np.mean([a.mean() for a in v.values()])) for k, v in acc.items()},
-            **{k: float(np.mean(v)) if v else None for k, v in extra.items()},
-            "per_subject": {s: {k: float(v[s].mean()) for k, v in acc.items()} for s in subjects},
+            ) for s in subjects
         }
-        m = macro[cname]
-        _log(f"{cname} ({gsrc}+{ssrc} x{scales[ssrc]:.2f}) cn={m['convnext_2way']:.4f} dino={m['dino_2way']:.4f} "
-             f"clip={m['clip_concept_2way']:.4f} pix={m['pixel_r']:.4f} ssim={m['ssim']:.4f} {time.time() - t0:.0f}s")
-
-    def paired(a: str, b: str) -> dict[str, Any]:
-        return {k: paired_stimulus_bootstrap_ci(per_stim[a][k], per_stim[b][k]) for k in per_stim[a]}
+        scorer.score(cname, latents, {"global": gsrc, "spatial": ssrc, "spatial_scale": scales[ssrc]})
+    macro, paired = scorer.macro, scorer.paired
 
     cand = {f"{c}_vs_C0": paired(c, "C0") for c in ("C2", "C3")}
     holm = holm_bonferroni_adjust({
@@ -860,17 +916,14 @@ def run_recon(ctx: Context) -> None:
         "conditions": {c: macro[c] for c in ("C0", "C4", "C5", "C6")},
         "paired": {f"{a}_vs_{b}": paired(a, b) for a, b in (("C4", "C0"), ("C4", "C1"), ("C5", "C0"), ("C6", "C5"), ("C6", "C2"), ("C5", "C4"))},
     }))
-    np.savez_compressed(args.out_dir / "recon_per_stimulus.npz", **{
-        f"{c}|{k}": np.stack([v[s] for s in subjects]) for c, a in per_stim.items() for k, v in a.items()
-    })
+    scorer.save_per_stimulus(args.out_dir / "recon_per_stimulus.npz")
     sem_path = args.out_dir / "semantic_audit.json"
     sem = json.loads(sem_path.read_text())
-    sem["cohort_128"]["T4_eeg_dino_recon_clip_first"] = setup.score(np.stack(c0_clip))
+    sem["cohort_128"]["T4_eeg_dino_recon_clip_first"] = scorer.setup.score(scorer.clip["C0"])
     sem["T4_subjects_seeds"] = {"subjects": subjects, "seeds": seeds, "condition": "C0"}
     write_json(sem_path, _json_safe(sem))
-    labels = [f"{ctx.cohort[p]['concept_name'][:16]}" for p in grid_pos]
-    for fname, cols in (("reconstruction_grid.jpg", ("GT", "C0", "C1", "C2", "C3")), ("partial_oracle_grid.jpg", ("GT", "C0", "C4", "C5", "C6"))):
-        _render_contact_grid([[grids[c][r] for c in cols] for r in range(len(grid_pos))], labels, cols, args.out_dir / fname, tile=160)
+    scorer.render(args.out_dir / "reconstruction_grid.jpg", ("GT", "C0", "C1", "C2", "C3"))
+    scorer.render(args.out_dir / "partial_oracle_grid.jpg", ("GT", "C0", "C4", "C5", "C6"))
 
 
 def run_confirm(ctx: Context) -> None:
@@ -889,20 +942,25 @@ def run_confirm(ctx: Context) -> None:
     _log(f"dev_calib: S0 cos={base['first']['macro']['cosine']:.4f} {args.confirm_probe}={cand['first']['macro']['cosine']:.4f}")
 
 
-def main() -> None:
-    args = parse_args()
-    args.out_dir.mkdir(parents=True, exist_ok=True)
-    args.scratch.mkdir(parents=True, exist_ok=True)
-    ctx = load_context(args)
+def run_phases(ctx: Context, phases: Mapping[str, Callable[[Context], None]]) -> None:
     _log(f"splits: { {k: len(v) for k, v in ctx.split_ids.items()} } cohort={len(ctx.cohort)}")
-    phases = {"extract": extract, "semantic": run_semantic, "probes": run_probes, "recon": run_recon, "confirm": run_confirm}
-    for name in args.phases:
+    for name in ctx.args.phases:
         t0 = time.time()
         phases[name](ctx)
         gc.collect()
         if ctx.device.type == "cuda":
             torch.cuda.empty_cache()
         _log(f"phase {name} finished in {time.time() - t0:.0f}s")
+
+
+PHASES = {"extract": extract, "semantic": run_semantic, "probes": run_probes, "recon": run_recon, "confirm": run_confirm}
+
+
+def main() -> None:
+    args = parse_args(PHASES, W / "stage7_10", Path("/tmp/stage7_10"))
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    args.scratch.mkdir(parents=True, exist_ok=True)
+    run_phases(load_context(args), PHASES)
 
 
 if __name__ == "__main__":
