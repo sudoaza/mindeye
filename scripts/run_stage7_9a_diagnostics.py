@@ -993,8 +993,8 @@ def _run_block45_clip_text_and_sfrac(
             pred_dino_img = _encode_rgb_to_dino_l12_global(rae_base, rgb, pos_mean, device=device)
             d1144 = _gallery_retrieval_and_hubness(pred_dino_img, gt_l12_gal, list(eval_gal_idx), center_mean=mu_l12_tr)
             d128 = _gallery_retrieval_and_hubness(pred_dino_img, gt_l12_gal[list(eval_gal_idx)], list(range(n_eval)), center_mean=mu_l12_tr)
-            dec_dino_1144_2w.append(float(d1144["gallery_2way"]))
-            dec_dino_128_2w.append(float(d128["gallery_2way"]))
+            dec_dino_1144_2w.append(float(d1144["gallery_2way_mean"]))
+            dec_dino_128_2w.append(float(d128["gallery_2way_mean"]))
             dec_dino_t1.append(float(d1144["top1"]))
             dec_cn_2w.append(float(summ["convnext_2way"]))
             dec_pix.append(float(summ["pixel_residual_pearson_r"]))
@@ -1035,25 +1035,25 @@ def _run_block45_clip_text_and_sfrac(
 
         point3_by_s[subj] = _avg_text_res(p3_seed_res)
         paired_decoder_audit_by_s[subj] = {
-            "latent_dino_1144_2way": float(latent_1144["gallery_2way"]),
-            "latent_dino_128_2way": float(latent_128["gallery_2way"]),
+            "latent_dino_1144_2way": float(latent_1144["gallery_2way_mean"]),
+            "latent_dino_128_2way": float(latent_128["gallery_2way_mean"]),
             "latent_dino_1144_top1": float(latent_1144["top1"]),
-            "latent_dino_cos": float(latent_1144["target_cos"]),
+            "latent_dino_cos": float(latent_1144["target_cos_mean"]),
             "decoded_dino_1144_2way": float(np.mean(dec_dino_1144_2w)),
             "decoded_dino_128_2way": float(np.mean(dec_dino_128_2w)),
             "decoded_dino_1144_top1": float(np.mean(dec_dino_t1)),
             "decoded_convnext_128_2way": float(np.mean(dec_cn_2w)),
             "decoded_pixel_r": float(np.mean(dec_pix)),
             "decoded_ssim": float(np.mean(dec_ssim)),
-            "decoder_loss_dino_1144_2way_pp": float((np.mean(dec_dino_1144_2w) - latent_1144["gallery_2way"]) * 100.0),
-            "decoder_loss_dino_128_2way_pp": float((np.mean(dec_dino_128_2w) - latent_128["gallery_2way"]) * 100.0),
+            "decoder_loss_dino_1144_2way_pp": float((np.mean(dec_dino_1144_2w) - latent_1144["gallery_2way_mean"]) * 100.0),
+            "decoder_loss_dino_128_2way_pp": float((np.mean(dec_dino_128_2w) - latent_128["gallery_2way_mean"]) * 100.0),
         }
         _log(
             f"  [Point2/3 {subj}] EEG-CLIP(1st/avg)={point2a_first_by_s[subj]['concept_all_pairs']['pairwise_2way']*100:.2f}%/"
             f"{point2a_avg_by_s[subj]['concept_all_pairs']['pairwise_2way']*100:.2f}% | "
             f"DINO->CLIP(1st)={point2b_first_by_s[subj]['concept_all_pairs']['pairwise_2way']*100:.2f}% | "
             f"Recon->CLIP={point3_by_s[subj]['concept_all_pairs']['pairwise_2way']*100:.2f}% | "
-            f"Paired DINO 128w: latent={latent_128['gallery_2way']*100:.2f}% -> recon={np.mean(dec_dino_128_2w)*100:.2f}%"
+            f"Paired DINO 128w: latent={latent_128['gallery_2way_mean']*100:.2f}% -> recon={np.mean(dec_dino_128_2w)*100:.2f}%"
         )
 
     def _macro_text(by_s: Mapping[str, Any]) -> dict[str, Any]:
@@ -1132,7 +1132,7 @@ def _run_block45_clip_text_and_sfrac(
             rc = _encode_clip_vith_images(vision_model, img_proc, rgb, device)
             tr = score_clip_text_semantic_tasks(rc, concept_text_embs, clean_concepts, supercats, supercat_text_embs)
             cn_v.append(float(summ["convnext_2way"]))
-            d_v.append(float(d1144["gallery_2way"]))
+            d_v.append(float(d1144["gallery_2way_mean"]))
             pix_v.append(float(summ["pixel_residual_pearson_r"]))
             ssim_v.append(float(summ["ssim"]))
             txt_v.append(float(tr["concept_all_pairs"]["pairwise_2way"]))
@@ -1349,12 +1349,18 @@ def main() -> None:
     gt_s_dct = dct2_spatial_4x4(gt_s12_np)
     Y_s15 = np.stack([gt_s_dct[:, u, v, :] for (u, v) in NON_DC_MODES_15], axis=1).reshape(len(sel_ids), -1)
 
-    # Block 1: CV Bug Fix + 4 Null Controls
-    block1 = _run_block1_cv_fix_audit(
-        args=args, train_subjects=train_subjects, sel_ids=sel_ids, subj_index=subj_index,
-        st_76=st_76, Y_g=Y_g, Y_s15=Y_s15, mu_tr=mu_l12_tr.numpy().astype(np.float64),
-        U_gt=U_gt, channel_names=channel_names,
-    )
+    # Block 1: CV Bug Fix + 4 Null Controls (cached inside out_dir for fast resume)
+    b1_cache = out_dir / "block1_cv_fix.json"
+    if b1_cache.is_file():
+        _log(f"Resuming cached Block 1 from {b1_cache}")
+        block1 = json.loads(b1_cache.read_text(encoding="utf-8"))
+    else:
+        block1 = _run_block1_cv_fix_audit(
+            args=args, train_subjects=train_subjects, sel_ids=sel_ids, subj_index=subj_index,
+            st_76=st_76, Y_g=Y_g, Y_s15=Y_s15, mu_tr=mu_l12_tr.numpy().astype(np.float64),
+            U_gt=U_gt, channel_names=channel_names,
+        )
+        write_json(b1_cache, _json_safe(block1))
 
     # Load frozen Stage 7.6b-repair stack + DiskStreamingSubjectEEGStore + rows
     cache_paths: dict[str, Path] = {}

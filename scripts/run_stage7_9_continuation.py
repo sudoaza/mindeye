@@ -310,8 +310,8 @@ def _evaluate_checkpoint_full(
         gf = gt_s_sub.flatten(1)
         s_cos = float(torch.nn.functional.cosine_similarity(sf - sf.mean(0, keepdim=True), gf - gf.mean(0, keepdim=True), dim=1).mean().item())
 
-        lat_g_cos.append(float(g_ret["target_cos"]))
-        lat_g_2w.append(float(g_ret["gallery_2way"]))
+        lat_g_cos.append(float(g_ret["target_cos_mean"]))
+        lat_g_2w.append(float(g_ret["gallery_2way_mean"]))
         lat_s_cos.append(s_cos)
 
         # Detailed spatial attention + 15-DCT audit on eval_subjects (fast & thorough)
@@ -342,11 +342,11 @@ def _evaluate_checkpoint_full(
             attn_ent_list.append(sa["attention_diversity"]["avg_head_entropy_norm_01"])
             map_cos_list.append(sa["attention_diversity"]["attn_map_pairwise_cos_mean"])
             per_subj_lat[subj] = {
-                "g_cos": float(g_ret["target_cos"]), "g_2way": float(g_ret["gallery_2way"]),
+                "g_cos": float(g_ret["target_cos_mean"]), "g_2way": float(g_ret["gallery_2way_mean"]),
                 "s_cos": s_cos, "spatial_audit": sa,
             }
         else:
-            per_subj_lat[subj] = {"g_cos": float(g_ret["target_cos"]), "g_2way": float(g_ret["gallery_2way"]), "s_cos": s_cos}
+            per_subj_lat[subj] = {"g_cos": float(g_ret["target_cos_mean"]), "g_2way": float(g_ret["gallery_2way_mean"]), "s_cos": s_cos}
 
     # 3. Paired 128-stimulus Frozen Generative Reconstruction + 3-Point CLIP Text Probe (3 subjects x 3 seeds)
     per_stim_metrics: dict[str, dict[str, np.ndarray]] = {
