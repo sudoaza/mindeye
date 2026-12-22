@@ -613,8 +613,15 @@ def main() -> None:
     clip_vision = CLIPVisionModelWithProjection.from_pretrained(
         "h94/IP-Adapter", subfolder="models/image_encoder", cache_dir=str(clip_cache_dir)
     ).to(device).eval()
-    clip_proc = CLIPImageProcessor.from_pretrained(
-        "h94/IP-Adapter", subfolder="models/image_encoder", cache_dir=str(clip_cache_dir)
+    clip_proc = CLIPImageProcessor(
+        size={"shortest_edge": 224},
+        crop_size={"height": 224, "width": 224},
+        do_resize=True,
+        do_center_crop=True,
+        do_rescale=True,
+        do_normalize=True,
+        image_mean=[0.48145466, 0.4578275, 0.40821073],
+        image_std=[0.26862954, 0.26130258, 0.27577711],
     )
 
     clean_concepts = [clean_things_concept_name(_things_concept_from_path(image_paths[iid])) for iid in eval_ids]
