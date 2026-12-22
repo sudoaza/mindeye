@@ -413,7 +413,7 @@ def _evaluate_checkpoint_full(
             "pixel_r": float(per_stim_metrics["pixel_r"][subj].mean()),
             "ssim": float(per_stim_metrics["ssim"][subj].mean()),
             "diversity": float(np.mean(div_vals)),
-            "seed_consistency": float(_across_seed_consistency(cn_embs)) if len(cn_embs) >= 2 else 1.0,
+            "seed_consistency": float(_across_seed_consistency(cn_embs)[0]) if len(cn_embs) >= 2 else 1.0,
             "recon_clip_text_concept_2way": float(per_stim_metrics["clip_text_2way"][subj].mean()),
             "recon_clip_text_within_cat_2way": float(np.mean(txt_within)),
             "recon_clip_text_supercat_2way": float(np.mean(txt_super)),
