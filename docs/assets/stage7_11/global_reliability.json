@@ -1,0 +1,579 @@
+{
+  "results": {
+    "F5": {
+      "cross_session_cosine": 0.2396688302223829,
+      "cross_session_two_way": 0.7468423721704561,
+      "effective_rank_cv": 3.7269043568104214,
+      "participation_ratio_cv": 2.0837711438482653,
+      "per_subject": {
+        "sub-01": {
+          "cross_session_cosine": 0.227626953729946,
+          "cross_session_two_way": 0.7284955857790503,
+          "effective_rank_cv": 3.050119760666535,
+          "participation_ratio_cv": 1.7460405853355563,
+          "split_half_cosine": 0.23989123566544873,
+          "split_half_two_way": 0.7415506901235248
+        },
+        "sub-02": {
+          "cross_session_cosine": 0.20671552041794156,
+          "cross_session_two_way": 0.724124956408421,
+          "effective_rank_cv": 3.334808527831073,
+          "participation_ratio_cv": 1.8924886902703189,
+          "split_half_cosine": 0.243024544941641,
+          "split_half_two_way": 0.7605703078636149
+        },
+        "sub-03": {
+          "cross_session_cosine": 0.2130673380842301,
+          "cross_session_two_way": 0.7363000079535512,
+          "effective_rank_cv": 4.104236644817192,
+          "participation_ratio_cv": 2.2882380502599022,
+          "split_half_cosine": 0.24799905591344756,
+          "split_half_two_way": 0.770880863449761
+        },
+        "sub-04": {
+          "cross_session_cosine": 0.24614074248354825,
+          "cross_session_two_way": 0.7594884337010321,
+          "effective_rank_cv": 4.361233535865315,
+          "participation_ratio_cv": 2.4621457104912063,
+          "split_half_cosine": 0.28496484283909246,
+          "split_half_two_way": 0.7911986690037871
+        },
+        "sub-05": {
+          "cross_session_cosine": 0.205608277430276,
+          "cross_session_two_way": 0.7279105409026669,
+          "effective_rank_cv": 4.265643828850016,
+          "participation_ratio_cv": 2.2819810085493133,
+          "split_half_cosine": 0.24467176880015556,
+          "split_half_two_way": 0.7679682576828247
+        },
+        "sub-06": {
+          "cross_session_cosine": 0.27526489117568653,
+          "cross_session_two_way": 0.7678756064582837,
+          "effective_rank_cv": 3.5381788477497644,
+          "participation_ratio_cv": 1.945524923776069,
+          "split_half_cosine": 0.30926827901895004,
+          "split_half_two_way": 0.7945383957687107
+        },
+        "sub-07": {
+          "cross_session_cosine": 0.26566050481813314,
+          "cross_session_two_way": 0.7739539550563171,
+          "effective_rank_cv": 3.727397500569808,
+          "participation_ratio_cv": 2.127402796277104,
+          "split_half_cosine": 0.29263246222621053,
+          "split_half_two_way": 0.7978043609933374
+        },
+        "sub-08": {
+          "cross_session_cosine": 0.33490012697966437,
+          "cross_session_two_way": 0.8004759894523674,
+          "effective_rank_cv": 3.4720148903423,
+          "participation_ratio_cv": 2.0227451668221317,
+          "split_half_cosine": 0.35006089914337823,
+          "split_half_two_way": 0.8101691123836792
+        },
+        "sub-09": {
+          "cross_session_cosine": 0.18203511688201987,
+          "cross_session_two_way": 0.7029562738224155,
+          "effective_rank_cv": 3.6885056746017857,
+          "participation_ratio_cv": 1.987373362852783,
+          "split_half_cosine": 0.19704719799612752,
+          "split_half_two_way": 0.7194594720677399
+        }
+      },
+      "split_half_cosine": 0.2677289207271613,
+      "split_half_two_way": 0.7726822365929977
+    },
+    "FUSE": {
+      "cross_session_cosine": 0.5481243426114758,
+      "cross_session_two_way": 0.8224870176969914,
+      "effective_rank_cv": 2.8937703525790273,
+      "participation_ratio_cv": 1.8841325777852589,
+      "per_subject": {
+        "sub-01": {
+          "cross_session_cosine": 0.5283052640995592,
+          "cross_session_two_way": 0.8080456289117706,
+          "effective_rank_cv": 2.7559726045672734,
+          "participation_ratio_cv": 1.7910947067468286,
+          "split_half_cosine": 0.5335928506101065,
+          "split_half_two_way": 0.8150148517274503
+        },
+        "sub-02": {
+          "cross_session_cosine": 0.530706374817949,
+          "cross_session_two_way": 0.807407815281831,
+          "effective_rank_cv": 2.5970812174790083,
+          "participation_ratio_cv": 1.681606742090341,
+          "split_half_cosine": 0.541591143131008,
+          "split_half_two_way": 0.8136497470158888
+        },
+        "sub-03": {
+          "cross_session_cosine": 0.5325010471041975,
+          "cross_session_two_way": 0.8226365716523196,
+          "effective_rank_cv": 3.17634935319549,
+          "participation_ratio_cv": 2.0705677189156995,
+          "split_half_cosine": 0.5452586819579066,
+          "split_half_two_way": 0.8291736260240196
+        },
+        "sub-04": {
+          "cross_session_cosine": 0.5132175073719775,
+          "cross_session_two_way": 0.8113379402749481,
+          "effective_rank_cv": 3.2304369873833014,
+          "participation_ratio_cv": 2.1303181570312977,
+          "split_half_cosine": 0.5259903376676902,
+          "split_half_two_way": 0.8191931428151902
+        },
+        "sub-05": {
+          "cross_session_cosine": 0.5120668162882315,
+          "cross_session_two_way": 0.7999161818059456,
+          "effective_rank_cv": 2.6338047312406445,
+          "participation_ratio_cv": 1.6931781469663427,
+          "split_half_cosine": 0.5167781661869923,
+          "split_half_two_way": 0.8010484157137701
+        },
+        "sub-06": {
+          "cross_session_cosine": 0.5992128883293487,
+          "cross_session_two_way": 0.8498683075454728,
+          "effective_rank_cv": 2.8354301533663167,
+          "participation_ratio_cv": 1.7854874649460817,
+          "split_half_cosine": 0.6051956626089723,
+          "split_half_two_way": 0.8544360932156208
+        },
+        "sub-07": {
+          "cross_session_cosine": 0.5876624017434555,
+          "cross_session_two_way": 0.843422871966179,
+          "effective_rank_cv": 2.910613284249282,
+          "participation_ratio_cv": 1.9520299424674468,
+          "split_half_cosine": 0.6051034174885893,
+          "split_half_two_way": 0.8526000082594571
+        },
+        "sub-08": {
+          "cross_session_cosine": 0.6421518193762253,
+          "cross_session_two_way": 0.8712541832620573,
+          "effective_rank_cv": 3.2138377371336957,
+          "participation_ratio_cv": 2.1288709693894052,
+          "split_half_cosine": 0.6425689821529688,
+          "split_half_two_way": 0.87273568513726
+        },
+        "sub-09": {
+          "cross_session_cosine": 0.4872949643723375,
+          "cross_session_two_way": 0.7884936585723987,
+          "effective_rank_cv": 2.6904071045962317,
+          "participation_ratio_cv": 1.7240393515138859,
+          "split_half_cosine": 0.49890281728746794,
+          "split_half_two_way": 0.7978458112316379
+        }
+      },
+      "split_half_cosine": 0.5572202287879668,
+      "split_half_two_way": 0.8284108201266993
+    },
+    "G0": {
+      "cross_session_cosine": 0.35747711645526015,
+      "cross_session_two_way": 0.8452606011661129,
+      "effective_rank_cv": 5.446527249872951,
+      "participation_ratio_cv": 2.907219746827627,
+      "per_subject": {
+        "sub-01": {
+          "cross_session_cosine": 0.33436235632803774,
+          "cross_session_two_way": 0.8335375254666593,
+          "effective_rank_cv": 5.159739654169426,
+          "participation_ratio_cv": 2.6984416778381717,
+          "split_half_cosine": 0.3376909348281741,
+          "split_half_two_way": 0.835658179309754
+        },
+        "sub-02": {
+          "cross_session_cosine": 0.3238206063854378,
+          "cross_session_two_way": 0.8232583252268292,
+          "effective_rank_cv": 4.767305540988572,
+          "participation_ratio_cv": 2.445083220430701,
+          "split_half_cosine": 0.3353079020196054,
+          "split_half_two_way": 0.8292641741460638
+        },
+        "sub-03": {
+          "cross_session_cosine": 0.3426958741754547,
+          "cross_session_two_way": 0.8459488892559759,
+          "effective_rank_cv": 5.925192260349729,
+          "participation_ratio_cv": 3.163478650767772,
+          "split_half_cosine": 0.36340562657126907,
+          "split_half_two_way": 0.859059209600548
+        },
+        "sub-04": {
+          "cross_session_cosine": 0.3190052805113642,
+          "cross_session_two_way": 0.8320867671261373,
+          "effective_rank_cv": 6.1398268730022,
+          "participation_ratio_cv": 3.394211890566854,
+          "split_half_cosine": 0.33406641210995713,
+          "split_half_two_way": 0.8422066669113913
+        },
+        "sub-05": {
+          "cross_session_cosine": 0.3114401313027325,
+          "cross_session_two_way": 0.8182988271570949,
+          "effective_rank_cv": 5.003240725621953,
+          "participation_ratio_cv": 2.586428732669276,
+          "split_half_cosine": 0.3234277800139251,
+          "split_half_two_way": 0.8270387475604011
+        },
+        "sub-06": {
+          "cross_session_cosine": 0.4237501547712961,
+          "cross_session_two_way": 0.8767077192274043,
+          "effective_rank_cv": 5.269317490858628,
+          "participation_ratio_cv": 2.8647243373232896,
+          "split_half_cosine": 0.431116019293976,
+          "split_half_two_way": 0.8817109235908449
+        },
+        "sub-07": {
+          "cross_session_cosine": 0.4050010243155239,
+          "cross_session_two_way": 0.8694569865829709,
+          "effective_rank_cv": 5.267689691063165,
+          "participation_ratio_cv": 2.8866727144063526,
+          "split_half_cosine": 0.41765143812899375,
+          "split_half_two_way": 0.878032291418118
+        },
+        "sub-08": {
+          "cross_session_cosine": 0.4445375417864295,
+          "cross_session_two_way": 0.896586244027189,
+          "effective_rank_cv": 6.350981298806834,
+          "participation_ratio_cv": 3.420413740302307,
+          "split_half_cosine": 0.4522097661603251,
+          "split_half_two_way": 0.9037188970259835
+        },
+        "sub-09": {
+          "cross_session_cosine": 0.3126810785210651,
+          "cross_session_two_way": 0.8114641264247564,
+          "effective_rank_cv": 5.135451713996053,
+          "participation_ratio_cv": 2.705522757143913,
+          "split_half_cosine": 0.32232251501722314,
+          "split_half_two_way": 0.8229191521514357
+        }
+      },
+      "split_half_cosine": 0.3685775993492721,
+      "split_half_two_way": 0.853289804634949
+    },
+    "G0c": {
+      "cross_session_cosine": 0.52987797901004,
+      "cross_session_two_way": 0.813774225191548,
+      "effective_rank_cv": 3.002468463750891,
+      "participation_ratio_cv": 1.9639662675794614,
+      "per_subject": {
+        "sub-01": {
+          "cross_session_cosine": 0.5087971904843871,
+          "cross_session_two_way": 0.8012338711157608,
+          "effective_rank_cv": 2.9342726517741107,
+          "participation_ratio_cv": 1.9098311305921165,
+          "split_half_cosine": 0.5122779941692949,
+          "split_half_two_way": 0.8058819570630595
+        },
+        "sub-02": {
+          "cross_session_cosine": 0.5060039968487071,
+          "cross_session_two_way": 0.7952182332103591,
+          "effective_rank_cv": 2.639776397826135,
+          "participation_ratio_cv": 1.7044819548653654,
+          "split_half_cosine": 0.5176874064199077,
+          "split_half_two_way": 0.8011473762458013
+        },
+        "sub-03": {
+          "cross_session_cosine": 0.5199019437009391,
+          "cross_session_two_way": 0.8147258472061621,
+          "effective_rank_cv": 3.2357031413293895,
+          "participation_ratio_cv": 2.116819395305936,
+          "split_half_cosine": 0.532367152175235,
+          "split_half_two_way": 0.8212723464199841
+        },
+        "sub-04": {
+          "cross_session_cosine": 0.48889023152616573,
+          "cross_session_two_way": 0.799969715324046,
+          "effective_rank_cv": 3.359061010965601,
+          "participation_ratio_cv": 2.2465929545731598,
+          "split_half_cosine": 0.49974909888046143,
+          "split_half_two_way": 0.805624422602769
+        },
+        "sub-05": {
+          "cross_session_cosine": 0.4884484350464014,
+          "cross_session_two_way": 0.7876386518118802,
+          "effective_rank_cv": 2.7073333391859427,
+          "participation_ratio_cv": 1.7456845413393425,
+          "split_half_cosine": 0.4927653529298689,
+          "split_half_two_way": 0.7896666926686611
+        },
+        "sub-06": {
+          "cross_session_cosine": 0.5877197448287977,
+          "cross_session_two_way": 0.8439375585044876,
+          "effective_rank_cv": 2.9124105045862976,
+          "participation_ratio_cv": 1.8415331765157898,
+          "split_half_cosine": 0.5918499925094262,
+          "split_half_two_way": 0.8474505809151479
+        },
+        "sub-07": {
+          "cross_session_cosine": 0.5741038856150722,
+          "cross_session_two_way": 0.8365246957766643,
+          "effective_rank_cv": 3.06079874488958,
+          "participation_ratio_cv": 2.0666677436551715,
+          "split_half_cosine": 0.5909155644385835,
+          "split_half_two_way": 0.8458867903749795
+        },
+        "sub-08": {
+          "cross_session_cosine": 0.6280306691289747,
+          "cross_session_two_way": 0.8660889635299085,
+          "effective_rank_cv": 3.335451848522306,
+          "participation_ratio_cv": 2.22680503793346,
+          "split_half_cosine": 0.6280502346310601,
+          "split_half_two_way": 0.8669719989109753
+        },
+        "sub-09": {
+          "cross_session_cosine": 0.46700571391091505,
+          "cross_session_two_way": 0.7786304902446636,
+          "effective_rank_cv": 2.8374085346786555,
+          "participation_ratio_cv": 1.8172804734348091,
+          "split_half_cosine": 0.48087640097137624,
+          "split_half_two_way": 0.789298535017039
+        }
+      },
+      "split_half_cosine": 0.5385043552361348,
+      "split_half_two_way": 0.8192445222464907
+    },
+    "G1": {
+      "cross_session_cosine": 0.5457702152895683,
+      "cross_session_two_way": 0.8183084292008176,
+      "effective_rank_cv": 2.8762874273308285,
+      "participation_ratio_cv": 1.87847641624196,
+      "per_subject": {
+        "sub-01": {
+          "cross_session_cosine": 0.5262659456292776,
+          "cross_session_two_way": 0.8054790791011264,
+          "effective_rank_cv": 2.7919453846235767,
+          "participation_ratio_cv": 1.8198248953488338,
+          "split_half_cosine": 0.5309263325702093,
+          "split_half_two_way": 0.8113965977154954
+        },
+        "sub-02": {
+          "cross_session_cosine": 0.5229533732643294,
+          "cross_session_two_way": 0.8002083218618651,
+          "effective_rank_cv": 2.52879531292238,
+          "participation_ratio_cv": 1.6484615706907797,
+          "split_half_cosine": 0.5327546046044398,
+          "split_half_two_way": 0.8053333149789843
+        },
+        "sub-03": {
+          "cross_session_cosine": 0.5371754484796731,
+          "cross_session_two_way": 0.8212668783534927,
+          "effective_rank_cv": 3.095945152376058,
+          "participation_ratio_cv": 2.0193942002805736,
+          "split_half_cosine": 0.5485510249347811,
+          "split_half_two_way": 0.8263092386616009
+        },
+        "sub-04": {
+          "cross_session_cosine": 0.5040369134137095,
+          "cross_session_two_way": 0.8039197241953148,
+          "effective_rank_cv": 3.200018214029611,
+          "participation_ratio_cv": 2.1199260688920547,
+          "split_half_cosine": 0.5173577757347725,
+          "split_half_two_way": 0.811818288885218
+        },
+        "sub-05": {
+          "cross_session_cosine": 0.5055668046861044,
+          "cross_session_two_way": 0.7927579856713716,
+          "effective_rank_cv": 2.6259172434167533,
+          "participation_ratio_cv": 1.6963487267225617,
+          "split_half_cosine": 0.5092035720732219,
+          "split_half_two_way": 0.794733563680414
+        },
+        "sub-06": {
+          "cross_session_cosine": 0.6003366906388113,
+          "cross_session_two_way": 0.8476221940788871,
+          "effective_rank_cv": 2.8347082337211087,
+          "participation_ratio_cv": 1.7969418691072894,
+          "split_half_cosine": 0.6047968651371283,
+          "split_half_two_way": 0.851432901088413
+        },
+        "sub-07": {
+          "cross_session_cosine": 0.5882069711612039,
+          "cross_session_two_way": 0.8401749169465704,
+          "effective_rank_cv": 2.921071621160268,
+          "participation_ratio_cv": 1.9657100050609166,
+          "split_half_cosine": 0.6052634420419758,
+          "split_half_two_way": 0.8497517956671501
+        },
+        "sub-08": {
+          "cross_session_cosine": 0.6412323851834727,
+          "cross_session_two_way": 0.869434043646642,
+          "effective_rank_cv": 3.196071387153882,
+          "participation_ratio_cv": 2.108747796180798,
+          "split_half_cosine": 0.6419669373508935,
+          "split_half_two_way": 0.8711591612674289
+        },
+        "sub-09": {
+          "cross_session_cosine": 0.4861574051495323,
+          "cross_session_two_way": 0.783912718952089,
+          "effective_rank_cv": 2.692114296573821,
+          "participation_ratio_cv": 1.73093261389383,
+          "split_half_cosine": 0.4986479010044649,
+          "split_half_two_way": 0.7939787793134249
+        }
+      },
+      "split_half_cosine": 0.5543853839390986,
+      "split_half_two_way": 0.8239904045842367
+    },
+    "G5": {
+      "cross_session_cosine": 0.3283240619839744,
+      "cross_session_two_way": 0.784522321267728,
+      "effective_rank_cv": 3.426391357353681,
+      "participation_ratio_cv": 1.9953306596459386,
+      "per_subject": {
+        "sub-01": {
+          "cross_session_cosine": 0.31487841709133213,
+          "cross_session_two_way": 0.7622002887750919,
+          "effective_rank_cv": 2.8825291021315973,
+          "participation_ratio_cv": 1.720453767841301,
+          "split_half_cosine": 0.32620289390352875,
+          "split_half_two_way": 0.7738328928289557
+        },
+        "sub-02": {
+          "cross_session_cosine": 0.31160907875021415,
+          "cross_session_two_way": 0.7734668000416032,
+          "effective_rank_cv": 3.1680144417850107,
+          "participation_ratio_cv": 1.8522307407228291,
+          "split_half_cosine": 0.3418444566163027,
+          "split_half_two_way": 0.7999763687755813
+        },
+        "sub-03": {
+          "cross_session_cosine": 0.28380570156275997,
+          "cross_session_two_way": 0.7651844000269198,
+          "effective_rank_cv": 3.9232152366315063,
+          "participation_ratio_cv": 2.288340953726975,
+          "split_half_cosine": 0.3182240397239052,
+          "split_half_two_way": 0.7932727869243618
+        },
+        "sub-04": {
+          "cross_session_cosine": 0.33029498550428943,
+          "cross_session_two_way": 0.7908628991306157,
+          "effective_rank_cv": 3.9843623481271626,
+          "participation_ratio_cv": 2.3312321709343067,
+          "split_half_cosine": 0.36259328297910776,
+          "split_half_two_way": 0.813497100012848
+        },
+        "sub-05": {
+          "cross_session_cosine": 0.29859434947784214,
+          "cross_session_two_way": 0.766336900195168,
+          "effective_rank_cv": 3.4612807508305625,
+          "participation_ratio_cv": 1.9292113832140254,
+          "split_half_cosine": 0.32935309949178804,
+          "split_half_two_way": 0.791657107109863
+        },
+        "sub-06": {
+          "cross_session_cosine": 0.36227915673843797,
+          "cross_session_two_way": 0.8057299218716542,
+          "effective_rank_cv": 3.2883530287533604,
+          "participation_ratio_cv": 1.8528463508127686,
+          "split_half_cosine": 0.39095614630111497,
+          "split_half_two_way": 0.8246264125201133
+        },
+        "sub-07": {
+          "cross_session_cosine": 0.3504131235429839,
+          "cross_session_two_way": 0.8078314948393688,
+          "effective_rank_cv": 3.4165204436653656,
+          "participation_ratio_cv": 2.0226603557448777,
+          "split_half_cosine": 0.37451809060177454,
+          "split_half_two_way": 0.8242979843865671
+        },
+        "sub-08": {
+          "cross_session_cosine": 0.44195632887062863,
+          "cross_session_two_way": 0.836775538547192,
+          "effective_rank_cv": 3.430961763664131,
+          "participation_ratio_cv": 2.111883516749214,
+          "split_half_cosine": 0.4500455327143168,
+          "split_half_two_way": 0.8402208410574552
+        },
+        "sub-09": {
+          "cross_session_cosine": 0.2610854163172816,
+          "cross_session_two_way": 0.7523126479819392,
+          "effective_rank_cv": 3.2822851005944313,
+          "participation_ratio_cv": 1.8491166970671475,
+          "split_half_cosine": 0.2763180851488205,
+          "split_half_two_way": 0.7648600633836855
+        }
+      },
+      "split_half_cosine": 0.3522284030534066,
+      "split_half_two_way": 0.8029157285554923
+    },
+    "G6": {
+      "cross_session_cosine": 0.03134382367750426,
+      "cross_session_two_way": 0.5307055513748427,
+      "effective_rank_cv": 5.6805691704297026,
+      "participation_ratio_cv": 3.367090931971856,
+      "per_subject": {
+        "sub-01": {
+          "cross_session_cosine": 0.015203449700276666,
+          "cross_session_two_way": 0.5165051483949122,
+          "effective_rank_cv": 10.884802469698878,
+          "participation_ratio_cv": 6.446007643357728,
+          "split_half_cosine": 0.01846600627496708,
+          "split_half_two_way": 0.5181319555335304
+        },
+        "sub-02": {
+          "cross_session_cosine": 0.016394575055697705,
+          "cross_session_two_way": 0.5117551958103138,
+          "effective_rank_cv": 3.4445855314625673,
+          "participation_ratio_cv": 1.8865417767808599,
+          "split_half_cosine": 0.016033857071225566,
+          "split_half_two_way": 0.5096882666764557
+        },
+        "sub-03": {
+          "cross_session_cosine": 0.03888562170474137,
+          "cross_session_two_way": 0.5381372782947587,
+          "effective_rank_cv": 3.845343418046927,
+          "participation_ratio_cv": 2.2908775278991667,
+          "split_half_cosine": 0.03818321272090751,
+          "split_half_two_way": 0.5368221127079396
+        },
+        "sub-04": {
+          "cross_session_cosine": 0.014077447362187214,
+          "cross_session_two_way": 0.5136342222956397,
+          "effective_rank_cv": 2.9798744552236034,
+          "participation_ratio_cv": 1.603220245149802,
+          "split_half_cosine": 0.013593555274788565,
+          "split_half_two_way": 0.5135086479574669
+        },
+        "sub-05": {
+          "cross_session_cosine": 0.01768285439927123,
+          "cross_session_two_way": 0.511729193815808,
+          "effective_rank_cv": 9.93881198162088,
+          "participation_ratio_cv": 4.91769066251096,
+          "split_half_cosine": 0.010954366628827022,
+          "split_half_two_way": 0.5091792776340021
+        },
+        "sub-06": {
+          "cross_session_cosine": 0.05522162797062074,
+          "cross_session_two_way": 0.5513960011991509,
+          "effective_rank_cv": 1.5650035216599667,
+          "participation_ratio_cv": 1.1747574103520866,
+          "split_half_cosine": 0.05775641666004473,
+          "split_half_two_way": 0.5524507644586384
+        },
+        "sub-07": {
+          "cross_session_cosine": 0.05658891939399469,
+          "cross_session_two_way": 0.5580433346181378,
+          "effective_rank_cv": 3.865855827565155,
+          "participation_ratio_cv": 2.6355733489859574,
+          "split_half_cosine": 0.05474613873217334,
+          "split_half_two_way": 0.5541556158190016
+        },
+        "sub-08": {
+          "cross_session_cosine": 0.06202607150662617,
+          "cross_session_two_way": 0.5711674589627346,
+          "effective_rank_cv": 7.704393383545182,
+          "participation_ratio_cv": 4.788852072872545,
+          "split_half_cosine": 0.059882234167865644,
+          "split_half_two_way": 0.5707465325575561
+        },
+        "sub-09": {
+          "cross_session_cosine": 0.0060138460041225545,
+          "cross_session_two_way": 0.503982128982129,
+          "effective_rank_cv": 6.896451945044165,
+          "participation_ratio_cv": 4.560297699837597,
+          "split_half_cosine": 0.01111685458223614,
+          "split_half_two_way": 0.5067304633249515
+        }
+      },
+      "split_half_cosine": 0.031192515790337296,
+      "split_half_two_way": 0.5301570707410603
+    }
+  },
+  "schema": "stage7_11_reliability_v1"
+}

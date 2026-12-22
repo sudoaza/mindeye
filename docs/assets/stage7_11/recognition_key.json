@@ -1,0 +1,1254 @@
+{
+  "items": [
+    {
+      "answer": "E",
+      "condition": "RGT",
+      "item": 1,
+      "options": [
+        "cutting board",
+        "dishwashing liquid",
+        "firetruck",
+        "cement mixer",
+        "chimney"
+      ],
+      "stimulus": 35
+    },
+    {
+      "answer": "C",
+      "condition": "Rbest",
+      "item": 2,
+      "options": [
+        "notepad",
+        "board game",
+        "crayfish",
+        "firewood",
+        "nail polish"
+      ],
+      "stimulus": 38
+    },
+    {
+      "answer": "E",
+      "condition": "R4",
+      "item": 3,
+      "options": [
+        "pastry",
+        "braid",
+        "vegetable",
+        "plate",
+        "dishwashing liquid"
+      ],
+      "stimulus": 108
+    },
+    {
+      "answer": "A",
+      "condition": "RGT",
+      "item": 4,
+      "options": [
+        "ski",
+        "silicone",
+        "apple tree",
+        "foot",
+        "coral"
+      ],
+      "stimulus": 20
+    },
+    {
+      "answer": "E",
+      "condition": "R1",
+      "item": 5,
+      "options": [
+        "hourglass",
+        "skin",
+        "watch",
+        "towel",
+        "crystal"
+      ],
+      "stimulus": 69
+    },
+    {
+      "answer": "E",
+      "condition": "RGT",
+      "item": 6,
+      "options": [
+        "gutter",
+        "mosquito net",
+        "swizzle stick",
+        "sweater",
+        "statue"
+      ],
+      "stimulus": 91
+    },
+    {
+      "answer": "C",
+      "condition": "R1",
+      "item": 7,
+      "options": [
+        "donkey",
+        "paintbrush",
+        "coop",
+        "trident",
+        "barnacle"
+      ],
+      "stimulus": 37
+    },
+    {
+      "answer": "A",
+      "condition": "R4",
+      "item": 8,
+      "options": [
+        "jigsaw puzzle",
+        "lab coat",
+        "ship",
+        "chimney",
+        "wooden leg"
+      ],
+      "stimulus": 111
+    },
+    {
+      "answer": "E",
+      "condition": "R1",
+      "item": 9,
+      "options": [
+        "anteater",
+        "wedding cake",
+        "camel",
+        "icepick",
+        "container"
+      ],
+      "stimulus": 104
+    },
+    {
+      "answer": "D",
+      "condition": "R1",
+      "item": 10,
+      "options": [
+        "thermometer",
+        "diving board",
+        "speedometer",
+        "bagel",
+        "towel"
+      ],
+      "stimulus": 32
+    },
+    {
+      "answer": "A",
+      "condition": "R4",
+      "item": 11,
+      "options": [
+        "coffee",
+        "mosquito net",
+        "pig",
+        "pulley",
+        "firetruck"
+      ],
+      "stimulus": 102
+    },
+    {
+      "answer": "B",
+      "condition": "RGT",
+      "item": 12,
+      "options": [
+        "blanket",
+        "stair",
+        "crystal",
+        "ski lift",
+        "tweezers"
+      ],
+      "stimulus": 90
+    },
+    {
+      "answer": "D",
+      "condition": "R4",
+      "item": 13,
+      "options": [
+        "rock",
+        "stingray",
+        "firetruck",
+        "deodorant",
+        "polisher"
+      ],
+      "stimulus": 70
+    },
+    {
+      "answer": "A",
+      "condition": "Rbest",
+      "item": 14,
+      "options": [
+        "gutter",
+        "underwear",
+        "block",
+        "notepad",
+        "silicone"
+      ],
+      "stimulus": 44
+    },
+    {
+      "answer": "A",
+      "condition": "R4",
+      "item": 15,
+      "options": [
+        "vegetable",
+        "phone booth",
+        "handcuff",
+        "tadpole",
+        "fern"
+      ],
+      "stimulus": 61
+    },
+    {
+      "answer": "B",
+      "condition": "Rbest",
+      "item": 16,
+      "options": [
+        "shuffleboard",
+        "ship",
+        "coffee",
+        "anteater",
+        "notepad"
+      ],
+      "stimulus": 53
+    },
+    {
+      "answer": "D",
+      "condition": "RGT",
+      "item": 17,
+      "options": [
+        "ship",
+        "phone booth",
+        "gel",
+        "coral",
+        "pig"
+      ],
+      "stimulus": 6
+    },
+    {
+      "answer": "D",
+      "condition": "R4",
+      "item": 18,
+      "options": [
+        "jigsaw puzzle",
+        "water heater",
+        "spider web",
+        "cereal",
+        "lasagna"
+      ],
+      "stimulus": 5
+    },
+    {
+      "answer": "E",
+      "condition": "RGT",
+      "item": 19,
+      "options": [
+        "corkboard",
+        "sugar cube",
+        "statue",
+        "pen",
+        "baseball glove"
+      ],
+      "stimulus": 64
+    },
+    {
+      "answer": "C",
+      "condition": "R4",
+      "item": 20,
+      "options": [
+        "taffy",
+        "fern",
+        "waffle",
+        "camel",
+        "monkey"
+      ],
+      "stimulus": 28
+    },
+    {
+      "answer": "C",
+      "condition": "R4",
+      "item": 21,
+      "options": [
+        "braid",
+        "coop",
+        "donkey",
+        "waffle",
+        "stingray"
+      ],
+      "stimulus": 41
+    },
+    {
+      "answer": "C",
+      "condition": "R4",
+      "item": 22,
+      "options": [
+        "perfume",
+        "waffle",
+        "sandcastle",
+        "speedometer",
+        "nail polish"
+      ],
+      "stimulus": 52
+    },
+    {
+      "answer": "D",
+      "condition": "Rbest",
+      "item": 23,
+      "options": [
+        "block",
+        "string cheese",
+        "hourglass",
+        "lab coat",
+        "cactus"
+      ],
+      "stimulus": 78
+    },
+    {
+      "answer": "E",
+      "condition": "Rbest",
+      "item": 24,
+      "options": [
+        "rock",
+        "dresser",
+        "staple",
+        "sugar cube",
+        "ram"
+      ],
+      "stimulus": 88
+    },
+    {
+      "answer": "D",
+      "condition": "Rbest",
+      "item": 25,
+      "options": [
+        "wedding cake",
+        "crouton",
+        "container",
+        "towel",
+        "rock"
+      ],
+      "stimulus": 92
+    },
+    {
+      "answer": "D",
+      "condition": "R4",
+      "item": 26,
+      "options": [
+        "apple tree",
+        "monkey",
+        "fern",
+        "camel",
+        "chimney"
+      ],
+      "stimulus": 34
+    },
+    {
+      "answer": "B",
+      "condition": "R1",
+      "item": 27,
+      "options": [
+        "belt buckle",
+        "staple",
+        "rock",
+        "chinaware",
+        "scuba"
+      ],
+      "stimulus": 21
+    },
+    {
+      "answer": "C",
+      "condition": "RGT",
+      "item": 28,
+      "options": [
+        "hippopotamus",
+        "skin",
+        "block",
+        "dresser",
+        "ram"
+      ],
+      "stimulus": 4
+    },
+    {
+      "answer": "B",
+      "condition": "R1",
+      "item": 29,
+      "options": [
+        "bagel",
+        "corkboard",
+        "jackhammer",
+        "pulley",
+        "lasagna"
+      ],
+      "stimulus": 68
+    },
+    {
+      "answer": "D",
+      "condition": "R4",
+      "item": 30,
+      "options": [
+        "apple tree",
+        "polisher",
+        "pen",
+        "pantyhose",
+        "bagel"
+      ],
+      "stimulus": 83
+    },
+    {
+      "answer": "A",
+      "condition": "RGT",
+      "item": 31,
+      "options": [
+        "apple tree",
+        "neck",
+        "board game",
+        "trowel",
+        "washing machine"
+      ],
+      "stimulus": 1
+    },
+    {
+      "answer": "E",
+      "condition": "R4",
+      "item": 32,
+      "options": [
+        "spider web",
+        "string cheese",
+        "pen",
+        "firewood",
+        "cinnamon"
+      ],
+      "stimulus": 101
+    },
+    {
+      "answer": "D",
+      "condition": "Rbest",
+      "item": 33,
+      "options": [
+        "braid",
+        "shovel",
+        "wooden leg",
+        "viewfinder",
+        "pastry"
+      ],
+      "stimulus": 94
+    },
+    {
+      "answer": "C",
+      "condition": "R1",
+      "item": 34,
+      "options": [
+        "foot",
+        "donkey",
+        "hippopotamus",
+        "lasagna",
+        "shovel"
+      ],
+      "stimulus": 76
+    },
+    {
+      "answer": "C",
+      "condition": "Rbest",
+      "item": 35,
+      "options": [
+        "bagel",
+        "lasagna",
+        "firewood",
+        "handcuff",
+        "blanket"
+      ],
+      "stimulus": 43
+    },
+    {
+      "answer": "E",
+      "condition": "Rbest",
+      "item": 36,
+      "options": [
+        "anteater",
+        "crystal",
+        "notepad",
+        "cactus",
+        "wedding cake"
+      ],
+      "stimulus": 127
+    },
+    {
+      "answer": "C",
+      "condition": "R4",
+      "item": 37,
+      "options": [
+        "goat",
+        "phone booth",
+        "chinaware",
+        "wedding cake",
+        "mold"
+      ],
+      "stimulus": 100
+    },
+    {
+      "answer": "E",
+      "condition": "R4",
+      "item": 38,
+      "options": [
+        "handcuff",
+        "washing machine",
+        "coop",
+        "fern",
+        "watch"
+      ],
+      "stimulus": 126
+    },
+    {
+      "answer": "A",
+      "condition": "Rbest",
+      "item": 39,
+      "options": [
+        "tiramisu",
+        "string cheese",
+        "mosquito net",
+        "donkey",
+        "notepad"
+      ],
+      "stimulus": 26
+    },
+    {
+      "answer": "A",
+      "condition": "RGT",
+      "item": 40,
+      "options": [
+        "keyboard",
+        "dishwashing liquid",
+        "notepad",
+        "skin",
+        "tweezers"
+      ],
+      "stimulus": 112
+    },
+    {
+      "answer": "C",
+      "condition": "RGT",
+      "item": 41,
+      "options": [
+        "paintbrush",
+        "tadpole",
+        "plate",
+        "ladybug",
+        "loom"
+      ],
+      "stimulus": 85
+    },
+    {
+      "answer": "A",
+      "condition": "R1",
+      "item": 42,
+      "options": [
+        "washing machine",
+        "monkey",
+        "dishwashing liquid",
+        "stingray",
+        "silicone"
+      ],
+      "stimulus": 29
+    },
+    {
+      "answer": "C",
+      "condition": "Rbest",
+      "item": 43,
+      "options": [
+        "deodorant",
+        "underwear",
+        "sugar cube",
+        "trident",
+        "ship"
+      ],
+      "stimulus": 57
+    },
+    {
+      "answer": "A",
+      "condition": "Rbest",
+      "item": 44,
+      "options": [
+        "skin",
+        "board game",
+        "nail polish",
+        "staple",
+        "phone booth"
+      ],
+      "stimulus": 55
+    },
+    {
+      "answer": "A",
+      "condition": "RGT",
+      "item": 45,
+      "options": [
+        "contact lens",
+        "camel",
+        "ladybug",
+        "cement mixer",
+        "headband"
+      ],
+      "stimulus": 103
+    },
+    {
+      "answer": "C",
+      "condition": "RGT",
+      "item": 46,
+      "options": [
+        "container",
+        "camel",
+        "meerkat",
+        "taffy",
+        "spider web"
+      ],
+      "stimulus": 48
+    },
+    {
+      "answer": "C",
+      "condition": "R4",
+      "item": 47,
+      "options": [
+        "cinnamon",
+        "string cheese",
+        "lasagna",
+        "contact lens",
+        "underwear"
+      ],
+      "stimulus": 14
+    },
+    {
+      "answer": "A",
+      "condition": "R1",
+      "item": 48,
+      "options": [
+        "firetruck",
+        "dresser",
+        "paper plate",
+        "pulley",
+        "crayfish"
+      ],
+      "stimulus": 7
+    },
+    {
+      "answer": "D",
+      "condition": "Rbest",
+      "item": 49,
+      "options": [
+        "monkey",
+        "wooden leg",
+        "thermometer",
+        "truck",
+        "polisher"
+      ],
+      "stimulus": 60
+    },
+    {
+      "answer": "B",
+      "condition": "R1",
+      "item": 50,
+      "options": [
+        "ladybug",
+        "leek",
+        "hourglass",
+        "staple",
+        "pantyhose"
+      ],
+      "stimulus": 79
+    },
+    {
+      "answer": "D",
+      "condition": "R4",
+      "item": 51,
+      "options": [
+        "vegetable",
+        "scuba",
+        "hearing aid",
+        "barnacle",
+        "trident"
+      ],
+      "stimulus": 96
+    },
+    {
+      "answer": "E",
+      "condition": "RGT",
+      "item": 52,
+      "options": [
+        "chipmunk",
+        "blindfold",
+        "blanket",
+        "washing machine",
+        "neck"
+      ],
+      "stimulus": 82
+    },
+    {
+      "answer": "C",
+      "condition": "R4",
+      "item": 53,
+      "options": [
+        "rock",
+        "handkerchief",
+        "trowel",
+        "shuffleboard",
+        "barnacle"
+      ],
+      "stimulus": 59
+    },
+    {
+      "answer": "A",
+      "condition": "R1",
+      "item": 54,
+      "options": [
+        "gyroscope",
+        "paintbrush",
+        "watch",
+        "deodorant",
+        "hourglass"
+      ],
+      "stimulus": 74
+    },
+    {
+      "answer": "B",
+      "condition": "R4",
+      "item": 55,
+      "options": [
+        "meerkat",
+        "crouton",
+        "beaker",
+        "phone booth",
+        "dresser"
+      ],
+      "stimulus": 39
+    },
+    {
+      "answer": "A",
+      "condition": "R1",
+      "item": 56,
+      "options": [
+        "crystal ball",
+        "trowel",
+        "hippopotamus",
+        "gutter",
+        "beaker"
+      ],
+      "stimulus": 105
+    },
+    {
+      "answer": "A",
+      "condition": "RGT",
+      "item": 57,
+      "options": [
+        "pitcher",
+        "blindfold",
+        "string cheese",
+        "pantyhose",
+        "bagel"
+      ],
+      "stimulus": 117
+    },
+    {
+      "answer": "E",
+      "condition": "RGT",
+      "item": 58,
+      "options": [
+        "water heater",
+        "shuffleboard",
+        "phone booth",
+        "silicone",
+        "notepad"
+      ],
+      "stimulus": 49
+    },
+    {
+      "answer": "C",
+      "condition": "Rbest",
+      "item": 59,
+      "options": [
+        "jackhammer",
+        "contact lens",
+        "fern",
+        "hearing aid",
+        "water heater"
+      ],
+      "stimulus": 42
+    },
+    {
+      "answer": "C",
+      "condition": "RGT",
+      "item": 60,
+      "options": [
+        "apple tree",
+        "ski lift",
+        "icepick",
+        "shuffleboard",
+        "jackhammer"
+      ],
+      "stimulus": 45
+    },
+    {
+      "answer": "D",
+      "condition": "R1",
+      "item": 61,
+      "options": [
+        "icepick",
+        "baseball glove",
+        "firetruck",
+        "speedometer",
+        "waffle"
+      ],
+      "stimulus": 56
+    },
+    {
+      "answer": "A",
+      "condition": "Rbest",
+      "item": 62,
+      "options": [
+        "stingray",
+        "skin",
+        "cinnamon",
+        "handkerchief",
+        "chipmunk"
+      ],
+      "stimulus": 122
+    },
+    {
+      "answer": "A",
+      "condition": "R1",
+      "item": 63,
+      "options": [
+        "thermometer",
+        "camel",
+        "watch",
+        "apple tree",
+        "block"
+      ],
+      "stimulus": 124
+    },
+    {
+      "answer": "C",
+      "condition": "R1",
+      "item": 64,
+      "options": [
+        "nail polish",
+        "tweezers",
+        "polisher",
+        "speedometer",
+        "ski lift"
+      ],
+      "stimulus": 86
+    },
+    {
+      "answer": "B",
+      "condition": "Rbest",
+      "item": 65,
+      "options": [
+        "ski",
+        "pig",
+        "mold",
+        "apple tree",
+        "thermometer"
+      ],
+      "stimulus": 18
+    },
+    {
+      "answer": "C",
+      "condition": "R1",
+      "item": 66,
+      "options": [
+        "pantyhose",
+        "bagel",
+        "mold",
+        "icepick",
+        "scuba"
+      ],
+      "stimulus": 80
+    },
+    {
+      "answer": "A",
+      "condition": "Rbest",
+      "item": 67,
+      "options": [
+        "beaker",
+        "block",
+        "chimney",
+        "corkboard",
+        "lab coat"
+      ],
+      "stimulus": 97
+    },
+    {
+      "answer": "A",
+      "condition": "RGT",
+      "item": 68,
+      "options": [
+        "pastry",
+        "gutter",
+        "fern",
+        "cereal",
+        "wedding cake"
+      ],
+      "stimulus": 116
+    },
+    {
+      "answer": "A",
+      "condition": "Rbest",
+      "item": 69,
+      "options": [
+        "headband",
+        "blanket",
+        "firewood",
+        "board game",
+        "pen"
+      ],
+      "stimulus": 13
+    },
+    {
+      "answer": "C",
+      "condition": "RGT",
+      "item": 70,
+      "options": [
+        "cinnamon",
+        "handcuff",
+        "diving board",
+        "crayfish",
+        "truck"
+      ],
+      "stimulus": 40
+    },
+    {
+      "answer": "C",
+      "condition": "R1",
+      "item": 71,
+      "options": [
+        "paper plate",
+        "braid",
+        "monkey",
+        "crayfish",
+        "barnacle"
+      ],
+      "stimulus": 15
+    },
+    {
+      "answer": "E",
+      "condition": "RGT",
+      "item": 72,
+      "options": [
+        "anteater",
+        "apple tree",
+        "deodorant",
+        "keyboard",
+        "shuffleboard"
+      ],
+      "stimulus": 119
+    },
+    {
+      "answer": "A",
+      "condition": "RGT",
+      "item": 73,
+      "options": [
+        "taffy",
+        "pulley",
+        "crystal ball",
+        "stingray",
+        "camel"
+      ],
+      "stimulus": 25
+    },
+    {
+      "answer": "A",
+      "condition": "RGT",
+      "item": 74,
+      "options": [
+        "paintbrush",
+        "scuba",
+        "cactus",
+        "stair",
+        "crayfish"
+      ],
+      "stimulus": 16
+    },
+    {
+      "answer": "D",
+      "condition": "R4",
+      "item": 75,
+      "options": [
+        "visor",
+        "hearing aid",
+        "spider web",
+        "cement mixer",
+        "taffy"
+      ],
+      "stimulus": 67
+    },
+    {
+      "answer": "D",
+      "condition": "RGT",
+      "item": 76,
+      "options": [
+        "chimney",
+        "deodorant",
+        "sandcastle",
+        "belt buckle",
+        "pastry"
+      ],
+      "stimulus": 33
+    },
+    {
+      "answer": "A",
+      "condition": "RGT",
+      "item": 77,
+      "options": [
+        "cactus",
+        "ladybug",
+        "water heater",
+        "firewood",
+        "towel"
+      ],
+      "stimulus": 66
+    },
+    {
+      "answer": "D",
+      "condition": "R4",
+      "item": 78,
+      "options": [
+        "nail polish",
+        "perfume",
+        "donkey",
+        "hearing aid",
+        "dishwashing liquid"
+      ],
+      "stimulus": 75
+    },
+    {
+      "answer": "D",
+      "condition": "RGT",
+      "item": 79,
+      "options": [
+        "blindfold",
+        "shovel",
+        "block",
+        "ladybug",
+        "shuffleboard"
+      ],
+      "stimulus": 47
+    },
+    {
+      "answer": "C",
+      "condition": "R4",
+      "item": 80,
+      "options": [
+        "beaker",
+        "spider web",
+        "gel",
+        "truck",
+        "dresser"
+      ],
+      "stimulus": 73
+    },
+    {
+      "answer": "D",
+      "condition": "R1",
+      "item": 81,
+      "options": [
+        "handkerchief",
+        "apple tree",
+        "speedometer",
+        "blanket",
+        "perfume"
+      ],
+      "stimulus": 2
+    },
+    {
+      "answer": "E",
+      "condition": "R1",
+      "item": 82,
+      "options": [
+        "visor",
+        "pulley",
+        "goat",
+        "gel",
+        "underwear"
+      ],
+      "stimulus": 93
+    },
+    {
+      "answer": "D",
+      "condition": "Rbest",
+      "item": 83,
+      "options": [
+        "diskette",
+        "water heater",
+        "whiteboard",
+        "pulley",
+        "ladybug"
+      ],
+      "stimulus": 87
+    },
+    {
+      "answer": "B",
+      "condition": "R1",
+      "item": 84,
+      "options": [
+        "blindfold",
+        "scuba",
+        "watch",
+        "sugar cube",
+        "crouton"
+      ],
+      "stimulus": 89
+    },
+    {
+      "answer": "B",
+      "condition": "Rbest",
+      "item": 85,
+      "options": [
+        "crayfish",
+        "goat",
+        "hourglass",
+        "gauze",
+        "neck"
+      ],
+      "stimulus": 10
+    },
+    {
+      "answer": "C",
+      "condition": "Rbest",
+      "item": 86,
+      "options": [
+        "chinaware",
+        "notepad",
+        "tadpole",
+        "meerkat",
+        "donkey"
+      ],
+      "stimulus": 123
+    },
+    {
+      "answer": "C",
+      "condition": "Rbest",
+      "item": 87,
+      "options": [
+        "wedding cake",
+        "lasagna",
+        "mosquito net",
+        "sweater",
+        "cutting board"
+      ],
+      "stimulus": 81
+    },
+    {
+      "answer": "A",
+      "condition": "Rbest",
+      "item": 88,
+      "options": [
+        "ski lift",
+        "headband",
+        "waffle",
+        "crystal",
+        "cutting board"
+      ],
+      "stimulus": 120
+    },
+    {
+      "answer": "D",
+      "condition": "R1",
+      "item": 89,
+      "options": [
+        "pulley",
+        "handkerchief",
+        "lasagna",
+        "handcuff",
+        "taffy"
+      ],
+      "stimulus": 11
+    },
+    {
+      "answer": "E",
+      "condition": "R4",
+      "item": 90,
+      "options": [
+        "nail polish",
+        "crystal ball",
+        "belt buckle",
+        "deodorant",
+        "spider web"
+      ],
+      "stimulus": 121
+    },
+    {
+      "answer": "B",
+      "condition": "Rbest",
+      "item": 91,
+      "options": [
+        "foot",
+        "jackhammer",
+        "spider web",
+        "hearing aid",
+        "barnacle"
+      ],
+      "stimulus": 46
+    },
+    {
+      "answer": "B",
+      "condition": "R1",
+      "item": 92,
+      "options": [
+        "visor",
+        "string cheese",
+        "gyroscope",
+        "leek",
+        "ski"
+      ],
+      "stimulus": 22
+    },
+    {
+      "answer": "A",
+      "condition": "R1",
+      "item": 93,
+      "options": [
+        "anteater",
+        "cinnamon",
+        "waffle",
+        "gyroscope",
+        "crouton"
+      ],
+      "stimulus": 0
+    },
+    {
+      "answer": "C",
+      "condition": "R4",
+      "item": 94,
+      "options": [
+        "deodorant",
+        "lasagna",
+        "fencepost",
+        "cereal",
+        "coffee"
+      ],
+      "stimulus": 109
+    },
+    {
+      "answer": "C",
+      "condition": "R1",
+      "item": 95,
+      "options": [
+        "goat",
+        "toast",
+        "board game",
+        "cactus",
+        "cinnamon"
+      ],
+      "stimulus": 98
+    },
+    {
+      "answer": "D",
+      "condition": "R4",
+      "item": 96,
+      "options": [
+        "baseball glove",
+        "contact lens",
+        "container",
+        "phone booth",
+        "paper plate"
+      ],
+      "stimulus": 17
+    }
+  ],
+  "seed": 20260705,
+  "subject": "sub-01"
+}

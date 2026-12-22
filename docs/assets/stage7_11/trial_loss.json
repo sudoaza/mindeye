@@ -1,0 +1,68 @@
+{
+  "per_subject": {
+    "sub-01": {
+      "lost_inside_reserved_image_window_only": 8996,
+      "lost_no_reserved_image_nearby": 47,
+      "lost_reserved_image_inside_window": 15973,
+      "scheduled": 36943,
+      "used_no_reserved_image_nearby": 11927
+    },
+    "sub-02": {
+      "lost_inside_reserved_image_window_only": 9301,
+      "lost_no_reserved_image_nearby": 519,
+      "lost_reserved_image_inside_window": 18273,
+      "scheduled": 36985,
+      "used_no_reserved_image_nearby": 8892
+    },
+    "sub-03": {
+      "lost_inside_reserved_image_window_only": 9308,
+      "lost_no_reserved_image_nearby": 500,
+      "lost_reserved_image_inside_window": 18090,
+      "scheduled": 36976,
+      "used_no_reserved_image_nearby": 9078
+    },
+    "sub-04": {
+      "lost_inside_reserved_image_window_only": 9356,
+      "lost_no_reserved_image_nearby": 454,
+      "lost_reserved_image_inside_window": 18357,
+      "scheduled": 36978,
+      "used_no_reserved_image_nearby": 8811
+    },
+    "sub-05": {
+      "lost_inside_reserved_image_window_only": 9241,
+      "lost_no_reserved_image_nearby": 453,
+      "lost_reserved_image_inside_window": 18334,
+      "scheduled": 36981,
+      "used_no_reserved_image_nearby": 8953
+    },
+    "sub-06": {
+      "lost_inside_reserved_image_window_only": 9332,
+      "lost_no_reserved_image_nearby": 430,
+      "lost_reserved_image_inside_window": 18312,
+      "scheduled": 36973,
+      "used_no_reserved_image_nearby": 8899
+    },
+    "sub-07": {
+      "lost_inside_reserved_image_window_only": 9355,
+      "lost_no_reserved_image_nearby": 382,
+      "lost_reserved_image_inside_window": 18296,
+      "scheduled": 36972,
+      "used_no_reserved_image_nearby": 8939
+    },
+    "sub-08": {
+      "lost_inside_reserved_image_window_only": 9465,
+      "lost_no_reserved_image_nearby": 468,
+      "lost_reserved_image_inside_window": 18286,
+      "scheduled": 36970,
+      "used_no_reserved_image_nearby": 8751
+    },
+    "sub-09": {
+      "lost_inside_reserved_image_window_only": 9202,
+      "lost_no_reserved_image_nearby": 484,
+      "lost_reserved_image_inside_window": 18332,
+      "scheduled": 36979,
+      "used_no_reserved_image_nearby": 8961
+    }
+  },
+  "schema": "stage7_11_trial_loss_v1"
+}
