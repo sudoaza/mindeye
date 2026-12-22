@@ -718,8 +718,8 @@ def sequence_probes(ctx: s710.Context, splits: Mapping[str, Split]) -> tuple[dic
         recs = [tuple(str(v) for v in r) for r in layers["recordings"][s]]
         rows = np.flatnonzero(subj == si)
         queries = [(recs[rec_i[r]], onset[r] / rate[recs[rec_i[r]]]) for r in rows]
-        loss[s] = trial_loss_reasons(events, train_ids, reserved, {(r, round(t, 3)) for r, t in queries})
-        loss[s]["cached_observations_used_here"] = len(rows)
+        cached = {(rec, round(r["onset_sample"] / rate[rec], 3)) for r in meta["train_rows"] for rec in [tuple(map(str, r["recording_id"]))]}
+        loss[s] = trial_loss_reasons(events, train_ids, reserved, cached)
         images = lagged_images(events, queries)
         for lag in LAGS:
             hit = [of.get(i, (-1, -1)) for i in images[lag]]
