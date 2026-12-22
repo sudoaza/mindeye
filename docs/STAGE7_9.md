@@ -17,6 +17,17 @@
 
 ---
 
+## Corrections (added in Stage 7.10)
+
+1. **All supercategory, within-category and animacy results in this report are retracted.** Categories were assigned by CLIP text similarity, which put 73 of 128 stimuli in `tool_hardware` and none in `animal` (camel, goat, donkey, pig and meerkat were all "tools"). This includes the `-19.37 pp` supercategory gap and every conclusion built on it. Corrected results on official THINGS annotations are in [`STAGE7_10.md`](STAGE7_10.md). Exact-concept identification and the `-12.68 pp` latent-versus-decoded DINO gap do not use the taxonomy and stand.
+2. **The `s_frac` sweep is not monotonic.** It used one seed. ConvNeXt peaks at `56.55%` for `s_frac = 0.30` against `56.43%` at `1.00`, and DINO and CLIP-text dip mid-sweep. Full scale does beat zero on every metric.
+3. **`R3_rep` ran without stop-gradient.** The text described `sg(h_v2)`, but the runner used the default `rep_stop_grad=False`, so gradients flowed through both views.
+4. The `R2` SSIM result (`p = 0.031`) is uncorrected for multiple comparisons.
+
+Retracted numbers are struck through below.
+
+---
+
 ## Executive Summary
 
 Stage 7.9 resolved the Stage 7.8 below-chance cross-validation anomaly, audited the spatial head, gradient interactions, CLIP ViT-H semantic text alignment, and `15.25×` calibration scale without retraining (**Stage 7.9A**), and then ran a strictly matched 6-epoch continuation ablation (**Stage 7.9B & 7.9C**) from Stage 7.6b-repair.
@@ -29,22 +40,22 @@ Stage 7.9 resolved the Stage 7.8 below-chance cross-validation anomaly, audited 
 
 2. **`SpatialTokenHead` suffers from severe attention collapse + 376× gradient starvation (with zero gradient conflict across losses).**
    - In Stage 7.6b-repair, all 16 learned spatial queries attend almost uniformly and identically across all 63 UBM tokens (`avg_head_entropy_norm_01 = 0.9719`, `attn_map_pairwise_cos = 0.9857` [min `0.9563`, max `0.9994`], `posterior_visual_8ch_mass = 26.17%` vs `frontal_16ch_mass = 26.24%`), even though the query parameters themselves remain nearly orthogonal (`query_eff_rank = 13.21`).
-   - Zero-mean enforcement removes only **`3.90%`** of predicted spatial energy (`scale_pre_zm = 14.95` vs `scale_post_zm = 15.25`); the `15.25×` factor is genuine MSE shrinkage, and **zero-retraining `s_frac` sweep confirms `s_frac = 1.00` (`15.25×`) monotonically beats every smaller scale including `0.00` across ConvNeXt, DINO, Pixel-r, SSIM, and CLIP-Text**.
+   - Zero-mean enforcement removes only **`3.90%`** of predicted spatial energy (`scale_pre_zm = 14.95` vs `scale_post_zm = 15.25`); the `15.25×` factor is genuine MSE shrinkage, and the one-seed `s_frac` sweep shows `s_frac = 1.00` beats `0.00` on every metric, though not monotonically (see Corrections).
    - **Zero gradient conflict:** In shared UBM LoRA, all 6 training objectives have strictly positive pairwise cosines (`+0.245` to `+0.848`). Auxiliary CLIP and L06 heads do **not** oppose L12 reconstruction. Instead, **`l12_spatial` is gradient-starved by 376×** relative to `dino_ret` in LoRA (`0.0108` vs `4.0725`), and its query parameters receive a weighted gradient norm of just **`0.000378`**.
    - **15-mode DCT predictability:** EEG strongly predicts low/mid symmetric spatial structure — `(2,0)` (`r = +0.0761 / +0.1064`, `R² = +0.00456`), `(0,2)` (`+0.0756 / +0.1036`, `R² = +0.00428`), `(1,0)` (`+0.0616 / +0.0865`, `R² = +0.00242`), and radial `(2,2)` (`+0.0394 / +0.0564`, `R² = +0.00028`) — while fine odd/high modes (`(0,3),(1,3),(2,3),(3,1),(3,2),(3,3)`) have `r < 0.01` and negative OOS `R²`.
 
 3. **3-Point CLIP ViT-H Text Audit & Paired Identical-Cohort Audit expose a massive frozen-decoder bottleneck.**
    - Using `laion/CLIP-ViT-H-14-laion2B-s32B-b79K` (verified `bank_vs_fresh_cos = 0.9500`, `100.00%` Oracle concept 2-way on 128 stimuli × 3 subjects × 3 seeds):
-     - **Point 2a (EEG → CLIP head → Text):** `63.00% / 65.85%` concept (`first / avg`), `72.43% / 76.67%` supercategory, `75.77% / 80.74%` animacy AUC.
-     - **Point 2b (EEG → Predicted DINO → Linear DINO→CLIP → Text):** `57.70% / 58.60%` concept, **`78.01% / 79.76%` supercategory**, `74.64% / 81.28%` animacy AUC.
-     - **Point 3 (EEG → DINO → Frozen DiT+RAE Decoded Image → CLIP → Text):** `60.28%` concept, **`58.64%` supercategory (`-19.37 pp` drop from Point 2b!)**, `69.95%` animacy AUC.
+     - **Point 2a (EEG → CLIP head → Text):** `63.00% / 65.85%` concept (`first / avg`), ~~`72.43% / 76.67%` supercategory, `75.77% / 80.74%` animacy AUC~~.
+     - **Point 2b (EEG → Predicted DINO → Linear DINO→CLIP → Text):** `57.70% / 58.60%` concept, ~~`78.01% / 79.76%` supercategory, `74.64% / 81.28%` animacy AUC~~.
+     - **Point 3 (EEG → DINO → Frozen DiT+RAE Decoded Image → CLIP → Text):** `60.28%` concept, ~~`58.64%` supercategory (`-19.37 pp` from Point 2b), `69.95%` animacy AUC~~.
    - On the exact same 128 stimuli (3 subjects × 3 seeds), **DINO retrieval drops `-12.68 pp` through the frozen decoder** (`74.02%` direct latent → `61.34%` decoded image; `-12.81 pp` against the full 1,144-image gallery).
 
 4. **Controlled 6-epoch continuation (Stage 7.9B & 7.9C) improves latent geometry (`R2`: `s_scale 15.25× → 12.82×`, `g_cos +5.0%`, `SSIM +0.0027`), but does NOT break attention collapse or improve decoded retrieval.**
    - Across `R0` (control), `R1` (+ spatial cosine), `R2` (+ assembled 16×16 angular), `R2_dct` (+ 15-mode inverse-variance DCT), and `R3_rep` (+ repetition invariance from `R0`), **zero variants achieve statistically significant improvement on ConvNeXt 2-way (`p_holm = 0.78–1.00`), DINO 2-way (`p = 0.41–0.94`), or CLIP-Text 2-way (`p = 0.58–0.95`)** vs `Parent_76b` or `R0`.
    - `SpatialTokenHead` remained collapsed (`attn_map_pairwise_cos = 0.969–0.979`, `attn_entropy_norm_01 = 0.939–0.955`), and side-by-side visual grids (`grid_79_continuation_sub01.jpg`) show virtually identical decoded images across all 6 checkpoints.
 
-5. **Actionable Next Step (Stage 7.10):** Do **not** keep tweaking low-LR loss weights on a collapsed `SpatialTokenHead`. The two proven bottlenecks are now (a) **escaping `SpatialTokenHead` attention collapse + 376× gradient starvation** (re-initialized/temperature-sharpened spatial queries with dedicated higher LR/loss weight or pooled-feature spatial decoding), and (b) **closing the `-12.68 pp` DINO / `-19.37 pp` supercategory frozen-decoder conditioning gap** (where low-cosine EEG latents sit off the frozen `DiT-DH-XL` conditioning manifold).
+5. **Actionable Next Step (Stage 7.10):** Do **not** keep tweaking low-LR loss weights on a collapsed `SpatialTokenHead`. The two proven bottlenecks are now (a) **escaping `SpatialTokenHead` attention collapse + 376× gradient starvation** (re-initialized/temperature-sharpened spatial queries with dedicated higher LR/loss weight or pooled-feature spatial decoding), and (b) **closing the `-12.68 pp` DINO frozen-decoder conditioning gap** (where low-cosine EEG latents sit off the frozen `DiT-DH-XL` conditioning manifold).
 
 ---
 
@@ -158,15 +169,17 @@ Evaluated over 8 `train_fit` batches (`batch_size = 128`) at `Parent_76b`:
 
 Evaluated on the deterministic 128-stimulus `dev_select` cohort (`sub-01, sub-05, sub-09 × 3 seeds`, `laion/CLIP-ViT-H-14-laion2B-s32B-b79K`, bank-vs-fresh GT image cosine = `0.9500`, linear `DINO→CLIP` ridge probe trained on `train_fit` with `alpha = 300.0`).
 
-#### Table 4A — 3-Point Semantic Text Identification (`128` THINGS concepts, `8` supercategories, living vs inanimate)
+#### Table 4A — 3-Point Semantic Text Identification (`128` THINGS stimuli)
+
+The within-category, supercategory and animacy columns are retracted (invalid taxonomy).
 
 | Evaluation Point | Concept 2-Way | Within-Category 2-Way | Supercategory 2-Way (8-way) | Animacy AUC | Concept Top-1 / Top-5 |
 |---|---:|---:|---:|---:|---:|
-| **Point 1a (Oracle: GT Image → CLIP Bank → Text)** | `100.00%` | `100.00%` | `82.70%` | `71.99%` | `100.0% / 100.0%` |
-| **Point 1b (Oracle: GT DINO → Linear→CLIP → Text)** | `99.67%` | `98.80%` | `83.26%` | `88.25%` | `85.2% / 98.4%` |
-| **Point 2a (EEG → CLIP Head → Text, `1st / avg`)** | `63.00% / 65.85%` | `62.22% / 65.79%` | `72.43% / 76.67%` | `75.77% / 80.74%` | `2.86% / 9.11%` (`1st`) |
-| **Point 2b (EEG → DINO → Linear→CLIP → Text, `1st / avg`)** | `57.70% / 58.60%` | `56.83% / 57.90%` | **`78.01% / 79.76%`** | **`74.64% / 81.28%`** | `1.30% / 5.21%` (`1st`) |
-| **Point 3 (EEG → DINO → Frozen DiT+RAE → CLIP → Text, `1st`)** | `60.28%` | `59.07%` | **`58.64%` (`-19.37 pp` vs 2b!)** | `69.95%` | `2.26% / 8.85%` |
+| **Point 1a (Oracle: GT Image → CLIP Bank → Text)** | `100.00%` | ~~`100.00%`~~ | ~~`82.70%`~~ | ~~`71.99%`~~ | `100.0% / 100.0%` |
+| **Point 1b (Oracle: GT DINO → Linear→CLIP → Text)** | `99.67%` | ~~`98.80%`~~ | ~~`83.26%`~~ | ~~`88.25%`~~ | `85.2% / 98.4%` |
+| **Point 2a (EEG → CLIP Head → Text, `1st / avg`)** | `63.00% / 65.85%` | ~~`62.22% / 65.79%`~~ | ~~`72.43% / 76.67%`~~ | ~~`75.77% / 80.74%`~~ | `2.86% / 9.11%` (`1st`) |
+| **Point 2b (EEG → DINO → Linear→CLIP → Text, `1st / avg`)** | `57.70% / 58.60%` | ~~`56.83% / 57.90%`~~ | ~~`78.01% / 79.76%`~~ | ~~`74.64% / 81.28%`~~ | `1.30% / 5.21%` (`1st`) |
+| **Point 3 (EEG → DINO → Frozen DiT+RAE → CLIP → Text, `1st`)** | `60.28%` | ~~`59.07%`~~ | ~~`58.64%` (`-19.37 pp`)~~ | ~~`69.95%`~~ | `2.26% / 8.85%` |
 
 - **Paired Identical-Cohort (128w × 3 subj × 3 seeds) DINO Latent vs Decoded Image:**
   - Direct predicted DINO latent 2-way (`128w` / `1144w`): **`74.02%` / `74.02%`** (`Top-1 = 1.04%`)
@@ -184,7 +197,7 @@ Evaluated on the deterministic 128-stimulus `dev_select` cohort (`sub-01, sub-05
 | `0.75` | `11.44×` | `56.21%` | `60.49%` | `0.1580` | `0.2318` | `60.89%` |
 | `1.00` | `15.25×` (current) | `56.43%` | **`61.37%`** | **`0.1602`** | **`0.2355`** | **`61.53%`** |
 
-- **Result:** The `15.25×` full spatial RMS restoration is **genuinely beneficial**, not harmful — reducing `s_frac` degrades DINO 2-way (`-3.26 pp` at `0.00`), Pixel-r (`-0.0106`), SSIM (`-0.0264`), and CLIP-Text (`-2.54 pp`).
+- **Result:** Full spatial RMS restoration beats removing the spatial component. The sweep is one seed and not monotonic. Setting `s_frac` to zero degrades DINO 2-way (`-3.26 pp`), Pixel-r (`-0.0106`), SSIM (`-0.0264`), and CLIP-Text (`-2.54 pp`).
 
 ![Stage 7.9A 3-Point CLIP Text and s_frac Sweep](assets/stage7_9/fig_79a_clip_text_3point_and_sfrac.png)
 
@@ -198,7 +211,7 @@ All five continuation runs trained for exactly **6 epochs** (`batch_size = 128`,
 - **`R1` (Spatial Cosine):** `R0` + `0.5 * (1 - cos(S_hat, S))` on zero-mean flattened 4×4 spatial residuals.
 - **`R2` (Assembled 16×16 Angular):** `R1` + `0.25 * (1 - cos(vec(Z_hat - mu), vec(Z - mu)))` through the differentiable latent composition graph.
 - **`R2_dct` (15-Mode Inverse-Variance DCT):** `R1` + `0.25 * L_dct_bal` (15 non-DC modes, inverse-variance capped at `5×` median).
-- **`R3_rep` (Stage 7.9C Repetition-Aware):** Started from best 7.9B checkpoint (`R0`) + `0.1 * (1 - cos(h_v1, sg(h_v2)))` using same-subject, same-stimulus cross-session-preferring second repetitions (strictly excluded from contrastive negatives).
+- **`R3_rep` (Stage 7.9C Repetition-Aware):** Started from best 7.9B checkpoint (`R0`) + `0.1 * (1 - cos(h_v1, h_v2))` using same-subject, same-stimulus cross-session-preferring second repetitions (strictly excluded from contrastive negatives).
 
 ### Table 5A — Latent Geometry, Calibration, & Spatial Attention (9-Subject Macro on `dev_select`)
 
@@ -240,8 +253,8 @@ Inspecting the 12-stimulus side-by-side decoded image grid confirms the quantita
 - **What Stage 7.9 definitively proved:**
   1. The evaluation harness is now mathematically clean (exact `50.00%` constant-mean null, zero tokens below 50%).
   2. Multi-task auxiliary heads (`CLIP ViT-H`, `L06`) **cooperate** (`cos = +0.25 to +0.85`), never conflict.
-  3. The `15.25×` spatial scale helps reconstruction monotonically, but the spatial head itself is trapped in a **uniform-attention (`cos = 0.986`), 376× gradient-starved local minimum**.
-  4. The **single largest remaining bottleneck is the `-12.68 pp` DINO / `-19.37 pp` supercategory loss inside the frozen `DiT-DH-XL` + `Base RAE` decoding step**, because EEG predictions (`cos ~ 0.07–0.10`) sit far off the clean DINO conditioning manifold that the pretrained DiT expects.
+  3. The `15.25×` spatial scale beats a zero spatial component, but the spatial head itself is trapped in a **uniform-attention (`cos = 0.986`), 376× gradient-starved local minimum**.
+  4. The **largest measured gap is the `-12.68 pp` DINO loss inside the frozen `DiT-DH-XL` + `Base RAE` decoding step**, because EEG predictions (`cos ~ 0.07–0.10`) sit far off the clean DINO conditioning manifold that the pretrained DiT expects.
 - **Recommended Stage 7.10 Priorities (in order):**
   1. **Break `SpatialTokenHead` collapse directly:** Either (a) decode 4×4 spatial tokens directly from the already-denoised `AttentivePool` representation (or posterior-masked UBM tokens) instead of uniform 63-token attention, or (b) re-initialize `SpatialTokenHead` with larger query scale / temperature-sharpened attention + **100× higher spatial gradient weighting** (`w_spatial` matched to `dino_ret` gradient norm) and diversity regularization.
-  2. **Bridge the `-12.68 pp` / `-19.37 pp` latent-to-decoder manifold gap:** Train a lightweight **EEG-latent → clean-DINO flow/diffusion prior** (or conditional denoising mapper from predicted noisy DINO + CLIP-head latents onto the clean 256×768 DINO manifold on `train_fit` only), directly targeting the gap between `74.02%` latent retrieval / `78.01%` supercategory accuracy and `61.34%` / `58.64%` decoded images.
+  2. **Bridge the `-12.68 pp` latent-to-decoder manifold gap:** Train a lightweight **EEG-latent → clean-DINO flow/diffusion prior** (or conditional denoising mapper from predicted noisy DINO + CLIP-head latents onto the clean 256×768 DINO manifold on `train_fit` only), directly targeting the gap between `74.02%` latent retrieval and `61.34%` decoded-image retrieval.

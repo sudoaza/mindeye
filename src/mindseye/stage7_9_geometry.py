@@ -9,6 +9,7 @@ reconstruct_native_base_latent -> frozen DiT-DH-XL + Base RAE) and zero sealed a
 from __future__ import annotations
 
 import math
+import warnings
 from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
@@ -46,7 +47,7 @@ CLIP_TEXT_TEMPLATES: tuple[str, ...] = (
     "{}",
 )
 
-# Zero-leakage text-only supercategory definitions (classified strictly from English concept string!)
+# Stage 7.9 CLIP-text supercategory prompts: retracted, see `assign_supercategories_text_only`.
 THINGS_SUPERCATEGORY_PROMPTS: dict[str, tuple[str, ...]] = {
     "animal": (
         "an animal, mammal, bird, fish, insect, or reptile",
@@ -546,11 +547,15 @@ def assign_supercategories_text_only(
     supercategory_text_embeds: Mapping[str, np.ndarray],
     concepts: Sequence[str],
 ) -> dict[str, Any]:
-    """Zero-leakage supercategory assignment using ONLY CLIP text-to-text similarity on concept strings.
+    """INVALID as ground truth; kept only so Stage 7.9 stays reproducible.
+
+    CLIP text similarity put 73/128 cohort stimuli in `tool_hardware` and none in `animal`. Use the
+    frozen THINGS annotations in `stage7_10_annotations` instead.
 
     Never touches any EEG or image pixels. Every concept's assigned category & margin is returned
     for transparent auditing.
     """
+    warnings.warn("CLIP-derived supercategories are not valid ground truth; use stage7_10_annotations", stacklevel=2)
     cat_names = sorted(supercategory_text_embeds.keys())
     C = np.stack([np.asarray(supercategory_text_embeds[c], dtype=np.float64) for c in cat_names], axis=0)
     C = C / np.maximum(np.linalg.norm(C, axis=1, keepdims=True), 1e-12)
