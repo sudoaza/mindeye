@@ -32,10 +32,31 @@ POLICIES: dict[str, Policy] = {
     "P1": Policy((0, 500)),
     "P2": Policy((100, 400)),
     "P3": Policy((100, 300)),
+    "P3b": Policy((100, 295)),  # inventory only: just below the shortest usual stimulus interval (199 ms)
     "P4": Policy((100, 250)),
     "P5": Policy((0, 500), protected=("sealed",), onset_only=("dev_select", "dev_calib", "dev_eval_unsealed")),
     "P6a": Policy((0, 500), protected=("dev_select", "dev_calib", "sealed"), released=("dev_eval_unsealed",)),
     "P6b": Policy((100, 300), protected=("dev_select", "dev_calib", "sealed"), released=("dev_eval_unsealed",)),
+}
+
+# Fixed before any Stage 7.12 prediction was scored.
+PREREGISTRATION: dict[str, Any] = {
+    "primary": "frozen UBM L12 ridge, dev_select single-trial centered cosine and pairwise ID, macro over 9 subjects",
+    "reference": "P0: the 0-500 ms windows used so far, readout_train images only",
+    "candidates": ["P2", "P3", "P4", "each also with the never-reserved unused images"],
+    "candidate_choice": "highest dev_select single-trial cosine among candidates; only that one is scored on dev_calib",
+    "pass_requires_all": [
+        "zero raw samples shared with dev_select, dev_calib, dev_eval and sealed windows of the same policy",
+        "relative cosine gain over the reference >= 10%",
+        "pairwise ID gain over the reference >= 2 percentage points with a paired bootstrap CI above 0",
+        "pairwise ID improves in at least 8 of 9 subjects",
+        "all of the above on dev_calib as well",
+        "the gain survives on neighbourhood images when training windows within 1 s of them are removed: "
+        "at least 10% cosine and 2 points pairwise ID over the equally guarded reference",
+    ],
+    "matched_vs_all": "matched = the reference trials re-windowed (signal selection); all = every admitted trial (data)",
+    "masking": "samples outside the window are set to 0 (the robust-scaled median); no time stretching",
+    "P5": "diagnostic only, never a candidate; scored separately on windows with and without shared samples",
 }
 
 
@@ -74,14 +95,17 @@ def _has_onset(sorted_onsets: np.ndarray, lo: np.ndarray, hi: np.ndarray) -> np.
     return np.searchsorted(sorted_onsets, hi, "left") > np.searchsorted(sorted_onsets, lo, "right")
 
 
-def near_role(ev: Events, roles: Sequence[str], before: int, after: int) -> np.ndarray:
-    """Rows with an onset of `roles` strictly within `before` samples before or `after` samples after their own onset."""
-    codes = [ROLE[r] for r in roles]
+def near(ev: Events, mask: np.ndarray, before: int, after: int) -> np.ndarray:
+    """Rows with an onset of `mask` strictly within `before` samples before or `after` samples after their own onset."""
     out = np.zeros(len(ev), bool)
     for rows in ev.recordings():
         on = ev.onset[rows]
-        out[rows] = _has_onset(on[np.isin(ev.role[rows], codes)], on - before, on + after)
+        out[rows] = _has_onset(on[mask[rows]], on - before, on + after)
     return out
+
+
+def near_role(ev: Events, roles: Sequence[str], before: int, after: int) -> np.ndarray:
+    return near(ev, np.isin(ev.role, [ROLE[r] for r in roles]), before, after)
 
 
 def retained(ev: Events, policy: Policy, *, trainable: Sequence[str] = TRAINABLE) -> np.ndarray:
@@ -111,6 +135,47 @@ def shared_samples(ev: Events, rows: np.ndarray, window: tuple[int, int], other:
         lo, hi = (np.clip(ev.onset[mine] + w, 0, n) for w in window)
         out[mine] = covered[hi] - covered[lo]
     return out
+
+
+def filter_leakage(sfreq: float, band_hz: tuple[float, float], notch_hz: Sequence[float], length: int, lags: Sequence[int]) -> dict[str, Any]:
+    """Share of a window's filtered energy that comes from raw samples elsewhere, for white input.
+
+    Same MNE defaults as the UBM processor (zero-phase FIR notch with harmonics, then band-pass). `lags` are onset
+    differences in samples between the training window and the window it may leak from; both have `length` samples.
+    """
+    import mne
+
+    n = 2 * int(40 * sfreq) + 1
+    x = np.zeros((1, n))
+    x[0, n // 2] = 1.0
+    freqs = sorted({float(f) for b in notch_hz for f in np.arange(b, min(sfreq / 2, 301), b) if f * 1.0025 + 0.5 < sfreq / 2})
+    h = mne.filter.notch_filter(x, sfreq, freqs, phase="zero", filter_length="auto", verbose=False)
+    energy = mne.filter.filter_data(h, sfreq, *band_hz, verbose=False)[0] ** 2
+    t = np.arange(n) - n // 2
+    overlap = lambda lag: np.clip(length - np.abs(t - lag), 0, None)  # noqa: E731
+    return {
+        "energy_beyond_ms": {str(a): float(energy[np.abs(t) > a * sfreq / 1000].sum() / energy.sum()) for a in (10, 50, 100, 500, 1000, 5000)},
+        "window_energy_from_window_at_lag": {str(k): float((energy * overlap(k)).sum() / (length * energy.sum())) for k in lags},
+    }
+
+
+def observation_metrics(pred: Any, stim: np.ndarray, gt: Any, train_mean: Any, center: Any) -> dict[str, np.ndarray]:
+    """Per-trial cosine (after subtracting `center` and the gallery mean) and pairwise ID against all of `gt`."""
+    import torch.nn.functional as F
+
+    g = gt.to(pred.device)
+    idx = np.asarray(stim)
+    cos = F.cosine_similarity(pred - center.to(pred.device), (g - g.mean(0))[idx], dim=1)
+    sim = F.normalize(pred - train_mean.to(pred.device), dim=1) @ F.normalize(g - train_mean.to(pred.device), dim=1).T
+    true = sim.gather(1, _index(idx, pred.device))
+    better = (sim > true).sum(1) + 0.5 * ((sim == true).sum(1) - 1)
+    return {"cosine": cos.double().cpu().numpy(), "two_way": (1 - better / (len(g) - 1)).double().cpu().numpy()}
+
+
+def _index(idx: np.ndarray, device: Any) -> Any:
+    import torch
+
+    return torch.as_tensor(idx, device=device, dtype=torch.long)[:, None]
 
 
 def policy_report(ev: Events, keep: np.ndarray, policy: Policy, n_images: int) -> dict[str, Any]:

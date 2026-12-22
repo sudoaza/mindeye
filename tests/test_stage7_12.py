@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
+import torch
 
 from mindseye.stage7_12_retention import (
     EVAL_ROLES,
@@ -11,8 +12,10 @@ from mindseye.stage7_12_retention import (
     TRAINABLE,
     Events,
     combine_reports,
+    filter_leakage,
     neighbourhood_images,
     near_role,
+    observation_metrics,
     policy_report,
     retained,
     shared_samples,
@@ -90,3 +93,22 @@ def test_combined_report_and_fixed_subset():
 def test_unsorted_events_are_rejected():
     with pytest.raises(ValueError):
         Events(np.array([0, 0]), np.array([10, 5]), np.zeros(2, int), np.zeros(2, int), np.array([99, 99]), 1000.0, 100)
+
+
+def test_filter_leakage_is_local_and_falls_with_distance():
+    r = filter_leakage(1000.0, (0.1, 75.0), (50.0, 60.0), 200, [0, 200, 400, 1000])
+    w = [r["window_energy_from_window_at_lag"][k] for k in ("0", "200", "400", "1000")]
+    assert w[0] > 0.9 and w[0] > w[1] > w[2] > w[3] >= 0 and w[1] < 0.05
+    assert r["energy_beyond_ms"]["1000"] < 0.001
+
+
+def test_observation_metrics_match_stimulus_metrics():
+    from mindseye.stage7_11_global import vector_metrics
+
+    gen = torch.Generator().manual_seed(0)
+    gt = torch.randn(40, 16, generator=gen)
+    pred, mu = gt + 2 * torch.randn(40, 16, generator=gen), torch.zeros(16)
+    got = observation_metrics(pred, np.arange(40), gt, mu, pred.mean(0))
+    want = vector_metrics(pred, gt, mu)[1]
+    for k in ("cosine", "two_way"):
+        np.testing.assert_allclose(got[k], want[k], atol=1e-5)
