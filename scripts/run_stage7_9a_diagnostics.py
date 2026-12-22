@@ -1300,7 +1300,7 @@ def main() -> None:
         sub01_s5_neuro_cache_json=args.sub01_s5_neuro_cache_json, things_root=args.things_root,
         split_seed=args.split_seed, k_per_electrode=args.k_per_electrode,
     )
-    _, image_paths, _, _ = s705._load_subject_splits_and_ubm_designs(s705_args, all_subjects, device)
+    _, image_paths, _, _ = s705._load_subject_splits_and_ubm_designs(s705_args, train_subjects, device)
     canon = reconstruct_canonical_stage71_splits(args.sub01_s5_neuro_cache_json, split_seed=int(args.split_seed))
     tr_ids = list(canon["train_fit_ids"])
     sel_ids_canon = list(canon["dev_select_ids"])

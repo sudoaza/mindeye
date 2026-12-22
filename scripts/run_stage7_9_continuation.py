@@ -486,7 +486,7 @@ def main() -> None:
         split_seed=args.split_seed, k_per_electrode=args.k_per_electrode,
     )
     all_subjs = list(STAGE7_1_TRAIN_SUBJECTS) + list(STAGE7_1_TRANSFER_SUBJECTS)
-    _, image_paths, _, _ = s705._load_subject_splits_and_ubm_designs(s705_args, all_subjs, device)
+    _, image_paths, _, _ = s705._load_subject_splits_and_ubm_designs(s705_args, train_subjects, device)
     canon = reconstruct_canonical_stage71_splits(args.sub01_s5_neuro_cache_json, split_seed=int(args.split_seed))
     tr_ids = list(canon["train_fit_ids"])
     sel_ids_canon = list(canon["dev_select_ids"])
