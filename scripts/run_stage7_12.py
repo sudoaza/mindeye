@@ -326,7 +326,8 @@ class Encoder:
     def run(self, name: str, splits: Mapping[str, Obs], needed: np.ndarray, reference: np.ndarray) -> None:
         """Fill `features[name]`. The basis and the subject means come from the reference trials only."""
         t0, fit = time.time(), splits["fit_all"]
-        pick = np.sort(np.random.default_rng(0).choice(np.flatnonzero(reference), s711.PCA_FIT_TRIALS, replace=False))
+        ref = np.flatnonzero(reference)
+        pick = np.sort(np.random.default_rng(0).choice(ref, min(s711.PCA_FIT_TRIALS, len(ref)), replace=False))
         mean, q, scale, kept = s711._token_basis(torch.cat([self.tokens(name, fit, r).cpu() for r in self._batches(fit, pick)]), self.ctx.device)
         n = 0
         for split, obs in splits.items():
