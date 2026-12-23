@@ -89,10 +89,11 @@ def _download(source, root, relative, size):
             raise ValueError(f"NEMAR digest mismatch: {relative}")
 
 
-def download_ranged(source, root, relative, size, connections=16, chunk=4 * 1024 * 1024, attempts=8):
+def download_ranged(source, root, relative, size, connections=32, chunk=4 * 1024 * 1024, patience_s=8, attempts=60):
     """Fetch one large file over parallel byte ranges and require the published SHA-256.
 
-    Single connections to the US bucket can drop below 0.1 MB/s from Europe; many of them together do not.
+    From Europe the speed of single connections to the US bucket varies from 0.02 to 1 MB/s, so a connection that has not
+    finished its range after `patience_s` is replaced and the range continues at the same byte.
     """
     dest, url = root / relative, f"{source}/{quote(relative, safe='/')}"
     with urlopen(Request(url, method="HEAD"), timeout=60) as response:
@@ -103,17 +104,22 @@ def download_ranged(source, root, relative, size, connections=16, chunk=4 * 1024
         url = response.geturl()
 
     def fetch(start):
-        end = min(start + chunk, size) - 1
-        for attempt in range(attempts):
+        want, data, error = min(chunk, size - start), bytearray(), None
+        for _ in range(attempts):
+            opened = time.monotonic()
             try:
-                with urlopen(Request(url, headers={"Range": f"bytes={start}-{end}"}), timeout=30) as response:
-                    data = response.read()
-                if response.status == 206 and len(data) == end - start + 1:
-                    return data
-            except (OSError, HTTPException) as error:
-                print(f"{relative} at {start}, attempt {attempt + 1}: {error!r}", file=sys.stderr, flush=True)
-            time.sleep(min(2 ** attempt, 20))
-        raise ValueError(f"Incomplete NEMAR download: {relative} at byte {start}")
+                headers = {"Range": f"bytes={start + len(data)}-{start + want - 1}"}
+                with urlopen(Request(url, headers=headers), timeout=patience_s) as response:
+                    if response.status != 206:
+                        raise ValueError(f"Range request was ignored for {relative}")
+                    while time.monotonic() - opened < patience_s and (part := response.read1(65536)):
+                        data += part
+            except (OSError, HTTPException) as failure:
+                error = failure
+                time.sleep(0.5)
+            if len(data) == want:
+                return data
+        raise ValueError(f"Incomplete NEMAR download: {relative} at byte {start}: {error!r}")
 
     checksum = hashlib.sha256()
     with ThreadPoolExecutor(connections) as pool, _new_file(dest) as stream:
