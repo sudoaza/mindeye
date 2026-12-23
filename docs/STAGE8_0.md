@@ -95,3 +95,18 @@ Do not start the full run yet. First compare the 230 ms rule with a 500 ms rule 
   Expect roughly 40-60 minutes on an L4-class GPU, including rebuilding `targets.pt`.
 - NOD check, partial: our Stage 3 docs record NOD presentations as 800 ms followed by fixation, so one image spans about three 250 ms updates. A single-subject NOD subset (sub-01, ImageNet session, 441 MB) is in local `data/raw/nod`; the remaining subjects would need downloading, and no NOD stream has been built for INMORTAL yet.
 - Full training has still not been started.
+
+## Timing comparison: 230 ms vs 500 ms (sub-01, sub-02, warmup-only, no DiT)
+
+Ran on 1x `NVIDIA A100-SXM4-80GB` ($2.19/h, ~18 min total including `targets.pt` rebuild, ~$0.63; pod terminated immediately). Identical 2-epoch warmup budget, seed, and causal cache; results saved in `docs/assets/stage8_0/timing.json`.
+
+| Target min age | Mode | Global cosine (before -> after) | Global pairwise (before -> after) | Spatial pairwise (before -> after) | Dev images |
+|---|---|---|---|---|---|
+| 230 ms | Stateless | 0.0033 -> 0.0083 | 51.1% -> 52.8% | 50.4% -> 50.3% | 274 |
+| 230 ms | Recurrent | 0.0047 -> 0.0092 | 51.6% -> 53.1% | 50.2% -> 50.2% | 274 |
+| 500 ms | Stateless | 0.0167 -> 0.0273 | 55.5% -> 59.6% | 55.4% -> 55.4% | 226 |
+| 500 ms | Recurrent | 0.0177 -> 0.0294 | 56.1% -> 59.9% | 55.2% -> 54.3% | 226 |
+
+- **500 ms wins clearly** (+6.8 points pairwise ID, 3.2x global cosine, and +4.0 to +5.0 points spatial pairwise over 230 ms), because it aligns with the pretrained readout's 500-550 ms response window instead of fighting it.
+- `targets.pt` (875 MB) is now saved on the volume at `/workspace/things-eeg2/stage8_0/targets.pt`.
+- **NOD on volume:** `/workspace/mindeye/data/raw/nod` already holds `sub-01`, `sub-02`, and `sub-03` (800 ms stimulus presentations).

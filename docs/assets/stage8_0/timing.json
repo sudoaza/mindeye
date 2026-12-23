@@ -1,0 +1,312 @@
+{
+  "230": {
+    "after": {
+      "recurrent": {
+        "effective_rank_global": 181.23317502846925,
+        "global_cosine": 0.009232194162905216,
+        "global_cosine_after_two_updates": 0.005436024162918329,
+        "global_cosine_first_update": 0.013031814247369766,
+        "global_cosine_se": 0.00378652336075902,
+        "global_pairwise": 0.5313605666160583,
+        "global_pairwise_se": 0.016549820080399513,
+        "images": 274,
+        "predicted_rms_over_target": 0.08926990628242493,
+        "spatial_cosine": 1.1675603673211299e-05,
+        "spatial_cosine_se": 0.003133962629362941,
+        "spatial_pairwise": 0.5024107694625854,
+        "spatial_pairwise_se": 0.017351819202303886,
+        "updates": 312
+      },
+      "stateless": {
+        "effective_rank_global": 181.9992497025166,
+        "global_cosine": 0.008306094445288181,
+        "global_cosine_after_two_updates": 0.00585681339725852,
+        "global_cosine_first_update": 0.011396311223506927,
+        "global_cosine_se": 0.0038140742108225822,
+        "global_pairwise": 0.5282345414161682,
+        "global_pairwise_se": 0.016872189939022064,
+        "images": 274,
+        "predicted_rms_over_target": 0.10006728023290634,
+        "spatial_cosine": -0.00019068831170443445,
+        "spatial_cosine_se": 0.0033782259561121464,
+        "spatial_pairwise": 0.5034156441688538,
+        "spatial_pairwise_se": 0.017167532816529274,
+        "updates": 312
+      }
+    },
+    "before": {
+      "recurrent": {
+        "effective_rank_global": 174.62321919377317,
+        "global_cosine": 0.004696275107562542,
+        "global_cosine_after_two_updates": -0.0009688255959190428,
+        "global_cosine_first_update": 0.010031976737082005,
+        "global_cosine_se": 0.0039894310757517815,
+        "global_pairwise": 0.515868604183197,
+        "global_pairwise_se": 0.017361871898174286,
+        "images": 274,
+        "predicted_rms_over_target": 0.08108922839164734,
+        "spatial_cosine": 0.003234387608245015,
+        "spatial_cosine_se": 0.004258958622813225,
+        "spatial_pairwise": 0.5021055340766907,
+        "spatial_pairwise_se": 0.016973931342363358,
+        "updates": 312
+      },
+      "stateless": {
+        "effective_rank_global": 174.9891555836239,
+        "global_cosine": 0.0033171724062412977,
+        "global_cosine_after_two_updates": -0.004019467160105705,
+        "global_cosine_first_update": 0.010243254713714123,
+        "global_cosine_se": 0.00403318926692009,
+        "global_pairwise": 0.5113232135772705,
+        "global_pairwise_se": 0.01755307987332344,
+        "images": 274,
+        "predicted_rms_over_target": 0.09690114855766296,
+        "spatial_cosine": 0.002955581061542034,
+        "spatial_cosine_se": 0.004323809873312712,
+        "spatial_pairwise": 0.5040640830993652,
+        "spatial_pairwise_se": 0.016660472378134727,
+        "updates": 312
+      }
+    },
+    "development": {
+      "sequences": 252,
+      "supervised": 312,
+      "updates": 1141
+    },
+    "gradients_first": {
+      "clip": {
+        "auxiliary": 0.2691574749781212,
+        "dino_diffusion": 0.0033617476745974426,
+        "dino_global": 4.9231981512386466e-05,
+        "dino_spatial": 0.008190745044056674,
+        "feedback": 0.9253078628307148,
+        "pool": 0.6748302581844545,
+        "ubm_diffusion": 0.5192613496654899
+      },
+      "dino_cosine": {
+        "auxiliary": 0.0,
+        "dino_diffusion": 0.2924846955743839,
+        "dino_global": 0.062075151877281916,
+        "dino_spatial": 0.19286831411640284,
+        "feedback": 0.13146065060956158,
+        "pool": 0.09784476822000633,
+        "ubm_diffusion": 0.06430129089013226
+      },
+      "dino_retrieval": {
+        "auxiliary": 0.0,
+        "dino_diffusion": 0.45558653419167605,
+        "dino_global": 0.3330680560287315,
+        "dino_spatial": 0.003215501278573409,
+        "feedback": 0.47348737754777925,
+        "pool": 0.3609560413496848,
+        "ubm_diffusion": 0.20319575766050868
+      },
+      "dino_velocity": {
+        "auxiliary": 0.0,
+        "dino_diffusion": 0.5747645291821849,
+        "dino_global": 0.321059876807989,
+        "dino_spatial": 0.22948986170229357,
+        "feedback": 0.5468086103646111,
+        "pool": 0.3935900900313484,
+        "ubm_diffusion": 0.2618323350300655
+      },
+      "l06": {
+        "auxiliary": 0.015896439713500125,
+        "dino_diffusion": 0.00011929907106467834,
+        "dino_global": 1.7173967980817627e-06,
+        "dino_spatial": 0.0002724066014731211,
+        "feedback": 0.0346507059952012,
+        "pool": 0.02667854765864856,
+        "ubm_diffusion": 0.01929737780919085
+      },
+      "ubm_repeat": {
+        "auxiliary": 0.0,
+        "dino_diffusion": 0.0,
+        "dino_global": 0.0,
+        "dino_spatial": 0.0,
+        "feedback": 0.0,
+        "pool": 0.0,
+        "ubm_diffusion": 0.0
+      },
+      "ubm_velocity": {
+        "auxiliary": 0.0,
+        "dino_diffusion": 0.00025357268111952393,
+        "dino_global": 1.7260841469227134e-06,
+        "dino_spatial": 0.00038915174239696456,
+        "feedback": 0.19402556853443081,
+        "pool": 3.6166674162130965e-06,
+        "ubm_diffusion": 0.10241748834701225
+      }
+    },
+    "min_age_ms": 230,
+    "train": {
+      "sequences": 8747,
+      "supervised": 20497,
+      "updates": 20616
+    },
+    "wall_s": 412.6517448425293,
+    "warmup": {
+      "peak_gib": 9.740870952606201,
+      "updates_per_s": 131.89669180683956,
+      "wall_s": 312.60829639434814
+    }
+  },
+  "500": {
+    "after": {
+      "recurrent": {
+        "effective_rank_global": 154.1273699237004,
+        "global_cosine": 0.029352599754929543,
+        "global_cosine_after_two_updates": 0.031175488606095314,
+        "global_cosine_first_update": 0.029416341334581375,
+        "global_cosine_se": 0.005195484030991793,
+        "global_pairwise": 0.5988134741783142,
+        "global_pairwise_se": 0.018494555726647377,
+        "images": 226,
+        "predicted_rms_over_target": 0.11096853017807007,
+        "spatial_cosine": 0.009516182355582714,
+        "spatial_cosine_se": 0.003929374273866415,
+        "spatial_pairwise": 0.5426614284515381,
+        "spatial_pairwise_se": 0.018408212810754776,
+        "updates": 259
+      },
+      "stateless": {
+        "effective_rank_global": 155.08116680764803,
+        "global_cosine": 0.027252210304141045,
+        "global_cosine_after_two_updates": 0.027515947818756104,
+        "global_cosine_first_update": 0.027778390794992447,
+        "global_cosine_se": 0.005167865194380283,
+        "global_pairwise": 0.596473217010498,
+        "global_pairwise_se": 0.018373221158981323,
+        "images": 226,
+        "predicted_rms_over_target": 0.12503163516521454,
+        "spatial_cosine": 0.010560186579823494,
+        "spatial_cosine_se": 0.004013416822999716,
+        "spatial_pairwise": 0.5535004734992981,
+        "spatial_pairwise_se": 0.018144823610782623,
+        "updates": 259
+      }
+    },
+    "before": {
+      "recurrent": {
+        "effective_rank_global": 151.40084440973382,
+        "global_cosine": 0.017663108184933662,
+        "global_cosine_after_two_updates": 0.02026180364191532,
+        "global_cosine_first_update": 0.018189148977398872,
+        "global_cosine_se": 0.004418989643454552,
+        "global_pairwise": 0.5607112050056458,
+        "global_pairwise_se": 0.019492968916893005,
+        "images": 226,
+        "predicted_rms_over_target": 0.08754929155111313,
+        "spatial_cosine": 0.015466516837477684,
+        "spatial_cosine_se": 0.004889769479632378,
+        "spatial_pairwise": 0.551812469959259,
+        "spatial_pairwise_se": 0.018808837980031967,
+        "updates": 259
+      },
+      "stateless": {
+        "effective_rank_global": 153.78196629431213,
+        "global_cosine": 0.01670696586370468,
+        "global_cosine_after_two_updates": 0.021901387721300125,
+        "global_cosine_first_update": 0.01554837916046381,
+        "global_cosine_se": 0.004492255859076977,
+        "global_pairwise": 0.5551982522010803,
+        "global_pairwise_se": 0.01942766085267067,
+        "images": 226,
+        "predicted_rms_over_target": 0.1009380891919136,
+        "spatial_cosine": 0.014395940117537975,
+        "spatial_cosine_se": 0.005032647866755724,
+        "spatial_pairwise": 0.5539822578430176,
+        "spatial_pairwise_se": 0.01904338039457798,
+        "updates": 259
+      }
+    },
+    "development": {
+      "sequences": 223,
+      "supervised": 259,
+      "updates": 958
+    },
+    "gradients_first": {
+      "clip": {
+        "auxiliary": 0.21379398148775858,
+        "dino_diffusion": 0.001953268304732374,
+        "dino_global": 4.73416996916952e-05,
+        "dino_spatial": 0.006497463373045215,
+        "feedback": 0.5842459361256057,
+        "pool": 0.452014559470654,
+        "ubm_diffusion": 0.29240327761390567
+      },
+      "dino_cosine": {
+        "auxiliary": 0.0,
+        "dino_diffusion": 0.3124132890094137,
+        "dino_global": 0.05911598844225204,
+        "dino_spatial": 0.1955118936993753,
+        "feedback": 0.10501438502115802,
+        "pool": 0.08384158195754574,
+        "ubm_diffusion": 0.05015286580693861
+      },
+      "dino_retrieval": {
+        "auxiliary": 0.0,
+        "dino_diffusion": 0.4252113454953401,
+        "dino_global": 0.2983102022399624,
+        "dino_spatial": 0.0031009555956187295,
+        "feedback": 0.35439574505364624,
+        "pool": 0.2942356492420587,
+        "ubm_diffusion": 0.14161415496279167
+      },
+      "dino_velocity": {
+        "auxiliary": 0.0,
+        "dino_diffusion": 0.5573292938341912,
+        "dino_global": 0.29313930921057585,
+        "dino_spatial": 0.24279440591610182,
+        "feedback": 0.39660221407684737,
+        "pool": 0.323133373781187,
+        "ubm_diffusion": 0.18317711135888323
+      },
+      "l06": {
+        "auxiliary": 0.013255890612877332,
+        "dino_diffusion": 9.144634692812486e-05,
+        "dino_global": 1.8175815632684594e-06,
+        "dino_spatial": 0.0002535222410817504,
+        "feedback": 0.02108432925700673,
+        "pool": 0.017888206500065926,
+        "ubm_diffusion": 0.011743544501222024
+      },
+      "ubm_repeat": {
+        "auxiliary": 0.0,
+        "dino_diffusion": 0.0,
+        "dino_global": 0.0,
+        "dino_spatial": 0.0,
+        "feedback": 0.0,
+        "pool": 0.0,
+        "ubm_diffusion": 0.0
+      },
+      "ubm_velocity": {
+        "auxiliary": 0.0,
+        "dino_diffusion": 0.0002759229009501673,
+        "dino_global": 1.7610731080002992e-06,
+        "dino_spatial": 0.00037352054135007963,
+        "feedback": 0.1811000408458777,
+        "pool": 4.801091304953975e-06,
+        "ubm_diffusion": 0.09023680387593723
+      }
+    },
+    "min_age_ms": 500,
+    "train": {
+      "sequences": 7863,
+      "supervised": 17770,
+      "updates": 17878
+    },
+    "wall_s": 320.6213610172272,
+    "warmup": {
+      "peak_gib": 9.740865230560303,
+      "updates_per_s": 137.4395554623575,
+      "wall_s": 260.1580021381378
+    }
+  },
+  "schema": "stage8_0_timing_v1",
+  "subjects": [
+    "sub-01",
+    "sub-02"
+  ],
+  "zero_sealed_access": true
+}
