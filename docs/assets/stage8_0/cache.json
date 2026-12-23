@@ -1,0 +1,55 @@
+{
+  "bytes_all_180": 5136308640.0,
+  "bytes_total": 1141401920,
+  "contract": {
+    "channel_order": "per_recording",
+    "clamp": 20.0,
+    "config_sha256": "e60b67f7346927e7e781cdba48a7d1071793f8095f23703b0cd9bbc25a21b8fb",
+    "filter_hz": [
+      0.1,
+      75.0
+    ],
+    "frequency_hz": 200.0,
+    "load_encoder": "(model: Union[Literal['xtiny', 'tiny', 'small', 'base'], str, pathlib.Path], *, device: Literal['eeg', 'meg', 'ieeg', 'fmri', 'fnirs'], revision: str | None = None, progress: bool = True) -> neuraltrain.pretrain.encoder.PretrainedEncoder",
+    "load_processor": "(model: Union[Literal['xtiny', 'tiny', 'small', 'base'], str, pathlib.Path], *, device: Literal['eeg', 'meg', 'ieeg', 'fmri', 'fnirs'], revision: str | None = None) -> universal_brain.processor.Processor",
+    "modality": "eeg",
+    "notch_hz": [
+      50.0,
+      60.0
+    ],
+    "picks": [
+      "eeg"
+    ],
+    "pooling": "unweighted mean over native neural tokens in float32",
+    "position_frame": "mni",
+    "position_units": "meters (MNI305)",
+    "repo": "facebook/universal-brain-base",
+    "revision": "c1037dab736c085c169bac5eccf19ce5b40ca60e",
+    "scaler": "RobustScaler",
+    "source_hashes": {
+      "checkpoints.py": "93350d84fd915364e9dd9df6d2a37d76c9ff530cc6122f046431466ae6b3634b",
+      "processor.py": "f1b15ee33126304f945246fdade829115033aec9c71ec00b0fbe1de865a36ffc"
+    },
+    "source_revision": "8bb91c7dfe6336eb3839436aee4568d4b9bad0ed",
+    "time_patch_samples": 100,
+    "token_order": "channel then time; final partial patch right-zero-padded",
+    "width": 768
+  },
+  "filter_energy_after_ms": {
+    "10": 0.9155752755838988,
+    "100": 0.039980482169396765,
+    "1000": 0.0012371981858375445,
+    "20": 0.11765904523173994,
+    "250": 0.00829983771268088,
+    "50": 0.05293402833272517,
+    "500": 0.0029213395035739,
+    "5000": 5.083656141221378e-05
+  },
+  "process_s_mean": 11.762458002567291,
+  "read_s_mean": 6.795015412569046,
+  "recorded_minutes": 754.8933333333333,
+  "recordings": 40,
+  "schema": "stage8_0_cache_v1",
+  "wall_s": 181.391348361969,
+  "workers": 6
+}

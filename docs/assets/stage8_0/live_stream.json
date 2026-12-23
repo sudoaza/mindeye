@@ -1,0 +1,42 @@
+{
+  "budget_ms": 250,
+  "first_image_after_ms_of_eeg": 500,
+  "gpu": "NVIDIA L4",
+  "max_difference_from_cached_eeg": 0.0009760856628417969,
+  "ms": {
+    "decode": 30.783859725274585,
+    "filter": 1.6227247166063856,
+    "levels_and_dit": 190.35061196807553,
+    "ubm": 22.913604207775172
+  },
+  "peak_gib": 17.729626655578613,
+  "real_time": true,
+  "recording": "ses-04/task-train_run-03",
+  "schema": "stage8_0_live_v1",
+  "subject": "sub-01",
+  "targets": [
+    "stim-train13498",
+    "stim-train09913",
+    "stim-train04966",
+    "stim-train13909",
+    "stim-train05240",
+    "stim-train02536",
+    "stim-train12024",
+    "stim-train03028",
+    "stim-train11090",
+    "stim-train04316",
+    "stim-train08281",
+    "stim-train12130",
+    "stim-train01431",
+    "stim-train13793",
+    "stim-train10418",
+    "stim-train16450",
+    "stim-train15376"
+  ],
+  "total_ms": {
+    "max": 249.55014907754958,
+    "mean": 245.67080061773166
+  },
+  "updates": 17,
+  "zero_sealed_access": true
+}

@@ -1,0 +1,80 @@
+# Stage 8.0: INMORTAL v1 pilot
+
+## Summary
+
+- **The stream works end to end.** Raw EEG goes in, all three recurrent levels run with their own generated feedback, and an image comes out every 250 ms. States stay finite over 240 updates and injected errors fade within a few updates.
+- **It learned a weak signal.** On 274 held-out images from two subjects, pairwise identification of the DINO state rose from 51.6% to 55.3% (standard error 1.6). Shuffled EEG gives 49.5%, removed EEG 49.9%.
+- **Recurrence and feedback show no benefit yet.** Stateless 55.2%, recurrent 54.9%, INMORTAL 55.3%.
+- **Generated images are not usable.** Reconstruction identification is 51.1% (standard error 1.7), so chance level.
+- **Projected full training: about 25-28 h and $18-20 on an L4.** It has not been started.
+
+### Problems and limits
+
+1. **The target timing does not match the pretrained readout.** The specified rule asks for the image shown 230-430 ms before the window end. The pretrained readout describes the image shown 500-550 ms before it. The pilot only partly moved this response.
+2. **The online phase added nothing measurable.** After cached warmup INMORTAL was at 55.1%, after 160 online batches at 55.3%, and the training loss was flat. The phase was short.
+3. **Sequences are short.** The mean is 2.6 updates and only 3.2% of segments reach the configured 8. Images change every 200 ms, so no image persists across updates.
+4. **Real time has no margin on the L4.** Mean 246 ms, maximum 249.6 ms, budget 250 ms, over 17 updates.
+5. **Causal preprocessing costs signal.** The pretrained readout keeps about 77% of its global cosine compared with zero-phase filtering.
+6. **Isolation is not absolute.** The causal filter runs through reserved responses; 0.29% of its energy lies more than 500 ms back.
+7. **Pilot defects, fixed afterwards.** Calibration ran without image feedback, and unfinished warmup gradients could enter the first online step. The history measurements below are the corrected ones.
+8. **The full `pilot.json` and `alignment.json` were lost.** They were on container disk when the pod auto-stopped. `pilot_log.txt` keeps the headline numbers; the loss trace, per-loss gradient tables and corrected alignment data would need a rerun. The checkpoint is safe.
+
+## Data
+
+| | Train | Development |
+|---|---|---|
+| Continuous segments, nine subjects | 37,922 | 5,137 |
+| Updates | 99,648 | not totalled here |
+| Supervised updates | 98,950 | 1,461 (`dev_select`) |
+| Images | 11,275, including all 2,125 unused | 836 |
+
+- A sequence is one uninterrupted piece of one recording. State resets between pieces. No retained window contains reserved samples.
+- 35% of segments have one update and no history. Using `warmup_steps=2` as a loss mask would remove 63% of the supervision, so every update is supervised.
+- All 180 recordings are cached as causal 200 Hz signals (4.9 GB) in `/workspace/things-eeg2/stage8_0`, with SHA-256 checked. Raw files were deleted after conversion. The volume was enlarged from 200 to 210 GB.
+
+## Pilot results (sub-01, sub-02)
+
+| Condition | DINO global cosine | DINO pairwise | Spatial pairwise | Reconstruction pairwise |
+|---|---|---|---|---|
+| INMORTAL before training | 0.0050 | 51.6% | 50.1% | 50.1% |
+| Stateless | 0.0142 | 55.2% | 51.1% | 51.2% |
+| Recurrent | 0.0145 | 54.9% | 50.5% | 51.3% |
+| INMORTAL | 0.0154 | 55.3% | 50.7% | 51.1% |
+| INMORTAL, shuffled EEG | 0.0000 | 49.5% | 48.7% | 49.7% |
+| INMORTAL, EEG removed | 0.0031 | 49.9% | 49.0% | 49.9% |
+
+- Two noise seeds agree at cosine 0.980 with image feedback on.
+- Relative error after a wrong state, updates 0 to 5: DINO 1.27, 0.49, 0.19, 0.08, 0.04, 0.02; image 0.84, 0.46, 0.23, 0.10, 0.05, 0.02.
+- Exact-concept identification and blind recognition were not measured.
+
+![Live stream](assets/stage8_0/live_stream.jpg)
+
+![Pilot](assets/stage8_0/pilot.png)
+
+## Compute (NVIDIA L4, $0.69/h)
+
+| Phase | Updates/s | Peak GPU memory |
+|---|---|---|
+| Warmup cache with DiT feedback | 14.1 | 13.2 GiB |
+| Cached warmup training | 133 | 10.0 GiB |
+| Online training | 12.9 | 12.9 GiB |
+| Live stream | 4.1 | 17.7 GiB |
+
+One online epoch over nine subjects is 99,648 / 12.9 = 2.15 h.
+
+| Plan, 12 epochs | Training | With validation and final evaluation (estimated) | Cost |
+|---|---|---|---|
+| 2 cached + 10 online | 23.9 h | about 26 h | about $18 |
+| 12 online | 25.7 h | about 28 h | about $19 |
+
+Patience 4 may end the run earlier. Other GPUs were not measured.
+
+## Missing for the full run
+
+- The 12-epoch loop with validation, patience and checkpoints on the volume.
+- Exact-concept identification, blind recognition and the remaining final evaluation.
+- Targets must be rebuilt (about 13 minutes); they were on container disk.
+
+## Recommendation
+
+Do not start the full run yet. First compare the 230 ms rule with a 500 ms rule using cached warmup only, without the DiT. That phase is about ten times faster than online training. Then check whether NOD, or another dataset with longer image presentation, can supply sequences in which visual persistence matters.
