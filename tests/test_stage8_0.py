@@ -136,9 +136,8 @@ def test_modes_reset_and_batching_do_not_leak_history(setup):
 
 def test_losses_reach_every_trainable_group_through_time(setup):
     model, image, tokens, eeg, alive = setup
-    ids = torch.tensor([[0, 1, 2, 3], [4, 5, -1, -1], [6, 0, 7, -1]])
+    ids = torch.tensor([[1, 2, 3, 4], [5, 6, -1, -1], [7, 1, -1, -1]])
     batch = {"image": ids, "supervised": ids >= 0, "presentation": torch.arange(12).view(3, 4)}
-    ids = torch.where(ids >= 0, ids + 1, -1)
     targets = {"dino": torch.randn(9, 16, 768), "clip": torch.randn(9, 1024), "l06": torch.randn(9, 17, 768)}
     for v in targets.values():
         v[0] = torch.nan  # a reserved image, which unsupervised updates must not pull into the graph
