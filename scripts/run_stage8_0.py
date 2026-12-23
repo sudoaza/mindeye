@@ -206,7 +206,7 @@ def build_targets(args: Any) -> None:
     rae, pos = RecoveryRAE("base", device=str(ctx.device)).load(), bank["l12_train_position_mean"].float().to(ctx.device)
     local = {i: str(args.things_root / "/".join(Path(p).parts[Path(p).parts.index("nm000232") + 1 :])) for i, p in paths.items()}
 
-    @torch.inference_mode()
+    @torch.no_grad()
     def encode(ids: Sequence[str]) -> dict[str, torch.Tensor]:
         acc: dict[str, list[torch.Tensor]] = {k: [] for k in have}
         for i in range(0, len(ids), 64):

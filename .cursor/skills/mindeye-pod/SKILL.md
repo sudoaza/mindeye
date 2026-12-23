@@ -1,13 +1,14 @@
 ---
 name: mindeye-pod
-description: Run authorized MindEye UBM preflight and EEG extraction on RunPod using persistent artifacts.
+description: Run authorized MindEye UBM/RAE workloads on RunPod using persistent volume jbezk2z5k3, user-runpod MCP, and user-pod-exec direct SSH.
 disable-model-invocation: true
 ---
 
-# MindEye GPU execution
+# MindEye GPU Execution (RunPod)
 
-Use [the current infra guide](../../../docs/INFRA.md) and [the canonical commands](../../../README.md). Run model workloads on RunPod, including smoke inference and feature extraction. The laptop has no GPU; use it only for editing and lightweight checks below 10 GB disk and 4 GB RAM. Keep large caches on the remote volume. For a remote run:
+See [AGENTS.md](../../../AGENTS.md) and [docs/INFRA.md](../../../docs/INFRA.md) for full details.
 
-1. Read live pod state, hourly price and volume mounts. Confirm actual inputs on the mounted volume, not a stale inventory. Never assume the historical A100 is required.
-2. Work in the isolated UBM environment on the intended revision. Run Stage 0 before Stage 1 and record actual device, versions and asset revisions.
-3. Preserve the run directory, manifests and verified feature shards. Retrieve outputs before releasing the authorized compute; do not delete storage or alter unrelated jobs.
+1. **Preflight (`user-runpod` MCP):** Call `read-guide` (`runpod-mcp`), then `list-pods`, `list-network-volumes`, and `get-capacity` in `EUR-IS-1`. Confirm hourly price and get user approval before any billable `create-pod` attached to persistent volume `jbezk2z5k3` (`/workspace`).
+2. **Connect (`user-pod-exec` MCP):** Set `pod_config` to **direct SSH** (`host` = pod public IP, `port` = mapped port 22, `user: "root"`, `key: "~/.ssh/runpod"`, `forward_agent: false`, `default_cwd: "/workspace/mindeye-ubm"`). Avoid proxy SSH.
+3. **Sync & run:** `git pull` the target commit on `/workspace/mindeye-ubm`, use `.venv-ubm` with `HF_HOME=/workspace/hf_cache`, and launch long GPU jobs detached (`nohup ... > <log> 2>&1 &`). Poll with short `pod_exec` calls (`ps`, `nvidia-smi`, `tail`).
+4. **Close out:** Verify digests/manifests, retrieve only small reports/figures to `docs/assets/`, and stop or terminate the GPU pod immediately. Never delete `/workspace` volume data or alter unrelated jobs.
