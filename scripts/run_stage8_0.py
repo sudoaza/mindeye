@@ -483,6 +483,7 @@ def pilot(args: Any) -> None:
     report["warmup"] = {"epochs": WARMUP_EPOCHS, "updates_per_s": seen / (time.time() - t0), "wall_s": time.time() - t0, "peak_gib": _peak(dev)}
     _log(f"warmup training: {report['warmup']}")
     del store
+    opt.zero_grad(set_to_none=True)  # drop an incomplete accumulation
     run.calibrate(pick(600))
     report["after_warmup"] = evaluate(run, dev_seqs, ("stateless", "inmortal"))
 
@@ -580,7 +581,7 @@ def causal_parity(run: Pilot, per_subject: int = 1500) -> dict[str, Any]:
 @torch.no_grad()
 def collect(run: Pilot, seqs: Sequence[Sequence8], mode: Mode, *, image: bool, eeg: str = "real", seed: int = SEED) -> dict[str, Any]:
     """States of every supervised update in evaluation order."""
-    acc: dict[str, list[Any]] = {k: [] for k in ("dino", "evidence", "image", "row", "subject", "position", "age", "generated")}
+    acc: dict[str, list[Any]] = {k: [] for k in ("dino", "image", "row", "subject", "position", "age", "generated")}
     for ids in batches(seqs, 256):
         part = [seqs[i] for i in ids]
         b = run.batch(part)
@@ -592,7 +593,6 @@ def collect(run: Pilot, seqs: Sequence[Sequence8], mode: Mode, *, image: bool, e
                 continue
             k = idx[on]
             acc["dino"].append(up.state.dino[on])
-            acc["evidence"].append(up.state.dino_evidence[on])
             acc["image"].append(b["image"][k, t])
             acc["age"].append(b["age"][k, t])
             acc["subject"].append(b["subject"][k])
@@ -662,6 +662,14 @@ def neighbour_profile(run: Pilot, r: Mapping[str, torch.Tensor]) -> dict[str, An
     return out
 
 
+def history_effects(run: Pilot, seqs: Sequence[Sequence8]) -> dict[str, Any]:
+    """Persistence of earlier images and agreement between noise seeds, with the generated image fed back."""
+    full, again = (collect(run, seqs, MODES["inmortal"], image=True, seed=SEED + i) for i in (0, 1))
+    a, b = (v["dino"][:, 0] - v["dino"][:, 0].mean(0) for v in (full, again))
+    return {"seed_reproducibility": float(F.cosine_similarity(a, b).mean()), "neighbour_profile": {
+        "inmortal": neighbour_profile(run, full), "stateless": neighbour_profile(run, collect(run, seqs, MODES["stateless"], image=False))}}
+
+
 def shuffled(seqs: Sequence[Sequence8], rng: np.random.Generator) -> list[Sequence8]:
     """Labels of one sequence with the EEG of another sequence of the same subject that is at least as long."""
     out = []
@@ -676,10 +684,6 @@ def shuffled(seqs: Sequence[Sequence8], rng: np.random.Generator) -> list[Sequen
 def evaluate(run: Pilot, seqs: Sequence[Sequence8], modes: Sequence[str], controls: bool = False) -> dict[str, Any]:
     out = {k: score(run, collect(run, seqs, MODES[k], image=True)) for k in modes}
     if controls:
-        full, again = (collect(run, seqs, MODES["inmortal"], image=False, seed=SEED + i) for i in (0, 1))
-        a, b = (v["dino"][:, 0] - v["dino"][:, 0].mean(0) for v in (full, again))
-        out["seed_reproducibility"] = float(F.cosine_similarity(a, b).mean())
-        out["neighbour_profile"] = {k: neighbour_profile(run, collect(run, seqs, MODES[k], image=False)) for k in ("stateless", "inmortal")}
         out["shuffled_eeg"] = score(run, collect(run, shuffled(seqs, np.random.default_rng(SEED)), MODES["inmortal"], image=True))
         out["removed_eeg"] = score(run, collect(run, seqs, MODES["inmortal"], image=True, eeg="removed"))
     for k, v in out.items():
@@ -860,9 +864,11 @@ def alignment(args: Any) -> None:
                       for c, name in names.items()}
         for name, v in out[label].items():
             _log(f"alignment {label} {name}: " + " ".join(f"{q['age_ms'][0]}:{q['cosine']:.4f}" for q in v))
+    history = history_effects(run, run.sequences("development", None, None))
+    _log(f"history effects: {history}")
     write_json(args.out_dir / "alignment.json", {
         "schema": "stage8_0_alignment_v1", "zero_sealed_access": True, "subjects": args.subjects,
-        "definition": "centered global cosine between the stateless DINO state and images whose onset lies `age_ms` before the window end", **out})
+        "definition": "centered global cosine between the stateless DINO state and images whose onset lies `age_ms` before the window end", **out, "history_effects": history})
     fig, ax = plt.subplots(1, 2, figsize=(13, 4.4), dpi=130, sharey=True)
     for a, (label, rep) in zip(ax, out.items()):
         for name, v in rep.items():

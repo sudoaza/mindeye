@@ -287,9 +287,6 @@ class State:
     def select(self, index: torch.Tensor) -> "State":
         return State(*(getattr(self, f.name)[index] for f in fields(self)))
 
-    def detach(self) -> "State":
-        return State(*(getattr(self, f.name).detach() for f in fields(self)))
-
 
 @dataclass
 class Update:
