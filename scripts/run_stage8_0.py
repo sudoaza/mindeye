@@ -3,8 +3,8 @@
 
     python scripts/run_stage8_0.py --phases inventory cache targets pilot --smoke
 
-`inventory` reads metadata of all participants. The other phases use the subjects whose recordings are on the volume
-(`--smoke` = sub-01 and sub-02). This runner measures the full training budget; it does not spend it.
+`inventory` reads metadata of all participants. `cache` downloads recordings that are not on the volume one per worker and
+keeps only their compact signals. `--smoke` = sub-01 and sub-02. This runner measures the full training budget; it does not spend it.
 """
 
 from __future__ import annotations
@@ -26,9 +26,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 import torch.nn.functional as F
+from prepare_things_eeg2 import _download, _published_sizes
 from safetensors.torch import load_file, save_file
 
 from mindseye.cache import digest, sha256_file, write_json
+from mindseye.datasets.things_eeg2 import SOURCE
 from mindseye.stage5_ubm import ClipLoss, TargetStandardScaler
 from mindseye.stage6_2_rae import set_ubm_lora_trainable
 from mindseye.stage7_05_dit import compute_effective_rank
@@ -132,11 +134,18 @@ def preprocessor(contract: Mapping[str, Any]) -> CausalPreprocessor:
 
 
 def _cache_recording(job: Mapping[str, Any]) -> dict[str, float]:
-    t0 = time.time()
-    x = read_volts(Path(job["bdf"]), job["trial"])
+    t0, path = time.time(), Path(job["bdf"])
+    if job["download"]:  # verified by published size and digest; the raw file is removed once its compact signal exists
+        path = Path(job["download"]) / job["relative"]
+        _download(SOURCE, Path(job["download"]), job["relative"], job["size"])
+    x = read_volts(path, job["trial"])
     t1 = time.time()
     y = preprocessor(job["contract"])(x)
-    save_file({"x": torch.from_numpy(y).to(torch.float16)}, job["out"])
+    partial = Path(job["out"]).with_suffix(".partial")
+    save_file({"x": torch.from_numpy(y).to(torch.float16)}, partial)
+    partial.replace(job["out"])
+    if job["download"]:
+        path.unlink()
     return {"read_s": t1 - t0, "process_s": time.time() - t1, "bytes": Path(job["out"]).stat().st_size, "minutes": x.shape[1] / 60_000}
 
 
@@ -150,9 +159,14 @@ def cache(args: Any) -> None:
             out = root / f"{s}_{r:02d}.safetensors"
             if not out.is_file():
                 jobs.append({"bdf": str(_source(args, info, r)), "trial": info["trials"][r], "contract": info["ubm_contract"], "out": str(out)})
-    missing = [j["bdf"] for j in jobs if not Path(j["bdf"]).is_file()]
-    if missing:
-        raise FileNotFoundError(f"{len(missing)} recordings are not on the volume, e.g. {missing[0]}")
+    for j in jobs:
+        j |= {"relative": "/".join(Path(j["bdf"]).parts[-4:]), "download": None if Path(j["bdf"]).is_file() else str(args.scratch / "raw")}
+    remote = [j for j in jobs if j["download"]]
+    if remote:
+        sizes = _published_sizes(SOURCE, [j["relative"] for j in remote])
+        for j in remote:
+            j["size"] = sizes[j["relative"]]
+        _log(f"downloading {len(remote)} recordings, {sum(sizes.values()) / 1e9:.1f} GB, at most {CACHE_WORKERS} raw files at a time")
     t0, stats = time.time(), []
     with ProcessPoolExecutor(CACHE_WORKERS, mp_context=mp.get_context("spawn")) as pool:
         for k, r in enumerate(pool.map(_cache_recording, jobs)):
