@@ -813,7 +813,63 @@ def live_stream(args: Any, run: Pilot) -> None:
     plt.close(fig)
 
 
-PHASES = {"inventory": inventory, "cache": cache, "targets": build_targets, "pilot": pilot}
+@torch.no_grad()
+def alignment(args: Any) -> None:
+    """Which image does a window describe? Cosine of the stateless DINO state with every image, by time since its onset."""
+    run, rng, out = Pilot(args), np.random.default_rng(SEED), {}
+    seqs = run.sequences("train", rng, 8) + run.sequences("development", None, None)
+    names = {ROLE[r]: r for r in ("train_fit", "unused", "dev_select")}
+    edges = np.arange(0, 1001, 50)
+    for label in ("pretrained", "pilot"):
+        if label == "pilot":
+            saved = torch.load(args.scratch / "pilot.pt", weights_only=True)
+            run.model.load_state_dict(saved["model"])
+            for n, p in run.stack.ubm.backbone.named_parameters():
+                if n in saved["lora"]:
+                    p.copy_(saved["lora"][n])
+        scale, acc = run.model.dino_scale[0], []
+        pool = run.train_mean[0] * scale
+        for ids in batches(seqs, 512):
+            part = [seqs[i] for i in ids]
+            for t, (idx, up) in enumerate(run.roll(run.batch(part), mode=MODES["stateless"], image=None)):
+                acc.append((up.state.dino[:, 0].half(), [(part[j].subject, part[j].rec, part[j].start + t * STRIDE + WINDOW) for j in idx.tolist()]))
+        pred, where = torch.cat([a for a, _ in acc]).float() * scale, np.array([w for _, v in acc for w in v])
+        for s in np.unique(where[:, 0]):
+            k = torch.as_tensor(where[:, 0] == s, device=run.dev)
+            pred[k] -= pred[k].mean(0)
+        pairs = []
+        for k, (s, rec, end) in enumerate(where.tolist()):
+            ev, rows = run.data[s].events, run.data[s].rows[rec]
+            on = ev.onset[rows]
+            for r in rows[np.searchsorted(on, end - edges[-1], "right") : np.searchsorted(on, end, "right")]:
+                if run.role[ev.image[r]] in names and ev.image[r] >= 0:
+                    pairs.append((k, ev.image[r], end - ev.onset[r], run.role[ev.image[r]]))
+        k, image, age, role = np.array(pairs).T
+        cos = torch.cat([F.cosine_similarity(pred[k[i : i + 8192]], run.targets["dino"][image[i : i + 8192], 0] * scale - pool)
+                         for i in range(0, len(k), 8192)]).cpu().numpy()
+        out[label] = {name: [{"age_ms": [int(a), int(b)], "n": int(m.sum()), "cosine": float(cos[m].mean()), "se": float(cos[m].std() / m.sum() ** 0.5)}
+                             for a, b in zip(edges[:-1], edges[1:]) if (m := (role == c) & (age >= a) & (age < b)).sum() > 30]
+                      for c, name in names.items()}
+        for name, v in out[label].items():
+            _log(f"alignment {label} {name}: " + " ".join(f"{q['age_ms'][0]}:{q['cosine']:.4f}" for q in v))
+    write_json(args.out_dir / "alignment.json", {
+        "schema": "stage8_0_alignment_v1", "zero_sealed_access": True, "subjects": args.subjects,
+        "definition": "centered global cosine between the stateless DINO state and images whose onset lies `age_ms` before the window end", **out})
+    fig, ax = plt.subplots(1, 2, figsize=(13, 4.4), dpi=130, sharey=True)
+    for a, (label, rep) in zip(ax, out.items()):
+        for name, v in rep.items():
+            a.errorbar([np.mean(q["age_ms"]) for q in v], [q["cosine"] for q in v], [q["se"] for q in v], marker="o", ms=3, label=name)
+        a.axvspan(230, 430, color="k", alpha=0.08)
+        a.axhline(0, color="k", lw=0.6)
+        a.set(title=f"{label} model (grey: age of the training target)", xlabel="time from image onset to window end (ms)")
+    ax[0].set_ylabel("global DINO cosine")
+    ax[0].legend()
+    fig.tight_layout()
+    fig.savefig(args.out_dir / "alignment.png")
+    plt.close(fig)
+
+
+PHASES = {"inventory": inventory, "cache": cache, "targets": build_targets, "pilot": pilot, "alignment": alignment}
 
 
 def main() -> None:
