@@ -355,7 +355,7 @@ class Pilot:
         dino, evidence, target = [], [], []
         for ids in batches(seqs, 256):
             b = self.batch([seqs[i] for i in ids])
-            for t, (idx, up) in enumerate(self.roll(b, image=None)):
+            for t, (idx, up) in enumerate(self.roll(b, image=self.image)):
                 on = b["supervised"][idx, t]
                 dino.append(up.state.dino[on])
                 evidence.append(up.state.dino_evidence[on])
@@ -644,7 +644,8 @@ def neighbour_profile(run: Pilot, r: Mapping[str, torch.Tensor]) -> dict[str, An
     """Cosine of the DINO state with the images shown before and after the target, by age of the target."""
     m, scale, out = run.model, run.model.dino_scale[0], {}
     pred = r["dino"][:, 0] * scale
-    pred = pred - pred.mean(0)
+    for s in r["subject"].unique():
+        pred[r["subject"] == s] -= pred[r["subject"] == s].mean(0)
     pool = run.train_mean[0] * scale
     for lag in (-2, -1, 0, 1):
         image = np.full(len(pred), -1)
