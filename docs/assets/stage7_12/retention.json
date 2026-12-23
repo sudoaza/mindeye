@@ -1,0 +1,1491 @@
+{
+  "definitions": {
+    "P1": {
+      "onset_only": [],
+      "protected": [
+        "dev_select",
+        "dev_calib",
+        "dev_eval_unsealed",
+        "sealed"
+      ],
+      "released": [],
+      "window_ms": [
+        0,
+        500
+      ]
+    },
+    "P2": {
+      "onset_only": [],
+      "protected": [
+        "dev_select",
+        "dev_calib",
+        "dev_eval_unsealed",
+        "sealed"
+      ],
+      "released": [],
+      "window_ms": [
+        100,
+        400
+      ]
+    },
+    "P3": {
+      "onset_only": [],
+      "protected": [
+        "dev_select",
+        "dev_calib",
+        "dev_eval_unsealed",
+        "sealed"
+      ],
+      "released": [],
+      "window_ms": [
+        100,
+        300
+      ]
+    },
+    "P3b": {
+      "onset_only": [],
+      "protected": [
+        "dev_select",
+        "dev_calib",
+        "dev_eval_unsealed",
+        "sealed"
+      ],
+      "released": [],
+      "window_ms": [
+        100,
+        295
+      ]
+    },
+    "P4": {
+      "onset_only": [],
+      "protected": [
+        "dev_select",
+        "dev_calib",
+        "dev_eval_unsealed",
+        "sealed"
+      ],
+      "released": [],
+      "window_ms": [
+        100,
+        250
+      ]
+    },
+    "P5": {
+      "onset_only": [
+        "dev_select",
+        "dev_calib",
+        "dev_eval_unsealed"
+      ],
+      "protected": [
+        "sealed"
+      ],
+      "released": [],
+      "window_ms": [
+        0,
+        500
+      ]
+    },
+    "P6a": {
+      "onset_only": [],
+      "protected": [
+        "dev_select",
+        "dev_calib",
+        "sealed"
+      ],
+      "released": [
+        "dev_eval_unsealed"
+      ],
+      "window_ms": [
+        0,
+        500
+      ]
+    },
+    "P6b": {
+      "onset_only": [],
+      "protected": [
+        "dev_select",
+        "dev_calib",
+        "sealed"
+      ],
+      "released": [
+        "dev_eval_unsealed"
+      ],
+      "window_ms": [
+        100,
+        300
+      ]
+    }
+  },
+  "policies": {
+    "P0": {
+      "mean_repetitions_per_subject_stimulus": 1.473856672216515,
+      "multiplier_vs_P0": 1.0,
+      "neighbour_exposure": {
+        "next_image_reserved": 2368,
+        "previous_image_reserved": 2345,
+        "reserved_image_on_screen_in_window": 0
+      },
+      "percent_of_subject_stimuli_with_repetitions": {
+        "1": 61.048921322044706,
+        "2": 31.161217187998158,
+        "3": 7.148676892557299,
+        "4": 0.6376421410606115,
+        "5": 0.003542456339225619
+      },
+      "shared_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 0,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 0,
+        "dev_select": 0,
+        "dev_select_full_0_500": 0,
+        "sealed": 0,
+        "sealed_full_0_500": 0
+      },
+      "trials": 83211,
+      "trials_by_role": {
+        "train_fit": 83211,
+        "unused": 0
+      },
+      "trials_per_subject": {
+        "sub-01": 11927,
+        "sub-02": 8892,
+        "sub-03": 9078,
+        "sub-04": 8811,
+        "sub-05": 8953,
+        "sub-06": 8899,
+        "sub-07": 8939,
+        "sub-08": 8751,
+        "sub-09": 8961
+      },
+      "unique_stimuli": 9149,
+      "windows_sharing_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 0,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 0,
+        "dev_select": 0,
+        "dev_select_full_0_500": 0,
+        "sealed": 0,
+        "sealed_full_0_500": 0
+      }
+    },
+    "P0+unused": {
+      "mean_repetitions_per_subject_stimulus": 1.4676665989729902,
+      "multiplier_vs_P0": 1.2159209719868767,
+      "neighbour_exposure": {
+        "next_image_reserved": 2868,
+        "previous_image_reserved": 2886,
+        "reserved_image_on_screen_in_window": 0
+      },
+      "percent_of_subject_stimuli_with_repetitions": {
+        "1": 61.49583683889872,
+        "2": 30.87992108851432,
+        "3": 6.988888566538049,
+        "4": 0.6324523484870463,
+        "5": 0.002901157561867185
+      },
+      "shared_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 0,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 0,
+        "dev_select": 0,
+        "dev_select_full_0_500": 0,
+        "sealed": 0,
+        "sealed_full_0_500": 0
+      },
+      "trials": 101178,
+      "trials_by_role": {
+        "train_fit": 83211,
+        "unused": 17967
+      },
+      "trials_per_subject": {
+        "sub-01": 13463,
+        "sub-02": 10927,
+        "sub-03": 11135,
+        "sub-04": 10882,
+        "sub-05": 10960,
+        "sub-06": 11013,
+        "sub-07": 11029,
+        "sub-08": 10756,
+        "sub-09": 11013
+      },
+      "unique_stimuli": 11274,
+      "windows_sharing_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 0,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 0,
+        "dev_select": 0,
+        "dev_select_full_0_500": 0,
+        "sealed": 0,
+        "sealed_full_0_500": 0
+      }
+    },
+    "P1": {
+      "mean_repetitions_per_subject_stimulus": 1.4987158493493062,
+      "multiplier_vs_P0": 1.0449099277739722,
+      "neighbour_exposure": {
+        "next_image_reserved": 2481,
+        "previous_image_reserved": 2442,
+        "reserved_image_on_screen_in_window": 0
+      },
+      "percent_of_subject_stimuli_with_repetitions": {
+        "1": 59.3587865207274,
+        "2": 32.14858226320779,
+        "3": 7.760062052917349,
+        "4": 0.727398086701715,
+        "5": 0.0051710764457467895
+      },
+      "shared_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 0,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 0,
+        "dev_select": 0,
+        "dev_select_full_0_500": 0,
+        "sealed": 0,
+        "sealed_full_0_500": 0
+      },
+      "trials": 86948,
+      "trials_by_role": {
+        "train_fit": 86948,
+        "unused": 0
+      },
+      "trials_per_subject": {
+        "sub-01": 11974,
+        "sub-02": 9411,
+        "sub-03": 9578,
+        "sub-04": 9265,
+        "sub-05": 9406,
+        "sub-06": 9329,
+        "sub-07": 9321,
+        "sub-08": 9219,
+        "sub-09": 9445
+      },
+      "unique_stimuli": 9149,
+      "windows_sharing_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 0,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 0,
+        "dev_select": 0,
+        "dev_select_full_0_500": 0,
+        "sealed": 0,
+        "sealed_full_0_500": 0
+      }
+    },
+    "P1+unused": {
+      "mean_repetitions_per_subject_stimulus": 1.4928335637502468,
+      "multiplier_vs_P0": 1.2717188833207147,
+      "neighbour_exposure": {
+        "next_image_reserved": 3016,
+        "previous_image_reserved": 3001,
+        "reserved_image_on_screen_in_window": 0
+      },
+      "percent_of_subject_stimuli_with_repetitions": {
+        "1": 59.783314053550775,
+        "2": 31.890641311401406,
+        "3": 7.589650988911774,
+        "4": 0.7321614987444629,
+        "5": 0.004232147391586491
+      },
+      "shared_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 0,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 0,
+        "dev_select": 0,
+        "dev_select_full_0_500": 0,
+        "sealed": 0,
+        "sealed_full_0_500": 0
+      },
+      "trials": 105821,
+      "trials_by_role": {
+        "train_fit": 86948,
+        "unused": 18873
+      },
+      "trials_per_subject": {
+        "sub-01": 13553,
+        "sub-02": 11547,
+        "sub-03": 11746,
+        "sub-04": 11461,
+        "sub-05": 11521,
+        "sub-06": 11544,
+        "sub-07": 11514,
+        "sub-08": 11331,
+        "sub-09": 11604
+      },
+      "unique_stimuli": 11274,
+      "windows_sharing_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 0,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 0,
+        "dev_select": 0,
+        "dev_select_full_0_500": 0,
+        "sealed": 0,
+        "sealed_full_0_500": 0
+      }
+    },
+    "P2": {
+      "mean_repetitions_per_subject_stimulus": 2.14162044476699,
+      "multiplier_vs_P0": 1.9859874295465745,
+      "neighbour_exposure": {
+        "next_image_reserved": 3594,
+        "previous_image_reserved": 3514,
+        "reserved_image_on_screen_in_window": 7846
+      },
+      "percent_of_subject_stimuli_with_repetitions": {
+        "1": 26.64066144834379,
+        "2": 39.66098180498678,
+        "3": 26.726193561764553,
+        "4": 6.842569073661293,
+        "5": 0.1270022290187134,
+        "6": 0.0025918822248717018
+      },
+      "shared_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 4821,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 8383,
+        "dev_select": 0,
+        "dev_select_full_0_500": 5241,
+        "sealed": 0,
+        "sealed_full_0_500": 4314
+      },
+      "trials": 165256,
+      "trials_by_role": {
+        "train_fit": 165256,
+        "unused": 0
+      },
+      "trials_per_subject": {
+        "sub-01": 20508,
+        "sub-02": 18136,
+        "sub-03": 18245,
+        "sub-04": 18009,
+        "sub-05": 18099,
+        "sub-06": 18045,
+        "sub-07": 18040,
+        "sub-08": 18056,
+        "sub-09": 18118
+      },
+      "unique_stimuli": 9150,
+      "windows_sharing_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 3489,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 5577,
+        "dev_select": 0,
+        "dev_select_full_0_500": 3638,
+        "sealed": 0,
+        "sealed_full_0_500": 2957
+      }
+    },
+    "P2+unused": {
+      "mean_repetitions_per_subject_stimulus": 2.1332659102641087,
+      "multiplier_vs_P0": 2.4335244138395162,
+      "neighbour_exposure": {
+        "next_image_reserved": 4419,
+        "previous_image_reserved": 4336,
+        "reserved_image_on_screen_in_window": 9780
+      },
+      "percent_of_subject_stimuli_with_repetitions": {
+        "1": 26.95237192250561,
+        "2": 39.75748764788302,
+        "3": 26.429843136015506,
+        "4": 6.733879038799869,
+        "5": 0.124311283882726,
+        "6": 0.0021069709132665424
+      },
+      "shared_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 6018,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 10561,
+        "dev_select": 0,
+        "dev_select_full_0_500": 6575,
+        "sealed": 0,
+        "sealed_full_0_500": 5424
+      },
+      "trials": 202496,
+      "trials_by_role": {
+        "train_fit": 165256,
+        "unused": 37240
+      },
+      "trials_per_subject": {
+        "sub-01": 24280,
+        "sub-02": 22319,
+        "sub-03": 22473,
+        "sub-04": 22209,
+        "sub-05": 22234,
+        "sub-06": 22280,
+        "sub-07": 22270,
+        "sub-08": 22201,
+        "sub-09": 22230
+      },
+      "unique_stimuli": 11275,
+      "windows_sharing_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 4295,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 7042,
+        "dev_select": 0,
+        "dev_select_full_0_500": 4389,
+        "sealed": 0,
+        "sealed_full_0_500": 3716
+      }
+    },
+    "P3": {
+      "mean_repetitions_per_subject_stimulus": 3.4199161552949753,
+      "multiplier_vs_P0": 3.382269171143238,
+      "neighbour_exposure": {
+        "next_image_reserved": 69834,
+        "previous_image_reserved": 69725,
+        "reserved_image_on_screen_in_window": 65074
+      },
+      "percent_of_subject_stimuli_with_repetitions": {
+        "1": 1.2236466370982442,
+        "2": 9.860866395285255,
+        "3": 36.36065374567106,
+        "4": 50.830548636004615,
+        "5": 1.7036271948478037,
+        "6": 0.020657391093019017
+      },
+      "shared_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 4306431,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 6801000,
+        "dev_select": 0,
+        "dev_select_full_0_500": 4290628,
+        "sealed": 0,
+        "sealed_full_0_500": 3643557
+      },
+      "trials": 281442,
+      "trials_by_role": {
+        "train_fit": 281442,
+        "unused": 0
+      },
+      "trials_per_subject": {
+        "sub-01": 32107,
+        "sub-02": 31297,
+        "sub-03": 31229,
+        "sub-04": 31437,
+        "sub-05": 31230,
+        "sub-06": 31128,
+        "sub-07": 30562,
+        "sub-08": 31182,
+        "sub-09": 31270
+      },
+      "unique_stimuli": 9150,
+      "windows_sharing_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 31206,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 48783,
+        "dev_select": 0,
+        "dev_select_full_0_500": 31150,
+        "sealed": 0,
+        "sealed_full_0_500": 26395
+      }
+    },
+    "P3+unused": {
+      "mean_repetitions_per_subject_stimulus": 3.4173774985947714,
+      "multiplier_vs_P0": 4.164665729290599,
+      "neighbour_exposure": {
+        "next_image_reserved": 86634,
+        "previous_image_reserved": 86424,
+        "reserved_image_on_screen_in_window": 80776
+      },
+      "percent_of_subject_stimuli_with_repetitions": {
+        "1": 1.228712021852535,
+        "2": 9.989448460165471,
+        "3": 36.355478418649604,
+        "4": 50.68782233968069,
+        "5": 1.7188162552880966,
+        "6": 0.01972250436360409
+      },
+      "shared_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 5251137,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 8556704,
+        "dev_select": 0,
+        "dev_select_full_0_500": 5242186,
+        "sealed": 0,
+        "sealed_full_0_500": 4566965
+      },
+      "trials": 346546,
+      "trials_by_role": {
+        "train_fit": 281442,
+        "unused": 65104
+      },
+      "trials_per_subject": {
+        "sub-01": 39130,
+        "sub-02": 38589,
+        "sub-03": 38545,
+        "sub-04": 38715,
+        "sub-05": 38492,
+        "sub-06": 38431,
+        "sub-07": 37676,
+        "sub-08": 38417,
+        "sub-09": 38551
+      },
+      "unique_stimuli": 11275,
+      "windows_sharing_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 38124,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 61343,
+        "dev_select": 0,
+        "dev_select_full_0_500": 38086,
+        "sealed": 0,
+        "sealed_full_0_500": 33142
+      }
+    },
+    "P3b": {
+      "mean_repetitions_per_subject_stimulus": 4.02869459623558,
+      "multiplier_vs_P0": 3.9870089291079305,
+      "neighbour_exposure": {
+        "next_image_reserved": 102683,
+        "previous_image_reserved": 102807,
+        "reserved_image_on_screen_in_window": 97507
+      },
+      "percent_of_subject_stimuli_with_repetitions": {
+        "1": 0.0,
+        "2": 0.0777170613236187,
+        "3": 0.9969641772920461,
+        "4": 94.97024893746205,
+        "5": 3.8882817243472982,
+        "6": 0.06678809957498483
+      },
+      "shared_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 6230853,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 9854864,
+        "dev_select": 0,
+        "dev_select_full_0_500": 6214476,
+        "sealed": 0,
+        "sealed_full_0_500": 5272436
+      },
+      "trials": 331763,
+      "trials_by_role": {
+        "train_fit": 331763,
+        "unused": 0
+      },
+      "trials_per_subject": {
+        "sub-01": 36943,
+        "sub-02": 36985,
+        "sub-03": 36976,
+        "sub-04": 36978,
+        "sub-05": 36981,
+        "sub-06": 36973,
+        "sub-07": 35978,
+        "sub-08": 36970,
+        "sub-09": 36979
+      },
+      "unique_stimuli": 9150,
+      "windows_sharing_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 45509,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 71029,
+        "dev_select": 0,
+        "dev_select_full_0_500": 45501,
+        "sealed": 0,
+        "sealed_full_0_500": 38561
+      }
+    },
+    "P3b+unused": {
+      "mean_repetitions_per_subject_stimulus": 4.028263118994826,
+      "multiplier_vs_P0": 4.912427443487039,
+      "neighbour_exposure": {
+        "next_image_reserved": 127334,
+        "previous_image_reserved": 127330,
+        "reserved_image_on_screen_in_window": 120966
+      },
+      "percent_of_subject_stimuli_with_repetitions": {
+        "1": 0.0,
+        "2": 0.07390983000739099,
+        "3": 0.9815225424981523,
+        "4": 95.05001231830501,
+        "5": 3.833456516383346,
+        "6": 0.06109879280610988
+      },
+      "shared_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 7610237,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 12375676,
+        "dev_select": 0,
+        "dev_select_full_0_500": 7592963,
+        "sealed": 0,
+        "sealed_full_0_500": 6594115
+      },
+      "trials": 408768,
+      "trials_by_role": {
+        "train_fit": 331763,
+        "unused": 77005
+      },
+      "trials_per_subject": {
+        "sub-01": 45474,
+        "sub-02": 45570,
+        "sub-03": 45568,
+        "sub-04": 45568,
+        "sub-05": 45558,
+        "sub-06": 45563,
+        "sub-07": 44352,
+        "sub-08": 45551,
+        "sub-09": 45564
+      },
+      "unique_stimuli": 11275,
+      "windows_sharing_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 55651,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 89216,
+        "dev_select": 0,
+        "dev_select_full_0_500": 55600,
+        "sealed": 0,
+        "sealed_full_0_500": 48335
+      }
+    },
+    "P4": {
+      "mean_repetitions_per_subject_stimulus": 4.040765027322404,
+      "multiplier_vs_P0": 3.9989544651548474,
+      "neighbour_exposure": {
+        "next_image_reserved": 103289,
+        "previous_image_reserved": 103400,
+        "reserved_image_on_screen_in_window": 98098
+      },
+      "percent_of_subject_stimuli_with_repetitions": {
+        "1": 0.0,
+        "2": 0.0,
+        "3": 0.0,
+        "4": 95.99149969641773,
+        "5": 3.9404978749241044,
+        "6": 0.06800242865816636
+      },
+      "shared_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 4351122,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 6902810,
+        "dev_select": 0,
+        "dev_select_full_0_500": 4336114,
+        "sealed": 0,
+        "sealed_full_0_500": 3682258
+      },
+      "trials": 332757,
+      "trials_by_role": {
+        "train_fit": 332757,
+        "unused": 0
+      },
+      "trials_per_subject": {
+        "sub-01": 36943,
+        "sub-02": 36985,
+        "sub-03": 36976,
+        "sub-04": 36978,
+        "sub-05": 36981,
+        "sub-06": 36973,
+        "sub-07": 36972,
+        "sub-08": 36970,
+        "sub-09": 36979
+      },
+      "unique_stimuli": 9150,
+      "windows_sharing_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 45819,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 71489,
+        "dev_select": 0,
+        "dev_select_full_0_500": 45802,
+        "sealed": 0,
+        "sealed_full_0_500": 38831
+      }
+    },
+    "P4+unused": {
+      "mean_repetitions_per_subject_stimulus": 4.040019709288002,
+      "multiplier_vs_P0": 4.926764490271719,
+      "neighbour_exposure": {
+        "next_image_reserved": 128048,
+        "previous_image_reserved": 128050,
+        "reserved_image_on_screen_in_window": 121664
+      },
+      "percent_of_subject_stimuli_with_repetitions": {
+        "1": 0.0,
+        "2": 0.0,
+        "3": 0.0,
+        "4": 96.06011332840602,
+        "5": 3.87780241438778,
+        "6": 0.06208425720620843
+      },
+      "shared_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 5312905,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 8667842,
+        "dev_select": 0,
+        "dev_select_full_0_500": 5297201,
+        "sealed": 0,
+        "sealed_full_0_500": 4599573
+      },
+      "trials": 409961,
+      "trials_by_role": {
+        "train_fit": 332757,
+        "unused": 77204
+      },
+      "trials_per_subject": {
+        "sub-01": 45474,
+        "sub-02": 45570,
+        "sub-03": 45568,
+        "sub-04": 45568,
+        "sub-05": 45558,
+        "sub-06": 45563,
+        "sub-07": 45545,
+        "sub-08": 45551,
+        "sub-09": 45564
+      },
+      "unique_stimuli": 11275,
+      "windows_sharing_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 56010,
+        "dev_eval_unsealed": 0,
+        "dev_eval_unsealed_full_0_500": 89780,
+        "dev_select": 0,
+        "dev_select_full_0_500": 55961,
+        "sealed": 0,
+        "sealed_full_0_500": 48652
+      }
+    },
+    "P5": {
+      "mean_repetitions_per_subject_stimulus": 2.0258079084038414,
+      "multiplier_vs_P0": 1.8328946894040452,
+      "neighbour_exposure": {
+        "next_image_reserved": 4572,
+        "previous_image_reserved": 41177,
+        "reserved_image_on_screen_in_window": 0
+      },
+      "percent_of_subject_stimuli_with_repetitions": {
+        "1": 31.40914102036208,
+        "2": 40.07597593209983,
+        "3": 23.126170520807044,
+        "4": 5.303704490815147,
+        "5": 0.08367978535470931,
+        "6": 0.001328250561185862
+      },
+      "shared_samples": {
+        "dev_calib": 4220834,
+        "dev_calib_full_0_500": 4220834,
+        "dev_eval_unsealed": 6458654,
+        "dev_eval_unsealed_full_0_500": 6458654,
+        "dev_select": 4258782,
+        "dev_select_full_0_500": 4258782,
+        "sealed": 0,
+        "sealed_full_0_500": 0
+      },
+      "trials": 152517,
+      "trials_by_role": {
+        "train_fit": 152517,
+        "unused": 0
+      },
+      "trials_per_subject": {
+        "sub-01": 19699,
+        "sub-02": 16574,
+        "sub-03": 16869,
+        "sub-04": 16534,
+        "sub-05": 16595,
+        "sub-06": 16565,
+        "sub-07": 16563,
+        "sub-08": 16504,
+        "sub-09": 16614
+      },
+      "unique_stimuli": 9150,
+      "windows_sharing_samples": {
+        "dev_calib": 20408,
+        "dev_calib_full_0_500": 20408,
+        "dev_eval_unsealed": 30875,
+        "dev_eval_unsealed_full_0_500": 30875,
+        "dev_select": 20528,
+        "dev_select_full_0_500": 20528,
+        "sealed": 0,
+        "sealed_full_0_500": 0
+      }
+    },
+    "P5+unused": {
+      "mean_repetitions_per_subject_stimulus": 2.015467761984543,
+      "multiplier_vs_P0": 2.2408215260001683,
+      "neighbour_exposure": {
+        "next_image_reserved": 5616,
+        "previous_image_reserved": 50644,
+        "reserved_image_on_screen_in_window": 0
+      },
+      "percent_of_subject_stimuli_with_repetitions": {
+        "1": 31.881316543263253,
+        "2": 40.02161811598119,
+        "3": 22.847105874723017,
+        "4": 5.169972436902124,
+        "5": 0.07890612333135168,
+        "6": 0.001080905799059612
+      },
+      "shared_samples": {
+        "dev_calib": 5114112,
+        "dev_calib_full_0_500": 5114112,
+        "dev_eval_unsealed": 8123673,
+        "dev_eval_unsealed_full_0_500": 8123673,
+        "dev_select": 5136981,
+        "dev_select_full_0_500": 5136981,
+        "sealed": 0,
+        "sealed_full_0_500": 0
+      },
+      "trials": 186461,
+      "trials_by_role": {
+        "train_fit": 152517,
+        "unused": 33944
+      },
+      "trials_per_subject": {
+        "sub-01": 22946,
+        "sub-02": 20402,
+        "sub-03": 20703,
+        "sub-04": 20374,
+        "sub-05": 20401,
+        "sub-06": 20434,
+        "sub-07": 20424,
+        "sub-08": 20350,
+        "sub-09": 20427
+      },
+      "unique_stimuli": 11275,
+      "windows_sharing_samples": {
+        "dev_calib": 24752,
+        "dev_calib_full_0_500": 24752,
+        "dev_eval_unsealed": 38778,
+        "dev_eval_unsealed_full_0_500": 38778,
+        "dev_select": 24805,
+        "dev_select_full_0_500": 24805,
+        "sealed": 0,
+        "sealed_full_0_500": 0
+      }
+    },
+    "P6a": {
+      "mean_repetitions_per_subject_stimulus": 1.9868040052165072,
+      "multiplier_vs_P0": 2.160411484058598,
+      "neighbour_exposure": {
+        "next_image_reserved": 2615,
+        "previous_image_reserved": 2555,
+        "reserved_image_on_screen_in_window": 0
+      },
+      "percent_of_subject_stimuli_with_repetitions": {
+        "1": 32.94688446320815,
+        "2": 40.27762427886209,
+        "3": 22.009902522048584,
+        "4": 4.679383744833227,
+        "5": 0.08620499104794324
+      },
+      "shared_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 0,
+        "dev_select": 0,
+        "dev_select_full_0_500": 0,
+        "sealed": 0,
+        "sealed_full_0_500": 0
+      },
+      "trials": 179770,
+      "trials_by_role": {
+        "dev_eval_unsealed": 31580,
+        "train_fit": 148190,
+        "unused": 0
+      },
+      "trials_per_subject": {
+        "sub-01": 20037,
+        "sub-02": 19925,
+        "sub-03": 19942,
+        "sub-04": 19892,
+        "sub-05": 20059,
+        "sub-06": 20060,
+        "sub-07": 19822,
+        "sub-08": 19941,
+        "sub-09": 20092
+      },
+      "unique_stimuli": 11103,
+      "windows_sharing_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 0,
+        "dev_select": 0,
+        "dev_select_full_0_500": 0,
+        "sealed": 0,
+        "sealed_full_0_500": 0
+      }
+    },
+    "P6a+unused": {
+      "mean_repetitions_per_subject_stimulus": 1.9873691239068543,
+      "multiplier_vs_P0": 2.575380658807129,
+      "neighbour_exposure": {
+        "next_image_reserved": 3102,
+        "previous_image_reserved": 3061,
+        "reserved_image_on_screen_in_window": 0
+      },
+      "percent_of_subject_stimuli_with_repetitions": {
+        "1": 32.92095964982241,
+        "2": 40.27413267056783,
+        "3": 22.03911676605058,
+        "4": 4.678617466220289,
+        "5": 0.08717344733889142
+      },
+      "shared_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 0,
+        "dev_select": 0,
+        "dev_select_full_0_500": 0,
+        "sealed": 0,
+        "sealed_full_0_500": 0
+      },
+      "trials": 214300,
+      "trials_by_role": {
+        "dev_eval_unsealed": 31580,
+        "train_fit": 148190,
+        "unused": 34530
+      },
+      "trials_per_subject": {
+        "sub-01": 24030,
+        "sub-02": 23693,
+        "sub-03": 23749,
+        "sub-04": 23717,
+        "sub-05": 23809,
+        "sub-06": 23929,
+        "sub-07": 23670,
+        "sub-08": 23776,
+        "sub-09": 23927
+      },
+      "unique_stimuli": 13228,
+      "windows_sharing_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 0,
+        "dev_select": 0,
+        "dev_select_full_0_500": 0,
+        "sealed": 0,
+        "sealed_full_0_500": 0
+      }
+    },
+    "P6b": {
+      "mean_repetitions_per_subject_stimulus": 3.641959245766444,
+      "multiplier_vs_P0": 4.37309971037483,
+      "neighbour_exposure": {
+        "next_image_reserved": 56511,
+        "previous_image_reserved": 56400,
+        "reserved_image_on_screen_in_window": 52691
+      },
+      "percent_of_subject_stimuli_with_repetitions": {
+        "1": 0.3492934064614276,
+        "2": 4.578846230833901,
+        "3": 28.02754313623444,
+        "4": 64.64530205372513,
+        "5": 2.36898995155931,
+        "6": 0.030025221185796067
+      },
+      "shared_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 5373694,
+        "dev_select": 0,
+        "dev_select_full_0_500": 5370533,
+        "sealed": 0,
+        "sealed_full_0_500": 4758368
+      },
+      "trials": 363890,
+      "trials_by_role": {
+        "dev_eval_unsealed": 63907,
+        "train_fit": 299983,
+        "unused": 0
+      },
+      "trials_per_subject": {
+        "sub-01": 40524,
+        "sub-02": 40453,
+        "sub-03": 40496,
+        "sub-04": 40625,
+        "sub-05": 40484,
+        "sub-06": 40411,
+        "sub-07": 39906,
+        "sub-08": 40436,
+        "sub-09": 40555
+      },
+      "unique_stimuli": 11103,
+      "windows_sharing_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 39141,
+        "dev_select": 0,
+        "dev_select_full_0_500": 39113,
+        "sealed": 0,
+        "sealed_full_0_500": 34581
+      }
+    },
+    "P6b+unused": {
+      "mean_repetitions_per_subject_stimulus": 3.6434835934743526,
+      "multiplier_vs_P0": 5.2122075206403,
+      "neighbour_exposure": {
+        "next_image_reserved": 67364,
+        "previous_image_reserved": 67074,
+        "reserved_image_on_screen_in_window": 62822
+      },
+      "percent_of_subject_stimuli_with_repetitions": {
+        "1": 0.3461079655236143,
+        "2": 4.55064769233354,
+        "3": 27.930576790604682,
+        "4": 64.78183437221728,
+        "5": 2.3631109393639007,
+        "6": 0.027722239956988526
+      },
+      "shared_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 6361988,
+        "dev_select": 0,
+        "dev_select_full_0_500": 6367719,
+        "sealed": 0,
+        "sealed_full_0_500": 5724996
+      },
+      "trials": 433713,
+      "trials_by_role": {
+        "dev_eval_unsealed": 63907,
+        "train_fit": 299983,
+        "unused": 69823
+      },
+      "trials_per_subject": {
+        "sub-01": 48241,
+        "sub-02": 48241,
+        "sub-03": 48277,
+        "sub-04": 48408,
+        "sub-05": 48234,
+        "sub-06": 48206,
+        "sub-07": 47566,
+        "sub-08": 48204,
+        "sub-09": 48336
+      },
+      "unique_stimuli": 13228,
+      "windows_sharing_samples": {
+        "dev_calib": 0,
+        "dev_calib_full_0_500": 46404,
+        "dev_select": 0,
+        "dev_select_full_0_500": 46408,
+        "sealed": 0,
+        "sealed_full_0_500": 41665
+      }
+    }
+  },
+  "preprocessing": {
+    "150_ms_window": {
+      "energy_beyond_ms": {
+        "10": 0.04803859549964598,
+        "100": 0.013774392134233749,
+        "1000": 0.0006677760524050561,
+        "50": 0.01564229081707896,
+        "500": 0.004356525805725877,
+        "5000": 4.244072535944071e-05
+      },
+      "window_energy_from_window_at_lag": {
+        "0": 0.9692922289710476,
+        "1000": 0.00012767986830514763,
+        "200": 0.0021358782962042186,
+        "400": 0.001582509369944647,
+        "600": 0.0009452418790217384
+      }
+    },
+    "195_ms_window": {
+      "energy_beyond_ms": {
+        "10": 0.04803859549964598,
+        "100": 0.013774392134233749,
+        "1000": 0.0006677760524050561,
+        "50": 0.01564229081707896,
+        "500": 0.004356525805725877,
+        "5000": 4.244072535944071e-05
+      },
+      "window_energy_from_window_at_lag": {
+        "0": 0.9735960181700196,
+        "1000": 0.0001650094597496445,
+        "200": 0.004246609477409738,
+        "400": 0.001967640357947957,
+        "600": 0.0011807146045201696
+      }
+    },
+    "200_ms_window": {
+      "energy_beyond_ms": {
+        "10": 0.04803859549964598,
+        "100": 0.013774392134233749,
+        "1000": 0.0006677760524050561,
+        "50": 0.01564229081707896,
+        "500": 0.004356525805725877,
+        "5000": 4.244072535944071e-05
+      },
+      "window_energy_from_window_at_lag": {
+        "0": 0.9739761710884142,
+        "1000": 0.0001700621110839717,
+        "200": 0.008777264025501393,
+        "400": 0.0020150296400058406,
+        "600": 0.0012101257473648788
+      }
+    },
+    "300_ms_window": {
+      "energy_beyond_ms": {
+        "10": 0.04803859549964598,
+        "100": 0.013774392134233749,
+        "1000": 0.0006677760524050561,
+        "50": 0.01564229081707896,
+        "500": 0.004356525805725877,
+        "5000": 4.244072535944071e-05
+      },
+      "window_energy_from_window_at_lag": {
+        "0": 0.979426478518575,
+        "1000": 0.00029387782216025004,
+        "200": 0.3317017159542738,
+        "400": 0.0030026204714210768,
+        "600": 0.0018395607540812565
+      }
+    },
+    "500_ms_window": {
+      "energy_beyond_ms": {
+        "10": 0.04803859549964598,
+        "100": 0.013774392134233749,
+        "1000": 0.0006677760524050561,
+        "50": 0.01564229081707896,
+        "500": 0.004356525805725877,
+        "5000": 4.244072535944071e-05
+      },
+      "window_energy_from_window_at_lag": {
+        "0": 0.9851541953409597,
+        "1000": 0.0006845581692548951,
+        "200": 0.5962073951567418,
+        "400": 0.201534496602098,
+        "600": 0.0031732167771539688
+      }
+    },
+    "order": "zero-phase notch, zero-phase band-pass, resample to 200 Hz, robust scaling, all per recording"
+  },
+  "role_counts": {
+    "dev_calib": 1144,
+    "dev_eval_unsealed": 1953,
+    "dev_select": 1144,
+    "sealed": 1024,
+    "train_fit": 9150
+  },
+  "roles_digest": "5ed5293301b5e4ce68a1cf6ff0dc013968de2ebcc0803409a85078ed3baf1fd4",
+  "schema": "stage7_12_retention_v2",
+  "source": {
+    "sub-01": {
+      "P0_but_not_P1": 0,
+      "P1_but_not_P0": 90,
+      "by_role": {
+        "catch": 360,
+        "dev_calib": 4612,
+        "dev_eval_unsealed": 7969,
+        "dev_select": 4616,
+        "sealed": 4169,
+        "train_fit": 36943,
+        "unused": 8531
+      },
+      "presentations": 67200,
+      "recordings": 20,
+      "recordings_per_image_mean": 3.6432889963724304,
+      "sfreq": 1000.0,
+      "soa_ms_above_260": 3348,
+      "soa_ms_counts": {
+        "198": 4,
+        "199": 16581,
+        "200": 34132,
+        "201": 13112,
+        "202": 2,
+        "249": 1
+      },
+      "source_files_on_volume": 20,
+      "stimulus_duration_ms_counts": {
+        "100": 67197,
+        "233": 1,
+        "250": 2
+      }
+    },
+    "sub-02": {
+      "P0_but_not_P1": 0,
+      "P1_but_not_P0": 620,
+      "by_role": {
+        "catch": 360,
+        "dev_calib": 4620,
+        "dev_eval_unsealed": 7883,
+        "dev_select": 4626,
+        "sealed": 4141,
+        "train_fit": 36985,
+        "unused": 8585
+      },
+      "presentations": 67200,
+      "recordings": 20,
+      "recordings_per_image_mean": 3.6142684401451026,
+      "sfreq": 1000.0,
+      "soa_ms_above_260": 3340,
+      "soa_ms_counts": {
+        "196": 1,
+        "198": 7,
+        "199": 16446,
+        "200": 34388,
+        "201": 12991,
+        "202": 5,
+        "204": 1,
+        "216": 1
+      },
+      "source_files_on_volume": 20,
+      "stimulus_duration_ms_counts": {
+        "100": 67199,
+        "200": 1
+      }
+    },
+    "sub-03": {
+      "P0_but_not_P1": 0,
+      "P1_but_not_P0": 611,
+      "by_role": {
+        "catch": 360,
+        "dev_calib": 4630,
+        "dev_eval_unsealed": 7897,
+        "dev_select": 4616,
+        "sealed": 4129,
+        "train_fit": 36976,
+        "unused": 8592
+      },
+      "presentations": 67200,
+      "recordings": 20,
+      "recordings_per_image_mean": 3.6432889963724304,
+      "sfreq": 1000.0,
+      "soa_ms_above_260": 3345,
+      "soa_ms_counts": {
+        "198": 4,
+        "199": 16467,
+        "200": 34292,
+        "201": 13068,
+        "202": 1,
+        "203": 1,
+        "217": 1,
+        "233": 1
+      },
+      "source_files_on_volume": 0,
+      "stimulus_duration_ms_counts": {
+        "100": 67195,
+        "200": 1,
+        "217": 1,
+        "249": 2,
+        "250": 1
+      }
+    },
+    "sub-04": {
+      "P0_but_not_P1": 0,
+      "P1_but_not_P0": 579,
+      "by_role": {
+        "catch": 360,
+        "dev_calib": 4615,
+        "dev_eval_unsealed": 7896,
+        "dev_select": 4623,
+        "sealed": 4138,
+        "train_fit": 36978,
+        "unused": 8590
+      },
+      "presentations": 67200,
+      "recordings": 20,
+      "recordings_per_image_mean": 3.649334945586457,
+      "sfreq": 1000.0,
+      "soa_ms_above_260": 3341,
+      "soa_ms_counts": {
+        "171": 1,
+        "196": 1,
+        "198": 4,
+        "199": 16326,
+        "200": 34614,
+        "201": 12889,
+        "202": 3,
+        "204": 1
+      },
+      "source_files_on_volume": 0,
+      "stimulus_duration_ms_counts": {
+        "100": 67200
+      }
+    },
+    "sub-05": {
+      "P0_but_not_P1": 0,
+      "P1_but_not_P0": 561,
+      "by_role": {
+        "catch": 360,
+        "dev_calib": 4622,
+        "dev_eval_unsealed": 7889,
+        "dev_select": 4629,
+        "sealed": 4142,
+        "train_fit": 36981,
+        "unused": 8577
+      },
+      "presentations": 67200,
+      "recordings": 20,
+      "recordings_per_image_mean": 3.642079806529625,
+      "sfreq": 1000.0,
+      "soa_ms_above_260": 3345,
+      "soa_ms_counts": {
+        "197": 1,
+        "198": 4,
+        "199": 16562,
+        "200": 34184,
+        "201": 13080,
+        "202": 2,
+        "203": 1,
+        "216": 1
+      },
+      "source_files_on_volume": 0,
+      "stimulus_duration_ms_counts": {
+        "100": 67197,
+        "183": 1,
+        "200": 1,
+        "99": 1
+      }
+    },
+    "sub-06": {
+      "P0_but_not_P1": 0,
+      "P1_but_not_P0": 531,
+      "by_role": {
+        "catch": 360,
+        "dev_calib": 4622,
+        "dev_eval_unsealed": 7896,
+        "dev_select": 4623,
+        "sealed": 4136,
+        "train_fit": 36973,
+        "unused": 8590
+      },
+      "presentations": 67200,
+      "recordings": 20,
+      "recordings_per_image_mean": 3.5828295042321643,
+      "sfreq": 1000.0,
+      "soa_ms_above_260": 3348,
+      "soa_ms_counts": {
+        "198": 8,
+        "199": 16629,
+        "200": 34034,
+        "201": 13155,
+        "202": 5,
+        "207": 1
+      },
+      "source_files_on_volume": 0,
+      "stimulus_duration_ms_counts": {
+        "100": 67198,
+        "107": 1,
+        "267": 1
+      }
+    },
+    "sub-07": {
+      "P0_but_not_P1": 0,
+      "P1_but_not_P0": 485,
+      "by_role": {
+        "catch": 360,
+        "dev_calib": 4635,
+        "dev_eval_unsealed": 7885,
+        "dev_select": 4632,
+        "sealed": 4143,
+        "train_fit": 36972,
+        "unused": 8573
+      },
+      "presentations": 67200,
+      "recordings": 20,
+      "recordings_per_image_mean": 3.5985489721886337,
+      "sfreq": 1000.0,
+      "soa_ms_above_260": 3346,
+      "soa_ms_counts": {
+        "191": 46,
+        "192": 1129,
+        "193": 1723,
+        "194": 281,
+        "195": 13,
+        "197": 1,
+        "198": 6,
+        "199": 15777,
+        "200": 32369,
+        "201": 12481,
+        "202": 3,
+        "203": 1,
+        "217": 2,
+        "250": 2
+      },
+      "source_files_on_volume": 0,
+      "stimulus_duration_ms_counts": {
+        "100": 63833,
+        "167": 1,
+        "200": 2,
+        "233": 2,
+        "250": 1,
+        "267": 1,
+        "92": 943,
+        "93": 2253,
+        "94": 162,
+        "95": 1,
+        "96": 1
+      }
+    },
+    "sub-08": {
+      "P0_but_not_P1": 0,
+      "P1_but_not_P0": 575,
+      "by_role": {
+        "catch": 360,
+        "dev_calib": 4615,
+        "dev_eval_unsealed": 7906,
+        "dev_select": 4631,
+        "sealed": 4137,
+        "train_fit": 36970,
+        "unused": 8581
+      },
+      "presentations": 67200,
+      "recordings": 20,
+      "recordings_per_image_mean": 3.6396614268440146,
+      "sfreq": 1000.0,
+      "soa_ms_above_260": 3345,
+      "soa_ms_counts": {
+        "198": 10,
+        "199": 16570,
+        "200": 34090,
+        "201": 13156,
+        "202": 9
+      },
+      "source_files_on_volume": 0,
+      "stimulus_duration_ms_counts": {
+        "100": 67199,
+        "250": 1
+      }
+    },
+    "sub-09": {
+      "P0_but_not_P1": 0,
+      "P1_but_not_P0": 591,
+      "by_role": {
+        "catch": 360,
+        "dev_calib": 4628,
+        "dev_eval_unsealed": 7890,
+        "dev_select": 4612,
+        "sealed": 4146,
+        "train_fit": 36979,
+        "unused": 8585
+      },
+      "presentations": 67200,
+      "recordings": 20,
+      "recordings_per_image_mean": 3.642079806529625,
+      "sfreq": 1000.0,
+      "soa_ms_above_260": 3345,
+      "soa_ms_counts": {
+        "197": 1,
+        "198": 5,
+        "199": 16481,
+        "200": 34314,
+        "201": 13022,
+        "202": 7,
+        "203": 1,
+        "216": 1,
+        "217": 1,
+        "233": 2
+      },
+      "source_files_on_volume": 0,
+      "stimulus_duration_ms_counts": {
+        "100": 67192,
+        "183": 3,
+        "200": 2,
+        "217": 2,
+        "267": 1
+      }
+    }
+  },
+  "zero_sealed_access": true
+}

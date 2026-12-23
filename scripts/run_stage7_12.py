@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stage 7.12 — training data recovery: inventory and policies (A, B), extraction, frozen readouts (C, D), confirmation (E).
 
-    python scripts/run_stage7_12.py --phases inventory windows fit
+    python scripts/run_stage7_12.py --phases inventory windows fit plot
 
 No neural training, no image generation, no sealed images.
 """
@@ -21,6 +21,7 @@ from typing import Any, Mapping, Sequence
 
 import run_stage7_10 as s710  # sets thread limits and sys.path before torch is used
 import run_stage7_11 as s711
+import matplotlib.pyplot as plt
 import numpy as np
 import torch
 from safetensors.torch import load_file, save_file
@@ -518,6 +519,28 @@ def shared_split(
     return out
 
 
+def plot(args: Any) -> None:
+    """Single-trial cosine and pairwise ID against the number of fit trials, from `recovery.json`."""
+    rep = json.loads((args.out_dir / "recovery.json").read_text())
+    fig, axes = plt.subplots(2, 2, figsize=(12, 8), dpi=140, sharex=True, sharey="row")
+    for col, (feat, title) in enumerate((("f12", "Frozen UBM L12, one ridge for all subjects"), ("eeg", "Raw EEG, one ridge per subject"))):
+        for p, color in zip(("P0", *CANDIDATES, "P5"), ("k", "#4c78a8", "#f58518", "#54a24b", "#b279a2")):
+            names = [n for n in (f"{feat}|{p} matched", f"{feat}|{p}", f"{feat}|{p}+unused") if n in rep["results"]]
+            a, b = POLICIES.get(p, POLICIES["P1"]).window_ms
+            label = f"{p}: {a}-{b} ms" + (" (diagnostic)" if p == "P5" else "")
+            for row, k in enumerate(("cosine", "two_way")):
+                axes[row, col].plot([rep["fits"][n]["n_fit_trials"] / 1000 for n in names],
+                                    [rep["results"][n]["first"]["macro"][k] for n in names], marker="o", color=color, label=label)
+        axes[0, col].set_title(title)
+        axes[1, col].set_xlabel("fit trials (thousands): matched, all, all + unused images")
+    axes[0, 0].set_ylabel("centered cosine, single trial")
+    axes[1, 0].set_ylabel("pairwise ID, single trial")
+    axes[0, 0].legend(fontsize=8)
+    fig.tight_layout()
+    fig.savefig(args.out_dir / "recovery.png")
+    plt.close(fig)
+
+
 def main() -> None:
     args = s710.parse_args(PHASES, W / "stage7_12", Path("/tmp/stage7_12"), __doc__)
     args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -526,7 +549,7 @@ def main() -> None:
         PHASES[name](args)
 
 
-PHASES = {"inventory": inventory, "windows": windows, "fit": fit}
+PHASES = {"inventory": inventory, "windows": windows, "fit": fit, "plot": plot}
 
 if __name__ == "__main__":
     main()
