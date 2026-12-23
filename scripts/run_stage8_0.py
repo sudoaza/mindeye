@@ -26,7 +26,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 import torch.nn.functional as F
-from prepare_things_eeg2 import _download, _published_sizes
+from prepare_things_eeg2 import _published_sizes, download_ranged
 from safetensors.torch import load_file, save_file
 
 from mindseye.cache import digest, sha256_file, write_json
@@ -135,9 +135,9 @@ def preprocessor(contract: Mapping[str, Any]) -> CausalPreprocessor:
 
 def _cache_recording(job: Mapping[str, Any]) -> dict[str, float]:
     t0, path = time.time(), Path(job["bdf"])
-    if job["download"]:  # verified by published size and digest; the raw file is removed once its compact signal exists
+    if job["download"]:  # verified by its published digest; the raw file is removed once its compact signal exists
         path = Path(job["download"]) / job["relative"]
-        _download(SOURCE, Path(job["download"]), job["relative"], job["size"])
+        download_ranged(SOURCE, Path(job["download"]), job["relative"], job["size"])
     x = read_volts(path, job["trial"])
     t1 = time.time()
     y = preprocessor(job["contract"])(x)

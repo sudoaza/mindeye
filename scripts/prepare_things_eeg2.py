@@ -15,14 +15,16 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import hashlib
+from http.client import HTTPException
 import json
 import os
 from pathlib import Path, PurePosixPath
 import shutil
 import sys
 import tempfile
+import time
 from urllib.parse import quote
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 from zipfile import ZipFile
 import zlib
 
@@ -84,6 +86,41 @@ def _download(source, root, relative, size):
             raise ValueError(f"Incomplete NEMAR download: {relative}")
         etag = response.headers.get("ETag", "").strip('"')
         if etag.startswith("sha256:") and etag[7:] != checksum.hexdigest():
+            raise ValueError(f"NEMAR digest mismatch: {relative}")
+
+
+def download_ranged(source, root, relative, size, connections=16, chunk=4 * 1024 * 1024, attempts=8):
+    """Fetch one large file over parallel byte ranges and require the published SHA-256.
+
+    Single connections to the US bucket can drop below 0.1 MB/s from Europe; many of them together do not.
+    """
+    dest, url = root / relative, f"{source}/{quote(relative, safe='/')}"
+    with urlopen(Request(url, method="HEAD"), timeout=60) as response:
+        etag = response.headers.get("ETag", "").strip('"')
+    if not etag.startswith("sha256:"):
+        raise ValueError(f"No published digest for {relative}")
+    with urlopen(Request(url, headers={"Range": "bytes=0-0"}), timeout=60) as response:
+        url = response.geturl()
+
+    def fetch(start):
+        end = min(start + chunk, size) - 1
+        for attempt in range(attempts):
+            try:
+                with urlopen(Request(url, headers={"Range": f"bytes={start}-{end}"}), timeout=30) as response:
+                    data = response.read()
+                if response.status == 206 and len(data) == end - start + 1:
+                    return data
+            except (OSError, HTTPException) as error:
+                print(f"{relative} at {start}, attempt {attempt + 1}: {error!r}", file=sys.stderr, flush=True)
+            time.sleep(min(2 ** attempt, 20))
+        raise ValueError(f"Incomplete NEMAR download: {relative} at byte {start}")
+
+    checksum = hashlib.sha256()
+    with ThreadPoolExecutor(connections) as pool, _new_file(dest) as stream:
+        for data in pool.map(fetch, range(0, size, chunk)):
+            stream.write(data)
+            checksum.update(data)
+        if checksum.hexdigest() != etag[7:]:
             raise ValueError(f"NEMAR digest mismatch: {relative}")
 
 
