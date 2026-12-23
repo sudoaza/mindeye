@@ -78,3 +78,20 @@ Patience 4 may end the run earlier. Other GPUs were not measured.
 ## Recommendation
 
 Do not start the full run yet. First compare the 230 ms rule with a 500 ms rule using cached warmup only, without the DiT. That phase is about ten times faster than online training. Then check whether NOD, or another dataset with longer image presentation, can supply sequences in which visual persistence matters.
+
+## Addendum, Dec 23 (storage, timing code, deferred run)
+
+- The volume was grown from 210 to 260 GB (verified by read-back). Volumes cannot shrink.
+- The timing comparison is implemented and pushed: `min_age` parameterizes spans and targets (default 230 ms unchanged), and the `timing` phase trains warmup-only (no DiT) for 230 and 500 ms with identical budget, writing `timing.json` after each rule. Focused tests pass (16 in `test_stage8_0.py` + `test_things_eeg2.py`).
+- The run itself has not happened yet. On the evening of Dec 23, EUR-IS-1 had no capacity for a pod attached to this volume (L4, RTX 4090, L40S and RTX 6000 Ada on Secure Cloud and RTX 4090 on Community were all rejected), although fleet probes showed Low stock for some types in other data centers. No pod was created and no GPU charge was made; the balance is $30.52.
+- To run it when capacity returns, on a pod with this volume attached:
+
+  ```bash
+  cd /workspace/mindeye-ubm && git pull --ff-only
+  .venv-ubm/bin/python scripts/run_stage8_0.py --phases targets timing --smoke \
+    --scratch /workspace/things-eeg2/stage8_0 --out-dir /workspace/things-eeg2/stage8_0/out_timing
+  ```
+
+  Expect roughly 40-60 minutes on an L4-class GPU, including rebuilding `targets.pt`.
+- NOD check, partial: our Stage 3 docs record NOD presentations as 800 ms followed by fixation, so one image spans about three 250 ms updates. A single-subject NOD subset (sub-01, ImageNet session, 441 MB) is in local `data/raw/nod`; the remaining subjects would need downloading, and no NOD stream has been built for INMORTAL yet.
+- Full training has still not been started.
