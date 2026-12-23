@@ -206,7 +206,11 @@ def windows(args: Any) -> None:
             jobs.append({"bdf": str(volume if volume.is_file() else args.scratch / "nm000232" / rel), "out": str(out), "trial": trial,
                          "rows": rows, "starts": (ev.onset[rows] / ev.sfreq).tolist(), "clamp": info["ubm_contract"]["clamp"]})
     revision = info["ubm_contract"]["revision"]
-    os.environ["LOKY_MAX_CPU_COUNT"] = "1"  # inherited by the workers; otherwise MNE starts a full process pool in each
+    os.environ |= {  # inherited by the workers
+        "LOKY_MAX_CPU_COUNT": "1",  # otherwise MNE starts a full process pool in each worker
+        # Keep freed arrays: remapping them made page faults 88% of the CPU time.
+        "GLIBC_TUNABLES": "glibc.malloc.hugetlb=1:glibc.malloc.mmap_max=0:glibc.malloc.trim_threshold=68719476736:glibc.malloc.top_pad=268435456",
+    }
     with ProcessPoolExecutor(EXTRACT_WORKERS, mp_context=mp.get_context("spawn"), initializer=_init_worker, initargs=(revision,)) as pool:
         for k, name in enumerate(pool.map(_extract_recording, jobs)):
             _log(f"windows {k + 1}/{len(jobs)} {name}")
