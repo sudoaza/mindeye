@@ -1,0 +1,519 @@
+"""Stage 8.0 INMORTAL — persistent three-level conditional diffusion over UBM tokens, DINO tokens and the image latent.
+
+    U_t = D_U(f_UBM(E_t), U_{t-1}, P(D_{t-1}))        [63, 768]
+    D_t = D_D(f_DINO(U_t), D_{t-1}, P(I_{t-1}))       [16, 768]: global token + 15 spatial DCT coefficients
+    I_t = D_I(compose(D_t), I_{t-1})                  [768, 16, 16], frozen DiT, no gradient
+
+The two learned levels are flows from the gated estimate plus a little noise (s = 1) to the clean target (s = 0).
+Training and inference start from the same distribution, and a zero output layer returns the gated estimate itself,
+so an untrained level is the identity. States are standardized: zero mean and unit variance over training targets.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field, fields
+from typing import Any, Mapping, Sequence
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+from mindseye.stage7_05_dit import RAE_BASE_NULL_CLASS, build_partial_refinement_t_grid, icplan_forward_noise
+from mindseye.stage7_10_spatial import dct15_to_spatial, spatial_to_dct15
+from mindseye.stage7_1_unified_base import reconstruct_native_base_latent
+
+DIM = 768
+N_ELECTRODES = 63
+N_DINO = 16
+N_PATCHES = 10
+
+
+@dataclass(frozen=True)
+class InmortalConfig:
+    sequence_length: int = 8
+    ubm_steps: int = 2
+    dino_steps: int = 4
+    image_steps: int = 4
+    image_strength: float = 0.20
+    source_noise: tuple[float, float] = (0.1, 0.3)  # UBM, DINO; relative to the target standard deviation
+    ubm_gate: tuple[float, float, float] = (0.85, 0.10, 0.05)
+    dino_gate: tuple[float, float, float] = (0.75, 0.15, 0.10)
+    image_persistence: float = 0.20
+    history_reset: float = 0.15
+    higher_dropout: float = 0.20
+    self_dropout: float = 0.10
+    batch_sequences: int = 8
+    accumulation: int = 4
+    clip: float = 1.0
+    warmup_fraction: float = 0.05
+    loss_weights: Mapping[str, float] = field(default_factory=lambda: {
+        "dino_velocity": 1.0, "dino_cosine": 0.5, "dino_retrieval": 0.25,
+        "ubm_velocity": 0.25, "ubm_repeat": 0.025, "clip": 0.15, "l06": 0.10,
+    })
+    learning_rates: Mapping[str, float] = field(default_factory=lambda: {
+        "lora": 1e-5, "pool": 1e-5, "dino_global": 3e-5, "dino_spatial": 5e-5, "auxiliary": 3e-5,
+        "ubm_diffusion": 1e-4, "dino_diffusion": 2e-4, "feedback": 1e-4,
+    })
+
+
+@dataclass(frozen=True)
+class Mode:
+    """Which history an update may use; the three evaluation modes share all weights."""
+
+    own: bool = True
+    higher: bool = True
+
+
+MODES = {"stateless": Mode(False, False), "recurrent": Mode(True, False), "inmortal": Mode(True, True)}
+
+
+# ---------------------------------------------------------------------------
+# Building blocks
+# ---------------------------------------------------------------------------
+
+
+class Attention(nn.Module):
+    def __init__(self, dim: int, heads: int) -> None:
+        super().__init__()
+        self.heads = heads
+        self.q, self.kv, self.out = nn.Linear(dim, dim), nn.Linear(dim, 2 * dim), nn.Linear(dim, dim)
+
+    def forward(self, x: torch.Tensor, context: torch.Tensor) -> torch.Tensor:
+        split = lambda t: t.unflatten(-1, (self.heads, -1)).transpose(1, 2)  # noqa: E731
+        k, v = self.kv(context).chunk(2, -1)
+        return self.out(F.scaled_dot_product_attention(split(self.q(x)), split(k), split(v)).transpose(1, 2).flatten(2))
+
+
+class Block(nn.Module):
+    """Self-attention, cross-attention to the conditioning tokens, MLP; each modulated by the noise level."""
+
+    def __init__(self, dim: int, heads: int) -> None:
+        super().__init__()
+        self.norms = nn.ModuleList(nn.LayerNorm(dim, elementwise_affine=False) for _ in range(3))
+        self.context_norm = nn.LayerNorm(dim)
+        self.self_attn, self.cross_attn = Attention(dim, heads), Attention(dim, heads)
+        self.mlp = nn.Sequential(nn.Linear(dim, 4 * dim), nn.GELU(), nn.Linear(4 * dim, dim))
+        self.modulation = nn.Linear(dim, 6 * dim)
+        nn.init.zeros_(self.modulation.weight)
+        nn.init.zeros_(self.modulation.bias)
+
+    def forward(self, x: torch.Tensor, context: torch.Tensor, level: torch.Tensor) -> torch.Tensor:
+        shift = self.modulation(level)[:, None].chunk(6, -1)
+        h = self.norms[0](x) * (1 + shift[0]) + shift[1]
+        x = x + self.self_attn(h, h)
+        x = x + self.cross_attn(self.norms[1](x) * (1 + shift[2]) + shift[3], self.context_norm(context))
+        return x + self.mlp(self.norms[2](x) * (1 + shift[4]) + shift[5])
+
+
+class FlowDenoiser(nn.Module):
+    """Predicts the clean tokens as `start + residual(x_s, s, conditions)`; the residual starts at zero."""
+
+    def __init__(self, tokens: int, dim: int, depth: int, heads: int, n_inputs: int, contexts: Sequence[int]) -> None:
+        super().__init__()
+        self.dim = dim
+        self.inputs = nn.ModuleList(nn.Linear(DIM, dim) for _ in range(n_inputs))
+        self.contexts = nn.ModuleList(nn.Linear(DIM, dim) for _ in contexts)
+        self.position = nn.Parameter(torch.randn(tokens, dim) * 0.02)
+        self.context_position = nn.ParameterList(nn.Parameter(torch.randn(n, dim) * 0.02) for n in contexts)
+        self.level = nn.Sequential(nn.Linear(dim, dim), nn.SiLU(), nn.Linear(dim, dim), nn.SiLU())
+        self.blocks = nn.ModuleList(Block(dim, heads) for _ in range(depth))
+        self.norm, self.out = nn.LayerNorm(dim), nn.Linear(dim, DIM)
+        nn.init.zeros_(self.out.weight)
+        nn.init.zeros_(self.out.bias)
+
+    def forward(
+        self, x: torch.Tensor, s: torch.Tensor, start: torch.Tensor, inputs: Sequence[torch.Tensor],
+        contexts: Sequence[torch.Tensor], extra: torch.Tensor | float = 0.0,
+    ) -> torch.Tensor:
+        h = self.position + extra + sum(f(v) for f, v in zip(self.inputs, (x, start, *inputs), strict=True))
+        c = torch.cat([f(v) + p for f, v, p in zip(self.contexts, contexts, self.context_position, strict=True)], 1)
+        w = torch.exp(-math.log(1e4) * torch.arange(self.dim // 2, device=x.device) / (self.dim // 2)) * 1000 * s[:, None]
+        level = self.level(torch.cat([w.cos(), w.sin()], -1))
+        for block in self.blocks:
+            h = block(h, c, level)
+        return start + self.out(self.norm(h)).float()
+
+
+class RawPatches(nn.Module):
+    """Ten 50 ms patches per electrode, kept in temporal order, added to the electrode's denoiser token."""
+
+    def __init__(self, dim: int, width: int = 32) -> None:
+        super().__init__()
+        self.patch = nn.Linear(100 // N_PATCHES, width)
+        self.time = nn.Parameter(torch.randn(N_PATCHES, width) * 0.02)
+        self.mix = nn.Sequential(nn.GELU(), nn.Flatten(2), nn.Linear(N_PATCHES * width, dim))
+
+    def forward(self, eeg: torch.Tensor) -> torch.Tensor:
+        return self.mix(self.patch(eeg.unflatten(-1, (N_PATCHES, -1))) + self.time)
+
+
+class Feedback(nn.Module):
+    """Small residual map between levels: mixes tokens, then features."""
+
+    def __init__(self, tokens_in: int, tokens_out: int, std: float = 1e-2) -> None:
+        super().__init__()
+        self.norm = nn.LayerNorm(DIM, elementwise_affine=False)
+        self.tokens, self.features = nn.Linear(tokens_in, tokens_out, bias=False), nn.Linear(DIM, DIM)
+        nn.init.normal_(self.features.weight, std=std / math.sqrt(DIM))
+        nn.init.zeros_(self.features.bias)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.features(self.tokens(self.norm(x).transpose(1, 2)).transpose(1, 2))
+
+
+class Residual(nn.Module):
+    """`x + W x` with `W = 0` at the start: the common space in which a gate mixes its operands."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.linear = nn.Linear(DIM, DIM)
+        nn.init.zeros_(self.linear.weight)
+        nn.init.zeros_(self.linear.bias)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return x + self.linear(x)
+
+
+def _rms(x: torch.Tensor) -> torch.Tensor:
+    return x.pow(2).mean(-1).add(1e-8).sqrt()
+
+
+class Gate(nn.Module):
+    """Softmax weights of evidence, own history and higher-level feedback for every token.
+
+    Missing operands get weight zero. Features: disagreement with both histories, norms, change of the evidence.
+    """
+
+    N_FEATURES = 6
+
+    def __init__(self, initial: Sequence[float]) -> None:
+        super().__init__()
+        self.evidence, self.own = Residual(), Residual()
+        self.linear = nn.Linear(self.N_FEATURES, 3)
+        nn.init.zeros_(self.linear.weight)
+        with torch.no_grad():
+            self.linear.bias.copy_(torch.tensor(initial).log())
+
+    def forward(
+        self, e: torch.Tensor, own: torch.Tensor, higher: torch.Tensor, previous_e: torch.Tensor,
+        has_own: torch.Tensor, has_higher: torch.Tensor, has_previous: torch.Tensor,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        o, h, p = (m[:, None].float() for m in (has_own, has_higher, has_previous))
+        q = torch.stack([
+            o * (1 - F.cosine_similarity(e, own, -1)), h * (1 - F.cosine_similarity(e, higher, -1)), _rms(e), o * _rms(own),
+            p * (1 - F.cosine_similarity(e, previous_e, -1)), p * _rms(e - previous_e),
+        ], -1)
+        allowed = torch.stack([torch.ones_like(has_own), has_own, has_higher], -1)[:, None]
+        g = self.linear(q).float().masked_fill(~allowed, -torch.inf).softmax(-1)
+        return g[..., :1] * self.evidence(e) + g[..., 1:2] * self.own(own) + g[..., 2:] * higher, g
+
+
+# ---------------------------------------------------------------------------
+# Image level
+# ---------------------------------------------------------------------------
+
+
+class ImageLevel:
+    """Frozen DiT-DH-XL and Base RAE. The recurrent state is the refined latent before decoding."""
+
+    def __init__(self, dit: nn.Module, rae: Any, position_mean: torch.Tensor, cfg: InmortalConfig, batch: int = 64) -> None:
+        device = next(dit.parameters()).device
+        self.dit, self.rae, self.batch = dit, rae, batch
+        self.position_mean = position_mean.to(device)
+        self.grid = build_partial_refinement_t_grid(
+            cfg.image_strength, num_full_steps=round(cfg.image_steps / cfg.image_strength), device=device)
+        if len(self.grid) != cfg.image_steps + 1:
+            raise ValueError(f"{cfg.image_steps} steps expected, the schedule has {len(self.grid) - 1}")
+
+    def compose(self, global_native: torch.Tensor, dct_native: torch.Tensor) -> torch.Tensor:
+        return reconstruct_native_base_latent(global_native, dct15_to_spatial(dct_native), self.position_mean)
+
+    @torch.no_grad()
+    def refine(self, z: torch.Tensor, eps: torch.Tensor) -> torch.Tensor:
+        """Same Euler integration as `refine_latent_with_rae_dit`, on the GPU and with caller-owned noise."""
+        out = []
+        for i in range(0, len(z), self.batch):
+            x = icplan_forward_noise(z[i : i + self.batch].float(), float(self.grid[0]), eps[i : i + self.batch])
+            label = torch.full((len(x),), RAE_BASE_NULL_CLASS, device=x.device)
+            for t, following in zip(self.grid[:-1], self.grid[1:]):
+                with torch.autocast(x.device.type, dtype=torch.bfloat16):
+                    v = self.dit(x, t.expand(len(x)), label)
+                x = x + (following - t) * v.float()
+            out.append(x)
+        return torch.cat(out)
+
+    @torch.no_grad()
+    def decode(self, latent: torch.Tensor) -> torch.Tensor:
+        return self.rae.decode_raw(latent).float().clamp(0, 1)
+
+
+def image_tokens(latent: torch.Tensor, position_mean: torch.Tensor) -> torch.Tensor:
+    """Image latent -> the 16 DINO tokens: position-corrected mean and 15 DCT coefficients of the 4x4 grid."""
+    x = latent - position_mean.T.reshape(1, DIM, 16, 16)
+    grid = F.avg_pool2d(x, 4).flatten(2).transpose(1, 2)
+    return torch.cat([x.mean((2, 3))[:, None], spatial_to_dct15(grid - grid.mean(1, keepdim=True))], 1)
+
+
+# ---------------------------------------------------------------------------
+# State and model
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class State:
+    """Everything carried between updates. `valid` is false until a sequence has produced its first update."""
+
+    valid: torch.Tensor  # [B]
+    ubm: torch.Tensor
+    dino: torch.Tensor
+    image: torch.Tensor  # refined latent [B, 768, 16, 16], or [B, 0] when the image level is not run
+    image_tokens: torch.Tensor
+    ubm_evidence: torch.Tensor
+    dino_evidence: torch.Tensor
+
+    @classmethod
+    def empty(cls, n: int, device: torch.device, image: bool = True) -> "State":
+        z = lambda *s: torch.zeros((n, *s), device=device)  # noqa: E731
+        return cls(torch.zeros(n, dtype=torch.bool, device=device), z(N_ELECTRODES, DIM), z(N_DINO, DIM),
+                   z(DIM, 16, 16) if image else z(0), z(N_DINO, DIM), z(N_ELECTRODES, DIM), z(N_DINO, DIM))
+
+    def reset(self, mask: torch.Tensor) -> "State":
+        """Forget selected sequences completely: values and validity."""
+        keep = ~mask
+        return State(self.valid & keep, *(
+            getattr(self, f.name) * keep.view(-1, *[1] * (getattr(self, f.name).ndim - 1)) for f in fields(self)[1:]))
+
+    def select(self, index: torch.Tensor) -> "State":
+        return State(*(getattr(self, f.name)[index] for f in fields(self)))
+
+    def detach(self) -> "State":
+        return State(*(getattr(self, f.name).detach() for f in fields(self)))
+
+
+@dataclass
+class Update:
+    """One update of the hierarchy. `*_flow` are the inputs needed to evaluate the velocity losses."""
+
+    state: State
+    pooled: torch.Tensor
+    ubm_tokens: torch.Tensor  # native units, for the auxiliary heads
+    ubm_flow: tuple[Any, ...]
+    dino_flow: tuple[Any, ...]
+    ubm_gate: torch.Tensor
+    dino_gate: torch.Tensor
+    persistence: torch.Tensor
+
+
+def integrate(denoise: Any, start: torch.Tensor, noise: torch.Tensor, steps: int) -> torch.Tensor:
+    """Euler steps of `dx/ds = (x - clean(x, s)) / s` from `start + noise` at s = 1 to s = 0."""
+    x = start + noise
+    grid = torch.linspace(1, 0, steps + 1, device=start.device)
+    for s, following in zip(grid[:-1], grid[1:]):
+        x = x + (following - s) * (x - denoise(x, s.expand(len(x)))) / s
+    return x
+
+
+def velocity_loss(denoise: Any, start: torch.Tensor, target: torch.Tensor, noise: torch.Tensor, s: torch.Tensor) -> torch.Tensor:
+    """Per-token squared velocity error `[B, N]`; the source is the gated start plus noise, as at inference."""
+    s_ = s[:, None, None]
+    source = start.detach() + noise
+    x = (1 - s_) * target + s_ * source
+    return (((x - denoise(x, s)) / s_ - (source - target)) ** 2).mean(-1)
+
+
+class Inmortal(nn.Module):
+    """The recurrent part. `head` is the pretrained readout (attentive pool, DINO global, CLIP and L06 heads)."""
+
+    def __init__(self, cfg: InmortalConfig, head: nn.Module, spatial: nn.Linear, stats: Mapping[str, torch.Tensor]) -> None:
+        super().__init__()
+        self.cfg, self.head, self.spatial = cfg, head, spatial
+        self.raw = RawPatches(256)
+        self.ubm_denoiser = FlowDenoiser(N_ELECTRODES, 256, 2, 8, 3, (N_DINO,))
+        self.dino_denoiser = FlowDenoiser(N_DINO, 384, 4, 8, 3, (N_ELECTRODES, N_DINO))
+        self.dino_to_ubm, self.image_to_dino = Feedback(N_DINO, N_ELECTRODES), Feedback(N_DINO, N_DINO)
+        self.ubm_gate, self.dino_gate = Gate(cfg.ubm_gate), Gate(cfg.dino_gate)
+        for k in ("ubm_mean", "ubm_scale", "dino_mean", "dino_scale"):
+            self.register_buffer(k, stats[k].float().clone())
+        self.register_buffer("evidence_mean", torch.zeros(N_DINO, DIM))  # typical DINO evidence, for persistence
+        self.register_buffer("amplitude", torch.ones(2))  # global and spatial gain before the image level
+
+    def parameter_groups(self) -> dict[str, list[nn.Parameter]]:
+        h = self.head
+        return {
+            "pool": list(h.pool.parameters()), "dino_global": list(h.reg_proj.parameters()),
+            "dino_spatial": list(self.spatial.parameters()),
+            "auxiliary": [p for m in (h.clip_vith_proj, h.l06_global_proj, h.l06_spatial) for p in m.parameters()],
+            "ubm_diffusion": [*self.raw.parameters(), *self.ubm_denoiser.parameters()],
+            "dino_diffusion": list(self.dino_denoiser.parameters()),
+            "feedback": [p for m in (self.dino_to_ubm, self.image_to_dino, self.ubm_gate, self.dino_gate) for p in m.parameters()],
+        }
+
+    def dino_native(self, dino: torch.Tensor) -> torch.Tensor:
+        return dino * self.dino_scale + self.dino_mean
+
+    def step(
+        self, ubm_tokens: torch.Tensor, eeg: torch.Tensor, state: State, *, own: torch.Tensor, higher: torch.Tensor,
+        image: ImageLevel | None, noise: Mapping[str, torch.Tensor], cached_image_tokens: torch.Tensor | None = None,
+    ) -> Update:
+        """`own` and `higher` are per-sequence switches; `noise` holds unit Gaussians `ubm`, `dino` and `image`."""
+        cfg = self.cfg
+        has_own, has_higher = state.valid & own, state.valid & higher
+        on, up = has_own[:, None, None], has_higher[:, None, None]
+        zero = torch.zeros((), device=eeg.device)
+
+        e_u = (ubm_tokens.float() - self.ubm_mean) / self.ubm_scale
+        own_u, dino_prev = torch.where(on, state.ubm, zero), torch.where(up, state.dino, zero)
+        start_u, g_u = self.ubm_gate(e_u, own_u, self.dino_to_ubm(dino_prev) * up, state.ubm_evidence, has_own, has_higher, has_own)
+        raw = self.raw(eeg)
+        flow_u = lambda x, s: self.ubm_denoiser(x, s, start_u, (own_u,), (dino_prev,), raw)  # noqa: E731
+        u = integrate(flow_u, start_u, cfg.source_noise[0] * noise["ubm"], cfg.ubm_steps)
+
+        tokens = u * self.ubm_scale + self.ubm_mean
+        pooled = self.head.pool(tokens).float()
+        e_d = torch.cat([
+            self.head.reg_proj(pooled).float()[:, None],
+            (self.spatial(pooled).float().unflatten(-1, (N_DINO - 1, DIM)) - self.dino_mean[1:]) / self.dino_scale[1:]], 1)
+        own_d, image_prev = torch.where(on, state.dino, zero), torch.where(up, state.image_tokens, zero)
+        start_d, g_d = self.dino_gate(e_d, own_d, self.image_to_dino(image_prev) * up, state.dino_evidence, has_own, has_higher, has_own)
+        flow_d = lambda x, s: self.dino_denoiser(x, s, start_d, (own_d,), (u, image_prev))  # noqa: E731
+        d = integrate(flow_d, start_d, cfg.source_noise[1] * noise["dino"], cfg.dino_steps)
+
+        with torch.no_grad():
+            # Similar evidence keeps the previous image, a large change releases it. No gradient reaches this level,
+            # so the rule is fixed: 0.2 for unrelated evidence, up to 0.4 for identical, down to 0 for opposite.
+            similar = F.cosine_similarity((e_d - self.evidence_mean).flatten(1), (state.dino_evidence - self.evidence_mean).flatten(1))
+            persistence = (cfg.image_persistence * (1 + similar)).clamp(0, 1) * has_own
+            latent, img_tokens = state.image, state.image_tokens
+            if cached_image_tokens is not None:
+                img_tokens = cached_image_tokens
+            elif image is not None:
+                native = self.dino_native(d.detach())
+                z = image.compose(self.amplitude[0] * native[:, 0], self.amplitude[1] * native[:, 1:])
+                p = persistence[:, None, None, None]
+                latent = image.refine((1 - p) * z + p * state.image, noise["image"])
+                img_tokens = image_tokens(latent, image.position_mean)
+                img_tokens = (img_tokens - self.dino_mean) / self.dino_scale
+        new = State(torch.ones_like(state.valid), u, d, latent, img_tokens, e_u.detach(), e_d.detach())
+        return Update(new, pooled, tokens, (flow_u, start_u), (flow_d, start_d), g_u, g_d, persistence)
+
+
+def draw_noise(n: int, device: torch.device, generator: torch.Generator, *, image: bool) -> dict[str, torch.Tensor]:
+    shapes = {"ubm": (N_ELECTRODES, DIM), "dino": (N_DINO, DIM)} | ({"image": (DIM, 16, 16)} if image else {})
+    return {k: torch.randn((n, *s), device=device, generator=generator) for k, s in shapes.items()}
+
+
+def rollout(
+    model: Inmortal, tokens: torch.Tensor, eeg: torch.Tensor, alive: torch.Tensor, *, generator: torch.Generator,
+    image: ImageLevel | None, mode: Mode = MODES["inmortal"], training: bool = False,
+    cached_image_tokens: torch.Tensor | None = None, state: State | None = None,
+) -> list[tuple[torch.Tensor, Update]]:
+    """Run `[B, T]` updates in order. Returns `(sequence indices, update)` per time step, only for live sequences.
+
+    With `training`, histories are reset and feedback is dropped at random; all feedback is the model's own output.
+    """
+    cfg, dev, b = model.cfg, tokens.device, len(tokens)
+    if state is None:
+        state = State.empty(b, dev, image is not None)
+    index, out = torch.arange(b, device=dev), []
+    chance = lambda p, n: torch.rand(n, device=dev, generator=generator) < p  # noqa: E731
+    for t in range(tokens.shape[1]):
+        live = alive[index, t]
+        index, state = index[live], state.select(live)
+        n = len(index)
+        if n == 0:
+            break
+        own, higher = (torch.full((n,), v, device=dev) for v in (mode.own, mode.higher))
+        if training:
+            state = state.reset(chance(cfg.history_reset, n))
+            own, higher = own & ~chance(cfg.self_dropout, n), higher & ~chance(cfg.higher_dropout, n)
+        up = model.step(
+            tokens[index, t], eeg[index, t], state, own=own, higher=higher, image=image,
+            noise=draw_noise(n, dev, generator, image=image is not None),
+            cached_image_tokens=None if cached_image_tokens is None else cached_image_tokens[index, t],
+        )
+        out.append((index, up))
+        state = up.state
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Losses
+# ---------------------------------------------------------------------------
+
+
+class RepeatMemory:
+    """Latest pooled UBM state of every image and the presentation it came from."""
+
+    def __init__(self, n_images: int, device: torch.device) -> None:
+        self.value = torch.zeros(n_images, DIM, device=device)
+        self.source = torch.full((n_images,), -1, device=device)
+
+    def loss(self, ubm: torch.Tensor, image: torch.Tensor, presentation: torch.Tensor) -> torch.Tensor:
+        """Weak agreement with an independent presentation of the same image; neighbours are never averaged."""
+        v = ubm.mean(1)
+        known = (self.source[image] >= 0) & (self.source[image] != presentation)
+        loss = (1 - F.cosine_similarity(v, self.value[image], -1))[known].sum() / known.sum().clamp(min=1)
+        self.value[image], self.source[image] = v.detach().float(), presentation
+        return loss
+
+
+def first_of_each(values: torch.Tensor) -> torch.Tensor:
+    """Positions of the first occurrence of every value: contrastive batches must not repeat an image."""
+    _, inverse = values.unique(return_inverse=True)
+    first = torch.full((int(inverse.max()) + 1,), len(values), device=values.device)
+    return first.scatter_reduce(0, inverse, torch.arange(len(values), device=values.device), "amin")
+
+
+def sequence_losses(
+    model: Inmortal, updates: Sequence[tuple[torch.Tensor, Update]], batch: Mapping[str, torch.Tensor],
+    clean_tokens: torch.Tensor, targets: Mapping[str, torch.Tensor], contrastive: Any, memory: RepeatMemory,
+    generator: torch.Generator,
+) -> dict[str, torch.Tensor]:
+    """Unweighted losses. DINO terms use supervised updates only; UBM denoising uses every live update."""
+    cfg, terms, kept = model.cfg, {k: [] for k in ("ubm", "dino")}, []
+    for t, (idx, up) in enumerate(updates):
+        dev, n = idx.device, len(idx)
+        noise = draw_noise(n, dev, generator, image=False)
+        level = lambda steps: 1 - (1 - 1 / steps) * torch.rand(n, device=dev, generator=generator)  # noqa: B023, E731
+        clean = (clean_tokens[idx, t].float() - model.ubm_mean) / model.ubm_scale
+        terms["ubm"].append(velocity_loss(*up.ubm_flow, clean, cfg.source_noise[0] * noise["ubm"], level(cfg.ubm_steps)).mean(1))
+        on = batch["supervised"][idx, t]
+        if on.any():
+            image = batch["image"][idx, t].clamp(min=0)
+            v = velocity_loss(*up.dino_flow, targets["dino"][image], cfg.source_noise[1] * noise["dino"], level(cfg.dino_steps))
+            terms["dino"].append(((v[:, 0] + v[:, 1:].mean(1)) / 2)[on])
+            kept.append((image[on], batch["presentation"][idx, t][on], up.state.dino[on], up.state.ubm[on], up.pooled[on], up.ubm_tokens[on]))
+    image, presentation, dino, ubm, pooled, tokens = (torch.cat(v) for v in zip(*kept))
+    y = targets["dino"][image]
+    native = lambda v: v * model.dino_scale  # centered native units  # noqa: E731
+    cos_g = F.cosine_similarity(native(dino)[:, 0], native(y)[:, 0], -1)
+    cos_s = F.cosine_similarity(native(dino)[:, 1:].flatten(1), native(y)[:, 1:].flatten(1), -1)
+    one = first_of_each(image)
+    clip = model.head.clip_vith_proj(pooled).float()
+    y_clip, y_l06 = targets["clip"][image], targets["l06"][image]
+    l06 = torch.cat([model.head.l06_global_proj(pooled).float()[:, None], model.head.l06_spatial(tokens).float()], 1)
+    return {
+        "ubm_velocity": torch.cat(terms["ubm"]).mean(), "ubm_repeat": memory.loss(ubm, image, presentation),
+        "dino_velocity": torch.cat(terms["dino"]).mean(), "dino_cosine": 1 - (cos_g.mean() + cos_s.mean()) / 2,
+        "dino_retrieval": contrastive(dino[one, 0], y[one, 0]),
+        "clip": contrastive(clip[one], y_clip[one]) + 0.25 * (1 - F.cosine_similarity(clip, y_clip, -1)).mean(),
+        "l06": F.mse_loss(l06[:, 0], y_l06[:, 0]) + F.mse_loss(l06[:, 1:], y_l06[:, 1:]),
+    }
+
+
+def corrupt(eeg: torch.Tensor, generator: torch.Generator, *, channels: float = 0.1, noise: float = 0.2, mask: int = 10) -> torch.Tensor:
+    """Channel dropout, additive noise and one masked 50 ms stretch; the frozen clean tokens are the recovery target."""
+    b, c, n = eeg.shape
+    r = lambda *s: torch.rand(s, device=eeg.device, generator=generator)  # noqa: E731
+    x = eeg + noise * r(b, 1, 1) * torch.randn(eeg.shape, device=eeg.device, generator=generator) * eeg.std(-1, keepdim=True)
+    at = (r(b, 1) * (n - mask)).long()
+    pos = torch.arange(n, device=eeg.device)
+    x = x.masked_fill(((pos >= at) & (pos < at + mask))[:, None], 0.0)
+    return x * (r(b, c, 1) >= channels)
+
+
+__all__ = [
+    "MODES", "ImageLevel", "Inmortal", "InmortalConfig", "Mode", "RepeatMemory", "State", "Update", "corrupt", "draw_noise",
+    "first_of_each", "image_tokens", "integrate", "rollout", "sequence_losses", "velocity_loss",
+]
