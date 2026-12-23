@@ -50,7 +50,7 @@ N_IMAGES = 16540
 UBM_HZ = 200
 FULL = (0, 500)
 CANDIDATES = ("P2", "P3", "P4")
-EXTRACT_WORKERS = 13
+EXTRACT_WORKERS = 11  # about 5 GB each at peak
 
 
 def _log(msg: str) -> None:
@@ -190,14 +190,20 @@ def _extract_recording(job: Mapping[str, Any]) -> str:
     return out.name
 
 
+def extractable(ev: Events) -> np.ndarray:
+    """Trainable presentations whose 0-500 ms window lies inside the recording."""
+    return np.isin(ev.role, [ROLE[r] for r in TRAINABLE]) & (ev.onset + ev.samples(FULL)[1] <= ev.n_samples)
+
+
 def windows(args: Any) -> None:
     root = args.scratch / "windows"
     root.mkdir(parents=True, exist_ok=True)
     roles, jobs = image_roles(args), []
     for s in s710.STAGE7_1_TRAIN_SUBJECTS:
         ev, info = load_events(args, s, roles)
-        keep = np.isin(ev.role, [ROLE[r] for r in TRAINABLE]) & (ev.onset + ev.samples(FULL)[1] <= ev.n_samples)
-        for i, trial in enumerate(info["trials"]):
+        keep = extractable(ev)
+        for i in np.unique(ev.rec[keep]):  # sub-01 has one recording with reserved images only
+            trial = info["trials"][i]
             out, rel = root / f"{s}_{i:02d}.safetensors", "/".join(Path(trial["recording_path"]).parts[-4:])
             if out.is_file():
                 continue
@@ -208,8 +214,9 @@ def windows(args: Any) -> None:
     revision = info["ubm_contract"]["revision"]
     os.environ |= {  # inherited by the workers
         "LOKY_MAX_CPU_COUNT": "1",  # otherwise MNE starts a full process pool in each worker
-        # Keep freed arrays: remapping them made page faults 88% of the CPU time.
-        "GLIBC_TUNABLES": "glibc.malloc.hugetlb=1:glibc.malloc.mmap_max=0:glibc.malloc.trim_threshold=68719476736:glibc.malloc.top_pad=268435456",
+        # Keep freed arrays and avoid huge pages: page faults were 88% of the CPU time on this host.
+        "GLIBC_TUNABLES": "glibc.malloc.mmap_max=0:glibc.malloc.trim_threshold=68719476736",
+        "NUMPY_MADVISE_HUGEPAGE": "0",
     }
     with ProcessPoolExecutor(EXTRACT_WORKERS, mp_context=mp.get_context("spawn"), initializer=_init_worker, initargs=(revision,)) as pool:
         for k, name in enumerate(pool.map(_extract_recording, jobs)):
@@ -247,7 +254,7 @@ def training_trials(args: Any, ctx: s710.Context, store: Any, ids: Sequence[str]
     xs, worst, compared, rejected = [], 0.0, 0, 0
     for si, s in enumerate(ctx.subjects):
         ev, info = load_events(args, s, roles)
-        parts = [load_file(str(args.scratch / "windows" / f"{s}_{i:02d}.safetensors")) for i in range(len(info["recordings"]))]
+        parts = [load_file(str(args.scratch / "windows" / f"{s}_{i:02d}.safetensors")) for i in np.unique(ev.rec[extractable(ev)])]
         x, ok, rows = (torch.cat([p[k] for p in parts]) for k in ("x", "ok", "rows"))
         rows = rows.numpy()
         rejected += int((~ok).sum())
