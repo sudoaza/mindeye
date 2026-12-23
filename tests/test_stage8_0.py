@@ -44,6 +44,23 @@ def test_targets_follow_real_onsets_and_pauses_reset_the_state():
     assert [(s.start, s.stop) for s in spans] == [(730, 2300), (5730, 7300)]
 
 
+def test_older_target_age_shifts_targets_and_spans():
+    ev = make_events(["train_fit"] * 10)
+    ends = np.array([1500, 1700, 1900])
+    row230, ok230 = st.targets(ev, np.arange(10), ends, ("train_fit",))
+    row500, ok500 = st.targets(ev, np.arange(10), ends, ("train_fit",), min_age=500)
+    assert row230.tolist() == [1, 2, 3] and ok230.all()  # every target is 300 ms old
+    assert row500.tolist() == [0, 1, 2] and ok500.all()  # every target is exactly 500 ms old
+    spans230 = st.clean_spans(ev, EVAL_ROLES, [0])
+    spans500 = st.clean_spans(ev, EVAL_ROLES, [0], min_age=500)
+    assert spans500[0].start - spans230[0].start == 270
+    assert st.exposure(ev, spans500) == 0
+    rng = np.random.default_rng(2)
+    data = st.Recordings(0, ev, {0: rng.normal(size=(63, ev.n_samples[0] // 5)).astype(np.float16)})
+    seqs = st.make_sequences(data, spans500, st.TRAINABLE, length=8, rng=rng, min_age=500)
+    assert seqs and all((q.age[q.supervised] >= 500).all() for q in seqs)
+
+
 def test_causal_preprocessing_ignores_the_future_and_the_chunking():
     rng = np.random.default_rng(1)
     x = (rng.normal(size=(3, 25_000)).cumsum(1) * 1e-7 + 1e-3).astype(np.float64)

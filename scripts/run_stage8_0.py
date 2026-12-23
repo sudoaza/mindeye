@@ -42,7 +42,7 @@ from mindseye.stage8_inmortal import (
     MODES, ImageLevel, Inmortal, InmortalConfig, Mode, RepeatMemory, State, corrupt, draw_noise, rollout, sequence_losses,
 )
 from mindseye.stage8_stream import (
-    EVAL_PROTECTED, STRIDE, WINDOW, CausalPreprocessor, Recordings, Sequence8, batches, clean_spans, collate,
+    EVAL_PROTECTED, MIN_AGE, STRIDE, WINDOW, CausalPreprocessor, Recordings, Sequence8, batches, clean_spans, collate,
     eval_recordings, make_sequences, span_report,
 )
 
@@ -284,11 +284,11 @@ def build_targets(args: Any) -> None:
 class Pilot:
     """Shared models, targets and data of the training pilot and the live stream."""
 
-    def __init__(self, args: Any) -> None:
+    def __init__(self, args: Any, min_age: int = MIN_AGE) -> None:
         from mindseye.generation.recovery_rae import RecoveryRAE
         from mindseye.stage7_05_dit import load_rae_base_dit_and_stats, verify_base_rae_dit_compatibility
 
-        self.args, self.cfg = args, InmortalConfig()
+        self.args, self.cfg, self.min_age = args, InmortalConfig(), min_age
         self.ctx = s710.load_context(args)
         self.dev = self.ctx.device
         self.stack, rows, self.store, self.metas = s710.load_stack(self.ctx)
@@ -311,8 +311,8 @@ class Pilot:
             recs, held = np.unique(ev.rec).tolist(), eval_recordings(ev)
             self.data[i] = Recordings(i, ev, {
                 r: load_file(str(args.scratch / "causal" / f"{s}_{r:02d}.safetensors"))["x"].numpy() for r in recs})
-            self.spans["train"][i] = clean_spans(ev, EVAL_ROLES, [r for r in recs if r not in held], HISTORY_MS)
-            self.spans["development"][i] = clean_spans(ev, EVAL_PROTECTED, held, HISTORY_MS)
+            self.spans["train"][i] = clean_spans(ev, EVAL_ROLES, [r for r in recs if r not in held], HISTORY_MS, min_age=min_age)
+            self.spans["development"][i] = clean_spans(ev, EVAL_PROTECTED, held, HISTORY_MS, min_age=min_age)
             self.info[i] = info
         rae = RecoveryRAE("base", device=str(self.dev)).load()
         dit, stat, _ = load_rae_base_dit_and_stats(args.dit_cache_dir, device=self.dev, dit_subpath=args.dit_subpath)
@@ -333,7 +333,7 @@ class Pilot:
 
     def sequences(self, split: str, rng: np.random.Generator | None, length: int | None) -> list[Sequence8]:
         roles = TRAINABLE if split == "train" else ("dev_select",)
-        out = [q for i, d in self.data.items() for q in make_sequences(d, self.spans[split][i], roles, length=length, rng=rng)]
+        out = [q for i, d in self.data.items() for q in make_sequences(d, self.spans[split][i], roles, length=length, rng=rng, min_age=self.min_age)]
         return out[:: len(out) // 120] if TINY and length != 1 else out
 
     def batch(self, seqs: Sequence[Sequence8]) -> dict[str, torch.Tensor]:
@@ -364,12 +364,12 @@ class Pilot:
         return mean, (x - mean).pow(2).mean((0, 1)).sqrt()
 
     @torch.no_grad()
-    def calibrate(self, seqs: Sequence[Sequence8]) -> None:
+    def calibrate(self, seqs: Sequence[Sequence8], image: bool = True) -> None:
         """Typical DINO evidence and the locked amplitude rule (0.5 x global RMS ratio, 1.0 x spatial) on training streams."""
         dino, evidence, target = [], [], []
         for ids in batches(seqs, 256):
             b = self.batch([seqs[i] for i in ids])
-            for t, (idx, up) in enumerate(self.roll(b, image=self.image)):
+            for t, (idx, up) in enumerate(self.roll(b, image=self.image if image else None)):
                 on = b["supervised"][idx, t]
                 dino.append(up.state.dino[on])
                 evidence.append(up.state.dino_evidence[on])
@@ -418,6 +418,21 @@ def _peak(dev: torch.device) -> float:
     peak = torch.cuda.max_memory_allocated(dev) / 2**30
     torch.cuda.reset_peak_memory_stats(dev)
     return peak
+
+
+def _backward_step(cfg: InmortalConfig, opt: Any, sched: Any, history: list[dict[str, float]], k: int,
+                   losses: Mapping[str, torch.Tensor], params: Mapping[str, Sequence[torch.nn.Parameter]], phase: str) -> None:
+    total = sum(cfg.loss_weights[n] * v for n, v in losses.items())
+    if not torch.isfinite(total):
+        raise FloatingPointError(f"{phase} batch {k}: { {n: float(v) for n, v in losses.items()} }")
+    (total / cfg.accumulation).backward()
+    row = {"phase": phase, "batch": k, "total": float(total)} | {n: float(v) for n, v in losses.items()}
+    if (k + 1) % cfg.accumulation == 0:
+        row["gradient_norm"] = float(torch.nn.utils.clip_grad_norm_([p for g in params.values() for p in g], cfg.clip))
+        opt.step()
+        sched.step()
+        opt.zero_grad(set_to_none=True)
+    history.append(row)
 
 
 def pilot(args: Any) -> None:
@@ -469,18 +484,7 @@ def pilot(args: Any) -> None:
 
     history: list[dict[str, float]] = []
 
-    def backward(k: int, losses: Mapping[str, torch.Tensor], params: Mapping[str, Sequence[torch.nn.Parameter]], phase: str) -> None:
-        total = sum(cfg.loss_weights[n] * v for n, v in losses.items())
-        if not torch.isfinite(total):
-            raise FloatingPointError(f"{phase} batch {k}: { {n: float(v) for n, v in losses.items()} }")
-        (total / cfg.accumulation).backward()
-        row = {"phase": phase, "batch": k, "total": float(total)} | {n: float(v) for n, v in losses.items()}
-        if (k + 1) % cfg.accumulation == 0:
-            row["gradient_norm"] = float(torch.nn.utils.clip_grad_norm_([p for g in params.values() for p in g], cfg.clip))
-            opt.step()
-            sched.step()
-            opt.zero_grad(set_to_none=True)
-        history.append(row)
+    backward = lambda k, losses, params, phase: _backward_step(cfg, opt, sched, history, k, losses, params, phase)  # noqa: E731
 
     t0, seen, k = time.time(), 0, 0
     for epoch in range(WARMUP_EPOCHS):
@@ -696,11 +700,11 @@ def shuffled(seqs: Sequence[Sequence8], rng: np.random.Generator) -> list[Sequen
     return out
 
 
-def evaluate(run: Pilot, seqs: Sequence[Sequence8], modes: Sequence[str], controls: bool = False) -> dict[str, Any]:
-    out = {k: score(run, collect(run, seqs, MODES[k], image=True)) for k in modes}
+def evaluate(run: Pilot, seqs: Sequence[Sequence8], modes: Sequence[str], controls: bool = False, image: bool = True) -> dict[str, Any]:
+    out = {k: score(run, collect(run, seqs, MODES[k], image=image)) for k in modes}
     if controls:
-        out["shuffled_eeg"] = score(run, collect(run, shuffled(seqs, np.random.default_rng(SEED)), MODES["inmortal"], image=True))
-        out["removed_eeg"] = score(run, collect(run, seqs, MODES["inmortal"], image=True, eeg="removed"))
+        out["shuffled_eeg"] = score(run, collect(run, shuffled(seqs, np.random.default_rng(SEED)), MODES["inmortal"], image=image))
+        out["removed_eeg"] = score(run, collect(run, seqs, MODES["inmortal"], image=image, eeg="removed"))
     for k, v in out.items():
         if isinstance(v, dict) and "global_cosine" in v:
             _log(f"eval {k}: " + " ".join(f"{n}={x:.4f}" for n, x in v.items() if not n.endswith("_se")))
@@ -898,7 +902,54 @@ def alignment(args: Any) -> None:
     plt.close(fig)
 
 
-PHASES = {"inventory": inventory, "cache": cache, "targets": build_targets, "pilot": pilot, "alignment": alignment}
+def timing(args: Any) -> None:
+    """Target-age rules 230 vs 500 ms, warmup training only (no DiT image feedback), identical budget and seed."""
+    out: dict[str, Any] = {"schema": "stage8_0_timing_v1", "zero_sealed_access": True, "subjects": args.subjects}
+    for min_age in (230, 500):
+        t0, run = time.time(), Pilot(args, min_age=min_age)
+        cfg, dev, rng = run.cfg, run.dev, np.random.default_rng(SEED)
+        groups = run.model.parameter_groups()
+        train = run.sequences("train", rng, cfg.sequence_length)
+        dev_seqs = run.sequences("development", None, None)
+        pick = lambda n: [train[i] for i in rng.choice(len(train), min(n, len(train)), replace=False)]  # noqa: E731
+        count = lambda q: {"sequences": len(q), "updates": int(sum(map(len, q))), "supervised": int(sum(q.supervised.sum() for q in q))}  # noqa: E731
+        row: dict[str, Any] = {"min_age_ms": min_age, "train": count(train), "development": count(dev_seqs)}
+        run.calibrate(pick(600), image=False)
+        row["before"] = evaluate(run, dev_seqs, ("stateless", "recurrent"), image=False)
+        updates_per_batch = cfg.batch_sequences * cfg.sequence_length
+        epoch_batches = list(batches(train, updates_per_batch, rng))
+        opt, sched = _optimizer(cfg, groups, WARMUP_EPOCHS * len(epoch_batches) // cfg.accumulation)
+        memory, history, t1, seen, k = RepeatMemory(N_IMAGES, dev), [], time.time(), 0, 0
+        _peak(dev)
+        for epoch in range(WARMUP_EPOCHS):
+            for j in rng.permutation(len(epoch_batches)):
+                b = run.batch([train[i] for i in epoch_batches[j]])
+                x = run.corrupted(b)
+                with torch.no_grad():
+                    clean = run.tokens(run.frozen, b)
+                evidence = run.tokens(run.stack.ubm, b, x)
+                losses, ups = run.losses(b, evidence, clean, x, memory, None)
+                if k == 0:
+                    row["gradients_first"] = run.gradient_table(losses, groups)
+                _backward_step(cfg, opt, sched, history, k, losses, groups, "warmup")
+                seen, k = seen + int(b["alive"].sum()), k + 1
+            _log(f"timing {min_age} ms warmup epoch {epoch}: " + _mean_line(history[-len(epoch_batches):]))
+        opt.zero_grad(set_to_none=True)  # drop an incomplete accumulation
+        torch.cuda.synchronize(dev)
+        row["warmup"] = {"updates_per_s": seen / (time.time() - t1), "wall_s": time.time() - t1, "peak_gib": _peak(dev)}
+        run.calibrate(pick(600), image=False)
+        row["after"] = evaluate(run, dev_seqs, ("stateless", "recurrent"), image=False)
+        torch.save({"model": {n: v.cpu() for n, v in run.model.state_dict().items()}, "config": asdict(cfg), "min_age": min_age,
+                    "parent_sha256": sha256_file(args.checkpoint)}, args.scratch / f"timing_{min_age}.pt")
+        row["wall_s"] = time.time() - t0
+        out[str(min_age)] = row
+        _log(f"timing {min_age} ms after: " + " ".join(f"{m}={v['global_pairwise']:.4f}/{v['global_cosine']:.4f}" for m, v in row["after"].items()))
+        del run, opt, sched, epoch_batches, train, dev_seqs
+        torch.cuda.empty_cache()
+    write_json(args.out_dir / "timing.json", s710._json_safe(out))
+
+
+PHASES = {"inventory": inventory, "cache": cache, "targets": build_targets, "pilot": pilot, "alignment": alignment, "timing": timing}
 
 
 def main() -> None:

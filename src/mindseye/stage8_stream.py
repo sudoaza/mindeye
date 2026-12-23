@@ -43,7 +43,7 @@ class Span:
         return max(0, (self.stop - self.start - offset - WINDOW) // STRIDE + 1)
 
 
-def clean_spans(ev: Events, protected: Sequence[str], recordings: Sequence[int], valid_from: int = 0) -> list[Span]:
+def clean_spans(ev: Events, protected: Sequence[str], recordings: Sequence[int], valid_from: int = 0, min_age: int = MIN_AGE) -> list[Span]:
     """Maximal spans inside image runs that share no sample with a protected response."""
     if ev.sfreq != SOURCE_HZ:
         raise ValueError(f"expected {SOURCE_HZ} Hz events, got {ev.sfreq}")
@@ -55,7 +55,7 @@ def clean_spans(ev: Events, protected: Sequence[str], recordings: Sequence[int],
         held = on[np.isin(ev.role[rows], codes)]
         cuts = np.flatnonzero(np.diff(on) > RUN_GAP) + 1
         for run in np.split(on, cuts):
-            lo = max(int(run[0]) + MIN_AGE - WINDOW, valid_from, 0)
+            lo = max(int(run[0]) + min_age - WINDOW, valid_from, 0)
             hi = min(int(run[-1]) + MAX_AGE, n)
             for h in held[(held + RESPONSE > lo) & (held < hi)]:
                 if h > lo:
@@ -67,12 +67,16 @@ def clean_spans(ev: Events, protected: Sequence[str], recordings: Sequence[int],
     return [s for s in aligned if s.updates()]
 
 
-def targets(ev: Events, rows: np.ndarray, ends: np.ndarray, roles: Sequence[str]) -> tuple[np.ndarray, np.ndarray]:
-    """Event row of the newest image at least `MIN_AGE` old at every window end, and whether it may be supervised."""
+def targets(ev: Events, rows: np.ndarray, ends: np.ndarray, roles: Sequence[str], min_age: int = MIN_AGE) -> tuple[np.ndarray, np.ndarray]:
+    """Event row of the newest image at least `min_age` old at every window end, and whether it may be supervised.
+
+    The age cap is one stride past `min_age`, never below the window length, so an older rule still targets the
+    newest image old enough rather than one already replaced by later onsets.
+    """
     on = ev.onset[rows]
-    k = np.searchsorted(on, ends - MIN_AGE, "right") - 1
+    k = np.searchsorted(on, ends - min_age, "right") - 1
     row = rows[np.maximum(k, 0)]
-    ok = (k >= 0) & (ends - ev.onset[row] <= MAX_AGE) & np.isin(ev.role[row], [ROLE[r] for r in roles])
+    ok = (k >= 0) & (ends - ev.onset[row] <= max(MAX_AGE, min_age + STRIDE)) & np.isin(ev.role[row], [ROLE[r] for r in roles])
     return row, ok
 
 
@@ -97,14 +101,14 @@ def exposure(ev: Events, spans: Sequence[Span], roles: Sequence[str] = EVAL_ROLE
     return total
 
 
-def span_report(ev: Events, spans: Sequence[Span], roles: Sequence[str], n_images: int) -> tuple[dict[str, Any], np.ndarray]:
+def span_report(ev: Events, spans: Sequence[Span], roles: Sequence[str], n_images: int, min_age: int = MIN_AGE) -> tuple[dict[str, Any], np.ndarray]:
     """Sequence counts at grid offset 0, and supervised updates per image."""
     lengths = np.array([s.updates() for s in spans], int)
     per_image, by_role, supervised, after_warmup = np.zeros(n_images, np.int64), np.zeros(len(ROLE), np.int64), 0, 0
     by_rec = {int(ev.rec[r[0]]): r for r in ev.recordings()}
     for s in spans:
         ends = s.start + WINDOW + STRIDE * np.arange(s.updates())
-        row, ok = targets(ev, by_rec[s.rec], ends, roles)
+        row, ok = targets(ev, by_rec[s.rec], ends, roles, min_age=min_age)
         supervised += int(ok.sum())
         after_warmup += int(ok[2:].sum())
         per_image += np.bincount(ev.image[row[ok]], minlength=n_images)
@@ -230,6 +234,7 @@ class Sequence8:
 
 def make_sequences(
     data: Recordings, spans: Sequence[Span], roles: Sequence[str], *, length: int | None, rng: np.random.Generator | None = None,
+    min_age: int = MIN_AGE,
 ) -> list[Sequence8]:
     """Cut spans into sequences. `rng` draws a random 5 ms grid offset per span; without it the offset is 0."""
     out, ev = [], data.events
@@ -239,7 +244,7 @@ def make_sequences(
         n = s.updates(offset)
         starts = s.start + offset + STRIDE * np.arange(n)
         good = window_quality(data.signals[s.rec], starts)
-        row, ok = targets(ev, data.rows[s.rec], starts + WINDOW, roles)
+        row, ok = targets(ev, data.rows[s.rec], starts + WINDOW, roles, min_age=min_age)
         breaks = np.flatnonzero(~good)
         for part in np.split(np.arange(n), np.unique(np.concatenate([breaks, breaks + 1]))):
             part = part[good[part]]
