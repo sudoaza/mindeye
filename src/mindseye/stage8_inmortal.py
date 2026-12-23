@@ -481,7 +481,8 @@ def sequence_losses(
         on = batch["supervised"][idx, t]
         if on.any():
             image = batch["image"][idx, t].clamp(min=0)
-            v = velocity_loss(*up.dino_flow, targets["dino"][image], cfg.source_noise[1] * noise["dino"], level(cfg.dino_steps))
+            y = torch.where(on[:, None, None], targets["dino"][image], 0.0)  # reserved targets are NaN: keep them out of the graph
+            v = velocity_loss(*up.dino_flow, y, cfg.source_noise[1] * noise["dino"], level(cfg.dino_steps))
             terms["dino"].append(((v[:, 0] + v[:, 1:].mean(1)) / 2)[on])
             kept.append((image[on], batch["presentation"][idx, t][on], up.state.dino[on], up.state.ubm[on], up.pooled[on], up.ubm_tokens[on]))
     image, presentation, dino, ubm, pooled, tokens = (torch.cat(v) for v in zip(*kept))

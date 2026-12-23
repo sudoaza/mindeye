@@ -138,15 +138,19 @@ def test_losses_reach_every_trainable_group_through_time(setup):
     model, image, tokens, eeg, alive = setup
     ids = torch.tensor([[0, 1, 2, 3], [4, 5, -1, -1], [6, 0, 7, -1]])
     batch = {"image": ids, "supervised": ids >= 0, "presentation": torch.arange(12).view(3, 4)}
-    targets = {"dino": torch.randn(8, 16, 768), "clip": torch.randn(8, 1024), "l06": torch.randn(8, 17, 768)}
+    ids = torch.where(ids >= 0, ids + 1, -1)
+    targets = {"dino": torch.randn(9, 16, 768), "clip": torch.randn(9, 1024), "l06": torch.randn(9, 17, 768)}
+    for v in targets.values():
+        v[0] = torch.nan  # a reserved image, which unsupervised updates must not pull into the graph
     contrast = lambda x, y: nn.functional.cross_entropy(x @ nn.functional.normalize(y, dim=1).T, torch.arange(len(x)))  # noqa: E731
     for f in (model.ubm_denoiser, model.dino_denoiser):
         nn.init.normal_(f.out.weight, std=1e-3)
     ups = m.rollout(model, tokens, eeg, alive, generator=gen(), image=image, training=True)
-    memory = m.RepeatMemory(8, torch.device("cpu"))
+    memory = m.RepeatMemory(9, torch.device("cpu"))
     losses = m.sequence_losses(model, ups, batch, tokens, targets, contrast, memory, gen())
     assert set(losses) == set(model.cfg.loss_weights) and all(torch.isfinite(v) for v in losses.values())
     sum(model.cfg.loss_weights[k] * v for k, v in losses.items()).backward()
+    assert all(torch.isfinite(p.grad).all() for p in model.parameters() if p.grad is not None)
     for name, params in model.parameter_groups().items():
         assert sum(float(p.grad.abs().sum()) for p in params if p.grad is not None) > 0, name
     assert memory.loss(ups[0][1].state.ubm, ids[:, 0], batch["presentation"][:, 0]) >= 0

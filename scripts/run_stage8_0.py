@@ -12,6 +12,7 @@ from __future__ import annotations
 import copy
 import json
 import multiprocessing as mp
+import os
 import time
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
@@ -48,7 +49,8 @@ SEED = 20261222
 HISTORY_MS = 10_000  # causal scaling needs 10 s of signal first
 CACHE_WORKERS = 6
 WARMUP_EPOCHS = 2
-ONLINE_BATCHES = 160  # pilot only: enough to measure cost, gradients and stability
+TINY = "STAGE8_TINY" in os.environ  # every code path on a handful of sequences
+ONLINE_BATCHES = 8 if TINY else 160  # pilot only: enough to measure cost, gradients and stability
 
 
 def _log(msg: str) -> None:
@@ -317,7 +319,8 @@ class Pilot:
 
     def sequences(self, split: str, rng: np.random.Generator | None, length: int | None) -> list[Sequence8]:
         roles = TRAINABLE if split == "train" else ("dev_select",)
-        return [q for i, d in self.data.items() for q in make_sequences(d, self.spans[split][i], roles, length=length, rng=rng)]
+        out = [q for i, d in self.data.items() for q in make_sequences(d, self.spans[split][i], roles, length=length, rng=rng)]
+        return out[:: len(out) // 120] if TINY and length != 1 else out
 
     def batch(self, seqs: Sequence[Sequence8]) -> dict[str, torch.Tensor]:
         return {k: torch.from_numpy(v).to(self.dev, non_blocking=True) for k, v in collate(seqs, self.data).items()}
@@ -431,18 +434,23 @@ def pilot(args: Any) -> None:
     steps = WARMUP_EPOCHS * len(epoch_batches) // cfg.accumulation
     opt, sched = _optimizer(cfg, groups, steps + ONLINE_BATCHES // cfg.accumulation)
     _peak(dev)
-    t0, store, seen = time.time(), [], 0
-    for ids in epoch_batches:
-        b = run.batch([train[i] for i in ids])
-        x = run.corrupted(b)
-        clean, bad = run.tokens(run.frozen, b), run.tokens(run.stack.ubm, b, x)
-        feedback = torch.zeros((*b["alive"].shape, 16, DIM), device=dev)
-        for t, (idx, up) in enumerate(run.roll(b, image=run.image, tokens=bad)):
-            feedback[idx, t] = up.state.image_tokens
-        store.append({"ids": ids, "eeg": x.half().cpu(), "clean": clean.half().cpu(), "bad": bad.half().cpu(), "feedback": feedback.half().cpu()})
-        seen += int(b["alive"].sum())
-    report["warmup_cache"] = {"updates": seen, "wall_s": time.time() - t0, "updates_per_s": seen / (time.time() - t0), "peak_gib": _peak(dev),
-                              "ram_bytes": sum(v.numel() * v.element_size() for s in store for v in s.values() if torch.is_tensor(v))}
+    saved = args.scratch / f"warmup_{digest([epoch_batches, report['checkpoint_sha256'], [q.start for q in train]])[:12]}.pt"
+    if not saved.is_file():
+        t0, store, seen = time.time(), [], 0
+        for ids in epoch_batches:
+            b = run.batch([train[i] for i in ids])
+            x = run.corrupted(b)
+            clean, bad = run.tokens(run.frozen, b), run.tokens(run.stack.ubm, b, x)
+            feedback = torch.zeros((*b["alive"].shape, 16, DIM), device=dev)
+            for t, (idx, up) in enumerate(run.roll(b, image=run.image, tokens=bad)):
+                feedback[idx, t] = up.state.image_tokens
+            store.append({"ids": ids, "eeg": x.half().cpu(), "clean": clean.half().cpu(), "bad": bad.half().cpu(), "feedback": feedback.half().cpu()})
+            seen += int(b["alive"].sum())
+        wall = time.time() - t0
+        torch.save({"store": store, "info": {"updates": seen, "wall_s": wall, "updates_per_s": seen / wall, "peak_gib": _peak(dev),
+                    "bytes": sum(v.numel() * v.element_size() for s in store for v in s.values() if torch.is_tensor(v))}}, saved)
+    store, report["warmup_cache"] = torch.load(saved, weights_only=True).values()
+    _peak(dev)
     _log(f"warmup cache: {report['warmup_cache']}")
 
     history: list[dict[str, float]] = []
