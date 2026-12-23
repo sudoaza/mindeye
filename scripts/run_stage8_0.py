@@ -943,10 +943,10 @@ def timing(args: Any) -> None:
                     "parent_sha256": sha256_file(args.checkpoint)}, args.scratch / f"timing_{min_age}.pt")
         row["wall_s"] = time.time() - t0
         out[str(min_age)] = row
+        write_json(args.out_dir / "timing.json", s710._json_safe(out))  # after each rule, so an auto-stop keeps finished rules
         _log(f"timing {min_age} ms after: " + " ".join(f"{m}={v['global_pairwise']:.4f}/{v['global_cosine']:.4f}" for m, v in row["after"].items()))
         del run, opt, sched, epoch_batches, train, dev_seqs
         torch.cuda.empty_cache()
-    write_json(args.out_dir / "timing.json", s710._json_safe(out))
 
 
 PHASES = {"inventory": inventory, "cache": cache, "targets": build_targets, "pilot": pilot, "alignment": alignment, "timing": timing}
