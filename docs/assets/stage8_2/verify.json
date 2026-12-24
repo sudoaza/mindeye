@@ -1,0 +1,14 @@
+{
+  "identical_file": [],
+  "identical_file_across_the_split": [],
+  "identical_pixels": [],
+  "identical_pixels_across_the_split": [],
+  "images": {
+    "nod/train": 4375,
+    "nod/validation": 1000,
+    "things/train": 11275,
+    "things/validation": 1144
+  },
+  "not_opened": "reserved and sealed THINGS images, NOD sub-03 and NOD runs outside training and validation",
+  "schema": "stage8_2a_verify_v1"
+}

@@ -1,0 +1,79 @@
+{
+  "config": {
+    "chunk_ms": 2000,
+    "lanes": 4,
+    "seed": 20261222,
+    "slow_fraction": 0.2,
+    "slow_stride": 250,
+    "stride": 125
+  },
+  "epoch": 0,
+  "schema": "stage8_2a_lanes_v1",
+  "streams": {
+    "nod-sub-01": {
+      "chunk_starts_with_carried_state": 1611,
+      "chunks": 448,
+      "longest_segment_updates": 1452,
+      "median_updates_per_segment": 1432.0,
+      "padding_share": 0.17432281485618542,
+      "segments": 18,
+      "segments_at_250_ms": 3,
+      "supervised": 8205,
+      "updates": 23654,
+      "updates_with_future_target": 23636,
+      "windows_250_missing_in_125": 0,
+      "windows_at_125_ms": 25809,
+      "windows_at_250_ms": 12909,
+      "windows_touching_protected_samples": 0
+    },
+    "nod-sub-02": {
+      "chunk_starts_with_carried_state": 1518,
+      "chunks": 446,
+      "longest_segment_updates": 1452,
+      "median_updates_per_segment": 1430.0,
+      "padding_share": 0.24698584045983457,
+      "segments": 17,
+      "segments_at_250_ms": 4,
+      "supervised": 7486,
+      "updates": 21485,
+      "updates_with_future_target": 21468,
+      "windows_250_missing_in_125": 0,
+      "windows_at_125_ms": 24360,
+      "windows_at_250_ms": 12184,
+      "windows_touching_protected_samples": 0
+    },
+    "things-sub-01": {
+      "chunk_starts_with_carried_state": 1067,
+      "chunks": 353,
+      "longest_segment_updates": 33,
+      "median_updates_per_segment": 3.0,
+      "padding_share": 0.10354077253218884,
+      "segments": 4843,
+      "segments_at_250_ms": 955,
+      "supervised": 19936,
+      "updates": 20052,
+      "updates_with_future_target": 15209,
+      "windows_250_missing_in_125": 0,
+      "windows_at_125_ms": 22900,
+      "windows_at_250_ms": 12562,
+      "windows_touching_protected_samples": 0
+    },
+    "things-sub-02": {
+      "chunk_starts_with_carried_state": 840,
+      "chunks": 299,
+      "longest_segment_updates": 33,
+      "median_updates_per_segment": 2.0,
+      "padding_share": 0.11433901918976545,
+      "segments": 4647,
+      "segments_at_250_ms": 981,
+      "supervised": 16508,
+      "updates": 16615,
+      "updates_with_future_target": 11968,
+      "windows_250_missing_in_125": 0,
+      "windows_at_125_ms": 19662,
+      "windows_at_250_ms": 10927,
+      "windows_touching_protected_samples": 0
+    }
+  },
+  "zero_sealed_access": true
+}
