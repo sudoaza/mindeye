@@ -110,21 +110,25 @@ def baseline(args: Any) -> None:
     split = {part: [k for k in keys if k[0] in runs] for part, runs in (("train", TRAIN_RUNS), ("validation", VALIDATION_RUNS))}
     s81._log(f"baseline trials { {k: len(v) for k, v in split.items()} } of { {k: len(v) for k, v in inputs.items()} }")
     ids, dev, rows = {k: [i for _, i in v] for k, v in split.items()}, torch.device("cuda"), []
-    for name, windows in inputs.items():
-        x = {k: torch.stack([windows[q] for q in v]) for k, v in split.items()}
+    own = torch.load(args.out_dir / "nod/targets.pt", weights_only=True)
+    kinds = {"dinov2_large": targets, "base_rae_global": dict(zip(own["ids"], own["dino"][:, 0].float().numpy()))}
+    for name, kind in (*((n, "dinov2_large") for n in inputs), ("causal_things_montage", "base_rae_global")):
+        x = {k: torch.stack([inputs[name][q] for q in v]) for k, v in split.items()}
         tokens = {k: s6._extract_frozen_tokens_once(v, where[name], dev) for k, v in x.items()}
         for seed in BASELINE_SEEDS:
             for labels in ("true", "shuffled"):
                 shown = ids["train"] if labels == "true" else np.random.default_rng(seed).permutation(ids["train"]).tolist()
                 r = s6._train_and_eval_run(
-                    label=f"{name}, {labels} labels, seed {seed}", train_x=x["train"], train_ids=shown, val_x=x["validation"], val_ids=ids["validation"],
-                    pos_single=where[name], raw_targets=targets, preset="frozen_no-agg_attentive", batch_size=64, adapt_lr=1e-4, max_epochs=25, patience=8,
+                    label=f"{name}, {kind}, {labels} labels, seed {seed}", train_x=x["train"], train_ids=shown, val_x=x["validation"], val_ids=ids["validation"],
+                    pos_single=where[name], raw_targets=kinds[kind], preset="frozen_no-agg_attentive", batch_size=64, adapt_lr=1e-4, max_epochs=25, patience=8,
                     seed=seed, device=dev, frozen_cache={"tr_tok": tokens["train"], "va_tok": tokens["validation"]})
-                rows.append({"input": name, "labels": labels, "seed": seed, "best_epoch": r["best_epoch"], "pairwise": r["full_gallery"]["pairwise_identification"]})
-    table = {f"{n}, {q}": {"mean": float(np.mean(v)), "min": min(v), "max": max(v)} for n in inputs for q in ("true", "shuffled")
-             for v in [[r["pairwise"] for r in rows if (r["input"], r["labels"]) == (n, q)]]}
+                rows.append({"input": name, "target": kind, "labels": labels, "seed": seed, "best_epoch": r["best_epoch"], "pairwise": r["full_gallery"]["pairwise_identification"]})
+    groups = defaultdict(list)
+    for r in rows:
+        groups[f"{r['input']}, {r['target']}, {r['labels']} labels"].append(r["pairwise"])
+    table = {k: {"mean": float(np.mean(v)), "min": min(v), "max": max(v)} for k, v in groups.items()}
     write_json(args.out_dir / "nod/baseline.json", {
-        "schema": "stage8_1b_baseline_v1", "trials": {k: len(v) for k, v in split.items()}, "window_ms": [0, 500], "target": "Meta DINOv2-L, as in Stage 6",
+        "schema": "stage8_1b_baseline_v1", "trials": {k: len(v) for k, v in split.items()}, "window_ms": [0, 500],
         "selection": "best epoch on the validation images, as in Stage 6", "table": table, "runs": rows})
     s81._log(f"baseline {table}")
 

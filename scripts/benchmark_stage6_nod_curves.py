@@ -198,7 +198,7 @@ def _train_and_eval_run(
     from universal_brain import load_encoder
 
     backbone = load_encoder("base", device="eeg", revision="v0.1", progress=False)
-    model = UBMDownstreamModel(backbone, preset=preset, emb_dim=768, out_dim=1024, num_heads=8).to(device)
+    model = UBMDownstreamModel(backbone, preset=preset, emb_dim=768, out_dim=y_tr.shape[1], num_heads=8).to(device)
     if PRESETS[preset]["use_lora"]:
         model.cfg["lr"] = float(adapt_lr)
 
