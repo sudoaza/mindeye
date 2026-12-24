@@ -33,14 +33,14 @@ from mindseye.stage6_2_rae import set_ubm_lora_trainable
 from mindseye.stage7_2_dual_teacher import load_atm_clip_index
 from mindseye.stage8_inmortal import MODES, RepeatMemory
 from mindseye.stage8_nod import (
-    ACTIVE, AGE_BINS, OBSERVE, SOURCE, TRAIN_RUNS, VALIDATION_RUNS, build_events, montage_matrix, presentations, read_volts, recording_name,
+    ACTIVE, AGE_BINS, OBSERVE, SOURCE, TRAIN_RUNS, UNCONFIRMED, VALIDATION_RUNS, build_events, montage_matrix, presentations, read_volts, recording_name,
 )
 from mindseye.stage8_stream import Recordings, TargetRule, batches, clean_spans
 from mindseye.stage8_training import PhasedOptimizer, paired, per_image, score_dino, summarize
 
 SUBJECTS = ("sub-01", "sub-02")
 NOD_ROOT = Path("/workspace/mindeye/data/raw/nod")
-RUNS = (*TRAIN_RUNS, *VALIDATION_RUNS)
+RUNS = {s: tuple(r for r in (*TRAIN_RUNS, *VALIDATION_RUNS) if (s, r) not in UNCONFIRMED) for s in SUBJECTS}
 EVAL_LENGTH = 60  # 15 s of stream per state, about ten images
 ADAPT_BATCHES = {"nod": 8, "things": 4} if s80.TINY else {"nod": 240, "things": 160}
 AFFINE_RATE = 1e-4
@@ -103,7 +103,7 @@ def cache(args: Any) -> None:
     info = s712.load_events(args, args.subjects[0], s712.image_roles(args))[1]
     things = {k: info["trials"][0][k] for k in ("channels", "positions_m")}
     jobs = [{"subject": s, "run": r, "things": things, "contract": info["ubm_contract"], "tmp": str(tmp),
-             "out": str(root / "causal" / f"{s}_{r:02d}.safetensors")} for s in SUBJECTS for r in RUNS]
+             "out": str(root / "causal" / f"{s}_{r:02d}.safetensors")} for s in SUBJECTS for r in RUNS[s]]
     with ProcessPoolExecutor(s80.CACHE_WORKERS, mp_context=mp.get_context("spawn")) as pool:
         rows = list(pool.map(_cache_run, jobs))
     write_json(root / "recordings.json", {"schema": "stage8_1_nod_cache_v1", "source": SOURCE, "reference": "raw data re-referenced to Fz",
@@ -134,7 +134,7 @@ def _native(run: s80.Runtime, clip: tuple[Any, Any], paths: Mapping[str, str], i
 
 def build_targets(args: Any, run: s80.Runtime) -> None:
     """The standardization of every target dimension is recovered from known THINGS images, then applied to NOD."""
-    images = sorted({i for s in SUBJECTS for r in RUNS for i in _presentations(s, r)[1]})
+    images = sorted({i for s in SUBJECTS for r in RUNS[s] for i in _presentations(s, r)[1]})
     paths = {i: str(NOD_ROOT / "stimuli/ImageNet" / f"{i}.JPEG") for i in images}
     clip = s710.load_clip_image_encoder(run.ctx)
     known = np.flatnonzero(run.role == s80.ROLE["train_fit"])[::16]
@@ -167,7 +167,7 @@ def build_targets(args: Any, run: s80.Runtime) -> None:
 
 
 def _ids(subject: str) -> list[str]:
-    return [i for r in RUNS for i in _presentations(subject, r)[1]]
+    return [i for r in RUNS[subject] for i in _presentations(subject, r)[1]]
 
 
 # ---------------------------------------------------------------------------
@@ -183,7 +183,7 @@ def attach(args: Any, run: s80.Runtime) -> None:
     run.nod, run.nod_names = [], {}
     for s in SUBJECTS:
         signals, runs = {}, {}
-        for r in RUNS:
+        for r in RUNS[s]:
             signals[r] = load_file(str(args.out_dir / "nod/causal" / f"{s}_{r:02d}.safetensors"))["x"].numpy()
             onset, ids = _presentations(s, r)
             runs[r] = (onset, np.array([first + index[i] for i in ids]), 5 * signals[r].shape[1])
@@ -192,7 +192,7 @@ def attach(args: Any, run: s80.Runtime) -> None:
         ev = build_events(runs)
         if set(ev.image[ev.role == s80.ROLE["train_fit"]]) & set(ev.image[ev.role == s80.ROLE["dev_select"]]):
             raise ValueError(f"{s}: training and validation runs share images")
-        spans = [clean_spans(ev, (), list(r), s80.HISTORY_MS, ACTIVE) for r in (TRAIN_RUNS, VALIDATION_RUNS)]
+        spans = [clean_spans(ev, (), [r for r in part if r in runs], s80.HISTORY_MS, ACTIVE) for part in (TRAIN_RUNS, VALIDATION_RUNS)]
         run.nod.append(len(run.names))
         run.add_subject(f"nod-{s}", Recordings(len(run.names), ev, signals), *spans, ACTIVE)
     run.targets = {k: torch.cat([v, t[k].to(run.dev).float()]) for k, v in run.targets.items()}

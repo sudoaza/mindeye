@@ -23,6 +23,7 @@ AGE_BINS = {"active_1": (375, 625), "active_2": (625, 901), "fixation_1": (901, 
 # Eight runs per session. The Stage 8.2 split (six train, one development, one confirmation, reversed every other session)
 # restricted to runs outside the older NOD test set 29-32. Confirmation runs 8, 9, 24, 25 and runs 27-32 are never used.
 TRAIN_RUNS, VALIDATION_RUNS = (*range(1, 7), *range(11, 23)), (7, 10, 23, 26)
+UNCONFIRMED = {("sub-02", 21)}  # the behavioural log belongs to another recording: 25% agreement at every shift
 REFERENCE = "Fz"  # THINGS-EEG2 was recorded against Fz
 
 
@@ -74,10 +75,16 @@ def presentations(onset_s: np.ndarray, response_s: np.ndarray, reaction_s: np.nd
         raise ValueError("event count or spacing differs from the behavioural log")
     k = np.searchsorted(response_s, onset_s, "right")
     first = np.where(k < len(response_s), response_s[np.minimum(k, len(response_s) - 1)] - onset_s, np.nan)
-    ok = np.isfinite(first) & np.isfinite(reaction_s) & (first < 1.3)
-    error = np.abs((first - reaction_s) - np.median((first - reaction_s)[ok]))[ok]
-    if ok.sum() < 0.5 * len(ok) or np.mean(error < 0.05) < 0.8:
-        raise ValueError(f"reaction times do not confirm the image order: {ok.sum()} usable, {np.mean(error < 0.05):.2f} agree")
+    first[first >= 1.3] = np.nan
+
+    def agreement(shift: int) -> float:
+        d = first - np.roll(reaction_s, shift)
+        d = d[np.isfinite(d)]
+        return float(np.mean(np.abs(d - np.median(d)) < 0.05)) if len(d) >= 0.5 * len(first) else 0.0
+
+    right, wrong = agreement(0), max(agreement(s) for s in (-2, -1, 1, 2))
+    if right < 0.6 or right < wrong + 0.25:
+        raise ValueError(f"reaction times do not confirm the image order: {right:.2f} agree, {wrong:.2f} when shifted")
     return np.round(1000 * onset_s).astype(np.int64)
 
 
