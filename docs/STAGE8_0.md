@@ -11,7 +11,7 @@
 ### Problems and limits
 
 1. **The target timing does not match the pretrained readout.** The specified rule asks for the image shown 230-430 ms before the window end. The pretrained readout describes the image shown 500-550 ms before it. The pilot only partly moved this response.
-2. **The online phase added nothing measurable.** After cached warmup INMORTAL was at 55.1%, after 160 online batches at 55.3%, and the training loss was flat. The phase was short.
+2. **The online phase was not a test of online training.** After cached warmup INMORTAL was at 55.1%, after 160 online batches at 55.3%. One cosine schedule covered both phases, so it had almost finished when the online phase began: the mean LoRA learning rate there was 3.6e-7. An earlier version of this report concluded that online training "added nothing"; the pilot cannot support that. Stage 8.1 corrects it.
 3. **Sequences are short.** The mean is 2.6 updates and only 3.2% of segments reach the configured 8. Images change every 200 ms, so no image persists across updates.
 4. **Real time has no margin on the L4.** Mean 246 ms, maximum 249.6 ms, budget 250 ms, over 17 updates.
 5. **Causal preprocessing costs signal.** The pretrained readout keeps about 77% of its global cosine compared with zero-phase filtering.
@@ -84,10 +84,10 @@ Do not start the full run yet. First compare the 230 ms rule with a 500 ms rule 
 - The volume was grown from 210 to 260 GB (verified by read-back). Volumes cannot shrink.
 - The timing comparison is implemented and pushed: `min_age` parameterizes spans and targets (default 230 ms unchanged), and the `timing` phase trains warmup-only (no DiT) for 230 and 500 ms with identical budget, writing `timing.json` after each rule. Focused tests pass (16 in `test_stage8_0.py` + `test_things_eeg2.py`).
 - The run itself has not happened yet. On the evening of Dec 23, EUR-IS-1 had no capacity for a pod attached to this volume (L4, RTX 4090, L40S and RTX 6000 Ada on Secure Cloud and RTX 4090 on Community were all rejected), although fleet probes showed Low stock for some types in other data centers. No pod was created and no GPU charge was made; the balance is $30.52.
-- To run it when capacity returns, on a pod with this volume attached:
+- The `timing` phase was removed in Stage 8.1. To reproduce it, check out commit `930e0a7` on a pod with this volume attached:
 
   ```bash
-  cd /workspace/mindeye-ubm && git pull --ff-only
+  cd /workspace/mindeye-ubm && git checkout 930e0a7
   .venv-ubm/bin/python scripts/run_stage8_0.py --phases targets timing --smoke \
     --scratch /workspace/things-eeg2/stage8_0 --out-dir /workspace/things-eeg2/stage8_0/out_timing
   ```
@@ -107,6 +107,6 @@ Ran on 1x `NVIDIA A100-SXM4-80GB` ($2.19/h, ~18 min total including `targets.pt`
 | 500 ms | Stateless | 0.0167 -> 0.0273 | 55.5% -> 59.6% | 55.4% -> 55.4% | 226 |
 | 500 ms | Recurrent | 0.0177 -> 0.0294 | 56.1% -> 59.9% | 55.2% -> 54.3% | 226 |
 
-- **500 ms wins clearly** (+6.8 points pairwise ID, 3.2x global cosine, and +4.0 to +5.0 points spatial pairwise over 230 ms), because it aligns with the pretrained readout's 500-550 ms response window instead of fighting it.
+- **500 ms scores higher** (59.9% against 53.1% pairwise). This is not a paired estimate: the two rules were scored on different images (226 and 274), windows and galleries, and the 500 ms model already started 4.5 points higher. An earlier version of this report said "wins clearly, +6.8 points", which overstated it. The direction agrees with the pretrained readout's 500-550 ms response. Stage 8.1 compares target rules on the same predictions, windows and gallery.
 - `targets.pt` (875 MB) is now saved on the volume at `/workspace/things-eeg2/stage8_0/targets.pt`.
-- **NOD on volume:** `/workspace/mindeye/data/raw/nod` already holds `sub-01`, `sub-02`, and `sub-03` (800 ms stimulus presentations).
+- **NOD on volume:** `/workspace/mindeye/data/raw/nod` already holds `sub-01`, `sub-02`, and `sub-03` (800 ms stimulus presentations). `sub-03` is reserved (`docs/STAGE6.md`) and is not used.
