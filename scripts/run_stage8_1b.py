@@ -15,9 +15,9 @@ import json
 import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, replace
+from dataclasses import asdict
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping, Sequence
 
 import run_stage7_10 as s710  # sets thread limits and sys.path before torch is used
 import run_stage8_0 as s80
@@ -30,7 +30,7 @@ from safetensors.torch import load_file
 
 from mindseye.cache import digest, sha256_file, write_json
 from mindseye.stage6_2_rae import set_ubm_lora_trainable
-from mindseye.stage8_inmortal import MODES, RepeatMemory
+from mindseye.stage8_inmortal import MODES, InmortalConfig, RepeatMemory
 from mindseye.stage8_nod import TRAIN_RUNS, VALIDATION_RUNS
 from mindseye.stage8_stream import batches
 from mindseye.stage8_training import load_checkpoint, save_checkpoint
@@ -38,13 +38,13 @@ from mindseye.stage8_training import load_checkpoint, save_checkpoint
 SUBJECT = "sub-01"
 STAGE5_NOD = s80.W / "stage5-nod"
 BASELINE_SEEDS = (33, 34, 35)
-WARMUP_EPOCHS, ONLINE_EPOCHS, SPATIAL_FROZEN = 8, 2, 2
+PLAN, SPATIAL_FROZEN = ["warmup"] * 8 + ["online"] * 2, 2
 MEASURED_EPOCHS = (3, 7)  # without image level; the full evaluation follows the last epoch
-SETTINGS = {
-    "accumulation": 1,  # 2,250 trials give few batches
-    "learning_rates": {"lora": 1e-5, "pool": 1e-5, "dino_global": 1e-5, "dino_spatial": 2e-6, "auxiliary": 3e-5,
-                       "ubm_diffusion": 1e-4, "dino_diffusion": 2e-4, "feedback": 1e-4},
-}
+CONFIG = InmortalConfig(
+    accumulation=1,  # 2,250 trials give few batches
+    loss_weights=dict(InmortalConfig().loss_weights) | {"clip": 0.0},  # its bank is reproduced with 94% explained variance only
+    learning_rates=dict(InmortalConfig().learning_rates) | {"dino_global": 1e-5, "dino_spatial": 2e-6},
+)
 
 
 def image_files(args: Any) -> dict[tuple[str, str], dict[str, str]]:
@@ -152,28 +152,20 @@ def flow(args: Any, run: s80.Runtime) -> None:
     s81._log(f"flow {json.dumps(report)}")
 
 
-def train(args: Any, run: s80.Runtime) -> None:
-    """Only NOD sub-01. No CLIP loss: its bank is reproduced with 94% explained variance only."""
-    run.cfg = cfg = replace(run.cfg, loss_weights=dict(run.cfg.loss_weights) | {"clip": 0.0}, **SETTINGS)
-    nod.attach(args, run, (SUBJECT,))
-    opt, m, ubm = nod.optimizer(run), run.model, run.stack.ubm
+def fit(args: Any, run: s80.Runtime, name: str, plan: Sequence[str], measured: Sequence[int]) -> None:
+    """Train on the attached NOD subject from the pretrained weights. Windows, order and schedule depend on `plan` and the seed only."""
+    cfg, opt, m, ubm = run.cfg, nod.optimizer(run), run.model, run.stack.ubm
     memory, history, epochs, first = RepeatMemory(len(run.role), run.dev), [], [], 0
-    plan = ["warmup"] * WARMUP_EPOCHS + ["online"] * ONLINE_EPOCHS
     run_digest = digest({"config": asdict(cfg), "plan": plan, "frozen": SPATIAL_FROZEN, "subject": SUBJECT, "parent": sha256_file(args.checkpoint),
                          "runs": nod.RUNS[SUBJECT], "seed": s81.SEED, "tiny": s80.TINY})
-    last = args.out_dir / "nod/only_last.pt"
+    last = args.out_dir / f"nod/{name}_last.pt"
     if saved := load_checkpoint(last, run_digest, run.generator):
-        m.load_state_dict(saved["model"])
-        run.stack.affine.load_state_dict(saved["affine"])
-        with torch.no_grad():
-            for n, p in nod.lora_parameters(run).items():
-                p.copy_(saved["lora"][n])
+        restore(run, saved)
         opt.load_state_dict(saved["optimizer"])
         history, epochs, first = saved["history"], saved["epochs"], saved["epoch"] + 1
         s81._log(f"resumed after epoch {first - 1}")
     else:
         run.calibrate(run.nod_calibration)
-        nod.evaluate(args, run, "only_before")
     for epoch in range(first, len(plan)):
         phase, rng = plan[epoch], np.random.default_rng([s81.SEED, 200, epoch])
         seqs = run.sequences("train", rng, cfg.sequence_length, subjects=run.nod)
@@ -187,14 +179,29 @@ def train(args: Any, run: s80.Runtime) -> None:
         set_ubm_lora_trainable(ubm, False)
         run.calibrate(run.nod_calibration)
         epochs.append(report | {"epoch": epoch, "phase": phase, "displacement": opt.displacement(),
+                                "alpha": float(m.l06_condition.gain) if m.l06_condition else None,
                                 "loss": {n: float(np.mean([r[n] for r in history[since:]])) for n in cfg.loss_weights}})
         save_checkpoint(last, run_digest, run.generator, nod.weights(run) | {"optimizer": opt.state_dict(), "history": history, "epochs": epochs, "epoch": epoch})
-        write_json(args.out_dir / "nod/only_train.json", s710._json_safe({
-            "schema": "stage8_1b_train_v1", "subject": SUBJECT, "parent": args.checkpoint.name, "config": asdict(cfg), "plan": plan,
+        write_json(args.out_dir / f"nod/{name}_train.json", s710._json_safe({
+            "schema": "stage8_1b_train_v2", "subject": SUBJECT, "parent": args.checkpoint.name, "config": asdict(cfg), "plan": plan,
             "spatial_frozen_epochs": SPATIAL_FROZEN, "run_digest": run_digest, "gpu": torch.cuda.get_device_name(run.dev), "epochs": epochs, "history": history}))
         s81._log(f"epoch {epoch}: {epochs[-1]}")
-        if epoch in MEASURED_EPOCHS:
-            nod.evaluate(args, run, f"only_epoch_{epoch}", image=False)
+        if epoch in measured:
+            nod.evaluate(args, run, f"{name}_epoch_{epoch}", image=False)
+
+
+def restore(run: s80.Runtime, saved: Mapping[str, Any]) -> None:
+    """Weights of a `nod.weights` checkpoint; the same subjects must be attached."""
+    run.model.load_state_dict(saved["model"])
+    run.stack.affine.load_state_dict(saved["affine"])
+    with torch.no_grad():
+        for n, p in nod.lora_parameters(run).items():
+            p.copy_(saved["lora"][n])
+
+
+def train(args: Any, run: s80.Runtime) -> None:
+    nod.attach(args, run, (SUBJECT,))
+    fit(args, run, "only", PLAN, MEASURED_EPOCHS)
     nod.evaluate(args, run, "only_final")
 
 
@@ -212,7 +219,7 @@ def main() -> None:
         if name in RUNTIME_FREE:
             RUNTIME_FREE[name](args)
         else:
-            PHASES[name](args, s81.load_runtime(args))
+            PHASES[name](args, s81.load_runtime(args, CONFIG))
         s81._log(f"{name} finished in {time.time() - t0:.0f} s")
 
 

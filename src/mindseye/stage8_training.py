@@ -146,7 +146,7 @@ def score_dino(
 
     `*_cosine` centers with the evaluated predictions themselves. `*_deployable` uses only `prediction_mean [S, 16, D]`,
     the mean prediction of each subject on training streams, and `target_mean`, the mean training target. `groups` are
-    masks over updates whose global metrics are reported separately.
+    masks over updates whose metrics are reported separately.
     """
     n, own = len(gallery), pred.clone()
     for s in subject.unique():
@@ -162,10 +162,9 @@ def score_dino(
             f"{name}_pairwise_deployable": pairwise_identification(fixed[:, sl], y[:, sl], stim),
         }
         out |= {k: per_image(v, stim, n) for k, v in updates.items()}
-        if name == "global":
-            for label, on in groups.items():
-                if on.any():
-                    out |= {f"{label}/{k}": per_image(updates[k][on], stim[on], n) for k in ("global_cosine_deployable", "global_pairwise_deployable")}
+        for label, on in groups.items():
+            if on.any():
+                out |= {f"{label}/{k}": per_image(updates[k][on], stim[on], n) for k in (f"{name}_cosine_deployable", f"{name}_pairwise_deployable")}
     return out
 
 

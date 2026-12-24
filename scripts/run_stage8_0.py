@@ -283,11 +283,11 @@ def build_targets(args: Any) -> None:
 class Runtime:
     """Shared models, targets and data of training, evaluation and the live stream."""
 
-    def __init__(self, args: Any) -> None:
+    def __init__(self, args: Any, cfg: InmortalConfig | None = None) -> None:
         from mindseye.generation.recovery_rae import RecoveryRAE
         from mindseye.stage7_05_dit import load_rae_base_dit_and_stats, verify_base_rae_dit_compatibility
 
-        self.args, self.cfg = args, InmortalConfig()
+        self.args, self.cfg = args, cfg or InmortalConfig()
         self.ctx = s710.load_context(args)
         self.dev = self.ctx.device
         self.stack, rows, self.store, self.metas = s710.load_stack(self.ctx)

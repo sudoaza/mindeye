@@ -27,7 +27,7 @@ from mindseye.stage6_2_rae import set_ubm_lora_trainable
 from mindseye.stage7_05_dit import compute_effective_rank
 from mindseye.stage7_9_geometry import clean_things_concept_name
 from mindseye.stage7_targets import decompose_dino_patches
-from mindseye.stage8_inmortal import MODES, Mode, RepeatMemory, State, velocity_loss
+from mindseye.stage8_inmortal import MODES, InmortalConfig, Mode, RepeatMemory, State, velocity_loss
 from mindseye.stage8_stream import MIN_AGE_500, NEAREST_500, Sequence8, batches, targets
 from mindseye.stage8_training import (
     PhasedOptimizer, load_checkpoint, paired, pairwise_identification, per_image, position_groups, save_checkpoint, score_dino, summarize,
@@ -60,8 +60,12 @@ def collect_pretrained(run: s80.Runtime, seqs: Sequence[Sequence8], *, every_win
         b = run.batch([seqs[i] for i in ids])
         on = b["alive"] if every_window else b["supervised"]
         with torch.autocast(run.dev.type, dtype=torch.bfloat16):
-            z = run.model.readout(head.pool(run.tokens(run.frozen, b)[on]).float(), head, spatial)
+            tokens = run.tokens(run.frozen, b)[on]
+            pooled = head.pool(tokens).float()
+            z = run.model.readout(pooled, head, spatial)
             acc["dino"].append(z[:, :1].clone() if global_only else z)
+            if not global_only:
+                acc.setdefault("l06", []).append(run.model.layer6(pooled, tokens, head))
         acc["position"].append(torch.arange(on.shape[1], device=run.dev).expand_as(on)[on])
         for k in ("image", "end", "age", "presentation"):
             acc[k].append(b[k][on])
@@ -74,7 +78,7 @@ def collect_pretrained(run: s80.Runtime, seqs: Sequence[Sequence8], *, every_win
 def collect(run: s80.Runtime, seqs: Sequence[Sequence8], mode: Mode, *, image: bool, decode: bool = False, removed: bool = False,
             flow: bool = False) -> dict[str, torch.Tensor]:
     """Every supervised update: readout after UBM diffusion, gated input of the DINO denoiser, its output, decoded image."""
-    acc: dict[str, list[torch.Tensor]] = {k: [] for k in ("evidence", "start", "dino", "image", "subject", "position", "age", "presentation")}
+    acc: dict[str, list[torch.Tensor]] = {k: [] for k in ("evidence", "start", "dino", "l06", "image", "subject", "position", "age", "presentation")}
     generator = torch.Generator(run.dev).manual_seed(SEED)
     for ids in batches(seqs, 256):
         b = run.batch([seqs[i] for i in ids])
@@ -84,7 +88,7 @@ def collect(run: s80.Runtime, seqs: Sequence[Sequence8], mode: Mode, *, image: b
             on = b["supervised"][idx, t]
             if not on.any():
                 continue
-            for k, v in {"evidence": up.state.dino_evidence, "start": up.dino_flow[1], "dino": up.state.dino, "image": b["image"][idx, t],
+            for k, v in {"evidence": up.state.dino_evidence, "start": up.dino_flow[1], "dino": up.state.dino, "l06": up.l06, "image": b["image"][idx, t],
                          "subject": b["subject"][idx], "position": torch.full_like(idx, t), "age": b["age"][idx, t],
                          "presentation": b["presentation"][idx, t]}.items():
                 acc[k].append(v[on])
@@ -124,7 +128,7 @@ def flow_table(run: s80.Runtime, r: Mapping[str, torch.Tensor], average: torch.T
 
 
 def subject_means(r: Mapping[str, torch.Tensor], n: int) -> dict[str, torch.Tensor]:
-    return {k: torch.stack([r[k][r["subject"] == s].mean(0) for s in range(n)]) for k in ("evidence", "start", "dino") if k in r}
+    return {k: torch.stack([r[k][r["subject"] == s].mean(0) for s in range(n)]) for k in ("evidence", "start", "dino", "l06") if k in r}
 
 
 def shuffled(seqs: Sequence[Sequence8], rng: np.random.Generator) -> list[Sequence8]:
@@ -405,8 +409,8 @@ def train(args: Any, run: s80.Runtime) -> None:
 PHASES = {"rules": rules, "train": train}
 
 
-def load_runtime(args: Any) -> s80.Runtime:
-    run = s80.Runtime(args)
+def load_runtime(args: Any, cfg: InmortalConfig | None = None) -> s80.Runtime:
+    run = s80.Runtime(args, cfg)
     seqs = run.sequences("train", np.random.default_rng(SEED), run.cfg.sequence_length)
     pick = np.random.default_rng(SEED).choice(len(seqs), min(CALIBRATION_SEQUENCES, len(seqs)), replace=False)
     run.calibration = [seqs[i] for i in pick]  # fixed training streams for amplitudes and mean predictions

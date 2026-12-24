@@ -26,6 +26,7 @@ from mindseye.stage7_1_unified_base import reconstruct_native_base_latent
 DIM = 768
 N_ELECTRODES = 63
 N_DINO = 16
+N_L06 = 17  # DINO layer 6: global token + 4x4 grid
 N_PATCHES = 10
 
 
@@ -50,13 +51,16 @@ class InmortalConfig:
     online_epochs: int = 1  # image feedback generated inside the loop, LoRA trainable
     warmup_fraction: float = 0.05  # of each phase
     lr_floor: float = 0.10  # of the peak, at the end of each phase
+    dino_loss: str = "velocity"  # or "denoising": the same error without the weight 1 / s^2
+    l06_conditioning: bool = False  # v1.2: the DINO denoiser reads the predicted layer 6 tokens, its residual is scaled by alpha
+    l06_gain: float = 0.1  # initial alpha
     loss_weights: Mapping[str, float] = field(default_factory=lambda: {
         "dino_velocity": 1.0, "dino_cosine": 0.5, "dino_retrieval": 0.25,
-        "ubm_velocity": 0.25, "ubm_repeat": 0.025, "clip": 0.15, "l06": 0.10,
+        "ubm_velocity": 0.25, "ubm_repeat": 0.025, "clip": 0.15, "l06_mse": 0.10,
     })
     learning_rates: Mapping[str, float] = field(default_factory=lambda: {
-        "lora": 1e-5, "pool": 1e-5, "dino_global": 3e-5, "dino_spatial": 5e-5, "auxiliary": 3e-5,
-        "ubm_diffusion": 1e-4, "dino_diffusion": 2e-4, "feedback": 1e-4,
+        "lora": 1e-5, "pool": 1e-5, "dino_global": 3e-5, "dino_spatial": 5e-5, "clip": 3e-5, "l06_global": 3e-5, "l06_spatial": 3e-5,
+        "ubm_diffusion": 1e-4, "dino_diffusion": 2e-4, "feedback": 1e-4, "l06_conditioning": 1e-4,
     })
 
 
@@ -127,15 +131,33 @@ class FlowDenoiser(nn.Module):
 
     def forward(
         self, x: torch.Tensor, s: torch.Tensor, start: torch.Tensor, inputs: Sequence[torch.Tensor],
-        contexts: Sequence[torch.Tensor], extra: torch.Tensor | float = 0.0,
+        contexts: Sequence[torch.Tensor], extra: torch.Tensor | float = 0.0, *, condition: Sequence[torch.Tensor] = (),
+        gain: torch.Tensor | float = 1.0,
     ) -> torch.Tensor:
+        """`condition` holds more context tokens, already of width `dim`; `gain` scales the residual."""
         h = self.position + extra + sum(f(v) for f, v in zip(self.inputs, (x, start, *inputs), strict=True))
-        c = torch.cat([f(v) + p for f, v, p in zip(self.contexts, contexts, self.context_position, strict=True)], 1)
+        c = torch.cat([f(v) + p for f, v, p in zip(self.contexts, contexts, self.context_position, strict=True)] + list(condition), 1)
         w = torch.exp(-math.log(1e4) * torch.arange(self.dim // 2, device=x.device) / (self.dim // 2)) * 1000 * s[:, None]
         level = self.level(torch.cat([w.cos(), w.sin()], -1))
         for block in self.blocks:
             h = block(h, c, level)
-        return start + self.out(self.norm(h)).float()
+        return start + gain * self.out(self.norm(h)).float()
+
+
+class L06Condition(nn.Module):
+    """Predicted layer 6 tokens as context of the DINO denoiser, and the bounded weight alpha of its residual."""
+
+    def __init__(self, dim: int, gain: float) -> None:
+        super().__init__()
+        self.project, self.position = nn.Linear(DIM, dim), nn.Parameter(torch.randn(N_L06, dim) * 0.02)
+        self.logit = nn.Parameter(torch.tensor(gain).logit())
+
+    @property
+    def gain(self) -> torch.Tensor:
+        return self.logit.sigmoid()
+
+    def forward(self, l06: torch.Tensor) -> torch.Tensor:
+        return self.project(l06) + self.position
 
 
 class RawPatches(nn.Module):
@@ -297,7 +319,7 @@ class Update:
 
     state: State
     pooled: torch.Tensor
-    ubm_tokens: torch.Tensor  # native units, for the auxiliary heads
+    l06: torch.Tensor  # predicted layer 6 tokens [B, 17, 768], standardized
     ubm_flow: tuple[Any, ...]
     dino_flow: tuple[Any, ...]
     ubm_gate: torch.Tensor
@@ -322,6 +344,18 @@ def velocity_loss(denoise: Any, start: torch.Tensor, target: torch.Tensor, noise
     return (((x - denoise(x, s)) / s_ - (source - target)) ** 2).mean(-1)
 
 
+def denoising_loss(denoise: Any, start: torch.Tensor, target: torch.Tensor, noise: torch.Tensor, s: torch.Tensor) -> torch.Tensor:
+    """Per-token squared error of the clean prediction: every noise level counts the same (`velocity_loss` times s^2)."""
+    s_ = s[:, None, None]
+    source = start.detach() + noise
+    x = (1 - s_) * target + s_ * source
+    prediction = denoise(x, s)
+    return (prediction.float() - target.float()).square().mean(dim=-1)
+
+
+DINO_LOSSES = {"velocity": velocity_loss, "denoising": denoising_loss}
+
+
 class Inmortal(nn.Module):
     """The recurrent part. `head` is the pretrained readout (attentive pool, DINO global, CLIP and L06 heads)."""
 
@@ -337,17 +371,19 @@ class Inmortal(nn.Module):
             self.register_buffer(k, stats[k].float().clone())
         self.register_buffer("evidence_mean", torch.zeros(N_DINO, DIM))  # typical DINO evidence, for persistence
         self.register_buffer("amplitude", torch.ones(2))  # global and spatial gain before the image level
+        self.l06_condition = L06Condition(self.dino_denoiser.dim, cfg.l06_gain) if cfg.l06_conditioning else None  # last: all other weights start alike
 
     def parameter_groups(self) -> dict[str, list[nn.Parameter]]:
         h = self.head
-        return {
+        groups = {
             "pool": list(h.pool.parameters()), "dino_global": list(h.reg_proj.parameters()),
             "dino_spatial": list(self.spatial.parameters()),
-            "auxiliary": [p for m in (h.clip_vith_proj, h.l06_global_proj, h.l06_spatial) for p in m.parameters()],
+            "clip": list(h.clip_vith_proj.parameters()), "l06_global": list(h.l06_global_proj.parameters()), "l06_spatial": list(h.l06_spatial.parameters()),
             "ubm_diffusion": [*self.raw.parameters(), *self.ubm_denoiser.parameters()],
             "dino_diffusion": list(self.dino_denoiser.parameters()),
             "feedback": [p for m in (self.dino_to_ubm, self.image_to_dino, self.ubm_gate, self.dino_gate) for p in m.parameters()],
         }
+        return groups | ({"l06_conditioning": list(self.l06_condition.parameters())} if self.l06_condition else {})
 
     def dino_native(self, dino: torch.Tensor) -> torch.Tensor:
         return dino * self.dino_scale + self.dino_mean
@@ -357,6 +393,11 @@ class Inmortal(nn.Module):
         head, spatial = head or self.head, spatial or self.spatial
         spatial = (spatial(pooled).float().unflatten(-1, (N_DINO - 1, DIM)) - self.dino_mean[1:]) / self.dino_scale[1:]
         return torch.cat([head.reg_proj(pooled).float()[:, None], spatial], 1)
+
+    def layer6(self, pooled: torch.Tensor, tokens: torch.Tensor, head: nn.Module | None = None) -> torch.Tensor:
+        """Standardized layer 6 tokens predicted from the EEG state (`tokens` in native units)."""
+        head = head or self.head
+        return torch.cat([head.l06_global_proj(pooled).float()[:, None], head.l06_spatial(tokens).float()], 1)
 
     def step(
         self, ubm_tokens: torch.Tensor, eeg: torch.Tensor, state: State, *, own: torch.Tensor, higher: torch.Tensor,
@@ -381,10 +422,12 @@ class Inmortal(nn.Module):
 
         tokens = u * self.ubm_scale + self.ubm_mean
         pooled = self.head.pool(tokens).float()
-        e_d = self.readout(pooled)
+        e_d, l06 = self.readout(pooled), self.layer6(pooled, tokens)
         own_d, image_prev = torch.where(on, state.dino, zero), torch.where(seen, state.image_tokens, zero)
         start_d, g_d = self.dino_gate(e_d, own_d, self.image_to_dino(image_prev) * seen, state.dino_evidence, has_own, has_image, has_own)
-        flow_d = lambda x, s: self.dino_denoiser(x, s, start_d, (own_d,), (u, image_prev))  # noqa: E731
+        # Only the prediction conditions the denoiser. It is detached: layer 6 learns from its own targets alone.
+        extra = {"condition": (self.l06_condition(l06.detach()),), "gain": self.l06_condition.gain} if self.l06_condition else {}
+        flow_d = lambda x, s: self.dino_denoiser(x, s, start_d, (own_d,), (u, image_prev), **extra)  # noqa: E731
         d = integrate(flow_d, start_d, cfg.source_noise[1] * noise["dino"], cfg.dino_steps)
 
         with torch.no_grad():
@@ -401,7 +444,7 @@ class Inmortal(nn.Module):
                 img_tokens = image_tokens(latent, image.position_mean)
                 img_tokens = (img_tokens - self.dino_mean) / self.dino_scale
         new = State(torch.ones_like(state.valid), u, d, latent, img_tokens, e_u.detach(), e_d.detach())
-        return Update(new, pooled, tokens, (flow_u, start_u), (flow_d, start_d), g_u, g_d, persistence)
+        return Update(new, pooled, l06, (flow_u, start_u), (flow_d, start_d), g_u, g_d, persistence)
 
 
 def draw_noise(n: int, device: torch.device, generator: torch.Generator, *, image: bool) -> dict[str, torch.Tensor]:
@@ -495,10 +538,10 @@ def sequence_losses(
         if on.any():
             image = batch["image"][idx, t].clamp(min=0)
             y = torch.where(on[:, None, None], targets["dino"][image], 0.0)  # reserved targets are NaN: keep them out of the graph
-            v = velocity_loss(*up.dino_flow, y, cfg.source_noise[1] * noise["dino"], level(cfg.dino_steps))
+            v = DINO_LOSSES[cfg.dino_loss](*up.dino_flow, y, cfg.source_noise[1] * noise["dino"], level(cfg.dino_steps))
             terms["dino"].append(((v[:, 0] + v[:, 1:].mean(1)) / 2)[on])
-            kept.append((image[on], batch["presentation"][idx, t][on], up.state.dino[on], up.state.ubm[on], up.pooled[on], up.ubm_tokens[on]))
-    image, presentation, dino, ubm, pooled, tokens = (torch.cat(v) for v in zip(*kept))
+            kept.append((image[on], batch["presentation"][idx, t][on], up.state.dino[on], up.state.ubm[on], up.pooled[on], up.l06[on]))
+    image, presentation, dino, ubm, pooled, l06 = (torch.cat(v) for v in zip(*kept))
     y = targets["dino"][image]
     native = lambda v: v * model.dino_scale  # centered native units  # noqa: E731
     cos_g = F.cosine_similarity(native(dino)[:, 0], native(y)[:, 0], -1)
@@ -506,14 +549,16 @@ def sequence_losses(
     one = first_of_each(image)
     clip = model.head.clip_vith_proj(pooled).float()
     y_clip, y_l06 = targets["clip"][image], targets["l06"][image]
-    l06 = torch.cat([model.head.l06_global_proj(pooled).float()[:, None], model.head.l06_spatial(tokens).float()], 1)
-    return {
+    losses = {
         "ubm_velocity": torch.cat(terms["ubm"]).mean(), "ubm_repeat": memory.loss(ubm, image, presentation),
         "dino_velocity": torch.cat(terms["dino"]).mean(), "dino_cosine": 1 - (cos_g.mean() + cos_s.mean()) / 2,
         "dino_retrieval": contrastive(dino[one, 0], y[one, 0]),
         "clip": contrastive(clip[one], y_clip[one]) + 0.25 * (1 - F.cosine_similarity(clip, y_clip, -1)).mean(),
-        "l06": F.mse_loss(l06[:, 0], y_l06[:, 0]) + F.mse_loss(l06[:, 1:], y_l06[:, 1:]),
+        "l06_mse": F.mse_loss(l06[:, 0], y_l06[:, 0]) + F.mse_loss(l06[:, 1:], y_l06[:, 1:]),
+        "l06_cosine": 1 - F.cosine_similarity(l06[:, 0], y_l06[:, 0], -1).mean(), "l06_retrieval": contrastive(l06[one, 0], y_l06[one, 0]),
+        "l06_spatial_cosine": 1 - F.cosine_similarity(l06[:, 1:].flatten(1), y_l06[:, 1:].flatten(1), -1).mean(),
     }
+    return {k: losses[k] for k in cfg.loss_weights}
 
 
 def corrupt(eeg: torch.Tensor, generator: torch.Generator, *, channels: float = 0.1, noise: float = 0.2, mask: int = 10) -> torch.Tensor:
@@ -528,6 +573,6 @@ def corrupt(eeg: torch.Tensor, generator: torch.Generator, *, channels: float = 
 
 
 __all__ = [
-    "MODES", "ImageLevel", "Inmortal", "InmortalConfig", "Mode", "RepeatMemory", "State", "Update", "corrupt", "draw_noise",
+    "MODES", "ImageLevel", "Inmortal", "InmortalConfig", "Mode", "RepeatMemory", "State", "Update", "corrupt", "denoising_loss", "draw_noise",
     "first_of_each", "image_tokens", "integrate", "keyed_noise", "rollout", "sequence_losses", "velocity_loss",
 ]

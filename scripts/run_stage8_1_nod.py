@@ -32,12 +32,14 @@ from safetensors.torch import load_file, save_file
 from mindseye.cache import write_json
 from mindseye.stage6_2_rae import set_ubm_lora_trainable
 from mindseye.stage7_2_dual_teacher import load_atm_clip_index
+from mindseye.stage7_targets import decompose_dino_patches
+from mindseye.stage8_geometry import geometry, image_means, principal_axes
 from mindseye.stage8_inmortal import MODES, RepeatMemory
 from mindseye.stage8_nod import (
     ACTIVE, AGE_BINS, OBSERVE, SOURCE, TRAIN_RUNS, UNCONFIRMED, VALIDATION_RUNS, build_events, montage_matrix, presentations, read_volts, recording_name,
 )
 from mindseye.stage8_stream import Recordings, TargetRule, batches, clean_spans
-from mindseye.stage8_training import PhasedOptimizer, paired, per_image, score_dino, summarize
+from mindseye.stage8_training import PhasedOptimizer, paired, pairwise_identification, per_image, score_dino, summarize
 
 SUBJECTS = ("sub-01", "sub-02")
 NOD_ROOT = Path("/workspace/mindeye/data/raw/nod")
@@ -45,6 +47,7 @@ RUNS = {s: tuple(r for r in (*TRAIN_RUNS, *VALIDATION_RUNS) if (s, r) not in UNC
 EVAL_LENGTH = 60  # 15 s of stream per state, about ten images
 ADAPT_BATCHES = {"nod": 8, "things": 4} if s80.TINY else {"nod": 400, "things": 160}
 AFFINE_RATE = 1e-4
+COMPONENTS = 20  # principal components of the training images in the collapse report
 
 
 # ---------------------------------------------------------------------------
@@ -197,8 +200,11 @@ def split_images() -> tuple[set[str], set[str]]:
     return train, validation
 
 
-def attach(args: Any, run: s80.Runtime, subjects: Sequence[str] = SUBJECTS) -> None:
-    """Add NOD subjects. Their affines match the token mean and scale of THINGS on training runs, without labels."""
+def attach(args: Any, run: s80.Runtime, subjects: Sequence[str] = SUBJECTS, rescaled: Sequence[str] = ()) -> None:
+    """Add NOD subjects. Their affines match the token mean and scale of THINGS on training runs, without labels.
+
+    Targets named in `rescaled` also get the per-dimension spread of the THINGS training targets, from NOD training images only.
+    """
     split_images()
     t = torch.load(args.out_dir / "nod/targets.pt", weights_only=True)
     first, index = len(run.role), {i: k for k, i in enumerate(t["ids"])}
@@ -217,12 +223,15 @@ def attach(args: Any, run: s80.Runtime, subjects: Sequence[str] = SUBJECTS) -> N
         run.add_subject(f"nod-{s}", Recordings(len(run.names), ev, signals), *spans, ACTIVE)
     fit = torch.as_tensor(roles == s80.ROLE["train_fit"])
     for k in ("dino", "l06"):  # otherwise the average NOD image alone earns a cosine of 0.145, far above the EEG signal
-        t[k] = t[k].float() - t[k][fit].float().mean(0) + run.targets[k][torch.as_tensor(run.role == s80.ROLE["train_fit"], device=run.dev)].mean(0).cpu()
+        own, things = t[k][fit].float(), run.targets[k][torch.as_tensor(run.role == s80.ROLE["train_fit"], device=run.dev)].cpu()
+        ratio = things.std(0) / own.std(0)
+        s81._log(f"{k}: THINGS / NOD target spread, quantiles 5 50 95%: {ratio.flatten().quantile(torch.tensor([0.05, 0.5, 0.95])).tolist()}")
+        t[k] = (t[k].float() - own.mean(0)) * (ratio if k in rescaled else 1.0) + things.mean(0)
     run.targets = {k: torch.cat([v, t[k].to(run.dev).float()]) for k, v in run.targets.items()}
     run.role = np.concatenate([run.role, roles])
     run.nod_paths = {first + k: t["paths"][i] for i, k in index.items()}
     train = torch.as_tensor(first + np.flatnonzero(roles == s80.ROLE["train_fit"]), device=run.dev)
-    run.nod_target_mean = run.targets["dino"][train].mean(0)
+    run.nod_train, run.nod_target_mean = train, {k: run.targets[k][train].mean(0) for k in ("dino", "l06")}
     rng = np.random.default_rng(s81.SEED)
     run.nod_calibration = []
     for i in run.nod:
@@ -248,7 +257,7 @@ def alignment(run: s80.Runtime) -> dict[str, Any]:
         offsets = s81.OFFSETS if split == "development" else (0,)
         r = [s81.collect_pretrained(run, run.sequences(split, None, EVAL_LENGTH, o, subjects=run.nod, rule=every), global_only=True) for o in offsets]
         r = {k: torch.cat([p[k] for p in r]) for k in r[0]}
-        pred, y = r["dino"][:, 0] * scale, (run.targets["dino"][r["image"], 0] - run.nod_target_mean[0]) * scale
+        pred, y = r["dino"][:, 0] * scale, (run.targets["dino"][r["image"], 0] - run.nod_target_mean["dino"][0]) * scale
         for i in run.nod:
             pred[r["subject"] == i] -= pred[r["subject"] == i].mean(0)
         cos, age = F.cosine_similarity(pred, y), r["age"]
@@ -258,24 +267,35 @@ def alignment(run: s80.Runtime) -> dict[str, Any]:
     return out
 
 
-def evaluate(args: Any, run: s80.Runtime, stage: str, image: bool = True) -> dict[str, dict[str, torch.Tensor]]:
-    """Validation runs as a continuous stream; metrics by the age of the image that is or was shown."""
+def evaluate(args: Any, run: s80.Runtime, stage: str, image: bool = True, decode: bool = False) -> dict[str, dict[str, torch.Tensor]]:
+    """Validation runs as a continuous stream; metrics by the age of the image that is or was shown.
+
+    Every condition is scored in the final layer and, as `<condition>:l06`, in layer 6. `decode` adds `<condition>:image`,
+    the final-layer feature of the generated images, and the collapse measurements.
+    """
     m, seqs = run.model, run.sequences("development", None, EVAL_LENGTH, subjects=run.nod, rule=OBSERVE)
     ids = torch.as_tensor(np.unique(np.concatenate([q.image[q.supervised] for q in seqs])), device=run.dev)
-    gallery, target_mean = run.targets["dino"][ids] * m.dino_scale, run.nod_target_mean * m.dino_scale
+    scales = {"dino": m.dino_scale, "l06": torch.ones((), device=run.dev)}
     details: dict[str, dict[str, torch.Tensor]] = {}
+    extra: dict[str, Any] = {}
 
     def add(name: str, r: Mapping[str, torch.Tensor], means: Mapping[str, torch.Tensor], key: str = "dino") -> None:
         stim, age = torch.searchsorted(ids, r["image"]), r["age"]
         groups = {k: (age >= a) & (age < b) for k, (a, b) in AGE_BINS.items()} | {"active": age <= ACTIVE.max_age, "fixation": age > ACTIVE.max_age}
-        d = score_dino(r[key] * m.dino_scale, gallery, stim, r["subject"] - run.nod[0], groups, target_mean=target_mean,
-                       prediction_mean=means[key] * m.dino_scale)
+        if key == "dino" and "l06" in r:
+            add(f"{name}:l06", r, means, "l06")
+        scale, mean = scales[key], run.nod_target_mean[key]
+        d = score_dino(r[key] * scale, run.targets[key][ids] * scale, stim, r["subject"] - run.nod[0], groups, target_mean=mean * scale,
+                       prediction_mean=means[key] * scale)
+        if key == "dino" and "generated" in r:
+            score = pairwise_identification(r["generated"] - m.dino_mean[0] - (mean * scale)[0], (run.targets[key][ids, 0] - mean[0]) * scale[0], stim)
+            details[f"{name}:image"] = {f"{k}/global_pairwise_deployable": per_image(score[on], stim[on], len(ids)) for k, on in groups.items() if on.any()}
         row = (r["presentation"] % 1_000_000 - 1).cpu().numpy()
         before = np.array([ev.image[j] if j >= 0 and ev.rec[j] == ev.rec[j + 1] else -1
                            for s, j in zip(r["subject"].tolist(), row) for ev in [run.data[s].events]])
         have = torch.as_tensor(before >= 0, device=run.dev)
-        pred = ((r[key] - means[key][r["subject"] - run.nod[0]]) * m.dino_scale)[:, 0]
-        old = F.cosine_similarity(pred, (run.targets["dino"][torch.as_tensor(before.clip(0), device=run.dev), 0] - run.nod_target_mean[0]) * m.dino_scale[0])
+        pred = ((r[key] - means[key][r["subject"] - run.nod[0]]) * scale)[:, 0]
+        old = F.cosine_similarity(pred, ((run.targets[key][torch.as_tensor(before.clip(0), device=run.dev)] - mean) * scale)[:, 0])
         details[name] = d | {f"{k}/cosine_with_previous_image": per_image(old[on & have], stim[on & have], len(ids)) for k, on in groups.items() if (on & have).any()}
         s81._log(f"NOD {stage} {name}: " + " ".join(f"{k}={float(details[name][f'{k}/global_pairwise_deployable'].nanmean()):.4f}" for k in groups))
 
@@ -285,9 +305,14 @@ def evaluate(args: Any, run: s80.Runtime, stage: str, image: bool = True) -> dic
     add("pretrained_readout", s81.collect_pretrained(run, seqs), means(s81.collect_pretrained(run, run.nod_calibration)))
     for name in ("stateless", "recurrent", *(("inmortal",) if image else ())):
         centre = means(s81.collect(run, run.nod_calibration, MODES[name], image=name == "inmortal"))
-        add(name, s81.collect(run, seqs, MODES[name], image=name == "inmortal"), centre)
+        full = {"image": name == "inmortal", "decode": decode and name == "inmortal"}
+        r = s81.collect(run, seqs, MODES[name], **full)
+        add(name, r, centre)
         if name != "stateless":
-            add(f"shuffled_{name}", s81.collect(run, wrong, MODES[name], image=name == "inmortal"), centre)
+            other = s81.collect(run, wrong, MODES[name], **full)
+            add(f"shuffled_{name}", other, centre)
+            if full["decode"]:
+                extra = collapse(args, run, stage, r, other)
     within = lambda d, k: {n.split("/")[1]: v for n, v in d.items() if n.startswith(f"{k}/")}  # noqa: E731
     gain = lambda d, a, b: {k: within(d, a)[k] - within(d, b)[k] for k in within(d, a).keys() & within(d, b).keys()}  # noqa: E731
     modes = [k for k in ("stateless", "recurrent", "inmortal") if k in details]
@@ -298,7 +323,9 @@ def evaluate(args: Any, run: s80.Runtime, stage: str, image: bool = True) -> dic
         "gain_of_history_over_stateless": {f"{m_}, {b}": paired(gain(details[m_], b, "active_1"), gain(details["stateless"], b, "active_1"))
                                            for m_ in modes[1:] for b in AGE_BINS if b != "active_1"},
         "paired": {f"{a} - {b}": paired(details[a], details[b]) for a in modes for b in ("pretrained_readout", "stateless", "shuffled_recurrent", "shuffled_inmortal")
-                   if a != b and b in details},
+                   if a != b and b in details}
+        | {f"{a}:{k} - shuffled_{a}:{k}": paired(details[f"{a}:{k}"], details[f"shuffled_{a}:{k}"]) for a in modes[1:] for k in ("l06", "image") if f"{a}:{k}" in details},
+        "collapse": extra,
     }
     if stage == "zero_shot":
         report["alignment"] = alignment(run)
@@ -307,6 +334,60 @@ def evaluate(args: Any, run: s80.Runtime, stage: str, image: bool = True) -> dic
     torch.save({"ids": ids.cpu(), "details": details}, args.out_dir / f"nod/details_{stage}.pt")
     write_json(args.out_dir / f"nod/eval_{stage}.json", s710._json_safe(report))
     return details
+
+
+def _first_updates(run: s80.Runtime, r: Mapping[str, torch.Tensor]) -> tuple[torch.Tensor, torch.Tensor]:
+    """Updates of the primary age bin and their image as 0..n-1."""
+    on = (r["age"] >= AGE_BINS["active_1"][0]) & (r["age"] < AGE_BINS["active_1"][1])
+    return on, r["image"][on].unique(return_inverse=True)[1]
+
+
+@torch.no_grad()
+def collapse(args: Any, run: s80.Runtime, stage: str, r: Mapping[str, torch.Tensor], wrong: Mapping[str, torch.Tensor]) -> dict[str, Any]:
+    """Is the prediction diverse, and in the directions of the images? Primary age bin, one mean prediction per image."""
+    m, out = run.model, {}
+    (on, stim), (off, stim_off) = _first_updates(run, r), _first_updates(run, wrong)
+    for name, key, sl in (("l06_global", "l06", slice(0, 1)), ("l06_spatial", "l06", slice(1, None)), ("l12_global", "dino", slice(0, 1)), ("l12_spatial", "dino", slice(1, None))):
+        train, y = run.targets[key][run.nod_train][:, sl].flatten(1), image_means(run.targets[key][r["image"][on]][:, sl].flatten(1), stim)
+        axes = principal_axes(train, COMPONENTS)
+        parts = {"output": (r[key][on], stim), "shuffled_output": (wrong[key][off], stim_off)} | (
+            {"evidence": (r["evidence"][on], stim), "gated_input": (r["start"][on], stim)} if key == "dino" else {})
+        out[name] = {k: geometry(image_means(v[:, sl].flatten(1), s), y if k != "shuffled_output" else image_means(
+            run.targets[key][wrong["image"][off]][:, sl].flatten(1), s), train.mean(0), axes) for k, (v, s) in parts.items()}
+        if key == "dino":
+            target = run.targets[key][r["image"][on]][:, sl]
+            out[name]["squared_error"] = {k: float((v[on][:, sl] - target).pow(2).mean()) for k, v in (("evidence", r["evidence"]), ("gated_input", r["start"]), ("output", r["dino"]))}
+            change = ((r["dino"][on][:, sl] - target).pow(2) - (r["start"][on][:, sl] - target).pow(2)).mean((1, 2))
+            out[name]["output_minus_gated_input"] = paired({"mse": image_means(change[:, None], stim)[:, 0]}, {"mse": torch.zeros(int(stim.max()) + 1, device=run.dev)})["mse"]
+    generated = lambda q, sel, s: image_means(q["generated"][sel], s)  # noqa: E731
+    seen = run.targets["dino"][r["image"][on], 0] * m.dino_scale[0]
+    out["generated_rms_relative_to_images"] = {k: float(v.var(0).sum().sqrt() / image_means(seen, stim).var(0).sum().sqrt())
+                                               for k, v in (("true_eeg", generated(r, on, stim)), ("shuffled_eeg", generated(wrong, off, stim_off)))}
+
+    # The same predictions decoded again without and with foreign spatial tokens; the noise of every image is fixed.
+    native, eps = m.dino_native(r["dino"][on]), torch.randn((int(on.sum()), 768, 16, 16), device=run.dev, generator=torch.Generator(run.dev).manual_seed(s81.SEED))
+    spatial, made = native[:, 1:], {}
+    for k, v in {"own": spatial, "average": spatial.mean(0).expand_as(spatial), "foreign": spatial.roll(len(spatial) // 2, 0)}.items():
+        rgb = torch.cat([run.image.decode(run.image.refine(run.image.compose(m.amplitude[0] * a, m.amplitude[1] * b), e))
+                         for a, b, e in zip(native[:, 0].split(32), v.split(32), eps.split(32))])
+        z = torch.cat([run.image.rae._encode_rgb(q).float() for q in rgb.split(32)]).flatten(2).transpose(1, 2)
+        made[k] = (rgb, *decompose_dino_patches(z, run.image.position_mean))
+    ids = r["image"][on].unique()
+    mean = run.nod_target_mean["dino"][0]
+    score = {k: per_image(pairwise_identification(v[1] - m.dino_mean[0] - mean * m.dino_scale[0], (run.targets["dino"][ids, 0] - mean) * m.dino_scale[0], stim), stim, len(ids))
+             for k, v in made.items()}
+    out["spatial_sensitivity"] = {k: {
+        "global_pairwise": float(score[k].mean()), "own_minus_this": paired({"p": score["own"]}, {"p": score[k]})["p"],
+        "pixel_rms_difference": float((made["own"][0] - v[0]).pow(2).mean().sqrt()),
+        "global_feature_cosine": float(F.cosine_similarity(made["own"][1], v[1]).mean()),
+        "spatial_feature_cosine": float(F.cosine_similarity(made["own"][2].flatten(1), v[2].flatten(1)).mean())} for k, v in made.items()}
+    out["alpha"] = float(m.l06_condition.gain) if m.l06_condition else None
+    first = {int(i): k for k, i in reversed(list(enumerate(r["image"][on].tolist())))}
+    pick = ids[torch.linspace(0, len(ids) - 1, 12).long()].tolist()
+    truth = s710.s71.load_gt_rgb_256({str(i): run.nod_paths[i] for i in pick}, [str(i) for i in pick])
+    s710._render_contact_grid([[truth[k], made["own"][0][first[i]].cpu(), made["average"][0][first[i]].cpu()] for k, i in enumerate(pick)], [str(i) for i in pick],
+                              ("shown", "generated", "average spatial tokens"), args.out_dir / f"nod/grid_{stage}.jpg", tile=160)
+    return out
 
 
 def plot(args: Any, curves: Mapping[str, Sequence[Mapping[str, Any]]]) -> None:
