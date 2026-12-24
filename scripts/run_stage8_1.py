@@ -59,7 +59,8 @@ def collect_pretrained(run: s80.Runtime, seqs: Sequence[Sequence8], every_window
         b = run.batch([seqs[i] for i in ids])
         on = b["alive"] if every_window else b["supervised"]
         with torch.autocast(run.dev.type, dtype=torch.bfloat16):
-            acc["dino"].append(run.model.readout(head.pool(run.tokens(run.frozen, b)[on]).float(), head, spatial))
+            z = run.model.readout(head.pool(run.tokens(run.frozen, b)[on]).float(), head, spatial)
+            acc["dino"].append(z[:, :1].clone() if every_window else z)
         acc["position"].append(torch.arange(on.shape[1], device=run.dev).expand_as(on)[on])
         for k in ("image", "end"):
             acc[k].append(b[k][on])
@@ -131,8 +132,8 @@ def rules(args: Any, run: s80.Runtime) -> None:
                            "definition": "pretrained readout on causal windows; differences are nearest minus minimum age"}
     rule_set = {"nearest_500": NEAREST_500, "min_age_500": MIN_AGE_500}
     for cohort, split in (("dev_select", "development"), ("unused", "train")):  # neither was seen by the readout
-        parts = [collect_pretrained(run, run.sequences(split, None, None, o), every_window=True) for o in OFFSETS]
-        r = {k: torch.cat([p[k] for p in parts]) for k in parts[0]}
+        parts = [collect_pretrained(run, run.sequences(split, None, None, o), every_window=True) for o in OFFSETS]  # global token only
+        r = {k: torch.cat([p.pop(k) for p in parts]) for k in list(parts[0])}
         subject, rec, end = (r[k].cpu().numpy() for k in ("subject", "rec", "end"))
         image, ok, age = ({k: np.zeros(len(end), t) for k in rule_set} for t in (np.int64, bool, np.int64))
         for s, q in {(int(a), int(b)) for a, b in zip(subject, rec)}:
@@ -143,7 +144,8 @@ def rules(args: Any, run: s80.Runtime) -> None:
         keep = np.flatnonzero(ok["nearest_500"] & ok["min_age_500"])
         ids = np.unique(np.concatenate([image[k][keep] for k in rule_set]))
         gallery = (run.targets["dino"][torch.as_tensor(ids, device=run.dev)] - run.train_mean)[:, :1] * scale[:1]
-        pred = ((r["dino"] - mean[r["subject"]]) * scale)[torch.as_tensor(keep, device=run.dev), :1]
+        kept = torch.as_tensor(keep, device=run.dev)
+        pred = (r["dino"][kept] - mean[r["subject"][kept], :1]) * scale[:1]
         window: dict[str, dict[str, torch.Tensor]] = {}
         stim = {k: torch.as_tensor(np.searchsorted(ids, image[k][keep]), device=run.dev) for k in rule_set}
         for k in rule_set:
