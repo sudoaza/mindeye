@@ -86,27 +86,35 @@ def _cache_run(job: Mapping[str, Any]) -> dict[str, Any]:
     raw.write_bytes(_fetch(f"{name}_eeg.set"))
     x = read_volts(raw, names)
     raw.unlink()
-    y = s80.preprocessor(job["contract"])(montage_matrix(names, positions, things["channels"], np.array(things["positions_m"])) @ x)
+    if job.get("native"):  # diagnostic: own electrodes against their average, nothing interpolated
+        mapping = np.eye(len(names)) - 1 / len(names)
+    else:
+        mapping = montage_matrix(names, positions, things["channels"], np.array(things["positions_m"]))
+    y = s80.preprocessor(job["contract"], len(mapping))(mapping @ x)
     partial = Path(job["out"]).with_suffix(".partial")
     save_file({"x": torch.from_numpy(y).to(torch.float16)}, partial)
     partial.replace(job["out"])
-    return {"subject": subject, "run": run, "samples": x.shape[1], "channels": len(names), "shared": len(shared),
+    return {"subject": subject, "run": run, "samples": x.shape[1], "channels": len(names), "names": names, "shared": len(shared),
             "interpolated": [n for n in things["channels"] if n not in names], "median_sd_uV": 1e6 * float(np.median(x[:, 10_000:].std(1))),
             "clamped": float((np.abs(y[:, 2000:]) >= job["contract"]["clamp"]).mean())}
 
 
-def cache(args: Any) -> None:
-    """CPU only. Keeps `nod/causal/<subject>_<run>.safetensors` and one table of what was checked."""
-    root = args.out_dir / "nod"
-    (root / "causal").mkdir(parents=True, exist_ok=True)
+def cache_runs(args: Any, folder: Path, subjects: Sequence[str], native: bool = False) -> list[dict[str, Any]]:
+    """CPU only. Writes `<folder>/<subject>_<run>.safetensors` and returns what was checked for every run."""
+    folder.mkdir(parents=True, exist_ok=True)
     tmp = Path("/tmp/nod_raw")
     tmp.mkdir(exist_ok=True)
     info = s712.load_events(args, args.subjects[0], s712.image_roles(args))[1]
     things = {k: info["trials"][0][k] for k in ("channels", "positions_m")}
-    jobs = [{"subject": s, "run": r, "things": things, "contract": info["ubm_contract"], "tmp": str(tmp),
-             "out": str(root / "causal" / f"{s}_{r:02d}.safetensors")} for s in SUBJECTS for r in RUNS[s]]
+    jobs = [{"subject": s, "run": r, "things": things, "contract": info["ubm_contract"], "tmp": str(tmp), "native": native,
+             "out": str(folder / f"{s}_{r:02d}.safetensors")} for s in subjects for r in RUNS[s]]
     with ProcessPoolExecutor(s80.CACHE_WORKERS, mp_context=mp.get_context("spawn")) as pool:
-        rows = list(pool.map(_cache_run, jobs))
+        return list(pool.map(_cache_run, jobs))
+
+
+def cache(args: Any) -> None:
+    root = args.out_dir / "nod"
+    rows = cache_runs(args, root / "causal", SUBJECTS)
     write_json(root / "recordings.json", {"schema": "stage8_1_nod_cache_v1", "source": SOURCE, "reference": "raw data re-referenced to Fz",
                                           "test_runs_read": False, "sub_03_read": False, "recordings": rows})
     s81._log(f"cached {len(rows)} NOD runs: {rows[0]}")
@@ -180,23 +188,30 @@ def _ids(subject: str) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
-def attach(args: Any, run: s80.Runtime) -> None:
-    """Add both NOD subjects. Their affines match the token mean and scale of THINGS on training runs, without labels."""
+def split_images() -> tuple[set[str], set[str]]:
+    """Images of all training and of all validation runs of all subjects. No image may be in both."""
+    shown = {(s, r): _presentations(s, r)[1] for s in SUBJECTS for r in RUNS[s]}
+    train, validation = ({i for (_, r), ids in shown.items() if r in part for i in ids} for part in (TRAIN_RUNS, VALIDATION_RUNS))
+    if not train.isdisjoint(validation):
+        raise ValueError(f"{len(train & validation)} NOD images are in training and in validation runs")
+    return train, validation
+
+
+def attach(args: Any, run: s80.Runtime, subjects: Sequence[str] = SUBJECTS) -> None:
+    """Add NOD subjects. Their affines match the token mean and scale of THINGS on training runs, without labels."""
+    split_images()
     t = torch.load(args.out_dir / "nod/targets.pt", weights_only=True)
     first, index = len(run.role), {i: k for k, i in enumerate(t["ids"])}
-    roles = np.full(len(index), s80.ROLE["train_fit"])
-    run.nod, run.nod_names = [], {}
-    for s in SUBJECTS:
+    roles = np.full(len(index), s80.ROLE["unused"])  # images of subjects that are not attached keep this role
+    run.nod = []
+    for s in subjects:
         signals, runs = {}, {}
         for r in RUNS[s]:
             signals[r] = load_file(str(args.out_dir / "nod/causal" / f"{s}_{r:02d}.safetensors"))["x"].numpy()
             onset, ids = _presentations(s, r)
             runs[r] = (onset, np.array([first + index[i] for i in ids]), 5 * signals[r].shape[1])
-            if r in VALIDATION_RUNS:
-                roles[[index[i] for i in ids]] = s80.ROLE["dev_select"]
+            roles[[index[i] for i in ids]] = s80.ROLE["dev_select" if r in VALIDATION_RUNS else "train_fit"]
         ev = build_events(runs)
-        if set(ev.image[ev.role == s80.ROLE["train_fit"]]) & set(ev.image[ev.role == s80.ROLE["dev_select"]]):
-            raise ValueError(f"{s}: training and validation runs share images")
         spans = [clean_spans(ev, (), [r for r in part if r in runs], s80.HISTORY_MS, ACTIVE) for part in (TRAIN_RUNS, VALIDATION_RUNS)]
         run.nod.append(len(run.names))
         run.add_subject(f"nod-{s}", Recordings(len(run.names), ev, signals), *spans, ACTIVE)
@@ -266,22 +281,24 @@ def evaluate(args: Any, run: s80.Runtime, stage: str, image: bool = True) -> dic
 
     shift = lambda r: r | {"subject": r["subject"] - run.nod[0]}  # noqa: E731
     means = lambda r: s81.subject_means(shift(r), len(run.nod))  # noqa: E731
+    wrong = s81.shuffled(seqs, np.random.default_rng(s81.SEED))
     add("pretrained_readout", s81.collect_pretrained(run, seqs), means(s81.collect_pretrained(run, run.nod_calibration)))
     for name in ("stateless", "recurrent", *(("inmortal",) if image else ())):
         centre = means(s81.collect(run, run.nod_calibration, MODES[name], image=name == "inmortal"))
         add(name, s81.collect(run, seqs, MODES[name], image=name == "inmortal"), centre)
-    wrong = s81.shuffled(seqs, np.random.default_rng(s81.SEED))
-    add("shuffled_eeg", s81.collect(run, wrong, MODES["recurrent"], image=False), means(s81.collect(run, run.nod_calibration, MODES["recurrent"], image=False)))
+        if name != "stateless":
+            add(f"shuffled_{name}", s81.collect(run, wrong, MODES[name], image=name == "inmortal"), centre)
     within = lambda d, k: {n.split("/")[1]: v for n, v in d.items() if n.startswith(f"{k}/")}  # noqa: E731
     gain = lambda d, a, b: {k: within(d, a)[k] - within(d, b)[k] for k in within(d, a).keys() & within(d, b).keys()}  # noqa: E731
     modes = [k for k in ("stateless", "recurrent", "inmortal") if k in details]
     report = {
-        "schema": "stage8_1_nod_eval_v1", "stage": stage, "subjects": SUBJECTS, "validation_runs": list(VALIDATION_RUNS), "images": len(ids),
+        "schema": "stage8_1_nod_eval_v1", "stage": stage, "subjects": [run.names[i] for i in run.nod], "validation_runs": list(VALIDATION_RUNS), "images": len(ids),
         "test_runs_read": False, "sub_03_read": False, "age_bins_ms": AGE_BINS, "scores": {k: summarize(v) for k, v in details.items()},
         "later_minus_first_update_of_the_same_presentation": {m_: {b: paired(within(details[m_], b), within(details[m_], "active_1")) for b in AGE_BINS if b != "active_1"} for m_ in modes},
         "gain_of_history_over_stateless": {f"{m_}, {b}": paired(gain(details[m_], b, "active_1"), gain(details["stateless"], b, "active_1"))
                                            for m_ in modes[1:] for b in AGE_BINS if b != "active_1"},
-        "paired": {f"{a} - {b}": paired(details[a], details[b]) for a in modes for b in ("pretrained_readout", "stateless", "shuffled_eeg") if a != b},
+        "paired": {f"{a} - {b}": paired(details[a], details[b]) for a in modes for b in ("pretrained_readout", "stateless", "shuffled_recurrent", "shuffled_inmortal")
+                   if a != b and b in details},
     }
     if stage == "zero_shot":
         report["alignment"] = alignment(run)
@@ -310,24 +327,37 @@ def plot(args: Any, curves: Mapping[str, Sequence[Mapping[str, Any]]]) -> None:
 # ---------------------------------------------------------------------------
 
 
+def lora_parameters(run: s80.Runtime) -> dict[str, torch.nn.Parameter]:
+    return {n: p for n, p in run.stack.ubm.backbone.named_parameters() if "lora_" in n}
+
+
+def optimizer(run: s80.Runtime) -> PhasedOptimizer:
+    """All groups of the model, LoRA and the affines of the attached NOD subjects."""
+    cfg, affine = run.cfg, [p for i in run.nod for p in (run.stack.affine.delta_gamma[int(run.affine[i])], run.stack.affine.beta_params[int(run.affine[i])])]
+    for p in affine:
+        p.requires_grad_(True)
+    return PhasedOptimizer(run.model.parameter_groups() | {"lora": list(lora_parameters(run).values()), "nod_affine": affine},
+                           dict(cfg.learning_rates) | {"nod_affine": AFFINE_RATE}, clip=cfg.clip, warmup_fraction=cfg.warmup_fraction, floor=cfg.lr_floor)
+
+
+def weights(run: s80.Runtime) -> dict[str, Any]:
+    return {"model": {n: v.cpu() for n, v in run.model.state_dict().items()}, "lora": {n: p.detach().cpu() for n, p in lora_parameters(run).items()},
+            "affine": {n: v.cpu() for n, v in run.stack.affine.state_dict().items()}, "names": run.names}
+
+
 def adapt(args: Any, run: s80.Runtime) -> None:
     """Corrected THINGS checkpoint on NOD as it is, then a short online phase on both data sets."""
     path = sorted(args.out_dir.glob("epoch_*.pt"))[-1]
     saved, m, cfg = torch.load(path, weights_only=True), run.model, run.cfg
-    lora = {n: p for n, p in run.stack.ubm.backbone.named_parameters() if "lora_" in n}
     m.load_state_dict(saved["model"])
     with torch.no_grad():
-        for n, p in lora.items():
+        for n, p in lora_parameters(run).items():
             p.copy_(saved["lora"][n])
     attach(args, run)
     done = args.out_dir / "nod/details_zero_shot.pt"  # noise is keyed by window, so an earlier measurement is the same one
     before = torch.load(done, weights_only=True)["details"] if done.exists() else evaluate(args, run, "zero_shot")
-    affine = [p for i in run.nod for p in (run.stack.affine.delta_gamma[int(run.affine[i])], run.stack.affine.beta_params[int(run.affine[i])])]
-    for p in affine:
-        p.requires_grad_(True)
+    opt = optimizer(run)
     set_ubm_lora_trainable(run.stack.ubm, True)
-    opt = PhasedOptimizer(m.parameter_groups() | {"lora": list(lora.values()), "nod_affine": affine}, dict(cfg.learning_rates) | {"nod_affine": AFFINE_RATE},
-                          clip=cfg.clip, warmup_fraction=cfg.warmup_fraction, floor=cfg.lr_floor)
     rng, order = np.random.default_rng([s81.SEED, 100]), []
     for name, subjects in (("nod", run.nod), ("things", None)):  # never both in one contrastive batch
         seqs = run.sequences("train", rng, cfg.sequence_length, subjects=subjects)
@@ -337,11 +367,8 @@ def adapt(args: Any, run: s80.Runtime) -> None:
     history: list[dict[str, Any]] = []
     epoch = s81.run_epoch(run, opt, RepeatMemory(len(run.role), run.dev), history, order, phase="nod", epoch=100)
     set_ubm_lora_trainable(run.stack.ubm, False)
-    for p in affine:
-        p.requires_grad_(False)
     run.calibrate(run.calibration + run.nod_calibration)
-    torch.save({"model": {n: v.cpu() for n, v in m.state_dict().items()}, "lora": {n: p.detach().cpu() for n, p in lora.items()},
-                "affine": {n: v.cpu() for n, v in run.stack.affine.state_dict().items()}, "names": run.names, "parent": path.name}, args.out_dir / "nod/adapted.pt")
+    torch.save(weights(run) | {"parent": path.name}, args.out_dir / "nod/adapted.pt")
     after = evaluate(args, run, "adapted")
     write_json(args.out_dir / "nod/adapt.json", s710._json_safe({
         "schema": "stage8_1_nod_adapt_v1", "parent": path.name, "batches": ADAPT_BATCHES, "affine_rate": AFFINE_RATE, "epoch": epoch,

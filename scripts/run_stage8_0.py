@@ -126,8 +126,8 @@ def read_volts(path: Path, trial: Mapping[str, Any]) -> np.ndarray:
         return raw.get_data(stop=trial["n_samples"])
 
 
-def preprocessor(contract: Mapping[str, Any]) -> CausalPreprocessor:
-    return CausalPreprocessor(63, band_hz=tuple(contract["filter_hz"]), notch_hz=contract["notch_hz"], clamp=contract["clamp"])
+def preprocessor(contract: Mapping[str, Any], channels: int = 63) -> CausalPreprocessor:
+    return CausalPreprocessor(channels, band_hz=tuple(contract["filter_hz"]), notch_hz=contract["notch_hz"], clamp=contract["clamp"])
 
 
 def _cache_recording(job: Mapping[str, Any]) -> dict[str, float]:

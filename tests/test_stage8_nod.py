@@ -1,8 +1,15 @@
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
+import torch
 
 from mindseye import stage8_nod as nod
 from mindseye import stage8_stream as st
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 
 def test_fixation_has_no_target_but_keeps_the_stream_alive():
@@ -42,3 +49,27 @@ def test_montage_map_copies_shared_electrodes_and_removes_the_reference():
     np.testing.assert_allclose((m @ x)[0], x[1] - x[0], atol=1e-9)
     np.testing.assert_allclose(m @ (x + 7.0), m @ x, atol=0.3)
     assert abs(m[1, have.index("M1")]) > 0.2
+
+
+def test_an_image_in_training_and_validation_of_different_subjects_is_refused(monkeypatch):
+    import run_stage8_1_nod as runner
+
+    monkeypatch.setattr(runner, "_presentations", lambda s, r: (np.zeros(1), [f"{s}-{r}"]))
+    train, validation = runner.split_images()
+    assert len(train) == 35 and len(validation) == 8
+    monkeypatch.setattr(runner, "_presentations", lambda s, r: (np.zeros(1), ["same" if (s, r) in (("sub-01", 7), ("sub-02", 1)) else f"{s}-{r}"]))
+    with pytest.raises(ValueError, match="training and in validation"):
+        runner.split_images()
+
+
+def test_flow_table_separates_global_and_spatial_errors():
+    import run_stage8_1 as runner
+
+    y = torch.randn(4, 16, 8)
+    out = y.clone()
+    out[:, 1:] += 1.0
+    r = {"image": torch.arange(4), "evidence": y, "start": y, "dino": out} | {
+        f"{k}_{s}": torch.cat([torch.full((4, 1), 1.0), torch.full((4, 15), 2.0)], 1) for k in ("flow", "input") for s in runner.FLOW_LEVELS}
+    t = runner.flow_table(SimpleNamespace(targets={"dino": y}), r, torch.zeros(16, 8))
+    assert t["global"]["output"] == 0 and t["spatial"]["output"] == pytest.approx(1.0)
+    assert t["spatial"]["levels"]["0.5"]["clean_error"] == pytest.approx(0.5) and t["global"]["levels"]["1.0"]["velocity_loss"] == 1.0

@@ -95,15 +95,32 @@ def collect(run: s80.Runtime, seqs: Sequence[Sequence8], mode: Mode, *, image: b
                 for s in FLOW_LEVELS:
                     level = torch.full((len(y),), s, device=run.dev)
                     with torch.autocast(run.dev.type, dtype=torch.bfloat16):
-                        v = velocity_loss(denoise, start, y, noise, level).mean(1)
+                        v = velocity_loss(denoise, start, y, noise, level)
                     acc.setdefault(f"flow_{s}", []).append(v[on])
-                    acc.setdefault(f"input_{s}", []).append((s * (start + noise - y)).pow(2).mean((1, 2))[on])
+                    acc.setdefault(f"input_{s}", []).append((s * (start + noise - y)).pow(2).mean(2)[on])
             if decode:
                 rgb = run.image.decode(up.state.image[on])
                 z = run.image.rae._encode_rgb(rgb).float().flatten(2).transpose(1, 2)
                 acc.setdefault("generated", []).append(decompose_dino_patches(z, run.image.position_mean)[0])
                 acc.setdefault("rgb", []).append((rgb * 255).round().to(torch.uint8).cpu())
     return {k: torch.cat(v) for k, v in acc.items()}
+
+
+def flow_table(run: s80.Runtime, r: Mapping[str, torch.Tensor], average: torch.Tensor) -> dict[str, Any]:
+    """Standardized squared errors of global and spatial tokens. `mean_image` is the error of `average`, the mean training target.
+
+    Below level 1 the input contains the target itself, so only level 1 and the integrated output describe decoding.
+    """
+    y, out = run.targets["dino"][r["image"]], {}
+    for name, sl in (("global", slice(0, 1)), ("spatial", slice(1, None))):
+        mse = lambda v: float((v - y)[:, sl].pow(2).mean())  # noqa: B023, E731
+        rms = lambda v: float((v - average)[:, sl].pow(2).mean().sqrt())  # noqa: B023, E731
+        out[name] = {
+            "mean_image": mse(average), "evidence": mse(r["evidence"]), "start": mse(r["start"]), "output": mse(r["dino"]),
+            "rms_around_mean": {"target": rms(y), "evidence": rms(r["evidence"]), "start": rms(r["start"]), "output": rms(r["dino"])},
+            "levels": {str(s): {"velocity_loss": float(r[f"flow_{s}"][:, sl].mean()), "clean_error": float(r[f"flow_{s}"][:, sl].mean() * s * s),
+                                "error_of_the_noisy_input": float(r[f"input_{s}"][:, sl].mean())} for s in FLOW_LEVELS}}
+    return out
 
 
 def subject_means(r: Mapping[str, torch.Tensor], n: int) -> dict[str, torch.Tensor]:
@@ -205,9 +222,7 @@ def evaluate(args: Any, run: s80.Runtime, stage: str, final: bool) -> dict[str, 
         add(f"{name}:readout", r, means, "evidence")
         add(f"{name}:gate", r, means, "start")
         if name == "inmortal":
-            extra["flow_by_level"] = {str(s): {
-                "velocity_loss": float(r[f"flow_{s}"].mean()), "clean_error": float((r[f"flow_{s}"] * s * s).mean()),
-                "error_of_the_noisy_input": float(r[f"input_{s}"].mean())} for s in FLOW_LEVELS}
+            extra["flow"] = flow_table(run, r, run.train_mean)
             add("shuffled_eeg", collect(run, shuffled(cohort, np.random.default_rng(SEED)), MODES[name], image=True, decode=final), means)
             if final:
                 add("removed_eeg", collect(run, cohort, MODES[name], image=True, decode=True, removed=True), means)
