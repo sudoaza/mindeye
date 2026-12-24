@@ -5,7 +5,7 @@
 
 NOD sub-01 with the initialization, training windows, schedule and validation windows of Stage 8.1b. `reference` measures the
 existing layer 6 head and the finished 8.1b model, including its generated images. `control` changes only the DINO loss of
-8.1b and repeats its eight warmup epochs. `train` is the complete change. `report` compares them image by image.
+8.1b and repeats its eight warmup epochs. `train` is the complete change, without generated-image feedback. `report` compares them image by image.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from mindseye.stage8_training import paired, summarize
 
 CONTROL = replace(s81b.CONFIG, dino_loss="denoising")
 CONFIG = replace(
-    CONTROL, l06_conditioning=True,
+    CONTROL, l06_conditioning=True, image_feedback=False,
     loss_weights={"l06_cosine": 1.0, "l06_retrieval": 0.5, "l06_spatial_cosine": 0.25, "l06_mse": 0.10, "dino_velocity": 1.0, "dino_cosine": 0.5,
                   "dino_retrieval": 0.25, "ubm_velocity": 0.25, "ubm_repeat": 0.025, "clip": 0.0},
     learning_rates=dict(s81b.CONFIG.learning_rates) | {"l06_global": 3e-5, "l06_spatial": 1e-5, "l06_conditioning": 1e-4, "dino_diffusion": 1e-4})

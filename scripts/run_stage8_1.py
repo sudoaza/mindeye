@@ -315,7 +315,7 @@ def intervene(run: s80.Runtime, seqs: Sequence[Sequence8], mean: torch.Tensor, w
 
 def run_epoch(run: s80.Runtime, opt: PhasedOptimizer, memory: RepeatMemory, history: list[dict[str, Any]], order: Sequence[Sequence[Sequence8]], *,
               phase: str, epoch: int) -> dict[str, float]:
-    """One pass over batches of sequences. Online phases generate the image feedback inside the loop."""
+    """One pass over batches of sequences. Online phases generate the image feedback, if there is any, inside the loop."""
     cfg, dev, online = run.cfg, run.dev, phase != "warmup"
     t0, seen = time.time(), 0
     s80._peak(dev)
@@ -324,7 +324,7 @@ def run_epoch(run: s80.Runtime, opt: PhasedOptimizer, memory: RepeatMemory, hist
         x = run.corrupted(b)
         with torch.no_grad():
             clean = run.tokens(run.frozen, b)
-        losses, _ = run.losses(b, run.tokens(run.stack.ubm, b, x), clean, x, memory, run.image if online else None)
+        losses, _ = run.losses(b, run.tokens(run.stack.ubm, b, x), clean, x, memory, run.image if online and cfg.image_feedback else None)
         row: dict[str, Any] = {"phase": phase, "epoch": epoch, "batch": k} | {n: float(v) for n, v in losses.items()}
         if k == 0 or (online and k == len(order) - 1):
             row["gradients"] = run.gradient_table(losses, {n: v for n, v in opt.groups.items() if v[0].requires_grad})

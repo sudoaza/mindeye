@@ -287,7 +287,7 @@ class Runtime:
         from mindseye.generation.recovery_rae import RecoveryRAE
         from mindseye.stage7_05_dit import load_rae_base_dit_and_stats, verify_base_rae_dit_compatibility
 
-        self.args, self.cfg = args, cfg or InmortalConfig()
+        self.args, self.cfg = args, cfg or InmortalConfig(image_feedback=True)
         self.ctx = s710.load_context(args)
         self.dev = self.ctx.device
         self.stack, rows, self.store, self.metas = s710.load_stack(self.ctx)
@@ -387,7 +387,7 @@ class Runtime:
         dino, evidence, target = [], [], []
         for ids in batches(seqs, 256):
             b = self.batch([seqs[i] for i in ids])
-            for t, (idx, up) in enumerate(self.roll(b, image=self.image)):
+            for t, (idx, up) in enumerate(self.roll(b, image=self.image if self.cfg.image_feedback else None)):
                 on = b["supervised"][idx, t]
                 dino.append(up.state.dino[on])
                 evidence.append(up.state.dino_evidence[on])

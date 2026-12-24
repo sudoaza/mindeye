@@ -102,7 +102,7 @@ class SpatialMean(nn.Linear):
 def setup():
     torch.manual_seed(0)
     stats = {"ubm_mean": torch.zeros(63, 768), "ubm_scale": torch.ones(768), "dino_mean": torch.zeros(16, 768), "dino_scale": torch.ones(16, 768)}
-    model = m.Inmortal(m.InmortalConfig(), Head(), nn.Linear(768, 15 * 768), stats)
+    model = m.Inmortal(m.InmortalConfig(image_feedback=True), Head(), nn.Linear(768, 15 * 768), stats)
     image = SimpleNamespace(
         position_mean=torch.zeros(256, 768), refine=lambda z, eps: 0.9 * z + 0.01 * eps,
         compose=lambda g, s: m.reconstruct_native_base_latent(g, m.dct15_to_spatial(s), torch.zeros(256, 768)))

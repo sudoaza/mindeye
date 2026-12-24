@@ -304,8 +304,8 @@ def evaluate(args: Any, run: s80.Runtime, stage: str, image: bool = True, decode
     wrong = s81.shuffled(seqs, np.random.default_rng(s81.SEED))
     add("pretrained_readout", s81.collect_pretrained(run, seqs), means(s81.collect_pretrained(run, run.nod_calibration)))
     for name in ("stateless", "recurrent", *(("inmortal",) if image else ())):
-        centre = means(s81.collect(run, run.nod_calibration, MODES[name], image=name == "inmortal"))
-        full = {"image": name == "inmortal", "decode": decode and name == "inmortal"}
+        centre = means(s81.collect(run, run.nod_calibration, MODES[name], image=name == "inmortal" and run.cfg.image_feedback))
+        full = {"image": name == "inmortal" and (decode or run.cfg.image_feedback), "decode": decode and name == "inmortal"}
         r = s81.collect(run, seqs, MODES[name], **full)
         add(name, r, centre)
         if name != "stateless":

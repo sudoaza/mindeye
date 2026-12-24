@@ -1,4 +1,5 @@
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 import torch
@@ -81,3 +82,24 @@ def test_geometry_separates_a_good_a_shrunken_and_a_collapsed_prediction():
     assert flat["effective_rank"] < 3 < same["effective_rank"] and flat["rms_relative_to_target"] < 0.01
     stim = torch.tensor([0, 1, 0])
     torch.testing.assert_close(g.image_means(torch.tensor([[1.0], [5.0], [3.0]]), stim), torch.tensor([[2.0], [5.0]]))
+
+
+def test_rendering_cannot_change_the_neural_states(setup):  # noqa: F811
+    _, image, tokens, eeg, alive = setup
+    keys = torch.arange(12).view(3, 4)
+    other = SimpleNamespace(**vars(image) | {"refine": lambda z, eps: image.refine(z, eps.flip(0)) + 5})  # another renderer seed
+
+    def run(model, renderer):
+        for net in (model.ubm_denoiser, model.dino_denoiser):
+            torch.nn.init.constant_(net.out.weight, 1e-4)
+        with torch.no_grad():
+            return [u for _, u in m.rollout(model, tokens, eeg, alive, keys=keys, image=renderer)]
+
+    model = build(l06_conditioning=True)
+    off, on, seed = (run(model, r) for r in (None, image, other))
+    for a, b, c in zip(off, on, seed):
+        assert all(torch.equal(getattr(a.state, k), getattr(v.state, k)) for k in ("ubm", "dino") for v in (b, c))
+    assert (off[1].ubm_gate[..., 2] > 0).all() and (on[1].dino_gate[..., 2] == 0).all()  # DINO still reaches UBM
+    assert not torch.equal(on[1].state.image, seed[1].state.image)
+    legacy = build(image_feedback=True)
+    assert not torch.equal(run(legacy, image)[1].state.dino, run(legacy, other)[1].state.dino)

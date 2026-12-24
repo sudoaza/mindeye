@@ -1,8 +1,11 @@
 """Stage 8.0 INMORTAL — persistent three-level conditional diffusion over UBM tokens, DINO tokens and the image latent.
 
     U_t = D_U(f_UBM(E_t), U_{t-1}, P(D_{t-1}))        [63, 768]
-    D_t = D_D(f_DINO(U_t), D_{t-1}, P(I_{t-1}))       [16, 768]: global token + 15 spatial DCT coefficients
+    D_t = D_D(f_DINO(U_t), D_{t-1})                   [16, 768]: global token + 15 spatial DCT coefficients
     I_t = D_I(compose(D_t), I_{t-1})                  [768, 16, 16], frozen DiT, no gradient
+
+The image is rendered from the DINO state and never influences decoding: it holds no new sensory evidence. Up to Stage 8.1b
+`P(I_{t-1})` was a third operand of D_D; `image_feedback` restores that for those checkpoints.
 
 The two learned levels are flows from the gated estimate plus a little noise (s = 1) to the clean target (s = 0).
 Training and inference start from the same distribution, and a zero output layer returns the gated estimate itself,
@@ -47,10 +50,11 @@ class InmortalConfig:
     batch_sequences: int = 8
     accumulation: int = 4
     clip: float = 1.0
-    warmup_epochs: int = 2  # UBM and DINO levels only: no image feedback, no LoRA
-    online_epochs: int = 1  # image feedback generated inside the loop, LoRA trainable
+    warmup_epochs: int = 2  # LoRA frozen
+    online_epochs: int = 1  # LoRA trainable; with `image_feedback` also the image level inside the loop
     warmup_fraction: float = 0.05  # of each phase
     lr_floor: float = 0.10  # of the peak, at the end of each phase
+    image_feedback: bool = False  # legacy: the generated image conditions the next DINO state, so training has to run the DiT
     dino_loss: str = "velocity"  # or "denoising": the same error without the weight 1 / s^2
     l06_conditioning: bool = False  # v1.2: the DINO denoiser reads the predicted layer 6 tokens, its residual is scaled by alpha
     l06_gain: float = 0.1  # initial alpha
@@ -405,11 +409,12 @@ class Inmortal(nn.Module):
     ) -> Update:
         """`own` and `higher` are per-sequence switches; `noise` holds unit Gaussians `ubm`, `dino` and `image`.
 
-        Without `image` the image level does not exist: its feedback is absent, not a zero operand of the gate.
+        Without `image` nothing is rendered. Image feedback needs `image` and `cfg.image_feedback`; otherwise it is absent,
+        not a zero operand of the gate, and rendering cannot change the UBM and DINO states.
         """
         cfg = self.cfg
         has_own, has_higher = state.valid & own, state.valid & higher
-        has_image = has_higher if image is not None else torch.zeros_like(has_higher)
+        has_image = has_higher if image is not None and cfg.image_feedback else torch.zeros_like(has_higher)
         on, up, seen = has_own[:, None, None], has_higher[:, None, None], has_image[:, None, None]
         zero = torch.zeros((), device=eeg.device)
 

@@ -41,6 +41,7 @@ BASELINE_SEEDS = (33, 34, 35)
 PLAN, SPATIAL_FROZEN = ["warmup"] * 8 + ["online"] * 2, 2
 MEASURED_EPOCHS = (3, 7)  # without image level; the full evaluation follows the last epoch
 CONFIG = InmortalConfig(
+    image_feedback=True,
     accumulation=1,  # 2,250 trials give few batches
     loss_weights=dict(InmortalConfig().loss_weights) | {"clip": 0.0},  # its bank is reproduced with 94% explained variance only
     learning_rates=dict(InmortalConfig().learning_rates) | {"dino_global": 1e-5, "dino_spatial": 2e-6},
