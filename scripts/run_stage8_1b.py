@@ -111,8 +111,8 @@ def baseline(args: Any) -> None:
     s81._log(f"baseline trials { {k: len(v) for k, v in split.items()} } of { {k: len(v) for k, v in inputs.items()} }")
     ids, dev, rows = {k: [i for _, i in v] for k, v in split.items()}, torch.device("cuda"), []
     own = torch.load(args.out_dir / "nod/targets.pt", weights_only=True)
-    kinds = {"dinov2_large": targets, "base_rae_global": dict(zip(own["ids"], own["dino"][:, 0].float().numpy()))}
-    for name, kind in (*((n, "dinov2_large") for n in inputs), ("causal_things_montage", "base_rae_global")):
+    kinds = {"dinov2_large": targets} | {k: dict(zip(own["ids"], own[v][:, 0].float().numpy())) for k, v in (("base_rae_global", "dino"), ("base_l06_global", "l06"))}
+    for name, kind in (*((n, "dinov2_large") for n in inputs), *(("causal_things_montage", k) for k in kinds if k != "dinov2_large")):
         x = {k: torch.stack([inputs[name][q] for q in v]) for k, v in split.items()}
         tokens = {k: s6._extract_frozen_tokens_once(v, where[name], dev) for k, v in x.items()}
         for seed in BASELINE_SEEDS:
