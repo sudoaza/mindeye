@@ -43,7 +43,7 @@ SUBJECTS = ("sub-01", "sub-02")
 NOD_ROOT = Path("/workspace/mindeye/data/raw/nod")
 RUNS = {s: tuple(r for r in (*TRAIN_RUNS, *VALIDATION_RUNS) if (s, r) not in UNCONFIRMED) for s in SUBJECTS}
 EVAL_LENGTH = 60  # 15 s of stream per state, about ten images
-ADAPT_BATCHES = {"nod": 8, "things": 4} if s80.TINY else {"nod": 240, "things": 160}
+ADAPT_BATCHES = {"nod": 8, "things": 4} if s80.TINY else {"nod": 400, "things": 160}
 AFFINE_RATE = 1e-4
 
 
@@ -200,6 +200,9 @@ def attach(args: Any, run: s80.Runtime) -> None:
         spans = [clean_spans(ev, (), [r for r in part if r in runs], s80.HISTORY_MS, ACTIVE) for part in (TRAIN_RUNS, VALIDATION_RUNS)]
         run.nod.append(len(run.names))
         run.add_subject(f"nod-{s}", Recordings(len(run.names), ev, signals), *spans, ACTIVE)
+    fit = torch.as_tensor(roles == s80.ROLE["train_fit"])
+    for k in ("dino", "l06"):  # otherwise the average NOD image alone earns a cosine of 0.145, far above the EEG signal
+        t[k] = t[k].float() - t[k][fit].float().mean(0) + run.targets[k][torch.as_tensor(run.role == s80.ROLE["train_fit"], device=run.dev)].mean(0).cpu()
     run.targets = {k: torch.cat([v, t[k].to(run.dev).float()]) for k, v in run.targets.items()}
     run.role = np.concatenate([run.role, roles])
     run.nod_paths = {first + k: t["paths"][i] for i, k in index.items()}
@@ -317,7 +320,8 @@ def adapt(args: Any, run: s80.Runtime) -> None:
         for n, p in lora.items():
             p.copy_(saved["lora"][n])
     attach(args, run)
-    before = evaluate(args, run, "zero_shot")
+    done = args.out_dir / "nod/details_zero_shot.pt"  # noise is keyed by window, so an earlier measurement is the same one
+    before = torch.load(done, weights_only=True)["details"] if done.exists() else evaluate(args, run, "zero_shot")
     affine = [p for i in run.nod for p in (run.stack.affine.delta_gamma[int(run.affine[i])], run.stack.affine.beta_params[int(run.affine[i])])]
     for p in affine:
         p.requires_grad_(True)
