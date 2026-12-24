@@ -44,6 +44,8 @@ The speeds before and after compilation are not directly comparable: compilation
 
 Stock listings are only a hint: a type shown as available can be refused a minute later. Go down the list above instead of retrying one type.
 
+When every type is refused, create the pod with the `queue` option. On Dec 24 all 13 types tried were refused for about 25 minutes, and a queued RTX 4090 arrived a few minutes later. Meanwhile a `cpu5g` pod can run small evaluations: one pass over all live windows took 30 minutes there and 20 seconds on the 4090.
+
 ### Where we ran out of memory
 
 | Where | Cause | Rule |
@@ -64,4 +66,6 @@ Stock listings are only a hint: a type shown as available can be refused a minut
 | CPU at 1600%, GPU at 0% | OpenBLAS starts one thread per host core (128) on a quota of about 14 | `OPENBLAS_NUM_THREADS=1`, `OMP_NUM_THREADS=8` |
 | SSH call never returns | Background job keeps the session open | `setsid nohup ... > log 2>&1 < /dev/null &` |
 | Several minutes at the first evaluation | DiT compilation | Expected once per process |
+| Pod is `RUNNING` and billed, but has no SSH address; the system log repeats `failed to register layer ... file exists` | Corrupt image layer on that host | Read the system log after 3 minutes. Change the image with `update-pod` to one with another base: `runpod/pytorch:1.6.0-cu1281-torch280-ubuntu2204` worked with our environment (it has `/usr/bin/python3.12`), other `ubuntu2404` tags failed on the same layer |
+| Evaluation with images takes hours | An image was rendered for every window, not only the scored ones | Roll out without images, then call `run_stage8_1.render` on the scored states |
 | `GPU requires reset` at start | Broken host | Delete the pod and create a new one |

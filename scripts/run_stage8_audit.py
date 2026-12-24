@@ -6,6 +6,7 @@
 `signals` filters the raw recordings of the audited subjects with recording-wide scaling, once with and once without delay.
 `audit` scores the same presentations, gallery and target features after every change between Stage 7.6b and Stage 8.1:
 A original windows, B causal filter, C streaming scaling, D 250 ms grid, then the trained Stage 8.1 model level by level.
+`figure` plots the result.
 """
 
 from __future__ import annotations
@@ -264,7 +265,35 @@ def audit(args: Any) -> None:
     torch.save({"ids": c.ids.cpu(), "details": details}, args.out_dir / "details.pt")
 
 
-PHASES = {"signals": signals, "audit": audit}
+def figure(args: Any) -> None:
+    """Held-out scores of every step and the effect of window timing, from `audit.json`. Runs without a GPU."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    a = json.loads((args.out_dir / "audit.json").read_text())
+    scores = a["scores"]["held_out_recordings"]
+    names = [n for n, _ in STEPS if n in scores]
+    fig, (left, right) = plt.subplots(1, 2, figsize=(14, 5.5), constrained_layout=True)
+    y = np.arange(len(names))[::-1]
+    for key, suffix, mark, color in (("Layer 12", "", "o", "tab:blue"), ("Layer 6", ", layer 6", "s", "tab:orange")):
+        has = [k for k, n in enumerate(names) if n + suffix in scores]
+        v = [scores[names[k] + suffix]["global_pairwise"] for k in has]
+        left.errorbar([100 * q["mean"] for q in v], y[has], xerr=[196 * q["se"] for q in v], fmt=mark, color=color, label=key, capsize=2)
+    left.set_yticks(y, names)
+    left.set(xlabel="Pairwise identification, held-out recordings (%)", title="Step by step")
+    for name, curve in a["age_curve"].items():
+        right.plot([int(k) for k in curve], [100 * v["mean"] for v in curve.values()], label=name)
+    lo, hi = a["grid"]["age_ms"][0], a["grid"]["age_ms"][-1]
+    right.axvspan(lo, hi, color="0.92", zorder=0, label="Window ages of the 250 ms grid")
+    right.set(xlabel="Window end after image onset (ms)", ylabel="Pairwise identification (%)", title="Window timing, no diffusion")
+    for ax, line in ((left, left.axvline), (right, right.axhline)):
+        line(50, color="0.5", ls=":", lw=1)
+        ax.legend(fontsize=8)
+    fig.savefig(args.out_dir / "audit.png", dpi=130)
+
+
+PHASES = {"signals": signals, "audit": audit, "figure": figure}
 
 
 def main() -> None:
