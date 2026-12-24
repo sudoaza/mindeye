@@ -26,6 +26,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 import torch.nn.functional as F
+from PIL import Image
 from safetensors.torch import load_file, save_file
 
 from mindseye.cache import write_json
@@ -125,11 +126,15 @@ def _presentations(subject: str, run: int) -> tuple[np.ndarray, list[str]]:
 # ---------------------------------------------------------------------------
 
 
+@torch.no_grad()
 def _native(run: s80.Runtime, clip: tuple[Any, Any], paths: Mapping[str, str], ids: Sequence[str]) -> dict[str, torch.Tensor]:
     t = s80.encode_targets(run.image.rae, paths, ids, run.image.position_mean)
-    embeds = [s710._encode_clip_vith_images(*clip, s710.s71.load_gt_rgb_256(paths, ids[i : i + 256]), run.dev) for i in range(0, len(ids), 256)]
+    (vision, processor), embeds = clip, []
+    for i in range(0, len(ids), 64):  # from the files, as the THINGS bank: the 256 px images of the RAE lose detail that CLIP uses
+        pixels = processor(images=[Image.open(paths[j]).convert("RGB") for j in ids[i : i + 64]], return_tensors="pt")["pixel_values"]
+        embeds.append(vision(pixel_values=pixels.to(run.dev)).image_embeds.float().cpu())
     return {"dino": torch.cat([t["global"][:, None], t["spatial"].view(len(ids), 15, -1)], 1),
-            "l06": torch.cat([t["l06_global"][:, None], t["l06_spatial"].view(len(ids), 16, -1)], 1), "clip": torch.from_numpy(np.concatenate(embeds)).float()}
+            "l06": torch.cat([t["l06_global"][:, None], t["l06_spatial"].view(len(ids), 16, -1)], 1), "clip": torch.cat(embeds)}
 
 
 def build_targets(args: Any, run: s80.Runtime) -> None:
