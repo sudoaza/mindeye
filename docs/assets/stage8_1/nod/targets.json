@@ -1,0 +1,27 @@
+{
+  "clip_agreement_min": 0.895408570766449,
+  "explained_variance_of_known_targets": {
+    "clip": 0.9402208499455413,
+    "dino": 0.9999973585549056,
+    "l06": 0.9999998199444861
+  },
+  "images": 5375,
+  "images_shown_to_both_subjects": 0,
+  "near_duplicates_inside_nod_above_0.95": 4,
+  "near_duplicates_of_things_above_0.95": 3,
+  "nearest_other_nod_image_cosine": {
+    "100": 0.9541690945625305,
+    "50": 0.6055854558944702,
+    "90": 0.7994533181190491,
+    "99": 0.9112140536308289
+  },
+  "nearest_things_image_cosine": {
+    "100": 0.9668381214141846,
+    "50": 0.5285727977752686,
+    "90": 0.752005398273468,
+    "99": 0.8991540670394897
+  },
+  "not_compared": "reserved and sealed THINGS images",
+  "schema": "stage8_1_nod_targets_v1",
+  "shared_file_names_with_things": 0
+}

@@ -1,0 +1,1254 @@
+{
+  "items": [
+    {
+      "answer": "C",
+      "condition": "inmortal",
+      "item": 1,
+      "options": [
+        "tarantula",
+        "calculator",
+        "syrup",
+        "scale",
+        "sunglasses"
+      ],
+      "stimulus": 244
+    },
+    {
+      "answer": "C",
+      "condition": "ground_truth",
+      "item": 2,
+      "options": [
+        "wing",
+        "lasagna",
+        "seal",
+        "marker",
+        "air mattress"
+      ],
+      "stimulus": 209
+    },
+    {
+      "answer": "E",
+      "condition": "stateless",
+      "item": 3,
+      "options": [
+        "cornhusk",
+        "muffin",
+        "periscope",
+        "string cheese",
+        "gumball"
+      ],
+      "stimulus": 104
+    },
+    {
+      "answer": "E",
+      "condition": "inmortal",
+      "item": 4,
+      "options": [
+        "mouth",
+        "fencepost",
+        "garbage truck",
+        "tank",
+        "cigarette"
+      ],
+      "stimulus": 51
+    },
+    {
+      "answer": "A",
+      "condition": "shuffled_eeg",
+      "item": 5,
+      "options": [
+        "clothesline",
+        "boulder",
+        "washing machine",
+        "coleslaw",
+        "fireworks"
+      ],
+      "stimulus": 53
+    },
+    {
+      "answer": "B",
+      "condition": "inmortal",
+      "item": 6,
+      "options": [
+        "rifle",
+        "fencepost",
+        "photo booth",
+        "moose",
+        "cross"
+      ],
+      "stimulus": 81
+    },
+    {
+      "answer": "A",
+      "condition": "stateless",
+      "item": 7,
+      "options": [
+        "beehive",
+        "tree",
+        "plum",
+        "boxing gloves",
+        "pizza"
+      ],
+      "stimulus": 17
+    },
+    {
+      "answer": "C",
+      "condition": "stateless",
+      "item": 8,
+      "options": [
+        "ski lift",
+        "braid",
+        "car",
+        "root",
+        "seafood"
+      ],
+      "stimulus": 42
+    },
+    {
+      "answer": "B",
+      "condition": "ground_truth",
+      "item": 9,
+      "options": [
+        "string cheese",
+        "tadpole",
+        "root",
+        "moss",
+        "flip flop"
+      ],
+      "stimulus": 246
+    },
+    {
+      "answer": "A",
+      "condition": "inmortal",
+      "item": 10,
+      "options": [
+        "hubcap",
+        "root",
+        "gumball",
+        "camel",
+        "mouth"
+      ],
+      "stimulus": 119
+    },
+    {
+      "answer": "C",
+      "condition": "stateless",
+      "item": 11,
+      "options": [
+        "stirrup",
+        "catapult",
+        "peanut",
+        "scorpion",
+        "stair"
+      ],
+      "stimulus": 170
+    },
+    {
+      "answer": "A",
+      "condition": "shuffled_eeg",
+      "item": 12,
+      "options": [
+        "souffle",
+        "teabag",
+        "shoulder",
+        "flag",
+        "hotplate"
+      ],
+      "stimulus": 224
+    },
+    {
+      "answer": "C",
+      "condition": "ground_truth",
+      "item": 13,
+      "options": [
+        "canvas",
+        "navel",
+        "gargoyle",
+        "bagpipe",
+        "keyboard"
+      ],
+      "stimulus": 96
+    },
+    {
+      "answer": "E",
+      "condition": "ground_truth",
+      "item": 14,
+      "options": [
+        "sandcastle",
+        "tiramisu",
+        "trowel",
+        "photo booth",
+        "root"
+      ],
+      "stimulus": 198
+    },
+    {
+      "answer": "B",
+      "condition": "inmortal",
+      "item": 15,
+      "options": [
+        "leopard",
+        "teabag",
+        "crystal ball",
+        "mustard",
+        "blazer"
+      ],
+      "stimulus": 252
+    },
+    {
+      "answer": "E",
+      "condition": "shuffled_eeg",
+      "item": 16,
+      "options": [
+        "string cheese",
+        "wafer",
+        "souffle",
+        "tack",
+        "scraper"
+      ],
+      "stimulus": 206
+    },
+    {
+      "answer": "D",
+      "condition": "inmortal",
+      "item": 17,
+      "options": [
+        "bologna",
+        "scorpion",
+        "scissors",
+        "washing machine",
+        "pepperoni"
+      ],
+      "stimulus": 275
+    },
+    {
+      "answer": "C",
+      "condition": "ground_truth",
+      "item": 18,
+      "options": [
+        "grapevine",
+        "flag",
+        "pogo stick",
+        "mail",
+        "scale"
+      ],
+      "stimulus": 182
+    },
+    {
+      "answer": "C",
+      "condition": "ground_truth",
+      "item": 19,
+      "options": [
+        "badger",
+        "magnifier",
+        "snowball",
+        "hood",
+        "bedpost"
+      ],
+      "stimulus": 221
+    },
+    {
+      "answer": "E",
+      "condition": "stateless",
+      "item": 20,
+      "options": [
+        "accordion",
+        "crystal",
+        "origami",
+        "bow",
+        "horse"
+      ],
+      "stimulus": 115
+    },
+    {
+      "answer": "C",
+      "condition": "stateless",
+      "item": 21,
+      "options": [
+        "hairnet",
+        "pizza",
+        "combination lock",
+        "whiteboard",
+        "moose"
+      ],
+      "stimulus": 56
+    },
+    {
+      "answer": "E",
+      "condition": "inmortal",
+      "item": 22,
+      "options": [
+        "hot-air balloon",
+        "washing machine",
+        "coleslaw",
+        "gauze",
+        "eyepiece"
+      ],
+      "stimulus": 79
+    },
+    {
+      "answer": "A",
+      "condition": "shuffled_eeg",
+      "item": 23,
+      "options": [
+        "water bottle",
+        "string cheese",
+        "mouthpiece",
+        "flip flop",
+        "noisemaker"
+      ],
+      "stimulus": 276
+    },
+    {
+      "answer": "A",
+      "condition": "stateless",
+      "item": 24,
+      "options": [
+        "toast",
+        "fast food",
+        "mustard",
+        "shower cap",
+        "traffic light"
+      ],
+      "stimulus": 257
+    },
+    {
+      "answer": "C",
+      "condition": "stateless",
+      "item": 25,
+      "options": [
+        "pacifier",
+        "sushi",
+        "bowler hat",
+        "marker",
+        "mixer"
+      ],
+      "stimulus": 29
+    },
+    {
+      "answer": "A",
+      "condition": "ground_truth",
+      "item": 26,
+      "options": [
+        "pizza",
+        "moss",
+        "easel",
+        "stove",
+        "shelf"
+      ],
+      "stimulus": 178
+    },
+    {
+      "answer": "C",
+      "condition": "ground_truth",
+      "item": 27,
+      "options": [
+        "easel",
+        "trapdoor",
+        "ivy",
+        "thermos",
+        "scorpion"
+      ],
+      "stimulus": 123
+    },
+    {
+      "answer": "A",
+      "condition": "ground_truth",
+      "item": 28,
+      "options": [
+        "boot",
+        "bologna",
+        "mustard",
+        "sprouts",
+        "platypus"
+      ],
+      "stimulus": 26
+    },
+    {
+      "answer": "A",
+      "condition": "ground_truth",
+      "item": 29,
+      "options": [
+        "mail",
+        "braid",
+        "lizard",
+        "bulldozer",
+        "hubcap"
+      ],
+      "stimulus": 141
+    },
+    {
+      "answer": "C",
+      "condition": "shuffled_eeg",
+      "item": 30,
+      "options": [
+        "cigarette holder",
+        "boxing gloves",
+        "football",
+        "tack",
+        "skeleton"
+      ],
+      "stimulus": 91
+    },
+    {
+      "answer": "C",
+      "condition": "inmortal",
+      "item": 31,
+      "options": [
+        "cardinal",
+        "steamroller",
+        "statue",
+        "cigarette",
+        "traffic light"
+      ],
+      "stimulus": 230
+    },
+    {
+      "answer": "A",
+      "condition": "ground_truth",
+      "item": 32,
+      "options": [
+        "mosquito net",
+        "flip flop",
+        "payphone",
+        "rain gauge",
+        "cross"
+      ],
+      "stimulus": 153
+    },
+    {
+      "answer": "D",
+      "condition": "shuffled_eeg",
+      "item": 33,
+      "options": [
+        "mouth",
+        "yogurt",
+        "tape measure",
+        "bark",
+        "rack"
+      ],
+      "stimulus": 10
+    },
+    {
+      "answer": "B",
+      "condition": "ground_truth",
+      "item": 34,
+      "options": [
+        "mail",
+        "scorpion",
+        "kale",
+        "squirt gun",
+        "pacifier"
+      ],
+      "stimulus": 205
+    },
+    {
+      "answer": "D",
+      "condition": "inmortal",
+      "item": 35,
+      "options": [
+        "trowel",
+        "rosary",
+        "ivy",
+        "bazooka",
+        "tie"
+      ],
+      "stimulus": 15
+    },
+    {
+      "answer": "E",
+      "condition": "stateless",
+      "item": 36,
+      "options": [
+        "car",
+        "bell pepper",
+        "bedpost",
+        "washing machine",
+        "fireworks"
+      ],
+      "stimulus": 85
+    },
+    {
+      "answer": "C",
+      "condition": "stateless",
+      "item": 37,
+      "options": [
+        "rifle",
+        "humvee",
+        "canvas",
+        "seal",
+        "bandanna"
+      ],
+      "stimulus": 40
+    },
+    {
+      "answer": "A",
+      "condition": "inmortal",
+      "item": 38,
+      "options": [
+        "cardinal",
+        "origami",
+        "water bottle",
+        "easel",
+        "kale"
+      ],
+      "stimulus": 44
+    },
+    {
+      "answer": "B",
+      "condition": "inmortal",
+      "item": 39,
+      "options": [
+        "metronome",
+        "touchpad",
+        "bark",
+        "pistachio",
+        "fireworks"
+      ],
+      "stimulus": 260
+    },
+    {
+      "answer": "A",
+      "condition": "ground_truth",
+      "item": 40,
+      "options": [
+        "stove",
+        "toast",
+        "ivy",
+        "hat",
+        "barrel"
+      ],
+      "stimulus": 233
+    },
+    {
+      "answer": "A",
+      "condition": "inmortal",
+      "item": 41,
+      "options": [
+        "tweezers",
+        "birdbath",
+        "stirrup",
+        "pantyhose",
+        "bagpipe"
+      ],
+      "stimulus": 268
+    },
+    {
+      "answer": "E",
+      "condition": "shuffled_eeg",
+      "item": 42,
+      "options": [
+        "whiteboard",
+        "screen",
+        "pistachio",
+        "seal",
+        "padlock"
+      ],
+      "stimulus": 167
+    },
+    {
+      "answer": "C",
+      "condition": "ground_truth",
+      "item": 43,
+      "options": [
+        "knife",
+        "cigarette",
+        "hairnet",
+        "ivy",
+        "water heater"
+      ],
+      "stimulus": 106
+    },
+    {
+      "answer": "C",
+      "condition": "stateless",
+      "item": 44,
+      "options": [
+        "anvil",
+        "shoulder",
+        "noisemaker",
+        "seafood",
+        "keyhole"
+      ],
+      "stimulus": 163
+    },
+    {
+      "answer": "D",
+      "condition": "stateless",
+      "item": 45,
+      "options": [
+        "kite",
+        "bandanna",
+        "gazelle",
+        "caramel",
+        "warthog"
+      ],
+      "stimulus": 43
+    },
+    {
+      "answer": "A",
+      "condition": "shuffled_eeg",
+      "item": 46,
+      "options": [
+        "water heater",
+        "shower cap",
+        "caramel",
+        "hubcap",
+        "car"
+      ],
+      "stimulus": 277
+    },
+    {
+      "answer": "A",
+      "condition": "shuffled_eeg",
+      "item": 47,
+      "options": [
+        "bolo tie",
+        "boxing gloves",
+        "washboard",
+        "ambulance",
+        "boar"
+      ],
+      "stimulus": 23
+    },
+    {
+      "answer": "C",
+      "condition": "ground_truth",
+      "item": 48,
+      "options": [
+        "mulberry",
+        "touchpad",
+        "cracker",
+        "shower cap",
+        "shortbread"
+      ],
+      "stimulus": 60
+    },
+    {
+      "answer": "B",
+      "condition": "stateless",
+      "item": 49,
+      "options": [
+        "shelf",
+        "sweater",
+        "monkey",
+        "ambulance",
+        "syrup"
+      ],
+      "stimulus": 240
+    },
+    {
+      "answer": "C",
+      "condition": "inmortal",
+      "item": 50,
+      "options": [
+        "padlock",
+        "apple",
+        "marker",
+        "kite",
+        "rosary"
+      ],
+      "stimulus": 142
+    },
+    {
+      "answer": "A",
+      "condition": "shuffled_eeg",
+      "item": 51,
+      "options": [
+        "compass",
+        "birdbath",
+        "calculator",
+        "cornhusk",
+        "locker"
+      ],
+      "stimulus": 57
+    },
+    {
+      "answer": "A",
+      "condition": "ground_truth",
+      "item": 52,
+      "options": [
+        "mouth",
+        "heater",
+        "garbage truck",
+        "calculator",
+        "wax"
+      ],
+      "stimulus": 156
+    },
+    {
+      "answer": "A",
+      "condition": "inmortal",
+      "item": 53,
+      "options": [
+        "boxing gloves",
+        "bedpost",
+        "goggles",
+        "bologna",
+        "penlight"
+      ],
+      "stimulus": 30
+    },
+    {
+      "answer": "C",
+      "condition": "ground_truth",
+      "item": 54,
+      "options": [
+        "catapult",
+        "heater",
+        "matchbox",
+        "cracker",
+        "tongue"
+      ],
+      "stimulus": 143
+    },
+    {
+      "answer": "C",
+      "condition": "shuffled_eeg",
+      "item": 55,
+      "options": [
+        "padlock",
+        "bow",
+        "bedpost",
+        "cross",
+        "banana split"
+      ],
+      "stimulus": 16
+    },
+    {
+      "answer": "E",
+      "condition": "shuffled_eeg",
+      "item": 56,
+      "options": [
+        "accordion",
+        "anvil",
+        "easel",
+        "lip balm",
+        "blazer"
+      ],
+      "stimulus": 20
+    },
+    {
+      "answer": "A",
+      "condition": "inmortal",
+      "item": 57,
+      "options": [
+        "boulder",
+        "rain gauge",
+        "dial",
+        "stirrup",
+        "broccoli"
+      ],
+      "stimulus": 27
+    },
+    {
+      "answer": "A",
+      "condition": "inmortal",
+      "item": 58,
+      "options": [
+        "flag",
+        "rosary",
+        "bow",
+        "soldering iron",
+        "crayon"
+      ],
+      "stimulus": 86
+    },
+    {
+      "answer": "D",
+      "condition": "ground_truth",
+      "item": 59,
+      "options": [
+        "tweezers",
+        "ivy",
+        "sledgehammer",
+        "bulldozer",
+        "tack"
+      ],
+      "stimulus": 33
+    },
+    {
+      "answer": "D",
+      "condition": "shuffled_eeg",
+      "item": 60,
+      "options": [
+        "calzone",
+        "donkey",
+        "road sign",
+        "bell pepper",
+        "pen"
+      ],
+      "stimulus": 18
+    },
+    {
+      "answer": "A",
+      "condition": "stateless",
+      "item": 61,
+      "options": [
+        "wax",
+        "lizard",
+        "whiteboard",
+        "gauze",
+        "tank"
+      ],
+      "stimulus": 278
+    },
+    {
+      "answer": "D",
+      "condition": "stateless",
+      "item": 62,
+      "options": [
+        "muffin",
+        "periscope",
+        "fireworks",
+        "foam",
+        "eyepiece"
+      ],
+      "stimulus": 90
+    },
+    {
+      "answer": "D",
+      "condition": "stateless",
+      "item": 63,
+      "options": [
+        "bell pepper",
+        "scissors",
+        "boar",
+        "vacuum",
+        "zucchini"
+      ],
+      "stimulus": 270
+    },
+    {
+      "answer": "C",
+      "condition": "shuffled_eeg",
+      "item": 64,
+      "options": [
+        "bark",
+        "snowball",
+        "handkerchief",
+        "toast",
+        "foam"
+      ],
+      "stimulus": 107
+    },
+    {
+      "answer": "D",
+      "condition": "inmortal",
+      "item": 65,
+      "options": [
+        "horse",
+        "anvil",
+        "shuffleboard",
+        "tuxedo",
+        "pepperoni"
+      ],
+      "stimulus": 267
+    },
+    {
+      "answer": "E",
+      "condition": "inmortal",
+      "item": 66,
+      "options": [
+        "vacuum",
+        "raisin",
+        "handkerchief",
+        "hairnet",
+        "pepperoni"
+      ],
+      "stimulus": 173
+    },
+    {
+      "answer": "D",
+      "condition": "stateless",
+      "item": 67,
+      "options": [
+        "fencepost",
+        "whiteboard",
+        "wind chimes",
+        "trowel",
+        "marker"
+      ],
+      "stimulus": 265
+    },
+    {
+      "answer": "B",
+      "condition": "stateless",
+      "item": 68,
+      "options": [
+        "birdbath",
+        "cap",
+        "wax",
+        "stirrup",
+        "crossbow"
+      ],
+      "stimulus": 41
+    },
+    {
+      "answer": "B",
+      "condition": "shuffled_eeg",
+      "item": 69,
+      "options": [
+        "crossbow",
+        "braid",
+        "kale",
+        "gyroscope",
+        "mustard"
+      ],
+      "stimulus": 31
+    },
+    {
+      "answer": "C",
+      "condition": "stateless",
+      "item": 70,
+      "options": [
+        "candelabra",
+        "origami",
+        "rack",
+        "monkey",
+        "flip flop"
+      ],
+      "stimulus": 188
+    },
+    {
+      "answer": "C",
+      "condition": "shuffled_eeg",
+      "item": 71,
+      "options": [
+        "wind chimes",
+        "mail",
+        "ski lift",
+        "stump",
+        "donkey"
+      ],
+      "stimulus": 218
+    },
+    {
+      "answer": "A",
+      "condition": "inmortal",
+      "item": 72,
+      "options": [
+        "cereal",
+        "ivy",
+        "warthog",
+        "crystal ball",
+        "drill"
+      ],
+      "stimulus": 47
+    },
+    {
+      "answer": "D",
+      "condition": "shuffled_eeg",
+      "item": 73,
+      "options": [
+        "raisin",
+        "hotplate",
+        "magnifier",
+        "metronome",
+        "swordfish"
+      ],
+      "stimulus": 146
+    },
+    {
+      "answer": "E",
+      "condition": "stateless",
+      "item": 74,
+      "options": [
+        "mulberry",
+        "dial",
+        "baton",
+        "drill",
+        "sprouts"
+      ],
+      "stimulus": 225
+    },
+    {
+      "answer": "B",
+      "condition": "stateless",
+      "item": 75,
+      "options": [
+        "goggles",
+        "gourd",
+        "skeleton",
+        "jalapeno",
+        "bagpipe"
+      ],
+      "stimulus": 100
+    },
+    {
+      "answer": "B",
+      "condition": "inmortal",
+      "item": 76,
+      "options": [
+        "viewfinder",
+        "pen",
+        "honeypot",
+        "meerkat",
+        "shortbread"
+      ],
+      "stimulus": 171
+    },
+    {
+      "answer": "A",
+      "condition": "shuffled_eeg",
+      "item": 77,
+      "options": [
+        "chicken",
+        "car",
+        "warthog",
+        "hatbox",
+        "crossbow"
+      ],
+      "stimulus": 49
+    },
+    {
+      "answer": "C",
+      "condition": "inmortal",
+      "item": 78,
+      "options": [
+        "drill",
+        "marker",
+        "juicer",
+        "calculator",
+        "chariot"
+      ],
+      "stimulus": 126
+    },
+    {
+      "answer": "C",
+      "condition": "ground_truth",
+      "item": 79,
+      "options": [
+        "gumball",
+        "tapestry",
+        "navel",
+        "boot",
+        "cap"
+      ],
+      "stimulus": 162
+    },
+    {
+      "answer": "D",
+      "condition": "inmortal",
+      "item": 80,
+      "options": [
+        "banner",
+        "chicken",
+        "cigarette holder",
+        "place mat",
+        "payphone"
+      ],
+      "stimulus": 179
+    },
+    {
+      "answer": "C",
+      "condition": "stateless",
+      "item": 81,
+      "options": [
+        "braid",
+        "garbage truck",
+        "hatbox",
+        "shoelace",
+        "film"
+      ],
+      "stimulus": 110
+    },
+    {
+      "answer": "A",
+      "condition": "ground_truth",
+      "item": 82,
+      "options": [
+        "meerkat",
+        "donkey",
+        "stump",
+        "broccoli",
+        "padlock"
+      ],
+      "stimulus": 145
+    },
+    {
+      "answer": "A",
+      "condition": "stateless",
+      "item": 83,
+      "options": [
+        "sunglasses",
+        "periscope",
+        "plum",
+        "compass",
+        "clothespin"
+      ],
+      "stimulus": 238
+    },
+    {
+      "answer": "D",
+      "condition": "shuffled_eeg",
+      "item": 84,
+      "options": [
+        "squirt gun",
+        "cross",
+        "roller",
+        "viewfinder",
+        "sandcastle"
+      ],
+      "stimulus": 271
+    },
+    {
+      "answer": "D",
+      "condition": "shuffled_eeg",
+      "item": 85,
+      "options": [
+        "steamroller",
+        "mail",
+        "gargoyle",
+        "raisin",
+        "tapestry"
+      ],
+      "stimulus": 191
+    },
+    {
+      "answer": "E",
+      "condition": "shuffled_eeg",
+      "item": 86,
+      "options": [
+        "gravel",
+        "padlock",
+        "film",
+        "gargoyle",
+        "stuffing"
+      ],
+      "stimulus": 235
+    },
+    {
+      "answer": "B",
+      "condition": "ground_truth",
+      "item": 87,
+      "options": [
+        "lizard",
+        "frame",
+        "vacuum",
+        "locker",
+        "hat"
+      ],
+      "stimulus": 93
+    },
+    {
+      "answer": "E",
+      "condition": "ground_truth",
+      "item": 88,
+      "options": [
+        "ladder",
+        "swing",
+        "anvil",
+        "touchpad",
+        "gazelle"
+      ],
+      "stimulus": 98
+    },
+    {
+      "answer": "A",
+      "condition": "inmortal",
+      "item": 89,
+      "options": [
+        "boar",
+        "toothbrush",
+        "stove",
+        "jalapeno",
+        "lingerie"
+      ],
+      "stimulus": 22
+    },
+    {
+      "answer": "C",
+      "condition": "ground_truth",
+      "item": 90,
+      "options": [
+        "starfish",
+        "seafood",
+        "screen",
+        "fern",
+        "stirrup"
+      ],
+      "stimulus": 207
+    },
+    {
+      "answer": "C",
+      "condition": "stateless",
+      "item": 91,
+      "options": [
+        "stirrup",
+        "gumball",
+        "payphone",
+        "boar",
+        "water heater"
+      ],
+      "stimulus": 169
+    },
+    {
+      "answer": "E",
+      "condition": "inmortal",
+      "item": 92,
+      "options": [
+        "sandcastle",
+        "gauze",
+        "horse",
+        "frame",
+        "moss"
+      ],
+      "stimulus": 155
+    },
+    {
+      "answer": "C",
+      "condition": "shuffled_eeg",
+      "item": 93,
+      "options": [
+        "hat",
+        "magnifier",
+        "floss",
+        "tapestry",
+        "lingerie"
+      ],
+      "stimulus": 88
+    },
+    {
+      "answer": "A",
+      "condition": "ground_truth",
+      "item": 94,
+      "options": [
+        "crystal",
+        "couch",
+        "moose",
+        "tadpole",
+        "calculator"
+      ],
+      "stimulus": 68
+    },
+    {
+      "answer": "C",
+      "condition": "shuffled_eeg",
+      "item": 95,
+      "options": [
+        "locker",
+        "candelabra",
+        "timer",
+        "juicer",
+        "clothesline"
+      ],
+      "stimulus": 255
+    },
+    {
+      "answer": "B",
+      "condition": "shuffled_eeg",
+      "item": 96,
+      "options": [
+        "syrup",
+        "rabbit",
+        "touchpad",
+        "rain gauge",
+        "hairnet"
+      ],
+      "stimulus": 185
+    }
+  ],
+  "seed": 20261222,
+  "target_center_ms": 500
+}

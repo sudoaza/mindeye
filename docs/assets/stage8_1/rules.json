@@ -1,0 +1,194 @@
+{
+  "definition": "pretrained readout on causal windows; differences are nearest minus minimum age",
+  "dev_select": {
+    "age_ms": {
+      "min_age_500": [
+        500.0,
+        504.0,
+        551.0,
+        576.0,
+        680.0
+      ],
+      "nearest_500": [
+        401.0,
+        503.0,
+        530.0,
+        554.0,
+        605.0
+      ]
+    },
+    "images": 281,
+    "same_images": {
+      "global_cosine_deployable": {
+        "difference": 0.00047923379708482417,
+        "high": 0.001792666301003307,
+        "images": 278,
+        "low": -0.0008165534952415625
+      },
+      "global_pairwise_deployable": {
+        "difference": 0.0018472158773224197,
+        "high": 0.008033025398845319,
+        "images": 278,
+        "low": -0.00445589717882335
+      }
+    },
+    "same_windows": {
+      "global_cosine_deployable": {
+        "difference": 0.0007981316224003266,
+        "high": 0.0018269327641086425,
+        "images": 278,
+        "low": -0.00016271130987842647
+      },
+      "global_pairwise_deployable": {
+        "difference": 0.0029737789761132543,
+        "high": 0.007723509809490435,
+        "images": 278,
+        "low": -0.0013201634284413894
+      }
+    },
+    "scores": {
+      "min_age_500": {
+        "global_cosine_deployable": {
+          "images": 281,
+          "mean": 0.03120214796380923,
+          "se": 0.0027180533421973
+        },
+        "global_pairwise_deployable": {
+          "images": 281,
+          "mean": 0.6194059992448655,
+          "se": 0.011559402978307431
+        }
+      },
+      "nearest_500": {
+        "global_cosine_deployable": {
+          "images": 278,
+          "mean": 0.032076096957454746,
+          "se": 0.0026856117974215685
+        },
+        "global_pairwise_deployable": {
+          "images": 278,
+          "mean": 0.6237493745039946,
+          "se": 0.011447909250144914
+        }
+      }
+    },
+    "windows": 739,
+    "windows_where_the_rules_differ": 62,
+    "windows_with_different_targets": {
+      "global_cosine_deployable": {
+        "difference": 0.018514804204861665,
+        "high": 0.039669813901378664,
+        "images": 29,
+        "low": -0.00040893132501313903
+      },
+      "global_pairwise_deployable": {
+        "difference": 0.0690578772076245,
+        "high": 0.17045335287934743,
+        "images": 29,
+        "low": -0.018938579988376846
+      }
+    }
+  },
+  "offsets_ms": [
+    0,
+    50,
+    100,
+    150,
+    200
+  ],
+  "schema": "stage8_1_rules_v1",
+  "subjects": [
+    "sub-01",
+    "sub-02"
+  ],
+  "unused": {
+    "age_ms": {
+      "min_age_500": [
+        500.0,
+        504.0,
+        552.0,
+        600.0,
+        700.0
+      ],
+      "nearest_500": [
+        400.0,
+        501.0,
+        527.0,
+        553.0,
+        605.0
+      ]
+    },
+    "images": 1827,
+    "same_images": {
+      "global_cosine_deployable": {
+        "difference": 0.0016470382573735617,
+        "high": 0.0025219762982935487,
+        "images": 1787,
+        "low": 0.000688065252831315
+      },
+      "global_pairwise_deployable": {
+        "difference": 0.006566671990467967,
+        "high": 0.010548472873732957,
+        "images": 1787,
+        "low": 0.002479262319495524
+      }
+    },
+    "same_windows": {
+      "global_cosine_deployable": {
+        "difference": 0.0011721260690604428,
+        "high": 0.0019020593842438659,
+        "images": 1789,
+        "low": 0.0004914270817895694
+      },
+      "global_pairwise_deployable": {
+        "difference": 0.004805885892713965,
+        "high": 0.008027497347253833,
+        "images": 1789,
+        "low": 0.0017941316179173417
+      }
+    },
+    "scores": {
+      "min_age_500": {
+        "global_cosine_deployable": {
+          "images": 1825,
+          "mean": 0.02478035736682826,
+          "se": 0.0009520436263010362
+        },
+        "global_pairwise_deployable": {
+          "images": 1825,
+          "mean": 0.6013539036939531,
+          "se": 0.004047415923313692
+        }
+      },
+      "nearest_500": {
+        "global_cosine_deployable": {
+          "images": 1789,
+          "mean": 0.02658883294637563,
+          "se": 0.0009743153590345926
+        },
+        "global_pairwise_deployable": {
+          "images": 1789,
+          "mean": 0.608629887827496,
+          "se": 0.004086484321865471
+        }
+      }
+    },
+    "windows": 8617,
+    "windows_where_the_rules_differ": 1476,
+    "windows_with_different_targets": {
+      "global_cosine_deployable": {
+        "difference": 0.010874979567915034,
+        "high": 0.016024446434301315,
+        "images": 651,
+        "low": 0.005520669263753144
+      },
+      "global_pairwise_deployable": {
+        "difference": 0.04469283505763021,
+        "high": 0.06770571287048055,
+        "images": 651,
+        "low": 0.02027962855361421
+      }
+    }
+  },
+  "zero_sealed_access": true
+}

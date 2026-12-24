@@ -1,0 +1,42 @@
+{
+  "budget_ms": 250,
+  "first_image_after_ms_of_eeg": 500,
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "max_difference_from_cached_eeg": 0.0009713172912597656,
+  "ms": {
+    "decode": 15.744021292501952,
+    "filter": 1.6506321159848834,
+    "levels_and_dit": 81.53647470616681,
+    "ubm": 25.820353352601696
+  },
+  "peak_gib": 12.911180973052979,
+  "real_time": true,
+  "recording": "ses-04/task-train_run-03",
+  "schema": "stage8_0_live_v1",
+  "subject": "sub-01",
+  "targets": [
+    "stim-train13498",
+    "stim-train09913",
+    "stim-train04966",
+    "stim-train13909",
+    "stim-train10114",
+    "stim-train02536",
+    "stim-train12024",
+    "stim-train03028",
+    "stim-train08978",
+    "stim-train04316",
+    "stim-train08281",
+    "stim-train12130",
+    "stim-train05916",
+    "stim-train13793",
+    "stim-train10418",
+    "stim-train16450",
+    "stim-train15376"
+  ],
+  "total_ms": {
+    "max": 135.34545100992545,
+    "mean": 124.75148146725533
+  },
+  "updates": 17,
+  "zero_sealed_access": true
+}

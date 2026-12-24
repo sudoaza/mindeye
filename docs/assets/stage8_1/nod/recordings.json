@@ -1,0 +1,1017 @@
+{
+  "recordings": [
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 47.61822975487275,
+      "run": 1,
+      "samples": 190714,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 40.069762570073074,
+      "run": 2,
+      "samples": 187990,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 40.832960615065076,
+      "run": 3,
+      "samples": 192784,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 39.925079482433844,
+      "run": 4,
+      "samples": 191230,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 33.48058929791169,
+      "run": 5,
+      "samples": 188508,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 37.19782786207601,
+      "run": 6,
+      "samples": 190530,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 39.37627196613884,
+      "run": 7,
+      "samples": 190796,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 33.466395162753095,
+      "run": 8,
+      "samples": 191832,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 48.403374039383884,
+      "run": 9,
+      "samples": 189128,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 39.85010904321089,
+      "run": 10,
+      "samples": 191264,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 31.471805619681167,
+      "run": 11,
+      "samples": 190964,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 46.111888006492514,
+      "run": 12,
+      "samples": 190614,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 43.77775530340055,
+      "run": 13,
+      "samples": 191698,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 36.66877840012301,
+      "run": 14,
+      "samples": 190880,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 31.1971205274702,
+      "run": 15,
+      "samples": 190580,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 39.165344846818506,
+      "run": 16,
+      "samples": 190464,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 39.59109665805345,
+      "run": 17,
+      "samples": 191798,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 36.50982799271509,
+      "run": 18,
+      "samples": 193050,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 36.441588881981005,
+      "run": 19,
+      "samples": 190412,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 35.70927972352119,
+      "run": 20,
+      "samples": 189628,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 41.12463114783327,
+      "run": 21,
+      "samples": 190346,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 34.423319155062096,
+      "run": 22,
+      "samples": 191698,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 32.07743697062005,
+      "run": 23,
+      "samples": 190746,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 34.083430166688125,
+      "run": 24,
+      "samples": 190830,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 35.21336505183097,
+      "run": 25,
+      "samples": 190480,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 46.933093573046925,
+      "run": 26,
+      "samples": 190680,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 42.679886364876715,
+      "run": 27,
+      "samples": 189812,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 33.98511183426244,
+      "run": 28,
+      "samples": 190880,
+      "shared": 56,
+      "subject": "sub-01"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 81.06654163601542,
+      "run": 1,
+      "samples": 190746,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 58.223456346261614,
+      "run": 2,
+      "samples": 189862,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 86.77043020245901,
+      "run": 3,
+      "samples": 190946,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 69.73550860231539,
+      "run": 4,
+      "samples": 188760,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 76.08271981809156,
+      "run": 5,
+      "samples": 190528,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 53.29824882429532,
+      "run": 6,
+      "samples": 191914,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 85.02536496389187,
+      "run": 7,
+      "samples": 190864,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 84.68372007831209,
+      "run": 8,
+      "samples": 190496,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 83.9649590252975,
+      "run": 9,
+      "samples": 188258,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 63.9405296397544,
+      "run": 10,
+      "samples": 190846,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 65.3221252294837,
+      "run": 11,
+      "samples": 191782,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 49.04022800154642,
+      "run": 12,
+      "samples": 188176,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 65.06019959532776,
+      "run": 13,
+      "samples": 190814,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 50.13110758454395,
+      "run": 14,
+      "samples": 192384,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 41.472458350007905,
+      "run": 15,
+      "samples": 190328,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 36.61412974845493,
+      "run": 16,
+      "samples": 190864,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 32.84098292054492,
+      "run": 17,
+      "samples": 193050,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 27.39006796005939,
+      "run": 18,
+      "samples": 190462,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 27.60625168055639,
+      "run": 19,
+      "samples": 189628,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 39.953109566911465,
+      "run": 20,
+      "samples": 190330,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0001605446242900014,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 82.66990775316215,
+      "run": 21,
+      "samples": 188458,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 45.38219478536247,
+      "run": 22,
+      "samples": 190480,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 48.615538400220736,
+      "run": 23,
+      "samples": 190698,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 60.207661267653535,
+      "run": 24,
+      "samples": 191732,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 37.07016336672127,
+      "run": 25,
+      "samples": 190680,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 34.54260486602291,
+      "run": 26,
+      "samples": 190564,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 33.247079844797355,
+      "run": 27,
+      "samples": 192784,
+      "shared": 56,
+      "subject": "sub-02"
+    },
+    {
+      "channels": 62,
+      "clamped": 0.0,
+      "interpolated": [
+        "FT9",
+        "TP9",
+        "TP10",
+        "FT10",
+        "AF7",
+        "AFz",
+        "AF8"
+      ],
+      "median_sd_uV": 28.246135824005552,
+      "run": 28,
+      "samples": 191198,
+      "shared": 56,
+      "subject": "sub-02"
+    }
+  ],
+  "reference": "raw data re-referenced to Fz",
+  "schema": "stage8_1_nod_cache_v1",
+  "source": "https://s3.amazonaws.com/openneuro.org/ds005811",
+  "sub_03_read": false,
+  "test_runs_read": false
+}
