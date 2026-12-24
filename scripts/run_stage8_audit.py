@@ -134,7 +134,8 @@ class Cohort:
 @torch.no_grad()
 def feedforward(run: s80.Runtime, eeg: torch.Tensor, subject: np.ndarray, *, trained: bool = False) -> dict[str, torch.Tensor]:
     """Final layer and layer 6 predictions without any diffusion, from the original or from the trained weights."""
-    ubm, (head, spatial), out = (run.stack.ubm, (run.model.head, run.model.spatial)) if trained else (run.frozen, run.pretrained), {"dino": [], "l06": []}
+    ubm, (head, spatial) = (run.stack.ubm, (run.model.head, run.model.spatial)) if trained else (run.frozen, run.pretrained)
+    out: dict[str, list[torch.Tensor]] = {"dino": [], "l06": []}
     for i in range(0, len(eeg), 512):
         with torch.autocast(run.dev.type, dtype=torch.bfloat16):
             tokens = run.encode(ubm, eeg[i : i + 512].to(run.dev), torch.as_tensor(subject[i : i + 512], device=run.dev))
@@ -224,6 +225,7 @@ def audit(args: Any) -> None:
     native = run.model.dino_mean[0] + mean["dino"][0]
     for mode, name, picture in (("stateless", "G DINO diffusion", "I generated image"), ("recurrent", "H own history", None),
                                 ("inmortal", "H own history and DINO to UBM", "I generated image, with history")):
+        picture = picture if dev.type == "cuda" else None  # the image decoder is too slow for a CPU
         r = s81.collect(run, c.sequences, MODES[mode], image=picture is not None, decode=picture is not None)
         on, trial = trials(r)
         if mode == "stateless":
@@ -235,7 +237,7 @@ def audit(args: Any) -> None:
 
     # Window timing: original and trained readout, filters with and without delay.
     curve: dict[str, dict[int, dict[str, torch.Tensor]]] = {}
-    inside = {a: np.flatnonzero(c.inside(a)) for a in AGES}
+    inside = {a: np.flatnonzero(c.inside(a)) for a in AGES if dev.type == "cuda" or a % 50 == 0}
     for name, source, trained in (("original readout, zero phase", "zero_phase", False), ("original readout, streaming", "streaming", False),
                                   ("trained readout, streaming", "streaming", True)):
         for a, at in inside.items():
