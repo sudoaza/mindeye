@@ -133,14 +133,20 @@ def per_image(values: torch.Tensor, stim: torch.Tensor, n: int) -> torch.Tensor:
     return total / torch.bincount(stim, minlength=n)
 
 
+def position_groups(position: torch.Tensor) -> dict[str, torch.Tensor]:
+    """Masks by the number of updates since the last reset."""
+    return {f"position_{k}": (position >= lo) & (position <= hi) for k, (lo, hi) in POSITION_BINS.items()}
+
+
 def score_dino(
-    pred: torch.Tensor, gallery: torch.Tensor, stim: torch.Tensor, subject: torch.Tensor, position: torch.Tensor, *,
+    pred: torch.Tensor, gallery: torch.Tensor, stim: torch.Tensor, subject: torch.Tensor, groups: Mapping[str, torch.Tensor], *,
     target_mean: torch.Tensor, prediction_mean: torch.Tensor,
 ) -> dict[str, torch.Tensor]:
     """Per-image metrics of `pred [N, 16, D]` against `gallery [K, 16, D]`, both in centered native units.
 
     `*_cosine` centers with the evaluated predictions themselves. `*_deployable` uses only `prediction_mean [S, 16, D]`,
-    the mean prediction of each subject on training streams, and `target_mean`, the mean training target.
+    the mean prediction of each subject on training streams, and `target_mean`, the mean training target. `groups` are
+    masks over updates whose global metrics are reported separately.
     """
     n, own = len(gallery), pred.clone()
     for s in subject.unique():
@@ -157,10 +163,9 @@ def score_dino(
         }
         out |= {k: per_image(v, stim, n) for k, v in updates.items()}
         if name == "global":
-            for label, (lo, hi) in POSITION_BINS.items():
-                on = (position >= lo) & (position <= hi)
+            for label, on in groups.items():
                 if on.any():
-                    out |= {f"position_{label}/{k}": per_image(updates[k][on], stim[on], n) for k in ("global_cosine_deployable", "global_pairwise_deployable")}
+                    out |= {f"{label}/{k}": per_image(updates[k][on], stim[on], n) for k in ("global_cosine_deployable", "global_pairwise_deployable")}
     return out
 
 

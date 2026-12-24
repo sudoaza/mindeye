@@ -1,0 +1,364 @@
+#!/usr/bin/env python3
+"""Stage 8.1 — NOD-EEG pilot: raw recordings to the streaming cache, zero-shot measurement, short mixed adaptation.
+
+    python scripts/run_stage8_1_nod.py --phases cache targets adapt --smoke --scratch /workspace/things-eeg2/stage8_0 --out-dir /workspace/things-eeg2/stage8_1
+
+Only NOD sub-01 and sub-02 and their global runs 1-28 are read. NOD sub-03 and runs 29-32 stay untouched.
+"""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+import multiprocessing as mp
+import time
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+from typing import Any, Mapping, Sequence
+from urllib.request import urlopen
+
+import run_stage7_10 as s710  # sets thread limits and sys.path before torch is used
+import run_stage7_12 as s712
+import run_stage8_0 as s80
+import run_stage8_1 as s81
+import matplotlib.pyplot as plt
+import numpy as np
+import torch
+import torch.nn.functional as F
+from safetensors.torch import load_file, save_file
+
+from mindseye.cache import write_json
+from mindseye.stage6_2_rae import set_ubm_lora_trainable
+from mindseye.stage7_2_dual_teacher import load_atm_clip_index
+from mindseye.stage8_inmortal import MODES, RepeatMemory
+from mindseye.stage8_nod import (
+    ACTIVE, AGE_BINS, OBSERVE, SOURCE, TRAIN_RUNS, VALIDATION_RUNS, build_events, montage_matrix, presentations, read_volts, recording_name,
+)
+from mindseye.stage8_stream import Recordings, TargetRule, batches, clean_spans
+from mindseye.stage8_training import PhasedOptimizer, paired, per_image, score_dino, summarize
+
+SUBJECTS = ("sub-01", "sub-02")
+NOD_ROOT = Path("/workspace/mindeye/data/raw/nod")
+RUNS = (*TRAIN_RUNS, *VALIDATION_RUNS)
+EVAL_LENGTH = 60  # 15 s of stream per state, about ten images
+ADAPT_BATCHES = {"nod": 8, "things": 4} if s80.TINY else {"nod": 240, "things": 160}
+AFFINE_RATE = 1e-4
+
+
+# ---------------------------------------------------------------------------
+# Raw recordings -> causal 200 Hz signals in the THINGS montage
+# ---------------------------------------------------------------------------
+
+
+def _fetch(relative: str) -> bytes:
+    """One OpenNeuro object, checked against its MD5 when S3 publishes one, otherwise against its size."""
+    with urlopen(f"{SOURCE}/{relative}", timeout=120) as response:
+        data, etag, size = response.read(), response.headers["ETag"].strip('"'), int(response.headers["Content-Length"])
+    if len(data) != size or ("-" not in etag and hashlib.md5(data).hexdigest() != etag):
+        raise ValueError(f"damaged download: {relative}")
+    return data
+
+
+def _electrodes(subject: str, run: int) -> dict[str, np.ndarray]:
+    base = recording_name(subject, run).split("_task")[0]
+    system = json.loads(_fetch(f"{base}_space-CapTrak_coordsystem.json"))
+    if (system["EEGCoordinateSystem"], system["EEGCoordinateUnits"]) != ("CapTrak", "m"):
+        raise ValueError(f"unexpected coordinates {system}")
+    rows = csv.DictReader(_fetch(f"{base}_space-CapTrak_electrodes.tsv").decode().splitlines(), delimiter="\t")
+    return {r["name"]: np.array([float(r[k]) for k in "xyz"]) for r in rows if r["x"] != "n/a"}
+
+
+def _cache_run(job: Mapping[str, Any]) -> dict[str, Any]:
+    subject, run, things = job["subject"], job["run"], job["things"]
+    name = recording_name(subject, run)
+    channels = list(csv.DictReader(_fetch(f"{name}_channels.tsv").decode().splitlines(), delimiter="\t"))
+    names = [c["name"] for c in channels if c["type"] == "EEG"]
+    if any((c["units"], float(c["sampling_frequency"]), c["status"]) != ("V", 500.0, "good") for c in channels):
+        raise ValueError(f"{name}: unexpected channel table")
+    positions = _electrodes(subject, run)
+    shared = [n for n in names if n in things["channels"]]
+    offset = max(float(np.linalg.norm(positions[n] - things["positions_m"][things["channels"].index(n)])) for n in shared)
+    if offset > 1e-3:
+        raise ValueError(f"{name}: shared electrodes differ by {1000 * offset:.1f} mm")
+    raw = Path(job["tmp"]) / f"{Path(name).name}_eeg.set"
+    raw.write_bytes(_fetch(f"{name}_eeg.set"))
+    x = read_volts(raw, names)
+    raw.unlink()
+    y = s80.preprocessor(job["contract"])(montage_matrix(names, positions, things["channels"], np.array(things["positions_m"])) @ x)
+    partial = Path(job["out"]).with_suffix(".partial")
+    save_file({"x": torch.from_numpy(y).to(torch.float16)}, partial)
+    partial.replace(job["out"])
+    return {"subject": subject, "run": run, "samples": x.shape[1], "channels": len(names), "shared": len(shared),
+            "interpolated": [n for n in things["channels"] if n not in names], "median_sd_uV": 1e6 * float(np.median(x[:, 10_000:].std(1))),
+            "clamped": float((np.abs(y[:, 2000:]) >= job["contract"]["clamp"]).mean())}
+
+
+def cache(args: Any) -> None:
+    """CPU only. Keeps `nod/causal/<subject>_<run>.safetensors` and one table of what was checked."""
+    root = args.out_dir / "nod"
+    (root / "causal").mkdir(parents=True, exist_ok=True)
+    tmp = Path("/tmp/nod_raw")
+    tmp.mkdir(exist_ok=True)
+    info = s712.load_events(args, args.subjects[0], s712.image_roles(args))[1]
+    things = {k: info["trials"][0][k] for k in ("channels", "positions_m")}
+    jobs = [{"subject": s, "run": r, "things": things, "contract": info["ubm_contract"], "tmp": str(tmp),
+             "out": str(root / "causal" / f"{s}_{r:02d}.safetensors")} for s in SUBJECTS for r in RUNS]
+    with ProcessPoolExecutor(s80.CACHE_WORKERS, mp_context=mp.get_context("spawn")) as pool:
+        rows = list(pool.map(_cache_run, jobs))
+    write_json(root / "recordings.json", {"schema": "stage8_1_nod_cache_v1", "source": SOURCE, "reference": "raw data re-referenced to Fz",
+                                          "test_runs_read": False, "sub_03_read": False, "recordings": rows})
+    s81._log(f"cached {len(rows)} NOD runs: {rows[0]}")
+
+
+def _presentations(subject: str, run: int) -> tuple[np.ndarray, list[str]]:
+    events = list(csv.DictReader((NOD_ROOT / f"{recording_name(subject, run)}_events.tsv").read_text().splitlines(), delimiter="\t"))
+    log = [r for r in csv.DictReader((NOD_ROOT / f"derivatives/detailed_events/{subject}_events.csv").read_text().splitlines())
+           if r["task"] == "ImageNet" and r["event_name"] == "stim_on" and r["session"] == f"ImageNet{(run - 1) // 8 + 1:02d}" and int(r["run"]) == (run - 1) % 8 + 1]
+    at = lambda kind: np.array([float(e["onset"]) for e in events if e["trial_type"] == kind])  # noqa: E731
+    reaction = np.array([float(r["RT"]) if r["RT"] not in ("", "n/a") else np.nan for r in log])
+    return presentations(at("stim_on"), at("resp"), reaction), [r["image_id"] for r in log]
+
+
+# ---------------------------------------------------------------------------
+# Image targets in the standardized space of the THINGS model
+# ---------------------------------------------------------------------------
+
+
+def _native(run: s80.Runtime, clip: tuple[Any, Any], paths: Mapping[str, str], ids: Sequence[str]) -> dict[str, torch.Tensor]:
+    t = s80.encode_targets(run.image.rae, paths, ids, run.image.position_mean)
+    embeds = [s710._encode_clip_vith_images(*clip, s710.s71.load_gt_rgb_256(paths, ids[i : i + 256]), run.dev) for i in range(0, len(ids), 256)]
+    return {"dino": torch.cat([t["global"][:, None], t["spatial"].view(len(ids), 15, -1)], 1),
+            "l06": torch.cat([t["l06_global"][:, None], t["l06_spatial"].view(len(ids), 16, -1)], 1), "clip": torch.from_numpy(np.concatenate(embeds)).float()}
+
+
+def build_targets(args: Any, run: s80.Runtime) -> None:
+    """The standardization of every target dimension is recovered from known THINGS images, then applied to NOD."""
+    images = sorted({i for s in SUBJECTS for r in RUNS for i in _presentations(s, r)[1]})
+    paths = {i: str(NOD_ROOT / "stimuli/ImageNet" / f"{i}.JPEG") for i in images}
+    clip = s710.load_clip_image_encoder(run.ctx)
+    known = np.flatnonzero(run.role == s80.ROLE["train_fit"])[::16]
+    native = _native(run, clip, run.paths, [f"stim-train{i + 1:05d}" for i in known])
+    atm = torch.from_numpy(load_atm_clip_index(args.atm_train_pt)["features"][known])
+    agreement = float(F.cosine_similarity(native["clip"], atm).min())
+    fresh, out, fit = _native(run, clip, paths, images), {}, {}
+    for k, v in native.items():
+        z = run.targets[k][torch.as_tensor(known, device=run.dev)].cpu().double()
+        x = v.double()
+        slope = ((x - x.mean(0)) * (z - z.mean(0))).sum(0) / (x - x.mean(0)).pow(2).sum(0)
+        shift = z.mean(0) - slope * x.mean(0)
+        fit[k] = float(1 - (slope * x + shift - z).pow(2).mean() / z.var())
+        out[k] = (slope * fresh[k].double() + shift).half()
+    s81._log(f"recovered standardization, explained variance {fit}; worst CLIP agreement {agreement:.4f}")
+    if min(fit["dino"], fit["l06"], fit["clip"]) < 0.98:
+        raise ValueError("the NOD targets are not in the training space")
+    g = F.normalize(out["dino"][:, 0].float().to(run.dev), dim=1)
+    usable = torch.as_tensor(np.flatnonzero(np.isin(run.role, [s80.ROLE[r] for r in ("train_fit", "unused", "dev_select")])), device=run.dev)
+    best = torch.cat([(q @ F.normalize(run.targets["dino"][usable, 0], dim=1).T).amax(1) for q in g.split(512)])
+    inside = torch.cat([(q @ g.T).topk(2, 1).values[:, 1] for q in g.split(512)])
+    torch.save({"ids": images, "paths": paths, "nearest_things": best.cpu(), **out}, args.out_dir / "nod/targets.pt")
+    write_json(args.out_dir / "nod/targets.json", {
+        "schema": "stage8_1_nod_targets_v1", "images": len(images), "explained_variance_of_known_targets": fit, "clip_agreement_min": agreement,
+        "shared_file_names_with_things": 0, "images_shown_to_both_subjects": len(set(_ids("sub-01")) & set(_ids("sub-02"))),
+        "nearest_things_image_cosine": {str(q): float(best.quantile(q / 100)) for q in (50, 90, 99, 100)},
+        "nearest_other_nod_image_cosine": {str(q): float(inside.quantile(q / 100)) for q in (50, 90, 99, 100)},
+        "near_duplicates_of_things_above_0.95": int((best > 0.95).sum()), "near_duplicates_inside_nod_above_0.95": int((inside > 0.95).sum()),
+        "not_compared": "reserved and sealed THINGS images"})
+
+
+def _ids(subject: str) -> list[str]:
+    return [i for r in RUNS for i in _presentations(subject, r)[1]]
+
+
+# ---------------------------------------------------------------------------
+# Runtime with both data sets
+# ---------------------------------------------------------------------------
+
+
+def attach(args: Any, run: s80.Runtime) -> None:
+    """Add both NOD subjects. Their affines match the token mean and scale of THINGS on training runs, without labels."""
+    t = torch.load(args.out_dir / "nod/targets.pt", weights_only=True)
+    first, index = len(run.role), {i: k for k, i in enumerate(t["ids"])}
+    roles = np.full(len(index), s80.ROLE["train_fit"])
+    run.nod, run.nod_names = [], {}
+    for s in SUBJECTS:
+        signals, runs = {}, {}
+        for r in RUNS:
+            signals[r] = load_file(str(args.out_dir / "nod/causal" / f"{s}_{r:02d}.safetensors"))["x"].numpy()
+            onset, ids = _presentations(s, r)
+            runs[r] = (onset, np.array([first + index[i] for i in ids]), 5 * signals[r].shape[1])
+            if r in VALIDATION_RUNS:
+                roles[[index[i] for i in ids]] = s80.ROLE["dev_select"]
+        ev = build_events(runs)
+        if set(ev.image[ev.role == s80.ROLE["train_fit"]]) & set(ev.image[ev.role == s80.ROLE["dev_select"]]):
+            raise ValueError(f"{s}: training and validation runs share images")
+        spans = [clean_spans(ev, (), list(r), s80.HISTORY_MS, ACTIVE) for r in (TRAIN_RUNS, VALIDATION_RUNS)]
+        run.nod.append(len(run.names))
+        run.add_subject(f"nod-{s}", Recordings(len(run.names), ev, signals), *spans, ACTIVE)
+    run.targets = {k: torch.cat([v, t[k].to(run.dev).float()]) for k, v in run.targets.items()}
+    run.role = np.concatenate([run.role, roles])
+    run.nod_paths = {first + k: t["paths"][i] for i, k in index.items()}
+    train = torch.as_tensor(first + np.flatnonzero(roles == s80.ROLE["train_fit"]), device=run.dev)
+    run.nod_target_mean = run.targets["dino"][train].mean(0)
+    rng = np.random.default_rng(s81.SEED)
+    run.nod_calibration = []
+    for i in run.nod:
+        seqs = run.sequences("train", None, 8, subjects=[i], rule=OBSERVE)
+        run.nod_calibration += [seqs[k] for k in rng.choice(len(seqs), min(96, len(seqs)), replace=False)]
+        some = [seqs[k] for k in rng.choice(len(seqs), min(256, len(seqs)), replace=False)]
+        with torch.no_grad():
+            x = torch.cat([run.tokens(run.frozen, b)[b["alive"]] for ids in batches(some, 512) for b in [run.batch([some[k] for k in ids])]])
+            gamma = (run.model.ubm_scale / (x - x.mean(0)).pow(2).mean((0, 1)).sqrt()).clamp(0.5, 2.0)
+            run.stack.affine.set_subject_affine(int(run.affine[i]), gamma=gamma, beta=run.model.ubm_mean.mean(0) - gamma * x.mean((0, 1)))
+        s81._log(f"{run.names[i]}: {sum(map(len, seqs))} training updates, affine gamma {gamma.quantile(torch.tensor([0.05, 0.5, 0.95], device=run.dev)).tolist()}")
+
+
+# ---------------------------------------------------------------------------
+# Measurements
+# ---------------------------------------------------------------------------
+
+
+def alignment(run: s80.Runtime) -> dict[str, Any]:
+    """Pretrained readout: similarity with the newest image by its age, which shows the neural delay of NOD."""
+    every, scale, out = TargetRule(0, 2500, run_gap=3000), run.model.dino_scale[0], {}
+    for split in ("development", "train"):
+        offsets = s81.OFFSETS if split == "development" else (0,)
+        r = [s81.collect_pretrained(run, run.sequences(split, None, EVAL_LENGTH, o, subjects=run.nod, rule=every)) for o in offsets]
+        r = {k: torch.cat([p[k] for p in r]) for k in r[0]}
+        pred, y = r["dino"][:, 0] * scale, (run.targets["dino"][r["image"], 0] - run.nod_target_mean[0]) * scale
+        for i in run.nod:
+            pred[r["subject"] == i] -= pred[r["subject"] == i].mean(0)
+        cos, age = F.cosine_similarity(pred, y), r["age"]
+        out[split] = [{"age_ms": [a, a + 50], "n": int(on.sum()), "cosine": float(cos[on].mean()), "se": float(cos[on].std() / on.sum() ** 0.5)}
+                      for a in range(0, 1700, 50) if (on := (age >= a) & (age < a + 50)).sum() > 30]
+        s81._log(f"NOD alignment {split}: " + " ".join(f"{q['age_ms'][0]}:{q['cosine']:.4f}" for q in out[split]))
+    return out
+
+
+def evaluate(args: Any, run: s80.Runtime, stage: str, image: bool = True) -> dict[str, dict[str, torch.Tensor]]:
+    """Validation runs as a continuous stream; metrics by the age of the image that is or was shown."""
+    m, seqs = run.model, run.sequences("development", None, EVAL_LENGTH, subjects=run.nod, rule=OBSERVE)
+    ids = torch.as_tensor(np.unique(np.concatenate([q.image[q.supervised] for q in seqs])), device=run.dev)
+    gallery, target_mean = run.targets["dino"][ids] * m.dino_scale, run.nod_target_mean * m.dino_scale
+    details: dict[str, dict[str, torch.Tensor]] = {}
+
+    def add(name: str, r: Mapping[str, torch.Tensor], means: Mapping[str, torch.Tensor], key: str = "dino") -> None:
+        stim, age = torch.searchsorted(ids, r["image"]), r["age"]
+        groups = {k: (age >= a) & (age < b) for k, (a, b) in AGE_BINS.items()} | {"active": age <= ACTIVE.max_age, "fixation": age > ACTIVE.max_age}
+        d = score_dino(r[key] * m.dino_scale, gallery, stim, r["subject"] - run.nod[0], groups, target_mean=target_mean,
+                       prediction_mean=means[key] * m.dino_scale)
+        row = (r["presentation"] % 1_000_000 - 1).cpu().numpy()
+        before = np.array([ev.image[j] if j >= 0 and ev.rec[j] == ev.rec[j + 1] else -1
+                           for s, j in zip(r["subject"].tolist(), row) for ev in [run.data[s].events]])
+        have = torch.as_tensor(before >= 0, device=run.dev)
+        pred = ((r[key] - means[key][r["subject"] - run.nod[0]]) * m.dino_scale)[:, 0]
+        old = F.cosine_similarity(pred, (run.targets["dino"][torch.as_tensor(before.clip(0), device=run.dev), 0] - run.nod_target_mean[0]) * m.dino_scale[0])
+        details[name] = d | {f"{k}/cosine_with_previous_image": per_image(old[on & have], stim[on & have], len(ids)) for k, on in groups.items() if (on & have).any()}
+        s81._log(f"NOD {stage} {name}: " + " ".join(f"{k}={float(details[name][f'{k}/global_pairwise_deployable'].nanmean()):.4f}" for k in groups))
+
+    shift = lambda r: r | {"subject": r["subject"] - run.nod[0]}  # noqa: E731
+    means = lambda r: s81.subject_means(shift(r), len(run.nod))  # noqa: E731
+    add("pretrained_readout", s81.collect_pretrained(run, seqs), means(s81.collect_pretrained(run, run.nod_calibration)))
+    for name in ("stateless", "recurrent", *(("inmortal",) if image else ())):
+        centre = means(s81.collect(run, run.nod_calibration, MODES[name], image=name == "inmortal"))
+        add(name, s81.collect(run, seqs, MODES[name], image=name == "inmortal"), centre)
+    wrong = s81.shuffled(seqs, np.random.default_rng(s81.SEED))
+    add("shuffled_eeg", s81.collect(run, wrong, MODES["recurrent"], image=False), means(s81.collect(run, run.nod_calibration, MODES["recurrent"], image=False)))
+    within = lambda d, k: {n.split("/")[1]: v for n, v in d.items() if n.startswith(f"{k}/")}  # noqa: E731
+    gain = lambda d, a, b: {k: within(d, a)[k] - within(d, b)[k] for k in within(d, a).keys() & within(d, b).keys()}  # noqa: E731
+    modes = [k for k in ("stateless", "recurrent", "inmortal") if k in details]
+    report = {
+        "schema": "stage8_1_nod_eval_v1", "stage": stage, "subjects": SUBJECTS, "validation_runs": list(VALIDATION_RUNS), "images": len(ids),
+        "test_runs_read": False, "sub_03_read": False, "age_bins_ms": AGE_BINS, "scores": {k: summarize(v) for k, v in details.items()},
+        "later_minus_first_update_of_the_same_presentation": {m_: {b: paired(within(details[m_], b), within(details[m_], "active_1")) for b in AGE_BINS if b != "active_1"} for m_ in modes},
+        "gain_of_history_over_stateless": {f"{m_}, {b}": paired(gain(details[m_], b, "active_1"), gain(details["stateless"], b, "active_1"))
+                                           for m_ in modes[1:] for b in AGE_BINS if b != "active_1"},
+        "paired": {f"{a} - {b}": paired(details[a], details[b]) for a in modes for b in ("pretrained_readout", "stateless", "shuffled_eeg") if a != b},
+    }
+    if stage == "zero_shot":
+        report["alignment"] = alignment(run)
+        plot(args, report["alignment"])
+    details = {c: {k: v.cpu() for k, v in d.items()} for c, d in details.items()}
+    torch.save({"ids": ids.cpu(), "details": details}, args.out_dir / f"nod/details_{stage}.pt")
+    write_json(args.out_dir / f"nod/eval_{stage}.json", s710._json_safe(report))
+    return details
+
+
+def plot(args: Any, curves: Mapping[str, Sequence[Mapping[str, Any]]]) -> None:
+    fig, ax = plt.subplots(figsize=(9, 4.2), dpi=130)
+    for name, v in curves.items():
+        ax.errorbar([np.mean(q["age_ms"]) for q in v], [q["cosine"] for q in v], [q["se"] for q in v], marker="o", ms=3, label=f"{name} runs")
+    ax.axvspan(ACTIVE.min_age, ACTIVE.max_age, color="k", alpha=0.08)
+    ax.axhline(0, color="k", lw=0.6)
+    ax.set(title="NOD, pretrained readout (grey: windows with a target)", xlabel="time from image onset to window end (ms)", ylabel="global DINO cosine")
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(args.out_dir / "nod/alignment.png")
+    plt.close(fig)
+
+
+# ---------------------------------------------------------------------------
+# Pilot
+# ---------------------------------------------------------------------------
+
+
+def adapt(args: Any, run: s80.Runtime) -> None:
+    """Corrected THINGS checkpoint on NOD as it is, then a short online phase on both data sets."""
+    path = sorted(args.out_dir.glob("epoch_*.pt"))[-1]
+    saved, m, cfg = torch.load(path, weights_only=True), run.model, run.cfg
+    lora = {n: p for n, p in run.stack.ubm.backbone.named_parameters() if "lora_" in n}
+    m.load_state_dict(saved["model"])
+    with torch.no_grad():
+        for n, p in lora.items():
+            p.copy_(saved["lora"][n])
+    attach(args, run)
+    before = evaluate(args, run, "zero_shot")
+    affine = [p for i in run.nod for p in (run.stack.affine.delta_gamma[int(run.affine[i])], run.stack.affine.beta_params[int(run.affine[i])])]
+    for p in affine:
+        p.requires_grad_(True)
+    set_ubm_lora_trainable(run.stack.ubm, True)
+    opt = PhasedOptimizer(m.parameter_groups() | {"lora": list(lora.values()), "nod_affine": affine}, dict(cfg.learning_rates) | {"nod_affine": AFFINE_RATE},
+                          clip=cfg.clip, warmup_fraction=cfg.warmup_fraction, floor=cfg.lr_floor)
+    rng, order = np.random.default_rng([s81.SEED, 100]), []
+    for name, subjects in (("nod", run.nod), ("things", None)):  # never both in one contrastive batch
+        seqs = run.sequences("train", rng, cfg.sequence_length, subjects=subjects)
+        order += [[seqs[i] for i in ids] for ids in list(batches(seqs, cfg.batch_sequences * cfg.sequence_length, rng))[: ADAPT_BATCHES[name]]]
+    order = [order[i] for i in rng.permutation(len(order))]
+    opt.start_phase(-(-len(order) // cfg.accumulation))
+    history: list[dict[str, Any]] = []
+    epoch = s81.run_epoch(run, opt, RepeatMemory(len(run.role), run.dev), history, order, phase="nod", epoch=100)
+    set_ubm_lora_trainable(run.stack.ubm, False)
+    for p in affine:
+        p.requires_grad_(False)
+    run.calibrate(run.calibration + run.nod_calibration)
+    torch.save({"model": {n: v.cpu() for n, v in m.state_dict().items()}, "lora": {n: p.detach().cpu() for n, p in lora.items()},
+                "affine": {n: v.cpu() for n, v in run.stack.affine.state_dict().items()}, "names": run.names, "parent": path.name}, args.out_dir / "nod/adapted.pt")
+    after = evaluate(args, run, "adapted")
+    write_json(args.out_dir / "nod/adapt.json", s710._json_safe({
+        "schema": "stage8_1_nod_adapt_v1", "parent": path.name, "batches": ADAPT_BATCHES, "affine_rate": AFFINE_RATE, "epoch": epoch,
+        "displacement": opt.displacement(), "history": history,
+        "adapted_minus_zero_shot": {k: paired(after[k], before[k]) for k in after}}))
+    things = s81.evaluate(args, run, "after_nod", final=False)
+    reference = torch.load(args.out_dir / "details_online.pt", weights_only=True)["details"]
+    write_json(args.out_dir / "nod/things_retention.json", s710._json_safe({
+        "schema": "stage8_1_nod_retention_v1", "after_nod_minus_before": {k: paired(things[k], reference[k]) for k in ("stateless", "recurrent", "inmortal")}}))
+
+
+PHASES = {"cache": cache, "targets": build_targets, "adapt": adapt}
+
+
+def main() -> None:
+    args = s710.parse_args(PHASES, s80.W / "stage8_1", s80.W / "stage8_0", __doc__)
+    args.subjects, run = list(s710.STAGE7_1_TRAIN_SUBJECTS)[: 2 if args.smoke else None], None
+    for name in args.phases:
+        t0 = time.time()
+        if name == "cache":
+            cache(args)
+        else:
+            run = run or s81.load_runtime(args)
+            PHASES[name](args, run)
+        s81._log(f"{name} finished in {time.time() - t0:.0f} s")
+
+
+if __name__ == "__main__":
+    main()

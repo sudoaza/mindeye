@@ -40,7 +40,7 @@ from mindseye.stage8_inmortal import (
     MODES, ImageLevel, Inmortal, InmortalConfig, Mode, RepeatMemory, State, corrupt, keyed_noise, rollout, sequence_losses,
 )
 from mindseye.stage8_stream import (
-    EVAL_PROTECTED, NEAREST_500, STRIDE, WINDOW, CausalPreprocessor, Recordings, Sequence8, batches, clean_spans, collate,
+    EVAL_PROTECTED, NEAREST_500, STRIDE, WINDOW, CausalPreprocessor, Recordings, Sequence8, Span, TargetRule, batches, clean_spans, collate,
     eval_recordings, make_sequences, span_report, targets,
 )
 from mindseye.stage8_training import window_keys
@@ -197,6 +197,20 @@ def _patches(rae: Any, rgb: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
     return z.flatten(2).transpose(1, 2), grab[0]
 
 
+@torch.no_grad()
+def encode_targets(rae: Any, paths: Mapping[str, str], ids: Sequence[str], position_mean: torch.Tensor) -> dict[str, torch.Tensor]:
+    """Native image targets: L12 global and DCT, L06 global and 4x4 residual (the latter up to a constant offset)."""
+    acc: dict[str, list[torch.Tensor]] = {k: [] for k in ("global", "spatial", "l06_global", "l06_spatial")}
+    for i in range(0, len(ids), 64):
+        z, h6 = _patches(rae, s710.s71.load_gt_rgb_256(paths, ids[i : i + 64]).to(position_mean.device))
+        g, sp = decompose_dino_patches(z, position_mean)
+        _, sp6 = decompose_dino_patches(h6[:, -256:], torch.zeros_like(position_mean))
+        for k, v in {"global": g, "spatial": spatial_to_dct15(pool_spatial_residuals(sp, (4,))[4]),
+                     "l06_global": h6.mean(1), "l06_spatial": pool_spatial_residuals(sp6, (4,))[4]}.items():
+            acc[k].append(v.cpu())
+    return {k: torch.cat(v) for k, v in acc.items()}
+
+
 def build_targets(args: Any) -> None:
     from mindseye.generation.recovery_rae import RecoveryRAE
     from mindseye.stage7_2_dual_teacher import load_atm_clip_index
@@ -219,28 +233,16 @@ def build_targets(args: Any) -> None:
     rae, pos = RecoveryRAE("base", device=str(ctx.device)).load(), bank["l12_train_position_mean"].float().to(ctx.device)
     local = {i: str(args.things_root / "/".join(Path(p).parts[Path(p).parts.index("nm000232") + 1 :])) for i, p in paths.items()}
 
-    @torch.no_grad()
-    def encode(ids: Sequence[str]) -> dict[str, torch.Tensor]:
-        acc: dict[str, list[torch.Tensor]] = {k: [] for k in have}
-        for i in range(0, len(ids), 64):
-            z, h6 = _patches(rae, s710.s71.load_gt_rgb_256(local, ids[i : i + 64]).to(ctx.device))
-            g, sp = decompose_dino_patches(z, pos)
-            _, sp6 = decompose_dino_patches(h6[:, -256:], torch.zeros_like(pos))
-            for k, v in {"global": g, "spatial": spatial_to_dct15(pool_spatial_residuals(sp, (4,))[4]),
-                         "l06_global": h6.mean(1), "l06_spatial": pool_spatial_residuals(sp6, (4,))[4]}.items():
-                acc[k].append(v.cpu())
-        return {k: torch.cat(v) for k, v in acc.items()}
-
     # The position mean of L06 was not stored; pooling is linear, so it is a constant offset on known images.
     known = [i for i in banked if roles[i] == "train_fit"][:: 40]
-    at, ref = [banked.index(i) for i in known], encode(known)
+    at, ref = [banked.index(i) for i in known], encode_targets(rae, local, known, pos)
     offset = (have["l06_spatial"][at] - ref["l06_spatial"]).mean(0)
     ref["l06_spatial"] += offset
     check = {k: float(F.cosine_similarity(ref[k].flatten(1), have[k][at].flatten(1)).min()) for k in have}
     _log(f"worst cosine with the bank on {len(known)} known images: {check}")
     if min(check.values()) < 0.995:
         raise ValueError(f"the target encoder does not reproduce the bank: {check}")
-    new = encode(unused)
+    new = encode_targets(rae, local, unused, pos)
     new["l06_spatial"] += offset
 
     fit_ids = partition_mapper_holdout_ids(ctx.canon["train_fit_ids"], holdout_fraction=0.20, seed=args.train_seed)["readout_train_ids"]
@@ -303,6 +305,7 @@ class Runtime:
 
         roles = s712.image_roles(args)
         self.data, self.spans, self.info = {}, {"train": {}, "development": {}}, {}
+        self.names, self.rules = list(args.subjects), dict.fromkeys(range(len(args.subjects)), NEAREST_500)
         for i, s in enumerate(args.subjects):
             ev, info = s712.load_events(args, s, roles)
             recs, held = np.unique(ev.rec).tolist(), eval_recordings(ev)
@@ -330,9 +333,24 @@ class Runtime:
         self.contrastive = ClipLoss(norm_kind="y", temperature=False, symmetric=False).to(self.dev)
         self.generator = torch.Generator(self.dev).manual_seed(SEED)
 
-    def sequences(self, split: str, rng: np.random.Generator | None, length: int | None, offset: int = 0) -> list[Sequence8]:
+    def add_subject(self, name: str, data: Recordings, train: Sequence[Span], development: Sequence[Span], rule: TargetRule) -> None:
+        """Another data set in the same montage. Its subject affine starts as the identity."""
+        i, affine = len(self.names), self.stack.affine
+        self.names.append(name)
+        self.data[i], self.spans["train"][i], self.spans["development"][i], self.rules[i] = data, train, development, rule
+        self.position = torch.cat([self.position, self.position[:1]])
+        self.affine = torch.cat([self.affine, self.affine.new_tensor([affine.n_subjects])])
+        for values in (affine.delta_gamma, affine.beta_params):
+            values.append(torch.nn.Parameter(torch.zeros_like(values[0]), requires_grad=False))
+        affine.subject_names, affine.n_subjects = (*affine.subject_names, name), affine.n_subjects + 1
+        affine.subject_to_idx[name] = affine.n_subjects - 1
+
+    def sequences(self, split: str, rng: np.random.Generator | None, length: int | None, offset: int = 0,
+                  subjects: Sequence[int] | None = None, rule: TargetRule | None = None) -> list[Sequence8]:
+        """Sequences of the THINGS subjects unless others are named; `rule` replaces the training rule for measurements."""
         roles = TRAINABLE if split == "train" else ("dev_select",)
-        out = [q for i, d in self.data.items() for q in make_sequences(d, self.spans[split][i], roles, length=length, rng=rng, offset=offset)]
+        out = [q for i in (range(len(self.args.subjects)) if subjects is None else subjects)
+               for q in make_sequences(self.data[i], self.spans[split][i], roles, length=length, rng=rng, offset=offset, rule=rule or self.rules[i])]
         return out[:: len(out) // 120] if TINY and length != 1 else out
 
     def batch(self, seqs: Sequence[Sequence8]) -> dict[str, torch.Tensor]:
@@ -383,7 +401,7 @@ class Runtime:
     def roll(self, b: Mapping[str, torch.Tensor], *, mode: Mode = MODES["inmortal"], image: ImageLevel | None, seed: int = SEED,
              tokens: torch.Tensor | None = None, state: State | None = None) -> Any:
         """Evaluation rollout; the noise of a window depends on its subject, recording, end time and `seed` only."""
-        keys = window_keys([self.args.subjects[i] for i in b["subject"].tolist()], b["rec"].tolist(), b["end"].cpu().numpy(), seed)
+        keys = window_keys([self.names[i] for i in b["subject"].tolist()], b["rec"].tolist(), b["end"].cpu().numpy(), seed)
         with torch.no_grad(), torch.autocast(self.dev.type, dtype=torch.bfloat16):
             tokens = self.tokens(self.stack.ubm, b) if tokens is None else tokens
             return rollout(self.model, tokens, b["eeg"], b["alive"], image=image, mode=mode, state=state, keys=keys)
@@ -459,7 +477,7 @@ def stability(run: Runtime, seqs: Sequence[Sequence8], length: int = 240) -> dic
 @torch.no_grad()
 def live_stream(args: Any, run: Runtime) -> None:
     """Play one held-out recording in 250 ms chunks and generate an image after each, with no access to any target."""
-    i, span = max(((i, s) for i, v in run.spans["development"].items() for s in v), key=lambda q: q[1].updates())
+    i, span = max(((i, s) for i in range(len(args.subjects)) for s in run.spans["development"][i]), key=lambda q: q[1].updates())
     info, ev, dev, m = run.info[i], run.data[i].events, run.dev, run.model
     x = read_volts(_source(args, info, span.rec), info["trials"][span.rec])[:, : span.stop]
     pre, ring, worst = preprocessor(info["ubm_contract"]), np.zeros((63, 0), np.float32), 0.0

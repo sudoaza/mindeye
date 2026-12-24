@@ -30,7 +30,7 @@ from mindseye.stage7_targets import decompose_dino_patches
 from mindseye.stage8_inmortal import MODES, Mode, RepeatMemory, State, velocity_loss
 from mindseye.stage8_stream import MIN_AGE_500, NEAREST_500, Sequence8, batches, targets
 from mindseye.stage8_training import (
-    PhasedOptimizer, load_checkpoint, paired, pairwise_identification, per_image, save_checkpoint, score_dino, summarize,
+    PhasedOptimizer, load_checkpoint, paired, pairwise_identification, per_image, position_groups, save_checkpoint, score_dino, summarize,
 )
 
 SEED = s80.SEED
@@ -72,7 +72,7 @@ def collect_pretrained(run: s80.Runtime, seqs: Sequence[Sequence8], every_window
 def collect(run: s80.Runtime, seqs: Sequence[Sequence8], mode: Mode, *, image: bool, decode: bool = False, removed: bool = False,
             flow: bool = False) -> dict[str, torch.Tensor]:
     """Every supervised update: readout after UBM diffusion, gated input of the DINO denoiser, its output, decoded image."""
-    acc: dict[str, list[torch.Tensor]] = {k: [] for k in ("evidence", "start", "dino", "image", "subject", "position")}
+    acc: dict[str, list[torch.Tensor]] = {k: [] for k in ("evidence", "start", "dino", "image", "subject", "position", "age", "presentation")}
     generator = torch.Generator(run.dev).manual_seed(SEED)
     for ids in batches(seqs, 256):
         b = run.batch([seqs[i] for i in ids])
@@ -83,7 +83,8 @@ def collect(run: s80.Runtime, seqs: Sequence[Sequence8], mode: Mode, *, image: b
             if not on.any():
                 continue
             for k, v in {"evidence": up.state.dino_evidence, "start": up.dino_flow[1], "dino": up.state.dino, "image": b["image"][idx, t],
-                         "subject": b["subject"][idx], "position": torch.full_like(idx, t)}.items():
+                         "subject": b["subject"][idx], "position": torch.full_like(idx, t), "age": b["age"][idx, t],
+                         "presentation": b["presentation"][idx, t]}.items():
                 acc[k].append(v[on])
             if flow:
                 y = torch.where(on[:, None, None], run.targets["dino"][b["image"][idx, t].clamp(min=0)], 0.0)
@@ -103,7 +104,7 @@ def collect(run: s80.Runtime, seqs: Sequence[Sequence8], mode: Mode, *, image: b
     return {k: torch.cat(v) for k, v in acc.items()}
 
 
-def _subject_means(r: Mapping[str, torch.Tensor], n: int) -> dict[str, torch.Tensor]:
+def subject_means(r: Mapping[str, torch.Tensor], n: int) -> dict[str, torch.Tensor]:
     return {k: torch.stack([r[k][r["subject"] == s].mean(0) for s in range(n)]) for k in ("evidence", "start", "dino") if k in r}
 
 
@@ -125,7 +126,7 @@ def shuffled(seqs: Sequence[Sequence8], rng: np.random.Generator) -> list[Sequen
 
 def rules(args: Any, run: s80.Runtime) -> None:
     """Nearest onset to 500 ms against the newest onset at least 500 ms old: same predictions, same windows, same gallery."""
-    scale, mean = run.model.dino_scale, _subject_means(collect_pretrained(run, run.calibration), len(args.subjects))["dino"]
+    scale, mean = run.model.dino_scale, subject_means(collect_pretrained(run, run.calibration), len(args.subjects))["dino"]
     out: dict[str, Any] = {"schema": "stage8_1_rules_v1", "zero_sealed_access": True, "subjects": args.subjects, "offsets_ms": OFFSETS,
                            "definition": "pretrained readout on causal windows; differences are nearest minus minimum age"}
     rule_set = {"nearest_500": NEAREST_500, "min_age_500": MIN_AGE_500}
@@ -180,7 +181,7 @@ def evaluate(args: Any, run: s80.Runtime, stage: str, final: bool) -> dict[str, 
 
     def add(name: str, r: Mapping[str, torch.Tensor], means: Mapping[str, torch.Tensor], key: str = "dino") -> None:
         stim = torch.searchsorted(ids, r["image"])
-        details[name] = score_dino(r[key] * m.dino_scale, gallery, stim, r["subject"], r["position"],
+        details[name] = score_dino(r[key] * m.dino_scale, gallery, stim, r["subject"], position_groups(r["position"]),
                                    target_mean=target_mean, prediction_mean=means[key] * m.dino_scale)
         extra[name] = {"updates": len(stim), "effective_rank_global": compute_effective_rank(r[key][:, 0])}
         if "generated" in r and key == "dino":
@@ -192,10 +193,10 @@ def evaluate(args: Any, run: s80.Runtime, stage: str, final: bool) -> dict[str, 
             shown[name] = r["rgb"][last]
         _log(f"{stage} {name}: " + " ".join(f"{k}={v['mean']:.4f}" for k, v in summarize(details[name]).items() if "/" not in k))
 
-    add("pretrained_readout", collect_pretrained(run, cohort), _subject_means(collect_pretrained(run, run.calibration), n))
+    add("pretrained_readout", collect_pretrained(run, cohort), subject_means(collect_pretrained(run, run.calibration), n))
     for name in ("stateless", "recurrent", "inmortal"):
         image = final or name == "inmortal"
-        means = _subject_means(collect(run, run.calibration, MODES[name], image=name == "inmortal"), n)
+        means = subject_means(collect(run, run.calibration, MODES[name], image=name == "inmortal"), n)
         r = collect(run, cohort, MODES[name], image=image, decode=final, flow=name == "inmortal")
         add(name, r, means)
         add(f"{name}:readout", r, means, "evidence")
@@ -290,6 +291,38 @@ def intervene(run: s80.Runtime, seqs: Sequence[Sequence8], mean: torch.Tensor, w
 # ---------------------------------------------------------------------------
 
 
+def run_epoch(run: s80.Runtime, opt: PhasedOptimizer, memory: RepeatMemory, history: list[dict[str, Any]], order: Sequence[Sequence[Sequence8]], *,
+              phase: str, epoch: int) -> dict[str, float]:
+    """One pass over batches of sequences. Online phases generate the image feedback inside the loop."""
+    cfg, dev, online = run.cfg, run.dev, phase != "warmup"
+    t0, seen = time.time(), 0
+    s80._peak(dev)
+    for k, part in enumerate(order):
+        b = run.batch(part)
+        x = run.corrupted(b)
+        with torch.no_grad():
+            clean = run.tokens(run.frozen, b)
+        losses, _ = run.losses(b, run.tokens(run.stack.ubm, b, x), clean, x, memory, run.image if online else None)
+        row: dict[str, Any] = {"phase": phase, "epoch": epoch, "batch": k} | {n: float(v) for n, v in losses.items()}
+        if k == 0 or (online and k == len(order) - 1):
+            row["gradients"] = run.gradient_table(losses, {n: v for n, v in opt.groups.items() if v[0].requires_grad})
+        total = sum(cfg.loss_weights[n] * v for n, v in losses.items())
+        if not torch.isfinite(total):
+            raise FloatingPointError(f"epoch {epoch} batch {k}: {row}")
+        (total / min(cfg.accumulation, len(order) - k // cfg.accumulation * cfg.accumulation)).backward()
+        if (k + 1) % cfg.accumulation == 0 or k == len(order) - 1:
+            row |= opt.step(measure=opt.step_in_phase % MEASURE_EVERY == 0)
+        history.append(row | {"total": float(total)})
+        seen += int(b["alive"].sum())
+        if (k + 1) % 100 == 0:
+            done = [r for r in history if "relative_update" in r][-1]
+            _log(f"epoch {epoch} {phase} {k + 1}/{len(order)}: {seen / (time.time() - t0):.1f} updates/s, " + " ".join(
+                f"{n}={np.mean([r[n] for r in history[-100:]]):.4f}" for n in ("total", *losses)) + f" lr={done['lr']} moved={done['relative_update']}")
+    torch.cuda.synchronize(dev)
+    wall = time.time() - t0
+    return {"batches": len(order), "updates": seen, "wall_s": wall, "updates_per_s": seen / wall, "peak_gib": s80._peak(dev)}
+
+
 def train(args: Any, run: s80.Runtime) -> None:
     m, cfg, dev = run.model, run.cfg, run.dev
     lora = {n: p for n, p in run.stack.ubm.backbone.named_parameters() if "lora_" in n}
@@ -323,38 +356,14 @@ def train(args: Any, run: s80.Runtime) -> None:
         if epoch == plan.index(phase):
             opt.start_phase(plan.count(phase) * -(-len(order) // cfg.accumulation))
         set_ubm_lora_trainable(run.stack.ubm, online)
-        s80._peak(dev)
-        t0, seen, since = time.time(), 0, len(history)
-        for k, ids in enumerate(order):
-            b = run.batch([seqs[i] for i in ids])
-            x = run.corrupted(b)
-            with torch.no_grad():
-                clean = run.tokens(run.frozen, b)
-            losses, _ = run.losses(b, run.tokens(run.stack.ubm, b, x), clean, x, memory, run.image if online else None)
-            row: dict[str, Any] = {"phase": phase, "epoch": epoch, "batch": k} | {n: float(v) for n, v in losses.items()}
-            if k == 0 or (online and k == len(order) - 1):
-                row["gradients"] = run.gradient_table(losses, groups if online else m.parameter_groups())
-            total = sum(cfg.loss_weights[n] * v for n, v in losses.items())
-            if not torch.isfinite(total):
-                raise FloatingPointError(f"epoch {epoch} batch {k}: {row}")
-            chunk = min(cfg.accumulation, len(order) - k // cfg.accumulation * cfg.accumulation)
-            (total / chunk).backward()
-            if (k + 1) % cfg.accumulation == 0 or k == len(order) - 1:
-                row |= opt.step(measure=opt.step_in_phase % MEASURE_EVERY == 0)
-            history.append(row | {"total": float(total)})
-            seen += int(b["alive"].sum())
-            if (k + 1) % 100 == 0:
-                done = [r for r in history if "relative_update" in r][-1]
-                _log(f"epoch {epoch} {phase} {k + 1}/{len(order)}: {seen / (time.time() - t0):.1f} updates/s, " + " ".join(
-                    f"{n}={np.mean([r[n] for r in history[-100:]]):.4f}" for n in ("total", *losses)) + f" lr={done['lr']} moved={done['relative_update']}")
-        torch.cuda.synchronize(dev)
+        since = len(history)
+        epoch_report = run_epoch(run, opt, memory, history, [[seqs[i] for i in ids] for ids in order], phase=phase, epoch=epoch)
         set_ubm_lora_trainable(run.stack.ubm, False)
         run.calibrate(run.calibration)
-        report["epochs"].append({
-            "epoch": epoch, "phase": phase, "batches": len(order), "updates": seen, "supervised": int(sum(q.supervised.sum() for q in seqs)),
-            "wall_s": time.time() - t0, "updates_per_s": seen / (time.time() - t0), "peak_gib": s80._peak(dev),
+        report["epochs"].append(epoch_report | {
+            "epoch": epoch, "phase": phase, "supervised": int(sum(q.supervised.sum() for q in seqs)),
             "lengths": {str(a): b for a, b in sorted(Counter(map(len, seqs)).items())}, "displacement_from_start": opt.displacement(),
-            "loss": {n: float(np.mean([r[n] for r in history[since:]])) for n in losses}})
+            "loss": {n: float(np.mean([r[n] for r in history[since:]])) for n in cfg.loss_weights}})
         if online and not report["epochs"][-1]["displacement_from_start"]["lora"] > 0:
             raise RuntimeError("LoRA did not move during an online epoch")
         weights = {"model": {n: v.cpu() for n, v in m.state_dict().items()}, "lora": {n: p.detach().cpu() for n, p in lora.items()}}
@@ -378,14 +387,19 @@ def train(args: Any, run: s80.Runtime) -> None:
 PHASES = {"rules": rules, "train": train}
 
 
-def main() -> None:
-    args = s710.parse_args(PHASES, s80.W / "stage8_1", s80.W / "stage8_0", __doc__)
-    args.subjects = list(s710.STAGE7_1_TRAIN_SUBJECTS)[: 2 if args.smoke else None]
-    args.out_dir.mkdir(parents=True, exist_ok=True)
+def load_runtime(args: Any) -> s80.Runtime:
     run = s80.Runtime(args)
     seqs = run.sequences("train", np.random.default_rng(SEED), run.cfg.sequence_length)
     pick = np.random.default_rng(SEED).choice(len(seqs), min(CALIBRATION_SEQUENCES, len(seqs)), replace=False)
     run.calibration = [seqs[i] for i in pick]  # fixed training streams for amplitudes and mean predictions
+    return run
+
+
+def main() -> None:
+    args = s710.parse_args(PHASES, s80.W / "stage8_1", s80.W / "stage8_0", __doc__)
+    args.subjects = list(s710.STAGE7_1_TRAIN_SUBJECTS)[: 2 if args.smoke else None]
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    run = load_runtime(args)
     for name in args.phases:
         t0 = time.time()
         PHASES[name](args, run)

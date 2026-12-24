@@ -65,12 +65,12 @@ def test_scores_are_per_image_and_paired():
     stim = torch.arange(20).repeat(3)
     subject, position = torch.arange(60) % 2, torch.arange(60) // 20
     zero = {"target_mean": torch.zeros(16, 8), "prediction_mean": torch.zeros(2, 16, 8)}
-    good = tr.score_dino(gallery[stim] + 0.1 * torch.randn(60, 16, 8), gallery, stim, subject, position, **zero)
-    bad = tr.score_dino(torch.randn(60, 16, 8), gallery, stim, subject, position, **zero)
+    good = tr.score_dino(gallery[stim] + 0.1 * torch.randn(60, 16, 8), gallery, stim, subject, tr.position_groups(position), **zero)
+    bad = tr.score_dino(torch.randn(60, 16, 8), gallery, stim, subject, tr.position_groups(position), **zero)
     assert all(v.shape == (20,) for v in good.values()) and good["global_pairwise"].mean() > 0.99
     assert {"position_0/global_pairwise_deployable", "position_1/global_pairwise_deployable", "position_2-3/global_pairwise_deployable"} <= set(good)
     assert "position_4-7/global_pairwise_deployable" not in good
     r = tr.paired(good, bad)["global_pairwise_deployable"]
     assert r["low"] > 0.2 and r["images"] == 20
-    partial = tr.score_dino(gallery[:5], gallery, torch.arange(5), subject[:5], position[:5], **zero)
+    partial = tr.score_dino(gallery[:5], gallery, torch.arange(5), subject[:5], tr.position_groups(position[:5]), **zero)
     assert torch.isfinite(partial["global_cosine"]).sum() == 5 and tr.summarize(partial)["global_cosine"]["images"] == 5
