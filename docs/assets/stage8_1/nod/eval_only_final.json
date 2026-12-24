@@ -1,0 +1,3270 @@
+{
+  "age_bins_ms": {
+    "active_1": [
+      375,
+      625
+    ],
+    "active_2": [
+      625,
+      901
+    ],
+    "fixation_1": [
+      901,
+      1150
+    ],
+    "fixation_2": [
+      1150,
+      1400
+    ],
+    "fixation_3": [
+      1400,
+      2501
+    ]
+  },
+  "gain_of_history_over_stateless": {
+    "inmortal, active_2": {
+      "cosine_with_previous_image": {
+        "difference": 8.182663935183471e-05,
+        "high": 0.003148689536386648,
+        "images": 473,
+        "low": -0.002930798629078774
+      },
+      "global_cosine_deployable": {
+        "difference": 0.0025239871405301336,
+        "high": 0.005602216718513627,
+        "images": 473,
+        "low": -0.0005157018704517069
+      },
+      "global_pairwise_deployable": {
+        "difference": 0.002784020741948618,
+        "high": 0.01658406480201707,
+        "images": 473,
+        "low": -0.010850506846105825
+      }
+    },
+    "inmortal, fixation_1": {
+      "cosine_with_previous_image": {
+        "difference": -0.00011591137311076327,
+        "high": 0.0029440784402594462,
+        "images": 467,
+        "low": -0.003104708337724085
+      },
+      "global_cosine_deployable": {
+        "difference": -0.000243309321384518,
+        "high": 0.0028454168717131586,
+        "images": 467,
+        "low": -0.0033135418825642237
+      },
+      "global_pairwise_deployable": {
+        "difference": -0.005098614243419574,
+        "high": 0.009107063027852604,
+        "images": 467,
+        "low": -0.01924703917934757
+      }
+    },
+    "inmortal, fixation_2": {
+      "cosine_with_previous_image": {
+        "difference": -0.0019670492996261128,
+        "high": 0.0007912496872085413,
+        "images": 469,
+        "low": -0.004789205617792626
+      },
+      "global_cosine_deployable": {
+        "difference": -0.0012940176984052986,
+        "high": 0.001849291226945754,
+        "images": 469,
+        "low": -0.0045085296524799805
+      },
+      "global_pairwise_deployable": {
+        "difference": -0.007092356554734935,
+        "high": 0.007372241189230726,
+        "images": 469,
+        "low": -0.02130423054130855
+      }
+    },
+    "inmortal, fixation_3": {
+      "cosine_with_previous_image": {
+        "difference": -0.0030565116464808403,
+        "high": -0.00016520473060735135,
+        "images": 469,
+        "low": -0.005944370966549969
+      },
+      "global_cosine_deployable": {
+        "difference": -0.0003147283127146171,
+        "high": 0.002804444340737296,
+        "images": 469,
+        "low": -0.0033266014498843817
+      },
+      "global_pairwise_deployable": {
+        "difference": 0.0024307034247804398,
+        "high": 0.015606215386502519,
+        "images": 469,
+        "low": -0.011534171849065583
+      }
+    },
+    "recurrent, active_2": {
+      "cosine_with_previous_image": {
+        "difference": -0.0009019971317188306,
+        "high": 0.0021703836191337288,
+        "images": 473,
+        "low": -0.0037595038594388608
+      },
+      "global_cosine_deployable": {
+        "difference": 0.0017658821380959063,
+        "high": 0.004859006069376612,
+        "images": 473,
+        "low": -0.0012054566352654754
+      },
+      "global_pairwise_deployable": {
+        "difference": 0.0001446559993711637,
+        "high": 0.014129521724537613,
+        "images": 473,
+        "low": -0.013651826157063309
+      }
+    },
+    "recurrent, fixation_1": {
+      "cosine_with_previous_image": {
+        "difference": -0.00017921549339860486,
+        "high": 0.0028137659616379457,
+        "images": 467,
+        "low": -0.0029957581443833766
+      },
+      "global_cosine_deployable": {
+        "difference": -0.000262087964347107,
+        "high": 0.002838080157702826,
+        "images": 467,
+        "low": -0.00338783709370238
+      },
+      "global_pairwise_deployable": {
+        "difference": -0.005058041731856875,
+        "high": 0.009125773564012956,
+        "images": 467,
+        "low": -0.01875915700286563
+      }
+    },
+    "recurrent, fixation_2": {
+      "cosine_with_previous_image": {
+        "difference": -0.0012061292512108013,
+        "high": 0.0016798789067608863,
+        "images": 469,
+        "low": -0.004045836816726526
+      },
+      "global_cosine_deployable": {
+        "difference": -0.00047968553879590176,
+        "high": 0.002528547058636541,
+        "images": 469,
+        "low": -0.0035273377898274298
+      },
+      "global_pairwise_deployable": {
+        "difference": -0.003402536230554967,
+        "high": 0.01012770598376989,
+        "images": 469,
+        "low": -0.017170236849073154
+      }
+    },
+    "recurrent, fixation_3": {
+      "cosine_with_previous_image": {
+        "difference": -0.0029947976944153937,
+        "high": -7.430676446318208e-05,
+        "images": 469,
+        "low": -0.005842093020272471
+      },
+      "global_cosine_deployable": {
+        "difference": -6.489750205035429e-05,
+        "high": 0.0028464520893287304,
+        "images": 469,
+        "low": -0.0029966955214497906
+      },
+      "global_pairwise_deployable": {
+        "difference": 0.0004212044195325654,
+        "high": 0.014015320086402924,
+        "images": 469,
+        "low": -0.013106645673365142
+      }
+    }
+  },
+  "images": 476,
+  "later_minus_first_update_of_the_same_presentation": {
+    "inmortal": {
+      "active_2": {
+        "cosine_with_previous_image": {
+          "difference": 0.00171044857455831,
+          "high": 0.007470876814678885,
+          "images": 473,
+          "low": -0.004299267297366981
+        },
+        "global_cosine_deployable": {
+          "difference": 0.0006513413037892124,
+          "high": 0.0064757338917497175,
+          "images": 473,
+          "low": -0.005093375267042536
+        },
+        "global_pairwise_deployable": {
+          "difference": 0.0018493368686127612,
+          "high": 0.02881317198686064,
+          "images": 473,
+          "low": -0.023424724038950233
+        }
+      },
+      "fixation_1": {
+        "cosine_with_previous_image": {
+          "difference": 0.0008181907925595244,
+          "high": 0.0089165310668425,
+          "images": 467,
+          "low": -0.006935385516091854
+        },
+        "global_cosine_deployable": {
+          "difference": -0.001441455631151923,
+          "high": 0.006321565034623282,
+          "images": 467,
+          "low": -0.009640514362906055
+        },
+        "global_pairwise_deployable": {
+          "difference": -0.002078215366257335,
+          "high": 0.03129076916221888,
+          "images": 467,
+          "low": -0.0377243303544261
+        }
+      },
+      "fixation_2": {
+        "cosine_with_previous_image": {
+          "difference": -0.004746483725759743,
+          "high": 0.004438123669448503,
+          "images": 469,
+          "low": -0.014139987167473863
+        },
+        "global_cosine_deployable": {
+          "difference": -0.005975242498626651,
+          "high": 0.0028444169866375852,
+          "images": 469,
+          "low": -0.014411523315692142
+        },
+        "global_pairwise_deployable": {
+          "difference": -0.023876106561119877,
+          "high": 0.01284345268313564,
+          "images": 469,
+          "low": -0.06282818590336517
+        }
+      },
+      "fixation_3": {
+        "cosine_with_previous_image": {
+          "difference": -0.0012806997791345693,
+          "high": 0.006556265590022038,
+          "images": 469,
+          "low": -0.008983634202228098
+        },
+        "global_cosine_deployable": {
+          "difference": -0.0076697833921135486,
+          "high": 5.0658169916549054e-05,
+          "images": 469,
+          "low": -0.01572531245594004
+        },
+        "global_pairwise_deployable": {
+          "difference": -0.025974637727493415,
+          "high": 0.007075299909331715,
+          "images": 469,
+          "low": -0.05982440848806349
+        }
+      }
+    },
+    "recurrent": {
+      "active_2": {
+        "cosine_with_previous_image": {
+          "difference": 0.0007266248034876446,
+          "high": 0.006242539422354221,
+          "images": 473,
+          "low": -0.005133936625224071
+        },
+        "global_cosine_deployable": {
+          "difference": -0.00010676369864501484,
+          "high": 0.005351016228604101,
+          "images": 473,
+          "low": -0.005652611349398235
+        },
+        "global_pairwise_deployable": {
+          "difference": -0.0007900278739646928,
+          "high": 0.024385556006847418,
+          "images": 473,
+          "low": -0.02662250886003764
+        }
+      },
+      "fixation_1": {
+        "cosine_with_previous_image": {
+          "difference": 0.0007548866722716828,
+          "high": 0.008664282727540355,
+          "images": 467,
+          "low": -0.006855485887165487
+        },
+        "global_cosine_deployable": {
+          "difference": -0.001460234274114512,
+          "high": 0.006315357421950598,
+          "images": 467,
+          "low": -0.00941712144474106
+        },
+        "global_pairwise_deployable": {
+          "difference": -0.002037642854694636,
+          "high": 0.03134148425604084,
+          "images": 467,
+          "low": -0.036504562396947014
+        }
+      },
+      "fixation_2": {
+        "cosine_with_previous_image": {
+          "difference": -0.0039855636773444315,
+          "high": 0.005064295119479845,
+          "images": 469,
+          "low": -0.012987636645703808
+        },
+        "global_cosine_deployable": {
+          "difference": -0.005160910339017254,
+          "high": 0.0035061273530476956,
+          "images": 469,
+          "low": -0.013553162719826026
+        },
+        "global_pairwise_deployable": {
+          "difference": -0.020186286236939906,
+          "high": 0.017604645533856506,
+          "images": 469,
+          "low": -0.058666027913978104
+        }
+      },
+      "fixation_3": {
+        "cosine_with_previous_image": {
+          "difference": -0.0012189858270691225,
+          "high": 0.006822854331799616,
+          "images": 469,
+          "low": -0.00885203239678335
+        },
+        "global_cosine_deployable": {
+          "difference": -0.007419952581449283,
+          "high": 0.00033028456991833976,
+          "images": 469,
+          "low": -0.015390926522397062
+        },
+        "global_pairwise_deployable": {
+          "difference": -0.027984136732741288,
+          "high": 0.004906242071268958,
+          "images": 469,
+          "low": -0.06218162639637153
+        }
+      }
+    },
+    "stateless": {
+      "active_2": {
+        "cosine_with_previous_image": {
+          "difference": 0.0016286219352064752,
+          "high": 0.008889192799829831,
+          "images": 473,
+          "low": -0.005626692199140854
+        },
+        "global_cosine_deployable": {
+          "difference": -0.0018726458367409212,
+          "high": 0.005132899410214397,
+          "images": 473,
+          "low": -0.009269682436971778
+        },
+        "global_pairwise_deployable": {
+          "difference": -0.0009346838733358565,
+          "high": 0.030879657484008182,
+          "images": 473,
+          "low": -0.032875484902309314
+        }
+      },
+      "fixation_1": {
+        "cosine_with_previous_image": {
+          "difference": 0.0009341021656702877,
+          "high": 0.009471640358150513,
+          "images": 467,
+          "low": -0.007452542842086604
+        },
+        "global_cosine_deployable": {
+          "difference": -0.001198146309767405,
+          "high": 0.007067333228489266,
+          "images": 467,
+          "low": -0.010070291761362753
+        },
+        "global_pairwise_deployable": {
+          "difference": 0.003020398877162239,
+          "high": 0.03911675634999344,
+          "images": 467,
+          "low": -0.03489732690937259
+        }
+      },
+      "fixation_2": {
+        "cosine_with_previous_image": {
+          "difference": -0.00277943442613363,
+          "high": 0.006876372344377856,
+          "images": 469,
+          "low": -0.012413759745691203
+        },
+        "global_cosine_deployable": {
+          "difference": -0.004681224800221352,
+          "high": 0.004248231584079631,
+          "images": 469,
+          "low": -0.013773216747630164
+        },
+        "global_pairwise_deployable": {
+          "difference": -0.01678375000638494,
+          "high": 0.02211031179501808,
+          "images": 469,
+          "low": -0.055350575991658005
+        }
+      },
+      "fixation_3": {
+        "cosine_with_previous_image": {
+          "difference": 0.0017758118673462707,
+          "high": 0.009654087346457885,
+          "images": 469,
+          "low": -0.005701485713164428
+        },
+        "global_cosine_deployable": {
+          "difference": -0.00735505507939893,
+          "high": 0.0003345768520355,
+          "images": 469,
+          "low": -0.014995855485393107
+        },
+        "global_pairwise_deployable": {
+          "difference": -0.028405341152273857,
+          "high": 0.0043395041789284945,
+          "images": 469,
+          "low": -0.06072865033783045
+        }
+      }
+    }
+  },
+  "paired": {
+    "inmortal - pretrained_readout": {
+      "active/cosine_with_previous_image": {
+        "difference": -0.0015194537154098894,
+        "high": 0.004645562589483892,
+        "images": 474,
+        "low": -0.007878352863413318
+      },
+      "active/global_cosine_deployable": {
+        "difference": 0.006127034258716327,
+        "high": 0.011989926787909245,
+        "images": 474,
+        "low": -0.00011047849526149716
+      },
+      "active/global_pairwise_deployable": {
+        "difference": 0.027722998175104627,
+        "high": 0.05350554968674473,
+        "images": 474,
+        "low": 0.0010093806911411823
+      },
+      "active_1/cosine_with_previous_image": {
+        "difference": 0.0002815789886677429,
+        "high": 0.007320548414144897,
+        "images": 473,
+        "low": -0.007288373470339377
+      },
+      "active_1/global_cosine_deployable": {
+        "difference": 0.0028124833213712774,
+        "high": 0.009913792221114848,
+        "images": 473,
+        "low": -0.004738909740544399
+      },
+      "active_1/global_pairwise_deployable": {
+        "difference": 0.015653722255980995,
+        "high": 0.04773339205451041,
+        "images": 473,
+        "low": -0.01891843378858889
+      },
+      "active_2/cosine_with_previous_image": {
+        "difference": -0.003612967094068537,
+        "high": 0.004018301187173506,
+        "images": 474,
+        "low": -0.011115615494978588
+      },
+      "active_2/global_cosine_deployable": {
+        "difference": 0.008482848524453928,
+        "high": 0.015441087457237913,
+        "images": 474,
+        "low": 0.001197619130282333
+      },
+      "active_2/global_pairwise_deployable": {
+        "difference": 0.03571618684736485,
+        "high": 0.06939739767414856,
+        "images": 474,
+        "low": 0.0009196635021313335
+      },
+      "fixation/cosine_with_previous_image": {
+        "difference": -0.0027624377508343218,
+        "high": 0.002153914306085023,
+        "images": 472,
+        "low": -0.007859061139896649
+      },
+      "fixation/global_cosine_deployable": {
+        "difference": 0.0019567181630106775,
+        "high": 0.006748321579028624,
+        "images": 472,
+        "low": -0.002939900832851824
+      },
+      "fixation/global_pairwise_deployable": {
+        "difference": 0.007466101896880708,
+        "high": 0.028897913509169492,
+        "images": 472,
+        "low": -0.014622291847642535
+      },
+      "fixation_1/cosine_with_previous_image": {
+        "difference": -0.003172829650890535,
+        "high": 0.00392324841771918,
+        "images": 469,
+        "low": -0.01081472019499132
+      },
+      "fixation_1/global_cosine_deployable": {
+        "difference": 0.00623584576129818,
+        "high": 0.013513913189645793,
+        "images": 469,
+        "low": -0.0012130520683201922
+      },
+      "fixation_1/global_pairwise_deployable": {
+        "difference": 0.026309056322711872,
+        "high": 0.06033823456146567,
+        "images": 469,
+        "low": -0.009189091295575791
+      },
+      "fixation_2/cosine_with_previous_image": {
+        "difference": -0.003930581949150063,
+        "high": 0.0031383842249944507,
+        "images": 472,
+        "low": -0.010980954619348483
+      },
+      "fixation_2/global_cosine_deployable": {
+        "difference": -0.00026257528175631443,
+        "high": 0.006880010181018805,
+        "images": 472,
+        "low": -0.008084123183246032
+      },
+      "fixation_2/global_pairwise_deployable": {
+        "difference": 0.002613738558049929,
+        "high": 0.036074820486039404,
+        "images": 472,
+        "low": -0.03410046687191826
+      },
+      "fixation_3/cosine_with_previous_image": {
+        "difference": -0.0016570806328672918,
+        "high": 0.004380916673691713,
+        "images": 472,
+        "low": -0.007479997910106999
+      },
+      "fixation_3/global_cosine_deployable": {
+        "difference": 0.0005987223828379803,
+        "high": 0.00658337674114365,
+        "images": 472,
+        "low": -0.005663950180316769
+      },
+      "fixation_3/global_pairwise_deployable": {
+        "difference": 0.00021037766657306775,
+        "high": 0.02847940607817241,
+        "images": 472,
+        "low": -0.027735874465650925
+      },
+      "global_cosine": {
+        "difference": 0.003947235902277508,
+        "high": 0.008047319555014008,
+        "images": 476,
+        "low": -8.966055898352157e-05
+      },
+      "global_cosine_deployable": {
+        "difference": 0.003524923108979034,
+        "high": 0.00757743670309502,
+        "images": 476,
+        "low": -0.0004926592561914276
+      },
+      "global_pairwise": {
+        "difference": 0.01512715486543519,
+        "high": 0.03616701461583458,
+        "images": 476,
+        "low": -0.006668613787297723
+      },
+      "global_pairwise_deployable": {
+        "difference": 0.01543252010937451,
+        "high": 0.033367903535934426,
+        "images": 476,
+        "low": -0.002508516147950372
+      },
+      "spatial_cosine": {
+        "difference": 0.0008589867670220141,
+        "high": 0.003462038278005952,
+        "images": 476,
+        "low": -0.0018295518288471925
+      },
+      "spatial_cosine_deployable": {
+        "difference": 0.0011622984645952123,
+        "high": 0.003808985493359439,
+        "images": 476,
+        "low": -0.0016119252741112688
+      },
+      "spatial_pairwise": {
+        "difference": 0.005811166694136607,
+        "high": 0.026313108460408966,
+        "images": 476,
+        "low": -0.014577098074136206
+      },
+      "spatial_pairwise_deployable": {
+        "difference": 0.008927930017360069,
+        "high": 0.026700419877835065,
+        "images": 476,
+        "low": -0.009077765272260186
+      }
+    },
+    "inmortal - shuffled_inmortal": {
+      "active/cosine_with_previous_image": {
+        "difference": 0.0027056462682407668,
+        "high": 0.010202353180346173,
+        "images": 474,
+        "low": -0.004966652037635768
+      },
+      "active/global_cosine_deployable": {
+        "difference": 0.007853668186035525,
+        "high": 0.0155140765775501,
+        "images": 474,
+        "low": 0.0002559272889388428
+      },
+      "active/global_pairwise_deployable": {
+        "difference": 0.0246953859233655,
+        "high": 0.05741468062768422,
+        "images": 474,
+        "low": -0.007831687148550391
+      },
+      "active_1/cosine_with_previous_image": {
+        "difference": 0.0013719693231878775,
+        "high": 0.01014206192382841,
+        "images": 473,
+        "low": -0.008056067255740084
+      },
+      "active_1/global_cosine_deployable": {
+        "difference": 0.004557397802326883,
+        "high": 0.01322803957930256,
+        "images": 473,
+        "low": -0.004552899681137044
+      },
+      "active_1/global_pairwise_deployable": {
+        "difference": 0.007980414727273502,
+        "high": 0.0454348477261263,
+        "images": 473,
+        "low": -0.030828307121677074
+      },
+      "active_2/cosine_with_previous_image": {
+        "difference": 0.0037115006280261315,
+        "high": 0.012338526835991747,
+        "images": 474,
+        "low": -0.004524244045355369
+      },
+      "active_2/global_cosine_deployable": {
+        "difference": 0.010225399024981046,
+        "high": 0.019003862813252656,
+        "images": 474,
+        "low": 0.001448603172885757
+      },
+      "active_2/global_pairwise_deployable": {
+        "difference": 0.037690425598168674,
+        "high": 0.07569564255543901,
+        "images": 474,
+        "low": -0.0008243414860234481
+      },
+      "fixation/cosine_with_previous_image": {
+        "difference": -0.0011388258029519974,
+        "high": 0.005218502161936407,
+        "images": 472,
+        "low": -0.007564443661796173
+      },
+      "fixation/global_cosine_deployable": {
+        "difference": 0.004607234455399757,
+        "high": 0.011036235278617284,
+        "images": 472,
+        "low": -0.002026140202970107
+      },
+      "fixation/global_pairwise_deployable": {
+        "difference": 0.015016651199867498,
+        "high": 0.0431886839604605,
+        "images": 472,
+        "low": -0.013705728565590027
+      },
+      "fixation_1/cosine_with_previous_image": {
+        "difference": 0.007583920180158161,
+        "high": 0.016179570786420128,
+        "images": 469,
+        "low": -0.0012788939934004465
+      },
+      "fixation_1/global_cosine_deployable": {
+        "difference": 0.008958811635401711,
+        "high": 0.01686844170229561,
+        "images": 469,
+        "low": 0.0005951562928763638
+      },
+      "fixation_1/global_pairwise_deployable": {
+        "difference": 0.0319515183282051,
+        "high": 0.0668672385945249,
+        "images": 469,
+        "low": -0.005267310450707417
+      },
+      "fixation_2/cosine_with_previous_image": {
+        "difference": -0.003417969667017302,
+        "high": 0.0053289589181323375,
+        "images": 472,
+        "low": -0.012798275931585893
+      },
+      "fixation_2/global_cosine_deployable": {
+        "difference": 0.008283413603302028,
+        "high": 0.016617594195122362,
+        "images": 472,
+        "low": -0.00048121107437340066
+      },
+      "fixation_2/global_pairwise_deployable": {
+        "difference": 0.031213202466398984,
+        "high": 0.0674787012986459,
+        "images": 472,
+        "low": -0.007008472637478578
+      },
+      "fixation_3/cosine_with_previous_image": {
+        "difference": -0.004514096456377288,
+        "high": 0.0027325815780854194,
+        "images": 472,
+        "low": -0.011849105694079818
+      },
+      "fixation_3/global_cosine_deployable": {
+        "difference": -2.1536636895022092e-05,
+        "high": 0.007915398101021447,
+        "images": 472,
+        "low": -0.008077111572110574
+      },
+      "fixation_3/global_pairwise_deployable": {
+        "difference": -0.0022970562179883327,
+        "high": 0.032535402712511985,
+        "images": 472,
+        "low": -0.03673343984094464
+      },
+      "global_cosine": {
+        "difference": 0.005674338046807096,
+        "high": 0.011262449315047506,
+        "images": 476,
+        "low": 3.261991364186697e-05
+      },
+      "global_cosine_deployable": {
+        "difference": 0.005826667064809057,
+        "high": 0.011490241409662193,
+        "images": 476,
+        "low": 9.45119314482129e-05
+      },
+      "global_pairwise": {
+        "difference": 0.020589455910006157,
+        "high": 0.042277691102593766,
+        "images": 476,
+        "low": -0.001418333498149117
+      },
+      "global_pairwise_deployable": {
+        "difference": 0.019403707608431516,
+        "high": 0.043920917475790605,
+        "images": 476,
+        "low": -0.004935982978286717
+      },
+      "spatial_cosine": {
+        "difference": 0.0008935943177914763,
+        "high": 0.002629372156406927,
+        "images": 476,
+        "low": -0.0008198735298729594
+      },
+      "spatial_cosine_deployable": {
+        "difference": 0.0009431128338342771,
+        "high": 0.0026637471685728017,
+        "images": 476,
+        "low": -0.0007614137042718191
+      },
+      "spatial_pairwise": {
+        "difference": 0.013566426014532902,
+        "high": 0.03210157492747004,
+        "images": 476,
+        "low": -0.004659020590196015
+      },
+      "spatial_pairwise_deployable": {
+        "difference": 0.011594112306869044,
+        "high": 0.034323244107079924,
+        "images": 476,
+        "low": -0.0109474829568335
+      }
+    },
+    "inmortal - shuffled_recurrent": {
+      "active/cosine_with_previous_image": {
+        "difference": 0.002575218271377003,
+        "high": 0.009998230533450036,
+        "images": 474,
+        "low": -0.0051203376488013815
+      },
+      "active/global_cosine_deployable": {
+        "difference": 0.007588205353534386,
+        "high": 0.015151254388223496,
+        "images": 474,
+        "low": -9.026826276768437e-05
+      },
+      "active/global_pairwise_deployable": {
+        "difference": 0.024012139074913057,
+        "high": 0.05601669134134648,
+        "images": 474,
+        "low": -0.00916424046274479
+      },
+      "active_1/cosine_with_previous_image": {
+        "difference": 0.0009657643798415807,
+        "high": 0.00959115085730045,
+        "images": 473,
+        "low": -0.008278525302144277
+      },
+      "active_1/global_cosine_deployable": {
+        "difference": 0.004209746775487103,
+        "high": 0.012823752527030175,
+        "images": 473,
+        "low": -0.004552075523247127
+      },
+      "active_1/global_pairwise_deployable": {
+        "difference": 0.007953711342357934,
+        "high": 0.045228772593099,
+        "images": 473,
+        "low": -0.030308889977271665
+      },
+      "active_2/cosine_with_previous_image": {
+        "difference": 0.003834915425007542,
+        "high": 0.012337598744065108,
+        "images": 474,
+        "low": -0.004437266564623449
+      },
+      "active_2/global_cosine_deployable": {
+        "difference": 0.010102557500761458,
+        "high": 0.018857560576998732,
+        "images": 474,
+        "low": 0.0011611486310610856
+      },
+      "active_2/global_pairwise_deployable": {
+        "difference": 0.03667554749718195,
+        "high": 0.07427647848326692,
+        "images": 474,
+        "low": -0.0018310000829178568
+      },
+      "fixation/cosine_with_previous_image": {
+        "difference": -0.0010117651358323096,
+        "high": 0.005273301053408203,
+        "images": 472,
+        "low": -0.007512353190388732
+      },
+      "fixation/global_cosine_deployable": {
+        "difference": 0.004344009521919155,
+        "high": 0.01077310167862204,
+        "images": 472,
+        "low": -0.002244863660540472
+      },
+      "fixation/global_pairwise_deployable": {
+        "difference": 0.01459188170436412,
+        "high": 0.04284420480388664,
+        "images": 472,
+        "low": -0.013997304534676387
+      },
+      "fixation_1/cosine_with_previous_image": {
+        "difference": 0.007543650162376479,
+        "high": 0.016131608608116233,
+        "images": 469,
+        "low": -0.0012647819223511876
+      },
+      "fixation_1/global_cosine_deployable": {
+        "difference": 0.008240930698335425,
+        "high": 0.016199804673918076,
+        "images": 469,
+        "low": -0.0001520074604363091
+      },
+      "fixation_1/global_pairwise_deployable": {
+        "difference": 0.029769946263034714,
+        "high": 0.0650702490608321,
+        "images": 469,
+        "low": -0.007392659452932476
+      },
+      "fixation_2/cosine_with_previous_image": {
+        "difference": -0.003228108198835783,
+        "high": 0.005429354263000951,
+        "images": 472,
+        "low": -0.012403906561346463
+      },
+      "fixation_2/global_cosine_deployable": {
+        "difference": 0.0076083731304822586,
+        "high": 0.01601172513784781,
+        "images": 472,
+        "low": -0.0012138247422595761
+      },
+      "fixation_2/global_pairwise_deployable": {
+        "difference": 0.0312622663075641,
+        "high": 0.06782638133203577,
+        "images": 472,
+        "low": -0.006723012071165998
+      },
+      "fixation_3/cosine_with_previous_image": {
+        "difference": -0.004281701076128598,
+        "high": 0.0029653733347672147,
+        "images": 472,
+        "low": -0.011595371586847281
+      },
+      "fixation_3/global_cosine_deployable": {
+        "difference": 3.388613405884469e-06,
+        "high": 0.007949933891248246,
+        "images": 472,
+        "low": -0.007745992500910642
+      },
+      "fixation_3/global_pairwise_deployable": {
+        "difference": -0.0025602147867113856,
+        "high": 0.03238748579028212,
+        "images": 472,
+        "low": -0.036815975638537925
+      },
+      "global_cosine": {
+        "difference": 0.0054224135200897396,
+        "high": 0.011007498380977853,
+        "images": 476,
+        "low": -0.00018579128515131183
+      },
+      "global_cosine_deployable": {
+        "difference": 0.005541638595178495,
+        "high": 0.011104323882560456,
+        "images": 476,
+        "low": -5.0728862451407735e-05
+      },
+      "global_pairwise": {
+        "difference": 0.019891387149661773,
+        "high": 0.0417848417044234,
+        "images": 476,
+        "low": -0.0023091462789689996
+      },
+      "global_pairwise_deployable": {
+        "difference": 0.018710988901314042,
+        "high": 0.04270369774405183,
+        "images": 476,
+        "low": -0.005322167363350224
+      },
+      "spatial_cosine": {
+        "difference": 0.000889237924295311,
+        "high": 0.002647940821683143,
+        "images": 476,
+        "low": -0.0008227293242650562
+      },
+      "spatial_cosine_deployable": {
+        "difference": 0.0009597605819772307,
+        "high": 0.002717313151300696,
+        "images": 476,
+        "low": -0.0007302420290365175
+      },
+      "spatial_pairwise": {
+        "difference": 0.012581905999294327,
+        "high": 0.031171229725137854,
+        "images": 476,
+        "low": -0.0058380383849382525
+      },
+      "spatial_pairwise_deployable": {
+        "difference": 0.011151303358080865,
+        "high": 0.03425830230763813,
+        "images": 476,
+        "low": -0.011018083279072144
+      }
+    },
+    "inmortal - stateless": {
+      "active/cosine_with_previous_image": {
+        "difference": 0.0021316140587867333,
+        "high": 0.004021659017752223,
+        "images": 474,
+        "low": 0.00020680340211943273
+      },
+      "active/global_cosine_deployable": {
+        "difference": 0.0005322440618088497,
+        "high": 0.0024040675012027357,
+        "images": 474,
+        "low": -0.0013916060739825905
+      },
+      "active/global_pairwise_deployable": {
+        "difference": -0.0014005478801606584,
+        "high": 0.0070221706737571615,
+        "images": 474,
+        "low": -0.009404582008405073
+      },
+      "active_1/cosine_with_previous_image": {
+        "difference": 0.0020909927151388395,
+        "high": 0.004337525843242951,
+        "images": 473,
+        "low": -0.00011116989268517676
+      },
+      "active_1/global_cosine_deployable": {
+        "difference": -0.000708715411308704,
+        "high": 0.0015198419526481213,
+        "images": 473,
+        "low": -0.0029846066816751286
+      },
+      "active_1/global_pairwise_deployable": {
+        "difference": -0.0026482693992759916,
+        "high": 0.0074152662625524505,
+        "images": 473,
+        "low": -0.012388115138382538
+      },
+      "active_2/cosine_with_previous_image": {
+        "difference": 0.002183570709268126,
+        "high": 0.004791577408514633,
+        "images": 474,
+        "low": -0.0004750992460048635
+      },
+      "active_2/global_cosine_deployable": {
+        "difference": 0.0018365145975307322,
+        "high": 0.004457151312980297,
+        "images": 474,
+        "low": -0.0006787336172824843
+      },
+      "active_2/global_pairwise_deployable": {
+        "difference": 0.00020652864804247763,
+        "high": 0.011152949910375135,
+        "images": 474,
+        "low": -0.010172272863393091
+      },
+      "fixation/cosine_with_previous_image": {
+        "difference": 8.045201877784525e-05,
+        "high": 0.0016211269558585348,
+        "images": 472,
+        "low": -0.0014901249742718388
+      },
+      "fixation/global_cosine_deployable": {
+        "difference": -0.0011193557253115977,
+        "high": 0.00042333500208338045,
+        "images": 472,
+        "low": -0.002746164985839261
+      },
+      "fixation/global_pairwise_deployable": {
+        "difference": -0.003966547266743278,
+        "high": 0.002595324385121967,
+        "images": 472,
+        "low": -0.010774711245765626
+      },
+      "fixation_1/cosine_with_previous_image": {
+        "difference": 0.0018780113079710239,
+        "high": 0.004295291035495167,
+        "images": 469,
+        "low": -0.0006562750649773505
+      },
+      "fixation_1/global_cosine_deployable": {
+        "difference": -0.0007935406601449638,
+        "high": 0.0017262146275526238,
+        "images": 469,
+        "low": -0.0033931655472200085
+      },
+      "fixation_1/global_pairwise_deployable": {
+        "difference": -0.006782628325765321,
+        "high": 0.004547636023462452,
+        "images": 469,
+        "low": -0.018414543769252834
+      },
+      "fixation_2/cosine_with_previous_image": {
+        "difference": 0.0002965979683568101,
+        "high": 0.0024263843349417885,
+        "images": 472,
+        "low": -0.0019344858269397588
+      },
+      "fixation_2/global_cosine_deployable": {
+        "difference": -0.0019034248469910443,
+        "high": 0.00040211526841523056,
+        "images": 472,
+        "low": -0.004346341941536747
+      },
+      "fixation_2/global_pairwise_deployable": {
+        "difference": -0.009143620098041276,
+        "high": 0.0006738414830070413,
+        "images": 472,
+        "low": -0.020553187138827173
+      },
+      "fixation_3/cosine_with_previous_image": {
+        "difference": -0.0009205292742291603,
+        "high": 0.0012251368333949925,
+        "images": 472,
+        "low": -0.003103335662448146
+      },
+      "fixation_3/global_cosine_deployable": {
+        "difference": -0.0007213162704526135,
+        "high": 0.001355394102669338,
+        "images": 472,
+        "low": -0.0029821745801585833
+      },
+      "fixation_3/global_pairwise_deployable": {
+        "difference": 0.0013098425447604094,
+        "high": 0.0111263381259379,
+        "images": 472,
+        "low": -0.008610483957717647
+      },
+      "global_cosine": {
+        "difference": -0.0006384135853425013,
+        "high": 0.0007206041125740731,
+        "images": 476,
+        "low": -0.0020002006200653733
+      },
+      "global_cosine_deployable": {
+        "difference": -0.0006944895765365696,
+        "high": 0.000684288426589463,
+        "images": 476,
+        "low": -0.0020618162509479497
+      },
+      "global_pairwise": {
+        "difference": -0.0015303278327727591,
+        "high": 0.005245395718636558,
+        "images": 476,
+        "low": -0.008146281499995522
+      },
+      "global_pairwise_deployable": {
+        "difference": -0.0036355381025796707,
+        "high": 0.0020543248278229367,
+        "images": 476,
+        "low": -0.009390253734608302
+      },
+      "spatial_cosine": {
+        "difference": 0.00010702994332474404,
+        "high": 0.0005079038793314529,
+        "images": 476,
+        "low": -0.00028383223954706033
+      },
+      "spatial_cosine_deployable": {
+        "difference": 7.624753415205834e-05,
+        "high": 0.0004721180632561419,
+        "images": 476,
+        "low": -0.00031625025956386456
+      },
+      "spatial_pairwise": {
+        "difference": 0.0014842145675633045,
+        "high": 0.007442530225194678,
+        "images": 476,
+        "low": -0.004051345874133912
+      },
+      "spatial_pairwise_deployable": {
+        "difference": 0.0010341306110056168,
+        "high": 0.006516642929541136,
+        "images": 476,
+        "low": -0.004499518147395069
+      }
+    },
+    "recurrent - pretrained_readout": {
+      "active/cosine_with_previous_image": {
+        "difference": -0.0023674642186285733,
+        "high": 0.0036899585197287545,
+        "images": 474,
+        "low": -0.008721091843837429
+      },
+      "active/global_cosine_deployable": {
+        "difference": 0.0065195844175507545,
+        "high": 0.012358183903101755,
+        "images": 474,
+        "low": 0.0004976026398515686
+      },
+      "active/global_pairwise_deployable": {
+        "difference": 0.030317565496963787,
+        "high": 0.05639140308165265,
+        "images": 474,
+        "low": 0.0038638669258683005
+      },
+      "active_1/cosine_with_previous_image": {
+        "difference": -3.2512675360412224e-05,
+        "high": 0.006917910044311385,
+        "images": 473,
+        "low": -0.007426847127843628
+      },
+      "active_1/global_cosine_deployable": {
+        "difference": 0.003558193734132273,
+        "high": 0.010628021394279655,
+        "images": 473,
+        "low": -0.0038309865458386046
+      },
+      "active_1/global_pairwise_deployable": {
+        "difference": 0.0195081777098819,
+        "high": 0.05143418143213927,
+        "images": 473,
+        "low": -0.015031935353359761
+      },
+      "active_2/cosine_with_previous_image": {
+        "difference": -0.004911824119697769,
+        "high": 0.0024569373523554965,
+        "images": 474,
+        "low": -0.012278713094181565
+      },
+      "active_2/global_cosine_deployable": {
+        "difference": 0.008500152743983433,
+        "high": 0.015404261419631119,
+        "images": 474,
+        "low": 0.001334299997550353
+      },
+      "active_2/global_pairwise_deployable": {
+        "difference": 0.036973128841899114,
+        "high": 0.07012447109485224,
+        "images": 474,
+        "low": 0.002768933699163707
+      },
+      "fixation/cosine_with_previous_image": {
+        "difference": -0.0028507922985936294,
+        "high": 0.0019527207661348821,
+        "images": 472,
+        "low": -0.007861307321448187
+      },
+      "fixation/global_cosine_deployable": {
+        "difference": 0.0030041637338055326,
+        "high": 0.007793005648247117,
+        "images": 472,
+        "low": -0.0018316142464639997
+      },
+      "fixation/global_pairwise_deployable": {
+        "difference": 0.011453910045704598,
+        "high": 0.03392236379527689,
+        "images": 472,
+        "low": -0.01043896931807621
+      },
+      "fixation_1/cosine_with_previous_image": {
+        "difference": -0.0035690368304072792,
+        "high": 0.0031819375454019212,
+        "images": 469,
+        "low": -0.010814993435093491
+      },
+      "fixation_1/global_cosine_deployable": {
+        "difference": 0.006978873045308821,
+        "high": 0.014074763681601554,
+        "images": 469,
+        "low": -0.00028285022752025894
+      },
+      "fixation_1/global_pairwise_deployable": {
+        "difference": 0.030501626193650495,
+        "high": 0.06406677033601278,
+        "images": 469,
+        "low": -0.004528111527596455
+      },
+      "fixation_2/cosine_with_previous_image": {
+        "difference": -0.003555779906692204,
+        "high": 0.003271352802181287,
+        "images": 472,
+        "low": -0.01043808928871393
+      },
+      "fixation_2/global_cosine_deployable": {
+        "difference": 0.0012501390962624702,
+        "high": 0.00844819264329074,
+        "images": 472,
+        "low": -0.006352705357722559
+      },
+      "fixation_2/global_pairwise_deployable": {
+        "difference": 0.010098125343605623,
+        "high": 0.04345160221396865,
+        "images": 472,
+        "low": -0.026799620946837684
+      },
+      "fixation_3/cosine_with_previous_image": {
+        "difference": -0.0019615560513197607,
+        "high": 0.00404841914115438,
+        "images": 472,
+        "low": -0.007703746485126457
+      },
+      "fixation_3/global_cosine_deployable": {
+        "difference": 0.0015585713682427875,
+        "high": 0.007652790129339202,
+        "images": 472,
+        "low": -0.004643519436341209
+      },
+      "fixation_3/global_pairwise_deployable": {
+        "difference": 0.002011598019445011,
+        "high": 0.029820825727288145,
+        "images": 472,
+        "low": -0.025756333798359513
+      },
+      "global_cosine": {
+        "difference": 0.004704119589000822,
+        "high": 0.00877405012189665,
+        "images": 476,
+        "low": 0.0006651022259617695
+      },
+      "global_cosine_deployable": {
+        "difference": 0.0043555018951205735,
+        "high": 0.00838320195312717,
+        "images": 476,
+        "low": 0.00032265608121930287
+      },
+      "global_pairwise": {
+        "difference": 0.01678685086036549,
+        "high": 0.036468742333595545,
+        "images": 476,
+        "low": -0.004339263481514704
+      },
+      "global_pairwise_deployable": {
+        "difference": 0.01899729333803052,
+        "high": 0.03708527935270058,
+        "images": 476,
+        "low": 0.0007492822795366967
+      },
+      "spatial_cosine": {
+        "difference": 0.0008533634117118691,
+        "high": 0.003431215206096872,
+        "images": 476,
+        "low": -0.0017758163630099166
+      },
+      "spatial_cosine_deployable": {
+        "difference": 0.0011466243980216373,
+        "high": 0.0037392130869518697,
+        "images": 476,
+        "low": -0.0015358609532787725
+      },
+      "spatial_pairwise": {
+        "difference": 0.005666824323492273,
+        "high": 0.025536234508387417,
+        "images": 476,
+        "low": -0.014712568018063695
+      },
+      "spatial_pairwise_deployable": {
+        "difference": 0.008704134632571307,
+        "high": 0.026412614950781257,
+        "images": 476,
+        "low": -0.008741871156946282
+      }
+    },
+    "recurrent - shuffled_inmortal": {
+      "active/cosine_with_previous_image": {
+        "difference": 0.0018576357650220826,
+        "high": 0.00924166459558473,
+        "images": 474,
+        "low": -0.005639682134336519
+      },
+      "active/global_cosine_deployable": {
+        "difference": 0.008246218344869955,
+        "high": 0.01578921884879255,
+        "images": 474,
+        "low": 0.0008116961250488703
+      },
+      "active/global_pairwise_deployable": {
+        "difference": 0.027289953245224666,
+        "high": 0.059669680876130796,
+        "images": 474,
+        "low": -0.005345215648936655
+      },
+      "active_1/cosine_with_previous_image": {
+        "difference": 0.0010578776591597223,
+        "high": 0.009695390811171288,
+        "images": 473,
+        "low": -0.00833363077462007
+      },
+      "active_1/global_cosine_deployable": {
+        "difference": 0.005303108215087879,
+        "high": 0.013677440540560857,
+        "images": 473,
+        "low": -0.00384488818708248
+      },
+      "active_1/global_pairwise_deployable": {
+        "difference": 0.01183487018117441,
+        "high": 0.0484244975649277,
+        "images": 473,
+        "low": -0.027017136866396122
+      },
+      "active_2/cosine_with_previous_image": {
+        "difference": 0.0024126436023969,
+        "high": 0.010773428487625823,
+        "images": 474,
+        "low": -0.0058219777902279776
+      },
+      "active_2/global_cosine_deployable": {
+        "difference": 0.010242703244510551,
+        "high": 0.01897706458001703,
+        "images": 474,
+        "low": 0.0015055219645273993
+      },
+      "active_2/global_pairwise_deployable": {
+        "difference": 0.03894736759270294,
+        "high": 0.07543292928502777,
+        "images": 474,
+        "low": 0.0016069868886018105
+      },
+      "fixation/cosine_with_previous_image": {
+        "difference": -0.0012271803507113062,
+        "high": 0.005074087528635279,
+        "images": 472,
+        "low": -0.007763097232246215
+      },
+      "fixation/global_cosine_deployable": {
+        "difference": 0.005654680026194612,
+        "high": 0.011905337805719318,
+        "images": 472,
+        "low": -0.0010363069814613001
+      },
+      "fixation/global_pairwise_deployable": {
+        "difference": 0.019004459348691386,
+        "high": 0.04691598950822094,
+        "images": 472,
+        "low": -0.009657699457701235
+      },
+      "fixation_1/cosine_with_previous_image": {
+        "difference": 0.007187713000641417,
+        "high": 0.015632924550760978,
+        "images": 469,
+        "low": -0.0017987899376011923
+      },
+      "fixation_1/global_cosine_deployable": {
+        "difference": 0.009701838919412353,
+        "high": 0.01747816796361186,
+        "images": 469,
+        "low": 0.0015544690544839139
+      },
+      "fixation_1/global_pairwise_deployable": {
+        "difference": 0.03614408819914373,
+        "high": 0.07071293603890995,
+        "images": 469,
+        "low": -0.0008669070820056044
+      },
+      "fixation_2/cosine_with_previous_image": {
+        "difference": -0.003043167624559443,
+        "high": 0.005437924025059372,
+        "images": 472,
+        "low": -0.012454771963308242
+      },
+      "fixation_2/global_cosine_deployable": {
+        "difference": 0.009796127981320813,
+        "high": 0.0180828008812337,
+        "images": 472,
+        "low": 0.0010908283896411777
+      },
+      "fixation_2/global_pairwise_deployable": {
+        "difference": 0.03869758925195468,
+        "high": 0.07553746431308274,
+        "images": 472,
+        "low": 0.0006287914842872296
+      },
+      "fixation_3/cosine_with_previous_image": {
+        "difference": -0.004818571874829757,
+        "high": 0.0023991092385704034,
+        "images": 472,
+        "low": -0.012177228097515978
+      },
+      "fixation_3/global_cosine_deployable": {
+        "difference": 0.0009383123485097872,
+        "high": 0.008969526123890998,
+        "images": 472,
+        "low": -0.0070747232030157
+      },
+      "fixation_3/global_pairwise_deployable": {
+        "difference": -0.0004958358651163882,
+        "high": 0.03433612107778076,
+        "images": 472,
+        "low": -0.03521977977690387
+      },
+      "global_cosine": {
+        "difference": 0.006431221733530409,
+        "high": 0.012102786873548743,
+        "images": 476,
+        "low": 0.0008306744776881811
+      },
+      "global_cosine_deployable": {
+        "difference": 0.006657245850950597,
+        "high": 0.012379406295664084,
+        "images": 476,
+        "low": 0.0010602684900222468
+      },
+      "global_pairwise": {
+        "difference": 0.022249151904936454,
+        "high": 0.04398040492248599,
+        "images": 476,
+        "low": 0.00034937811881995313
+      },
+      "global_pairwise_deployable": {
+        "difference": 0.022968480837087527,
+        "high": 0.04744841703158966,
+        "images": 476,
+        "low": -0.0016260670549592114
+      },
+      "spatial_cosine": {
+        "difference": 0.0008879709624813317,
+        "high": 0.002608000640642753,
+        "images": 476,
+        "low": -0.0008338703148371643
+      },
+      "spatial_cosine_deployable": {
+        "difference": 0.0009274387672607021,
+        "high": 0.0026210842175058485,
+        "images": 476,
+        "low": -0.0007764914438924562
+      },
+      "spatial_pairwise": {
+        "difference": 0.01342208364388856,
+        "high": 0.03166404970122179,
+        "images": 476,
+        "low": -0.004637590694461469
+      },
+      "spatial_pairwise_deployable": {
+        "difference": 0.01137031692208028,
+        "high": 0.03420860412572712,
+        "images": 476,
+        "low": -0.01143523727033456
+      }
+    },
+    "recurrent - shuffled_recurrent": {
+      "active/cosine_with_previous_image": {
+        "difference": 0.0017272077681583194,
+        "high": 0.00911079065680766,
+        "images": 474,
+        "low": -0.005873005402347457
+      },
+      "active/global_cosine_deployable": {
+        "difference": 0.007980755512368815,
+        "high": 0.015463444681289809,
+        "images": 474,
+        "low": 0.0004091053666409724
+      },
+      "active/global_pairwise_deployable": {
+        "difference": 0.026606706396772224,
+        "high": 0.05881315990077376,
+        "images": 474,
+        "low": -0.005967316318581039
+      },
+      "active_1/cosine_with_previous_image": {
+        "difference": 0.0006516727158134256,
+        "high": 0.009062495322018884,
+        "images": 473,
+        "low": -0.008572405514043478
+      },
+      "active_1/global_cosine_deployable": {
+        "difference": 0.0049554571882480985,
+        "high": 0.013357638443247206,
+        "images": 473,
+        "low": -0.003884420295351285
+      },
+      "active_1/global_pairwise_deployable": {
+        "difference": 0.011808166796258842,
+        "high": 0.04861299431475222,
+        "images": 473,
+        "low": -0.026918660302746873
+      },
+      "active_2/cosine_with_previous_image": {
+        "difference": 0.0025360583993783103,
+        "high": 0.010843082091523988,
+        "images": 474,
+        "low": -0.0055977193649366045
+      },
+      "active_2/global_cosine_deployable": {
+        "difference": 0.010119861720290963,
+        "high": 0.018830801553794328,
+        "images": 474,
+        "low": 0.0013446650557948929
+      },
+      "active_2/global_pairwise_deployable": {
+        "difference": 0.037932489491716216,
+        "high": 0.07472851302490452,
+        "images": 474,
+        "low": -5.1186793338397127e-05
+      },
+      "fixation/cosine_with_previous_image": {
+        "difference": -0.0011001196835916177,
+        "high": 0.0052356329511448725,
+        "images": 472,
+        "low": -0.007577334527212961
+      },
+      "fixation/global_cosine_deployable": {
+        "difference": 0.00539145509271401,
+        "high": 0.011766120266484353,
+        "images": 472,
+        "low": -0.001237273723641807
+      },
+      "fixation/global_pairwise_deployable": {
+        "difference": 0.018579689853188003,
+        "high": 0.046174230305109656,
+        "images": 472,
+        "low": -0.009988512371924557
+      },
+      "fixation_1/cosine_with_previous_image": {
+        "difference": 0.007147442982859735,
+        "high": 0.015427787009656895,
+        "images": 469,
+        "low": -0.0016890950752784615
+      },
+      "fixation_1/global_cosine_deployable": {
+        "difference": 0.008983957982346066,
+        "high": 0.016908977255458507,
+        "images": 469,
+        "low": 0.0007773542046315596
+      },
+      "fixation_1/global_pairwise_deployable": {
+        "difference": 0.03396251613397334,
+        "high": 0.06915991185570573,
+        "images": 469,
+        "low": -0.003510829847631678
+      },
+      "fixation_2/cosine_with_previous_image": {
+        "difference": -0.0028533061563779235,
+        "high": 0.005756708222783713,
+        "images": 472,
+        "low": -0.012008864109989421
+      },
+      "fixation_2/global_cosine_deployable": {
+        "difference": 0.009121087508501043,
+        "high": 0.017462026640677617,
+        "images": 472,
+        "low": 0.00046545282405578155
+      },
+      "fixation_2/global_pairwise_deployable": {
+        "difference": 0.0387466530931198,
+        "high": 0.07536195015250625,
+        "images": 472,
+        "low": 0.0008004021909782444
+      },
+      "fixation_3/cosine_with_previous_image": {
+        "difference": -0.004586176494581066,
+        "high": 0.0026710726567180628,
+        "images": 472,
+        "low": -0.01182389074977534
+      },
+      "fixation_3/global_cosine_deployable": {
+        "difference": 0.0009632375988106925,
+        "high": 0.008956069205654948,
+        "images": 472,
+        "low": -0.006843399026847641
+      },
+      "fixation_3/global_pairwise_deployable": {
+        "difference": -0.0007589944338394434,
+        "high": 0.03447645256969298,
+        "images": 472,
+        "low": -0.03531725744395859
+      },
+      "global_cosine": {
+        "difference": 0.006179297206813052,
+        "high": 0.011683410483798585,
+        "images": 476,
+        "low": 0.0006631291212501276
+      },
+      "global_cosine_deployable": {
+        "difference": 0.006372217381320035,
+        "high": 0.011953774334464597,
+        "images": 476,
+        "low": 0.000861953096498458
+      },
+      "global_pairwise": {
+        "difference": 0.021551083144592063,
+        "high": 0.04281531935831266,
+        "images": 476,
+        "low": 0.0004851483567809767
+      },
+      "global_pairwise_deployable": {
+        "difference": 0.022275762129970053,
+        "high": 0.04656764493788591,
+        "images": 476,
+        "low": -0.002117682909976839
+      },
+      "spatial_cosine": {
+        "difference": 0.0008836145689851663,
+        "high": 0.002632772909173003,
+        "images": 476,
+        "low": -0.0008456927694099041
+      },
+      "spatial_cosine_deployable": {
+        "difference": 0.0009440865154036557,
+        "high": 0.002675600860115934,
+        "images": 476,
+        "low": -0.0007637766944488435
+      },
+      "spatial_pairwise": {
+        "difference": 0.012437563628649985,
+        "high": 0.030702057985090254,
+        "images": 476,
+        "low": -0.005467521992503478
+      },
+      "spatial_pairwise_deployable": {
+        "difference": 0.010927507973292103,
+        "high": 0.03428196931675988,
+        "images": 476,
+        "low": -0.011918336031283916
+      }
+    },
+    "recurrent - stateless": {
+      "active/cosine_with_previous_image": {
+        "difference": 0.0012836035555680494,
+        "high": 0.0031001531271695063,
+        "images": 474,
+        "low": -0.0005884464468675012
+      },
+      "active/global_cosine_deployable": {
+        "difference": 0.0009247942206432777,
+        "high": 0.002687447972207803,
+        "images": 474,
+        "low": -0.0009377861220036593
+      },
+      "active/global_pairwise_deployable": {
+        "difference": 0.001194019441698507,
+        "high": 0.008729550776329878,
+        "images": 474,
+        "low": -0.006845360043368259
+      },
+      "active_1/cosine_with_previous_image": {
+        "difference": 0.0017769010511106845,
+        "high": 0.004046281031332909,
+        "images": 473,
+        "low": -0.0004023940068862576
+      },
+      "active_1/global_cosine_deployable": {
+        "difference": 3.6995001452291745e-05,
+        "high": 0.002277534577137067,
+        "images": 473,
+        "low": -0.0023344172150276633
+      },
+      "active_1/global_pairwise_deployable": {
+        "difference": 0.0012061860546249163,
+        "high": 0.010993991489768278,
+        "images": 473,
+        "low": -0.008529655433734426
+      },
+      "active_2/cosine_with_previous_image": {
+        "difference": 0.0008847136836388946,
+        "high": 0.003388037621832004,
+        "images": 474,
+        "low": -0.0017026732018377577
+      },
+      "active_2/global_cosine_deployable": {
+        "difference": 0.0018538188170602364,
+        "high": 0.004220331528441162,
+        "images": 474,
+        "low": -0.0005178424919747162
+      },
+      "active_2/global_pairwise_deployable": {
+        "difference": 0.0014634706425767409,
+        "high": 0.012046914792890781,
+        "images": 474,
+        "low": -0.008739340803605595
+      },
+      "fixation/cosine_with_previous_image": {
+        "difference": -7.902528981462639e-06,
+        "high": 0.0014633607688766214,
+        "images": 472,
+        "low": -0.001514691859664179
+      },
+      "fixation/global_cosine_deployable": {
+        "difference": -7.19101545167426e-05,
+        "high": 0.0013949270536837792,
+        "images": 472,
+        "low": -0.001573008640723465
+      },
+      "fixation/global_pairwise_deployable": {
+        "difference": 2.126088208061111e-05,
+        "high": 0.006410277923095521,
+        "images": 472,
+        "low": -0.006793357444779769
+      },
+      "fixation_1/cosine_with_previous_image": {
+        "difference": 0.0014818041284542793,
+        "high": 0.003910731323319536,
+        "images": 469,
+        "low": -0.0010846933120487333
+      },
+      "fixation_1/global_cosine_deployable": {
+        "difference": -5.051337613432265e-05,
+        "high": 0.0023463656552441723,
+        "images": 469,
+        "low": -0.0024666454923003593
+      },
+      "fixation_1/global_pairwise_deployable": {
+        "difference": -0.0025900584548266964,
+        "high": 0.008336884062935796,
+        "images": 469,
+        "low": -0.0137864424984084
+      },
+      "fixation_2/cosine_with_previous_image": {
+        "difference": 0.0006714000108146693,
+        "high": 0.0027113820735209246,
+        "images": 472,
+        "low": -0.0015043106018881299
+      },
+      "fixation_2/global_cosine_deployable": {
+        "difference": -0.0003907104689722597,
+        "high": 0.0018457627881015434,
+        "images": 472,
+        "low": -0.002689923602982594
+      },
+      "fixation_2/global_pairwise_deployable": {
+        "difference": -0.0016592333124855817,
+        "high": 0.008204948829518522,
+        "images": 472,
+        "low": -0.01251717294424267
+      },
+      "fixation_3/cosine_with_previous_image": {
+        "difference": -0.0012250046926816282,
+        "high": 0.000995528943245401,
+        "images": 472,
+        "low": -0.0034341376278770428
+      },
+      "fixation_3/global_cosine_deployable": {
+        "difference": 0.0002385327149521937,
+        "high": 0.0023641849199639124,
+        "images": 472,
+        "low": -0.002015428443331275
+      },
+      "fixation_3/global_pairwise_deployable": {
+        "difference": 0.0031110628976323516,
+        "high": 0.012705825000875075,
+        "images": 472,
+        "low": -0.006698705162326831
+      },
+      "global_cosine": {
+        "difference": 0.00011847010138081226,
+        "high": 0.0014199315903402113,
+        "images": 476,
+        "low": -0.0011521796133551723
+      },
+      "global_cosine_deployable": {
+        "difference": 0.0001360892096049704,
+        "high": 0.0014199782762773215,
+        "images": 476,
+        "low": -0.0011472084125617307
+      },
+      "global_pairwise": {
+        "difference": 0.00012936816215753616,
+        "high": 0.005816085416705855,
+        "images": 476,
+        "low": -0.005729790846628992
+      },
+      "global_pairwise_deployable": {
+        "difference": -7.076487392366162e-05,
+        "high": 0.005373300969728868,
+        "images": 476,
+        "low": -0.005768147453810334
+      },
+      "spatial_cosine": {
+        "difference": 0.00010140658801459913,
+        "high": 0.00047594743151897485,
+        "images": 476,
+        "low": -0.0002645197928568314
+      },
+      "spatial_cosine_deployable": {
+        "difference": 6.057346757848328e-05,
+        "high": 0.00042788242198444357,
+        "images": 476,
+        "low": -0.00029925181400852134
+      },
+      "spatial_pairwise": {
+        "difference": 0.001339872196918967,
+        "high": 0.006763588191353295,
+        "images": 476,
+        "low": -0.003767729262967094
+      },
+      "spatial_pairwise_deployable": {
+        "difference": 0.0008103352262168551,
+        "high": 0.0058912841876556515,
+        "images": 476,
+        "low": -0.004212305699857106
+      }
+    },
+    "stateless - pretrained_readout": {
+      "active/cosine_with_previous_image": {
+        "difference": -0.0036510677741966235,
+        "high": 0.0016680243508841936,
+        "images": 474,
+        "low": -0.009196880612308361
+      },
+      "active/global_cosine_deployable": {
+        "difference": 0.005594790196907477,
+        "high": 0.011196683813682634,
+        "images": 474,
+        "low": 4.694339817492335e-05
+      },
+      "active/global_pairwise_deployable": {
+        "difference": 0.029123546055265286,
+        "high": 0.05358627385678589,
+        "images": 474,
+        "low": 0.004141739803024481
+      },
+      "active_1/cosine_with_previous_image": {
+        "difference": -0.0018094137264710968,
+        "high": 0.004967727120874652,
+        "images": 473,
+        "low": -0.009096601216002401
+      },
+      "active_1/global_cosine_deployable": {
+        "difference": 0.0035211987326799815,
+        "high": 0.010441463693127774,
+        "images": 473,
+        "low": -0.004006766837560838
+      },
+      "active_1/global_pairwise_deployable": {
+        "difference": 0.018301991655256984,
+        "high": 0.04960164693016832,
+        "images": 473,
+        "low": -0.01627817666492805
+      },
+      "active_2/cosine_with_previous_image": {
+        "difference": -0.005796537803336664,
+        "high": 0.0012410881968027419,
+        "images": 474,
+        "low": -0.012943154937778758
+      },
+      "active_2/global_cosine_deployable": {
+        "difference": 0.006646333926923196,
+        "high": 0.013542454913496784,
+        "images": 474,
+        "low": -0.0004601770594179677
+      },
+      "active_2/global_pairwise_deployable": {
+        "difference": 0.03550965819932238,
+        "high": 0.06757633326897389,
+        "images": 474,
+        "low": 0.0019550831116075767
+      },
+      "fixation/cosine_with_previous_image": {
+        "difference": -0.002842889769612167,
+        "high": 0.0013843194667923979,
+        "images": 472,
+        "low": -0.007174737883613869
+      },
+      "fixation/global_cosine_deployable": {
+        "difference": 0.0030760738883222746,
+        "high": 0.007197269130642284,
+        "images": 472,
+        "low": -0.0011073029124957627
+      },
+      "fixation/global_pairwise_deployable": {
+        "difference": 0.011432649163623987,
+        "high": 0.03074059468209953,
+        "images": 472,
+        "low": -0.007911015715302717
+      },
+      "fixation_1/cosine_with_previous_image": {
+        "difference": -0.005050840958861559,
+        "high": 0.001764898304318658,
+        "images": 469,
+        "low": -0.012220475907938412
+      },
+      "fixation_1/global_cosine_deployable": {
+        "difference": 0.007029386421443144,
+        "high": 0.013674727749977526,
+        "images": 469,
+        "low": 0.00018014369619591265
+      },
+      "fixation_1/global_pairwise_deployable": {
+        "difference": 0.03309168464847719,
+        "high": 0.0661737154637064,
+        "images": 469,
+        "low": -0.0005565020638996601
+      },
+      "fixation_2/cosine_with_previous_image": {
+        "difference": -0.004227179917506874,
+        "high": 0.002758546477534915,
+        "images": 472,
+        "low": -0.01119906257409346
+      },
+      "fixation_2/global_cosine_deployable": {
+        "difference": 0.00164084956523473,
+        "high": 0.008769339688013255,
+        "images": 472,
+        "low": -0.005997501552547428
+      },
+      "fixation_2/global_pairwise_deployable": {
+        "difference": 0.011757358656091205,
+        "high": 0.0454919693675839,
+        "images": 472,
+        "low": -0.02354694441971132
+      },
+      "fixation_3/cosine_with_previous_image": {
+        "difference": -0.0007365513586381311,
+        "high": 0.004992015255623501,
+        "images": 472,
+        "low": -0.006269562728854297
+      },
+      "fixation_3/global_cosine_deployable": {
+        "difference": 0.001320038653290594,
+        "high": 0.006817512673524876,
+        "images": 472,
+        "low": -0.004103423478309555
+      },
+      "fixation_3/global_pairwise_deployable": {
+        "difference": -0.001099464878187343,
+        "high": 0.024877581537548592,
+        "images": 472,
+        "low": -0.026691809811203157
+      },
+      "global_cosine": {
+        "difference": 0.004585649487620009,
+        "high": 0.008019717540740266,
+        "images": 476,
+        "low": 0.0011302770811706712
+      },
+      "global_cosine_deployable": {
+        "difference": 0.004219412685515602,
+        "high": 0.007599441578250045,
+        "images": 476,
+        "low": 0.0006562698861982047
+      },
+      "global_pairwise": {
+        "difference": 0.01665748269820795,
+        "high": 0.03545593089681594,
+        "images": 476,
+        "low": -0.0022808102533376277
+      },
+      "global_pairwise_deployable": {
+        "difference": 0.01906805821195418,
+        "high": 0.034865256669078054,
+        "images": 476,
+        "low": 0.0028054427500872363
+      },
+      "spatial_cosine": {
+        "difference": 0.0007519568236972701,
+        "high": 0.0031969046258715638,
+        "images": 476,
+        "low": -0.0017861522105561182
+      },
+      "spatial_cosine_deployable": {
+        "difference": 0.001086050930443154,
+        "high": 0.0035493483730472623,
+        "images": 476,
+        "low": -0.0015182311381501665
+      },
+      "spatial_pairwise": {
+        "difference": 0.004326952126573303,
+        "high": 0.022905560128864827,
+        "images": 476,
+        "low": -0.01470194711496367
+      },
+      "spatial_pairwise_deployable": {
+        "difference": 0.00789379940635445,
+        "high": 0.023378836530036758,
+        "images": 476,
+        "low": -0.007903709060752117
+      }
+    },
+    "stateless - shuffled_inmortal": {
+      "active/cosine_with_previous_image": {
+        "difference": 0.0005740322094540333,
+        "high": 0.0074453448156797325,
+        "images": 474,
+        "low": -0.006615726330851167
+      },
+      "active/global_cosine_deployable": {
+        "difference": 0.007321424124226677,
+        "high": 0.014657286843578868,
+        "images": 474,
+        "low": 0.00021306117861083075
+      },
+      "active/global_pairwise_deployable": {
+        "difference": 0.026095933803526157,
+        "high": 0.05773448762228468,
+        "images": 474,
+        "low": -0.005568325833932255
+      },
+      "active_1/cosine_with_previous_image": {
+        "difference": -0.0007190233919509622,
+        "high": 0.007837423037498374,
+        "images": 473,
+        "low": -0.009715911074335752
+      },
+      "active_1/global_cosine_deployable": {
+        "difference": 0.005266113213635587,
+        "high": 0.013909973075906756,
+        "images": 473,
+        "low": -0.0037634818403426374
+      },
+      "active_1/global_pairwise_deployable": {
+        "difference": 0.010628684126549492,
+        "high": 0.04760275712476973,
+        "images": 473,
+        "low": -0.027519528696955384
+      },
+      "active_2/cosine_with_previous_image": {
+        "difference": 0.0015279299187580054,
+        "high": 0.00960640466093176,
+        "images": 474,
+        "low": -0.006488392988312204
+      },
+      "active_2/global_cosine_deployable": {
+        "difference": 0.008388884427450314,
+        "high": 0.017077061479907764,
+        "images": 474,
+        "low": -0.00030590368536465994
+      },
+      "active_2/global_pairwise_deployable": {
+        "difference": 0.037483896950126196,
+        "high": 0.07362468947149525,
+        "images": 474,
+        "low": -0.0007363977012880743
+      },
+      "fixation/cosine_with_previous_image": {
+        "difference": -0.0012192778217298438,
+        "high": 0.004666926377915939,
+        "images": 472,
+        "low": -0.007362012025425563
+      },
+      "fixation/global_cosine_deployable": {
+        "difference": 0.005726590180711355,
+        "high": 0.011568799518271517,
+        "images": 472,
+        "low": -0.0003723773917081013
+      },
+      "fixation/global_pairwise_deployable": {
+        "difference": 0.018983198466610774,
+        "high": 0.044651667032453955,
+        "images": 472,
+        "low": -0.007290399609880766
+      },
+      "fixation_1/cosine_with_previous_image": {
+        "difference": 0.005705908872187138,
+        "high": 0.014320907190214708,
+        "images": 469,
+        "low": -0.003503477624106183
+      },
+      "fixation_1/global_cosine_deployable": {
+        "difference": 0.009752352295546675,
+        "high": 0.01751737296359111,
+        "images": 469,
+        "low": 0.0016527049040902398
+      },
+      "fixation_1/global_pairwise_deployable": {
+        "difference": 0.038734146653970424,
+        "high": 0.0729764300114564,
+        "images": 469,
+        "low": 0.0022702275499352003
+      },
+      "fixation_2/cosine_with_previous_image": {
+        "difference": -0.003714567635374112,
+        "high": 0.004676291244094627,
+        "images": 472,
+        "low": -0.012688243433697961
+      },
+      "fixation_2/global_cosine_deployable": {
+        "difference": 0.010186838450293072,
+        "high": 0.01865018772066647,
+        "images": 472,
+        "low": 0.0016798518662206766
+      },
+      "fixation_2/global_pairwise_deployable": {
+        "difference": 0.04035682256444026,
+        "high": 0.07880296260118484,
+        "images": 472,
+        "low": 0.0025725915049344805
+      },
+      "fixation_3/cosine_with_previous_image": {
+        "difference": -0.0035935671821481284,
+        "high": 0.0034540011564318596,
+        "images": 472,
+        "low": -0.010721982355344821
+      },
+      "fixation_3/global_cosine_deployable": {
+        "difference": 0.0006997796335575917,
+        "high": 0.008082432311970743,
+        "images": 472,
+        "low": -0.00692306657609172
+      },
+      "fixation_3/global_pairwise_deployable": {
+        "difference": -0.0036068987627487416,
+        "high": 0.029189915464675326,
+        "images": 472,
+        "low": -0.03610541105617658
+      },
+      "global_cosine": {
+        "difference": 0.006312751632149597,
+        "high": 0.011521273900362977,
+        "images": 476,
+        "low": 0.0011716494706316154
+      },
+      "global_cosine_deployable": {
+        "difference": 0.006521156641345626,
+        "high": 0.011779614151205998,
+        "images": 476,
+        "low": 0.0013648332625504373
+      },
+      "global_pairwise": {
+        "difference": 0.02211978374277892,
+        "high": 0.042884206240486125,
+        "images": 476,
+        "low": 0.0011555920475844203
+      },
+      "global_pairwise_deployable": {
+        "difference": 0.02303924571101119,
+        "high": 0.0452937641931476,
+        "images": 476,
+        "low": 0.0006070962851466863
+      },
+      "spatial_cosine": {
+        "difference": 0.0007865643744667325,
+        "high": 0.002410740527572756,
+        "images": 476,
+        "low": -0.00080332491151254
+      },
+      "spatial_cosine_deployable": {
+        "difference": 0.0008668652996822189,
+        "high": 0.0025111670924981336,
+        "images": 476,
+        "low": -0.0007043555819791344
+      },
+      "spatial_pairwise": {
+        "difference": 0.012082211446969594,
+        "high": 0.030049428189528875,
+        "images": 476,
+        "low": -0.005618625347699674
+      },
+      "spatial_pairwise_deployable": {
+        "difference": 0.010559981695863425,
+        "high": 0.031766158716291744,
+        "images": 476,
+        "low": -0.009621957167446397
+      }
+    },
+    "stateless - shuffled_recurrent": {
+      "active/cosine_with_previous_image": {
+        "difference": 0.0004436042125902703,
+        "high": 0.00724695928826398,
+        "images": 474,
+        "low": -0.006736441327494477
+      },
+      "active/global_cosine_deployable": {
+        "difference": 0.007055961291725537,
+        "high": 0.01445199748113007,
+        "images": 474,
+        "low": 3.40213899662933e-05
+      },
+      "active/global_pairwise_deployable": {
+        "difference": 0.025412686955073722,
+        "high": 0.05667421614015069,
+        "images": 474,
+        "low": -0.006314475541481155
+      },
+      "active_1/cosine_with_previous_image": {
+        "difference": -0.001125228335297259,
+        "high": 0.007282938687258788,
+        "images": 473,
+        "low": -0.010096781364795663
+      },
+      "active_1/global_cosine_deployable": {
+        "difference": 0.004918462186795807,
+        "high": 0.013325217724226446,
+        "images": 473,
+        "low": -0.004104953371140964
+      },
+      "active_1/global_pairwise_deployable": {
+        "difference": 0.010601980741633925,
+        "high": 0.04597885640176607,
+        "images": 473,
+        "low": -0.028556358640970187
+      },
+      "active_2/cosine_with_previous_image": {
+        "difference": 0.0016513447157394158,
+        "high": 0.009703973574880188,
+        "images": 474,
+        "low": -0.0063516210383349515
+      },
+      "active_2/global_cosine_deployable": {
+        "difference": 0.008266042903230726,
+        "high": 0.016975191224195482,
+        "images": 474,
+        "low": -0.0004590176508363084
+      },
+      "active_2/global_pairwise_deployable": {
+        "difference": 0.03646901884913947,
+        "high": 0.07299411126141303,
+        "images": 474,
+        "low": -0.0017349537886396237
+      },
+      "fixation/cosine_with_previous_image": {
+        "difference": -0.0010922171546101551,
+        "high": 0.004674192830926547,
+        "images": 472,
+        "low": -0.007172265639017672
+      },
+      "fixation/global_cosine_deployable": {
+        "difference": 0.005463365247230754,
+        "high": 0.011168465659133401,
+        "images": 472,
+        "low": -0.0005383218058104934
+      },
+      "fixation/global_pairwise_deployable": {
+        "difference": 0.018558428971107394,
+        "high": 0.043980128040305676,
+        "images": 472,
+        "low": -0.007593823364846365
+      },
+      "fixation_1/cosine_with_previous_image": {
+        "difference": 0.005665638854405456,
+        "high": 0.0143734388913004,
+        "images": 469,
+        "low": -0.003343907762284099
+      },
+      "fixation_1/global_cosine_deployable": {
+        "difference": 0.009034471358480388,
+        "high": 0.016834530132951265,
+        "images": 469,
+        "low": 0.00087563917054477
+      },
+      "fixation_1/global_pairwise_deployable": {
+        "difference": 0.036552574588800034,
+        "high": 0.07107743004809565,
+        "images": 469,
+        "low": -0.000315114833525757
+      },
+      "fixation_2/cosine_with_previous_image": {
+        "difference": -0.003524706167192593,
+        "high": 0.005019860754161479,
+        "images": 472,
+        "low": -0.01264324891040599
+      },
+      "fixation_2/global_cosine_deployable": {
+        "difference": 0.009511797977473303,
+        "high": 0.018093884713978346,
+        "images": 472,
+        "low": 0.0011692997945104608
+      },
+      "fixation_2/global_pairwise_deployable": {
+        "difference": 0.04040588640560538,
+        "high": 0.07841123512046314,
+        "images": 472,
+        "low": 0.002918041374344948
+      },
+      "fixation_3/cosine_with_previous_image": {
+        "difference": -0.003361171801899438,
+        "high": 0.003700408153692195,
+        "images": 472,
+        "low": -0.010372844875950003
+      },
+      "fixation_3/global_cosine_deployable": {
+        "difference": 0.0007247048838584984,
+        "high": 0.008174373877105186,
+        "images": 472,
+        "low": -0.006855955999258262
+      },
+      "fixation_3/global_pairwise_deployable": {
+        "difference": -0.0038700573314717946,
+        "high": 0.02915926754032655,
+        "images": 472,
+        "low": -0.036766112483722184
+      },
+      "global_cosine": {
+        "difference": 0.0060608271054322415,
+        "high": 0.011200932997113826,
+        "images": 476,
+        "low": 0.0009553346503537041
+      },
+      "global_cosine_deployable": {
+        "difference": 0.0062361281717150645,
+        "high": 0.011395111272060684,
+        "images": 476,
+        "low": 0.0011323416656149057
+      },
+      "global_pairwise": {
+        "difference": 0.021421714982434528,
+        "high": 0.04154392842465743,
+        "images": 476,
+        "low": 0.0012634879304450142
+      },
+      "global_pairwise_deployable": {
+        "difference": 0.022346527003893717,
+        "high": 0.04490829191200075,
+        "images": 476,
+        "low": 0.00022906670198530703
+      },
+      "spatial_cosine": {
+        "difference": 0.0007822079809705668,
+        "high": 0.0024363869278404018,
+        "images": 476,
+        "low": -0.0008172749339801815
+      },
+      "spatial_cosine_deployable": {
+        "difference": 0.0008835130478251724,
+        "high": 0.0025347551117533788,
+        "images": 476,
+        "low": -0.0007080281357691822
+      },
+      "spatial_pairwise": {
+        "difference": 0.01109769143173102,
+        "high": 0.028978751179325773,
+        "images": 476,
+        "low": -0.006897949089824247
+      },
+      "spatial_pairwise_deployable": {
+        "difference": 0.010117172747075248,
+        "high": 0.03164063910419651,
+        "images": 476,
+        "low": -0.010307756941355604
+      }
+    }
+  },
+  "schema": "stage8_1_nod_eval_v1",
+  "scores": {
+    "inmortal": {
+      "active/cosine_with_previous_image": {
+        "images": 474,
+        "mean": -0.0009699656670479534,
+        "se": 0.00270268023416889
+      },
+      "active/global_cosine_deployable": {
+        "images": 474,
+        "mean": 0.006794356810434625,
+        "se": 0.0027367325815796195
+      },
+      "active/global_pairwise_deployable": {
+        "images": 474,
+        "mean": 0.5251484412474638,
+        "se": 0.011585166708585642
+      },
+      "active_1/cosine_with_previous_image": {
+        "images": 473,
+        "mean": -0.002010853771104558,
+        "se": 0.0031949683067799264
+      },
+      "active_1/global_cosine_deployable": {
+        "images": 473,
+        "mean": 0.00599458516451351,
+        "se": 0.003198664708846354
+      },
+      "active_1/global_pairwise_deployable": {
+        "images": 473,
+        "mean": 0.522194302989363,
+        "se": 0.013401013186765069
+      },
+      "active_2/cosine_with_previous_image": {
+        "images": 474,
+        "mean": -0.0004263092696918214,
+        "se": 0.00300808911178999
+      },
+      "active_2/global_cosine_deployable": {
+        "images": 474,
+        "mean": 0.0067913878133386875,
+        "se": 0.0030046714084413315
+      },
+      "active_2/global_pairwise_deployable": {
+        "images": 474,
+        "mean": 0.5248212515679089,
+        "se": 0.013196469933171064
+      },
+      "fixation/cosine_with_previous_image": {
+        "images": 472,
+        "mean": -0.0034020997667066903,
+        "se": 0.0022678715527381997
+      },
+      "fixation/global_cosine_deployable": {
+        "images": 472,
+        "mean": 0.0011263858147690963,
+        "se": 0.0023443484841175603
+      },
+      "fixation/global_pairwise_deployable": {
+        "images": 472,
+        "mean": 0.5054903587547399,
+        "se": 0.010002830127599838
+      },
+      "fixation_1/cosine_with_previous_image": {
+        "images": 469,
+        "mean": -0.0013448614979595709,
+        "se": 0.003009250004985381
+      },
+      "fixation_1/global_cosine_deployable": {
+        "images": 469,
+        "mean": 0.004815509772674838,
+        "se": 0.00313419328042681
+      },
+      "fixation_1/global_pairwise_deployable": {
+        "images": 469,
+        "mean": 0.5209292104757671,
+        "se": 0.013620937107228568
+      },
+      "fixation_2/cosine_with_previous_image": {
+        "images": 472,
+        "mean": -0.006124718705196154,
+        "se": 0.003205995871443182
+      },
+      "fixation_2/global_cosine_deployable": {
+        "images": 472,
+        "mean": 0.00030675810422369485,
+        "se": 0.00300459335695541
+      },
+      "fixation_2/global_pairwise_deployable": {
+        "images": 472,
+        "mean": 0.499549533350993,
+        "se": 0.013150403889039713
+      },
+      "fixation_3/cosine_with_previous_image": {
+        "images": 472,
+        "mean": -0.0029497238038512902,
+        "se": 0.0026808469250868775
+      },
+      "fixation_3/global_cosine_deployable": {
+        "images": 472,
+        "mean": -0.0012744763650007988,
+        "se": 0.0027925695346219756
+      },
+      "fixation_3/global_pairwise_deployable": {
+        "images": 472,
+        "mean": 0.4979326721849078,
+        "se": 0.011979830260339807
+      },
+      "global_cosine": {
+        "images": 476,
+        "mean": 0.0036122753011675235,
+        "se": 0.0020385730720450562
+      },
+      "global_cosine_deployable": {
+        "images": 476,
+        "mean": 0.0032150411504433905,
+        "se": 0.002047611662869104
+      },
+      "global_pairwise": {
+        "images": 476,
+        "mean": 0.5134371758789337,
+        "se": 0.009488076284394567
+      },
+      "global_pairwise_deployable": {
+        "images": 476,
+        "mean": 0.5132906017463509,
+        "se": 0.008630621499637666
+      },
+      "spatial_cosine": {
+        "images": 476,
+        "mean": 0.0004751436620649855,
+        "se": 0.000607082268667735
+      },
+      "spatial_cosine_deployable": {
+        "images": 476,
+        "mean": 0.0005590525293716134,
+        "se": 0.0006112325738533405
+      },
+      "spatial_pairwise": {
+        "images": 476,
+        "mean": 0.5078133058516967,
+        "se": 0.01029486607627395
+      },
+      "spatial_pairwise_deployable": {
+        "images": 476,
+        "mean": 0.5065911861995951,
+        "se": 0.008112584447504392
+      }
+    },
+    "pretrained_readout": {
+      "active/cosine_with_previous_image": {
+        "images": 474,
+        "mean": 0.0005494880483619365,
+        "se": 0.0018521631890731707
+      },
+      "active/global_cosine_deployable": {
+        "images": 474,
+        "mean": 0.0006673225517182985,
+        "se": 0.0018784491312706158
+      },
+      "active/global_pairwise_deployable": {
+        "images": 474,
+        "mean": 0.49742544307235925,
+        "se": 0.009386483117984516
+      },
+      "active_1/cosine_with_previous_image": {
+        "images": 473,
+        "mean": -0.002292432759772301,
+        "se": 0.00255821817908974
+      },
+      "active_1/global_cosine_deployable": {
+        "images": 473,
+        "mean": 0.0031821018431422324,
+        "se": 0.0026928620863182397
+      },
+      "active_1/global_pairwise_deployable": {
+        "images": 473,
+        "mean": 0.5065405807333819,
+        "se": 0.013359568938614019
+      },
+      "active_2/cosine_with_previous_image": {
+        "images": 474,
+        "mean": 0.0031866578243767156,
+        "se": 0.002589387574089962
+      },
+      "active_2/global_cosine_deployable": {
+        "images": 474,
+        "mean": -0.0016914607111152401,
+        "se": 0.0024057849176677584
+      },
+      "active_2/global_pairwise_deployable": {
+        "images": 474,
+        "mean": 0.4891050647205441,
+        "se": 0.012542631108901957
+      },
+      "fixation/cosine_with_previous_image": {
+        "images": 472,
+        "mean": -0.0006396620158723682,
+        "se": 0.001545593776199743
+      },
+      "fixation/global_cosine_deployable": {
+        "images": 472,
+        "mean": -0.0008303323482415811,
+        "se": 0.0014864196380186365
+      },
+      "fixation/global_pairwise_deployable": {
+        "images": 472,
+        "mean": 0.4980242568578592,
+        "se": 0.007608652504202495
+      },
+      "fixation_1/cosine_with_previous_image": {
+        "images": 469,
+        "mean": 0.001827968152930964,
+        "se": 0.0027116683614044033
+      },
+      "fixation_1/global_cosine_deployable": {
+        "images": 469,
+        "mean": -0.0014203359886233423,
+        "se": 0.002528370308138739
+      },
+      "fixation_1/global_pairwise_deployable": {
+        "images": 469,
+        "mean": 0.4946201541530552,
+        "se": 0.013506103083567419
+      },
+      "fixation_2/cosine_with_previous_image": {
+        "images": 472,
+        "mean": -0.002194136756046091,
+        "se": 0.0024941204630503544
+      },
+      "fixation_2/global_cosine_deployable": {
+        "images": 472,
+        "mean": 0.0005693333859800092,
+        "se": 0.002587381568100418
+      },
+      "fixation_2/global_pairwise_deployable": {
+        "images": 472,
+        "mean": 0.4969357947929431,
+        "se": 0.012963301568175123
+      },
+      "fixation_3/cosine_with_previous_image": {
+        "images": 472,
+        "mean": -0.0012926431709839987,
+        "se": 0.002019293525908594
+      },
+      "fixation_3/global_cosine_deployable": {
+        "images": 472,
+        "mean": -0.0018731987478387796,
+        "se": 0.0019916972042208964
+      },
+      "fixation_3/global_pairwise_deployable": {
+        "images": 472,
+        "mean": 0.4977222945183347,
+        "se": 0.010293769615926106
+      },
+      "global_cosine": {
+        "images": 476,
+        "mean": -0.00033496060110998474,
+        "se": 0.0012539863425064972
+      },
+      "global_cosine_deployable": {
+        "images": 476,
+        "mean": -0.0003098819585356427,
+        "se": 0.0012476695324197754
+      },
+      "global_pairwise": {
+        "images": 476,
+        "mean": 0.49831002101349847,
+        "se": 0.009874022585597171
+      },
+      "global_pairwise_deployable": {
+        "images": 476,
+        "mean": 0.4978580816369765,
+        "se": 0.006281000775359567
+      },
+      "spatial_cosine": {
+        "images": 476,
+        "mean": -0.0003838431049570286,
+        "se": 0.0013532453913676567
+      },
+      "spatial_cosine_deployable": {
+        "images": 476,
+        "mean": -0.0006032459352235992,
+        "se": 0.0013641917085105313
+      },
+      "spatial_pairwise": {
+        "images": 476,
+        "mean": 0.5020021391575601,
+        "se": 0.011100839129390321
+      },
+      "spatial_pairwise_deployable": {
+        "images": 476,
+        "mean": 0.49766325618223506,
+        "se": 0.006245474630407152
+      }
+    },
+    "recurrent": {
+      "active/cosine_with_previous_image": {
+        "images": 474,
+        "mean": -0.0018179761702666372,
+        "se": 0.0026854394541612624
+      },
+      "active/global_cosine_deployable": {
+        "images": 474,
+        "mean": 0.007186906969269053,
+        "se": 0.0027144804634919193
+      },
+      "active/global_pairwise_deployable": {
+        "images": 474,
+        "mean": 0.527743008569323,
+        "se": 0.011675069327673628
+      },
+      "active_1/cosine_with_previous_image": {
+        "images": 473,
+        "mean": -0.0023249454351327134,
+        "se": 0.003149107730252774
+      },
+      "active_1/global_cosine_deployable": {
+        "images": 473,
+        "mean": 0.006740295577274505,
+        "se": 0.0031723274988047336
+      },
+      "active_1/global_pairwise_deployable": {
+        "images": 473,
+        "mean": 0.5260487584432638,
+        "se": 0.013447761036986132
+      },
+      "active_2/cosine_with_previous_image": {
+        "images": 474,
+        "mean": -0.001725166295321053,
+        "se": 0.0029677419120959364
+      },
+      "active_2/global_cosine_deployable": {
+        "images": 474,
+        "mean": 0.0068086920328681915,
+        "se": 0.0029371249401322725
+      },
+      "active_2/global_pairwise_deployable": {
+        "images": 474,
+        "mean": 0.5260781935624432,
+        "se": 0.01315379044348422
+      },
+      "fixation/cosine_with_previous_image": {
+        "images": 472,
+        "mean": -0.003490454314465998,
+        "se": 0.0022873232588278146
+      },
+      "fixation/global_cosine_deployable": {
+        "images": 472,
+        "mean": 0.002173831385563951,
+        "se": 0.002352419476155024
+      },
+      "fixation/global_pairwise_deployable": {
+        "images": 472,
+        "mean": 0.5094781669035637,
+        "se": 0.010164296523109786
+      },
+      "fixation_1/cosine_with_previous_image": {
+        "images": 469,
+        "mean": -0.0017410686774763154,
+        "se": 0.0029692152642998237
+      },
+      "fixation_1/global_cosine_deployable": {
+        "images": 469,
+        "mean": 0.005558537056685479,
+        "se": 0.003106842735275777
+      },
+      "fixation_1/global_pairwise_deployable": {
+        "images": 469,
+        "mean": 0.5251217803467058,
+        "se": 0.013649216659811845
+      },
+      "fixation_2/cosine_with_previous_image": {
+        "images": 472,
+        "mean": -0.0057499166627382955,
+        "se": 0.0031822883945404013
+      },
+      "fixation_2/global_cosine_deployable": {
+        "images": 472,
+        "mean": 0.0018194724822424794,
+        "se": 0.0029822003701698574
+      },
+      "fixation_2/global_pairwise_deployable": {
+        "images": 472,
+        "mean": 0.5070339201365487,
+        "se": 0.013195743783017876
+      },
+      "fixation_3/cosine_with_previous_image": {
+        "images": 472,
+        "mean": -0.0032541992223037585,
+        "se": 0.0026858999443055676
+      },
+      "fixation_3/global_cosine_deployable": {
+        "images": 472,
+        "mean": -0.00031462737959599103,
+        "se": 0.0027949706002093314
+      },
+      "fixation_3/global_pairwise_deployable": {
+        "images": 472,
+        "mean": 0.4997338925377797,
+        "se": 0.012069369823037666
+      },
+      "global_cosine": {
+        "images": 476,
+        "mean": 0.0043691589878908366,
+        "se": 0.002035780275293982
+      },
+      "global_cosine_deployable": {
+        "images": 476,
+        "mean": 0.004045619936584931,
+        "se": 0.002042360600539827
+      },
+      "global_pairwise": {
+        "images": 476,
+        "mean": 0.5150968718738639,
+        "se": 0.00986416870496083
+      },
+      "global_pairwise_deployable": {
+        "images": 476,
+        "mean": 0.516855374975007,
+        "se": 0.008729649177728506
+      },
+      "spatial_cosine": {
+        "images": 476,
+        "mean": 0.0004695203067548406,
+        "se": 0.0006214874800487719
+      },
+      "spatial_cosine_deployable": {
+        "images": 476,
+        "mean": 0.0005433784627980382,
+        "se": 0.0006262441533037088
+      },
+      "spatial_pairwise": {
+        "images": 476,
+        "mean": 0.5076689634810523,
+        "se": 0.01048481603973699
+      },
+      "spatial_pairwise_deployable": {
+        "images": 476,
+        "mean": 0.5063673908148063,
+        "se": 0.008230132597481003
+      }
+    },
+    "shuffled_inmortal": {
+      "active/cosine_with_previous_image": {
+        "images": 474,
+        "mean": -0.0036756119352887202,
+        "se": 0.002725760296450541
+      },
+      "active/global_cosine_deployable": {
+        "images": 474,
+        "mean": -0.0010593113756009,
+        "se": 0.0026292667053846234
+      },
+      "active/global_pairwise_deployable": {
+        "images": 474,
+        "mean": 0.5004530553240983,
+        "se": 0.01146958600069446
+      },
+      "active_1/cosine_with_previous_image": {
+        "images": 473,
+        "mean": -0.0033828230942924355,
+        "se": 0.0031381858195374005
+      },
+      "active_1/global_cosine_deployable": {
+        "images": 473,
+        "mean": 0.0014371873621866265,
+        "se": 0.002990816169403119
+      },
+      "active_1/global_pairwise_deployable": {
+        "images": 473,
+        "mean": 0.5142138882620895,
+        "se": 0.013218458301721943
+      },
+      "active_2/cosine_with_previous_image": {
+        "images": 474,
+        "mean": -0.004137809897717953,
+        "se": 0.0031120723275680547
+      },
+      "active_2/global_cosine_deployable": {
+        "images": 474,
+        "mean": -0.0034340112116423584,
+        "se": 0.0029690206179980596
+      },
+      "active_2/global_pairwise_deployable": {
+        "images": 474,
+        "mean": 0.4871308259697403,
+        "se": 0.013008167201249381
+      },
+      "fixation/cosine_with_previous_image": {
+        "images": 472,
+        "mean": -0.0022632739637546916,
+        "se": 0.0022785988944075118
+      },
+      "fixation/global_cosine_deployable": {
+        "images": 472,
+        "mean": -0.0034808486406306617,
+        "se": 0.0023204201556436426
+      },
+      "fixation/global_pairwise_deployable": {
+        "images": 472,
+        "mean": 0.49047370755487246,
+        "se": 0.010019157811237132
+      },
+      "fixation_1/cosine_with_previous_image": {
+        "images": 469,
+        "mean": -0.008928781678117732,
+        "se": 0.0030216906170023954
+      },
+      "fixation_1/global_cosine_deployable": {
+        "images": 469,
+        "mean": -0.004143301862726874,
+        "se": 0.003062417490914716
+      },
+      "fixation_1/global_pairwise_deployable": {
+        "images": 469,
+        "mean": 0.488977692147562,
+        "se": 0.013483284318165875
+      },
+      "fixation_2/cosine_with_previous_image": {
+        "images": 472,
+        "mean": -0.0027067490381788525,
+        "se": 0.003033439833239895
+      },
+      "fixation_2/global_cosine_deployable": {
+        "images": 472,
+        "mean": -0.007976655499078333,
+        "se": 0.0031173051802923
+      },
+      "fixation_2/global_pairwise_deployable": {
+        "images": 472,
+        "mean": 0.46833633088459403,
+        "se": 0.013654085392301079
+      },
+      "fixation_3/cosine_with_previous_image": {
+        "images": 472,
+        "mean": 0.0015643726525259982,
+        "se": 0.0027708736829414648
+      },
+      "fixation_3/global_cosine_deployable": {
+        "images": 472,
+        "mean": -0.0012529397281057777,
+        "se": 0.002819574889319915
+      },
+      "fixation_3/global_pairwise_deployable": {
+        "images": 472,
+        "mean": 0.500229728402896,
+        "se": 0.01216342266605669
+      },
+      "global_cosine": {
+        "images": 476,
+        "mean": -0.0020620627456395717,
+        "se": 0.0019661576613157665
+      },
+      "global_cosine_deployable": {
+        "images": 476,
+        "mean": -0.0026116259143656667,
+        "se": 0.0019981932115247045
+      },
+      "global_pairwise": {
+        "images": 476,
+        "mean": 0.4928477199689275,
+        "se": 0.009615407507647921
+      },
+      "global_pairwise_deployable": {
+        "images": 476,
+        "mean": 0.4938868941379195,
+        "se": 0.00864824308621469
+      },
+      "spatial_cosine": {
+        "images": 476,
+        "mean": -0.00041845065572649107,
+        "se": 0.0006245675804390305
+      },
+      "spatial_cosine_deployable": {
+        "images": 476,
+        "mean": -0.00038406030446266366,
+        "se": 0.0006294766715839643
+      },
+      "spatial_pairwise": {
+        "images": 476,
+        "mean": 0.49424687983716376,
+        "se": 0.009951507475900304
+      },
+      "spatial_pairwise_deployable": {
+        "images": 476,
+        "mean": 0.49499707389272607,
+        "se": 0.008261142282126266
+      }
+    },
+    "shuffled_recurrent": {
+      "active/cosine_with_previous_image": {
+        "images": 474,
+        "mean": -0.0035451839384249553,
+        "se": 0.0026921626091163994
+      },
+      "active/global_cosine_deployable": {
+        "images": 474,
+        "mean": -0.0007938485430997604,
+        "se": 0.0026000757177385833
+      },
+      "active/global_pairwise_deployable": {
+        "images": 474,
+        "mean": 0.5011363021725508,
+        "se": 0.011474006209669284
+      },
+      "active_1/cosine_with_previous_image": {
+        "images": 473,
+        "mean": -0.0029766181509461387,
+        "se": 0.0030762575264859315
+      },
+      "active_1/global_cosine_deployable": {
+        "images": 473,
+        "mean": 0.0017848383890264068,
+        "se": 0.0029334146199801042
+      },
+      "active_1/global_pairwise_deployable": {
+        "images": 473,
+        "mean": 0.514240591647005,
+        "se": 0.013175342495621028
+      },
+      "active_2/cosine_with_previous_image": {
+        "images": 474,
+        "mean": -0.004261224694699363,
+        "se": 0.003069685915195763
+      },
+      "active_2/global_cosine_deployable": {
+        "images": 474,
+        "mean": -0.0033111696874227703,
+        "se": 0.002952407233811855
+      },
+      "active_2/global_pairwise_deployable": {
+        "images": 474,
+        "mean": 0.488145704070727,
+        "se": 0.012981889543918917
+      },
+      "fixation/cosine_with_previous_image": {
+        "images": 472,
+        "mean": -0.0023903346308743805,
+        "se": 0.002280736250135358
+      },
+      "fixation/global_cosine_deployable": {
+        "images": 472,
+        "mean": -0.0032176237071500587,
+        "se": 0.002315917920659942
+      },
+      "fixation/global_pairwise_deployable": {
+        "images": 472,
+        "mean": 0.49089847705037576,
+        "se": 0.010118946774763155
+      },
+      "fixation_1/cosine_with_previous_image": {
+        "images": 469,
+        "mean": -0.00888851166033605,
+        "se": 0.002985069095389961
+      },
+      "fixation_1/global_cosine_deployable": {
+        "images": 469,
+        "mean": -0.003425420925660587,
+        "se": 0.003051194482726423
+      },
+      "fixation_1/global_pairwise_deployable": {
+        "images": 469,
+        "mean": 0.49115926421273237,
+        "se": 0.013581678691803026
+      },
+      "fixation_2/cosine_with_previous_image": {
+        "images": 472,
+        "mean": -0.0028966105063603716,
+        "se": 0.002978245918234611
+      },
+      "fixation_2/global_cosine_deployable": {
+        "images": 472,
+        "mean": -0.007301615026258564,
+        "se": 0.0030740433629229684
+      },
+      "fixation_2/global_pairwise_deployable": {
+        "images": 472,
+        "mean": 0.4682872670434289,
+        "se": 0.013637883779535757
+      },
+      "fixation_3/cosine_with_previous_image": {
+        "images": 472,
+        "mean": 0.0013319772722773088,
+        "se": 0.002756594380003564
+      },
+      "fixation_3/global_cosine_deployable": {
+        "images": 472,
+        "mean": -0.0012778649784066834,
+        "se": 0.0027891545305898354
+      },
+      "fixation_3/global_pairwise_deployable": {
+        "images": 472,
+        "mean": 0.5004928869716192,
+        "se": 0.012203441472654565
+      },
+      "global_cosine": {
+        "images": 476,
+        "mean": -0.0018101382189222158,
+        "se": 0.001965349070386553
+      },
+      "global_cosine_deployable": {
+        "images": 476,
+        "mean": -0.0023265974447351035,
+        "se": 0.001996360163233814
+      },
+      "global_pairwise": {
+        "images": 476,
+        "mean": 0.49354578872927185,
+        "se": 0.009928875460759726
+      },
+      "global_pairwise_deployable": {
+        "images": 476,
+        "mean": 0.4945796128450369,
+        "se": 0.008717529524481613
+      },
+      "spatial_cosine": {
+        "images": 476,
+        "mean": -0.0004140942622303254,
+        "se": 0.0006374697318982016
+      },
+      "spatial_cosine_deployable": {
+        "images": 476,
+        "mean": -0.00040070805260561724,
+        "se": 0.0006435312919010407
+      },
+      "spatial_pairwise": {
+        "images": 476,
+        "mean": 0.49523139985240233,
+        "se": 0.010220591470157152
+      },
+      "spatial_pairwise_deployable": {
+        "images": 476,
+        "mean": 0.4954398828415143,
+        "se": 0.008388640727016387
+      }
+    },
+    "stateless": {
+      "active/cosine_with_previous_image": {
+        "images": 474,
+        "mean": -0.0031015797258346863,
+        "se": 0.0024087473066852104
+      },
+      "active/global_cosine_deployable": {
+        "images": 474,
+        "mean": 0.006262112748625775,
+        "se": 0.002507539341824496
+      },
+      "active/global_pairwise_deployable": {
+        "images": 474,
+        "mean": 0.5265489891276245,
+        "se": 0.01069920867839544
+      },
+      "active_1/cosine_with_previous_image": {
+        "images": 473,
+        "mean": -0.004101846486243398,
+        "se": 0.0031540008268200193
+      },
+      "active_1/global_cosine_deployable": {
+        "images": 473,
+        "mean": 0.006703300575822214,
+        "se": 0.003281148729570239
+      },
+      "active_1/global_pairwise_deployable": {
+        "images": 473,
+        "mean": 0.524842572388639,
+        "se": 0.013683481172665645
+      },
+      "active_2/cosine_with_previous_image": {
+        "images": 474,
+        "mean": -0.0026098799789599477,
+        "se": 0.0029713522143868854
+      },
+      "active_2/global_cosine_deployable": {
+        "images": 474,
+        "mean": 0.004954873215807955,
+        "se": 0.0029154688141332843
+      },
+      "active_2/global_pairwise_deployable": {
+        "images": 474,
+        "mean": 0.5246147229198664,
+        "se": 0.012954781892224291
+      },
+      "fixation/cosine_with_previous_image": {
+        "images": 472,
+        "mean": -0.0034825517854845346,
+        "se": 0.0020025373014659477
+      },
+      "fixation/global_cosine_deployable": {
+        "images": 472,
+        "mean": 0.0022457415400806936,
+        "se": 0.0020052179662616546
+      },
+      "fixation/global_pairwise_deployable": {
+        "images": 472,
+        "mean": 0.5094569060214833,
+        "se": 0.008784176296245469
+      },
+      "fixation_1/cosine_with_previous_image": {
+        "images": 469,
+        "mean": -0.0032228728059305947,
+        "se": 0.0029980672034833284
+      },
+      "fixation_1/global_cosine_deployable": {
+        "images": 469,
+        "mean": 0.005609050432819802,
+        "se": 0.0030675780956242286
+      },
+      "fixation_1/global_pairwise_deployable": {
+        "images": 469,
+        "mean": 0.5277118388015324,
+        "se": 0.013540449328202501
+      },
+      "fixation_2/cosine_with_previous_image": {
+        "images": 472,
+        "mean": -0.006421316673552965,
+        "se": 0.0032364993004289216
+      },
+      "fixation_2/global_cosine_deployable": {
+        "images": 472,
+        "mean": 0.002210182951214739,
+        "se": 0.0029818975696771573
+      },
+      "fixation_2/global_pairwise_deployable": {
+        "images": 472,
+        "mean": 0.5086931534490343,
+        "se": 0.013241497850556956
+      },
+      "fixation_3/cosine_with_previous_image": {
+        "images": 472,
+        "mean": -0.0020291945296221302,
+        "se": 0.0025217325256013316
+      },
+      "fixation_3/global_cosine_deployable": {
+        "images": 472,
+        "mean": -0.0005531600945481852,
+        "se": 0.00249883600247989
+      },
+      "fixation_3/global_pairwise_deployable": {
+        "images": 472,
+        "mean": 0.4966228296401474,
+        "se": 0.010927371004087591
+      },
+      "global_cosine": {
+        "images": 476,
+        "mean": 0.004250688886510024,
+        "se": 0.00172162377786764
+      },
+      "global_cosine_deployable": {
+        "images": 476,
+        "mean": 0.003909530726979959,
+        "se": 0.001731384314642567
+      },
+      "global_pairwise": {
+        "images": 476,
+        "mean": 0.5149675037117064,
+        "se": 0.00877405717190375
+      },
+      "global_pairwise_deployable": {
+        "images": 476,
+        "mean": 0.5169261398489307,
+        "se": 0.007467646378163508
+      },
+      "spatial_cosine": {
+        "images": 476,
+        "mean": 0.0003681137187402414,
+        "se": 0.0005573997282364546
+      },
+      "spatial_cosine_deployable": {
+        "images": 476,
+        "mean": 0.00048280499521955513,
+        "se": 0.0005589352360680199
+      },
+      "spatial_pairwise": {
+        "images": 476,
+        "mean": 0.5063290912841334,
+        "se": 0.009502099547311958
+      },
+      "spatial_pairwise_deployable": {
+        "images": 476,
+        "mean": 0.5055570555885894,
+        "se": 0.00704092094335872
+      }
+    }
+  },
+  "stage": "only_final",
+  "sub_03_read": false,
+  "subjects": [
+    "nod-sub-01"
+  ],
+  "test_runs_read": false,
+  "validation_runs": [
+    7,
+    10,
+    23,
+    26
+  ]
+}

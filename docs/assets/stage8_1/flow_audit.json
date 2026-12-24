@@ -1,0 +1,75 @@
+{
+  "checkpoint": "epoch_2.pt",
+  "flow": {
+    "global": {
+      "evidence": 1.0525691509246826,
+      "levels": {
+        "0.25": {
+          "clean_error": 0.7338842749595642,
+          "error_of_the_noisy_input": 0.07052388042211533,
+          "velocity_loss": 11.742148399353027
+        },
+        "0.5": {
+          "clean_error": 0.7441977858543396,
+          "error_of_the_noisy_input": 0.2820955216884613,
+          "velocity_loss": 2.9767911434173584
+        },
+        "0.75": {
+          "clean_error": 0.8268792629241943,
+          "error_of_the_noisy_input": 0.6347149014472961,
+          "velocity_loss": 1.4700075387954712
+        },
+        "1.0": {
+          "clean_error": 1.04457426071167,
+          "error_of_the_noisy_input": 1.1283820867538452,
+          "velocity_loss": 1.04457426071167
+        }
+      },
+      "mean_image": 1.0113791227340698,
+      "output": 1.0569801330566406,
+      "rms_around_mean": {
+        "evidence": 0.23487868905067444,
+        "output": 0.2541557550430298,
+        "start": 0.1965157687664032,
+        "target": 1.0056734085083008
+      },
+      "start": 1.0386687517166138
+    },
+    "spatial": {
+      "evidence": 0.9941891431808472,
+      "levels": {
+        "0.25": {
+          "clean_error": 0.7556924223899841,
+          "error_of_the_noisy_input": 0.0677332952618599,
+          "velocity_loss": 12.091078758239746
+        },
+        "0.5": {
+          "clean_error": 0.7619703412055969,
+          "error_of_the_noisy_input": 0.2709331810474396,
+          "velocity_loss": 3.0478813648223877
+        },
+        "0.75": {
+          "clean_error": 0.8223329186439514,
+          "error_of_the_noisy_input": 0.6095995903015137,
+          "velocity_loss": 1.4619251489639282
+        },
+        "1.0": {
+          "clean_error": 0.9976394772529602,
+          "error_of_the_noisy_input": 1.0837327241897583,
+          "velocity_loss": 0.9976394772529602
+        }
+      },
+      "mean_image": 0.9909590482711792,
+      "output": 0.9968898892402649,
+      "rms_around_mean": {
+        "evidence": 0.06607767194509506,
+        "output": 0.08359707146883011,
+        "start": 0.05912899598479271,
+        "target": 0.9954692721366882
+      },
+      "start": 0.993603527545929
+    }
+  },
+  "schema": "stage8_1b_flow_v1",
+  "updates": 311
+}

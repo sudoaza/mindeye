@@ -1,0 +1,306 @@
+{
+  "runs": [
+    {
+      "best_epoch": 7,
+      "input": "published_zero_phase",
+      "labels": "true",
+      "pairwise": 0.5416216848393249,
+      "seed": 33,
+      "target": "dinov2_large"
+    },
+    {
+      "best_epoch": 0,
+      "input": "published_zero_phase",
+      "labels": "shuffled",
+      "pairwise": 0.5132741372485516,
+      "seed": 33,
+      "target": "dinov2_large"
+    },
+    {
+      "best_epoch": 3,
+      "input": "published_zero_phase",
+      "labels": "true",
+      "pairwise": 0.5387023642448451,
+      "seed": 34,
+      "target": "dinov2_large"
+    },
+    {
+      "best_epoch": 3,
+      "input": "published_zero_phase",
+      "labels": "shuffled",
+      "pairwise": 0.5234895102378639,
+      "seed": 34,
+      "target": "dinov2_large"
+    },
+    {
+      "best_epoch": 3,
+      "input": "published_zero_phase",
+      "labels": "true",
+      "pairwise": 0.5446264709057541,
+      "seed": 35,
+      "target": "dinov2_large"
+    },
+    {
+      "best_epoch": 1,
+      "input": "published_zero_phase",
+      "labels": "shuffled",
+      "pairwise": 0.527231998272698,
+      "seed": 35,
+      "target": "dinov2_large"
+    },
+    {
+      "best_epoch": 4,
+      "input": "causal_native",
+      "labels": "true",
+      "pairwise": 0.5472714023534493,
+      "seed": 33,
+      "target": "dinov2_large"
+    },
+    {
+      "best_epoch": 0,
+      "input": "causal_native",
+      "labels": "shuffled",
+      "pairwise": 0.5117537514844004,
+      "seed": 33,
+      "target": "dinov2_large"
+    },
+    {
+      "best_epoch": 5,
+      "input": "causal_native",
+      "labels": "true",
+      "pairwise": 0.5383470078088453,
+      "seed": 34,
+      "target": "dinov2_large"
+    },
+    {
+      "best_epoch": 1,
+      "input": "causal_native",
+      "labels": "shuffled",
+      "pairwise": 0.5225268991327504,
+      "seed": 34,
+      "target": "dinov2_large"
+    },
+    {
+      "best_epoch": 3,
+      "input": "causal_native",
+      "labels": "true",
+      "pairwise": 0.5436188779732988,
+      "seed": 35,
+      "target": "dinov2_large"
+    },
+    {
+      "best_epoch": 2,
+      "input": "causal_native",
+      "labels": "shuffled",
+      "pairwise": 0.5442621181042858,
+      "seed": 35,
+      "target": "dinov2_large"
+    },
+    {
+      "best_epoch": 4,
+      "input": "causal_things_montage",
+      "labels": "true",
+      "pairwise": 0.5857758465579905,
+      "seed": 33,
+      "target": "dinov2_large"
+    },
+    {
+      "best_epoch": 12,
+      "input": "causal_things_montage",
+      "labels": "shuffled",
+      "pairwise": 0.5140658174097664,
+      "seed": 33,
+      "target": "dinov2_large"
+    },
+    {
+      "best_epoch": 4,
+      "input": "causal_things_montage",
+      "labels": "true",
+      "pairwise": 0.5788756342437654,
+      "seed": 34,
+      "target": "dinov2_large"
+    },
+    {
+      "best_epoch": 14,
+      "input": "causal_things_montage",
+      "labels": "shuffled",
+      "pairwise": 0.5334979668214042,
+      "seed": 34,
+      "target": "dinov2_large"
+    },
+    {
+      "best_epoch": 3,
+      "input": "causal_things_montage",
+      "labels": "true",
+      "pairwise": 0.5861357011767245,
+      "seed": 35,
+      "target": "dinov2_large"
+    },
+    {
+      "best_epoch": 2,
+      "input": "causal_things_montage",
+      "labels": "shuffled",
+      "pairwise": 0.5317526719205441,
+      "seed": 35,
+      "target": "dinov2_large"
+    },
+    {
+      "best_epoch": 8,
+      "input": "causal_things_montage",
+      "labels": "true",
+      "pairwise": 0.5429621432941092,
+      "seed": 33,
+      "target": "base_rae_global"
+    },
+    {
+      "best_epoch": 0,
+      "input": "causal_things_montage",
+      "labels": "shuffled",
+      "pairwise": 0.4840764331210191,
+      "seed": 33,
+      "target": "base_rae_global"
+    },
+    {
+      "best_epoch": 4,
+      "input": "causal_things_montage",
+      "labels": "true",
+      "pairwise": 0.533952283277556,
+      "seed": 34,
+      "target": "base_rae_global"
+    },
+    {
+      "best_epoch": 1,
+      "input": "causal_things_montage",
+      "labels": "shuffled",
+      "pairwise": 0.5313838209363416,
+      "seed": 34,
+      "target": "base_rae_global"
+    },
+    {
+      "best_epoch": 7,
+      "input": "causal_things_montage",
+      "labels": "true",
+      "pairwise": 0.5362778437511246,
+      "seed": 35,
+      "target": "base_rae_global"
+    },
+    {
+      "best_epoch": 2,
+      "input": "causal_things_montage",
+      "labels": "shuffled",
+      "pairwise": 0.5192297311885998,
+      "seed": 35,
+      "target": "base_rae_global"
+    },
+    {
+      "best_epoch": 6,
+      "input": "causal_things_montage",
+      "labels": "true",
+      "pairwise": 0.6073671236820326,
+      "seed": 33,
+      "target": "base_l06_global"
+    },
+    {
+      "best_epoch": 1,
+      "input": "causal_things_montage",
+      "labels": "shuffled",
+      "pairwise": 0.4994332289754939,
+      "seed": 33,
+      "target": "base_l06_global"
+    },
+    {
+      "best_epoch": 4,
+      "input": "causal_things_montage",
+      "labels": "true",
+      "pairwise": 0.5959552340854296,
+      "seed": 34,
+      "target": "base_l06_global"
+    },
+    {
+      "best_epoch": 1,
+      "input": "causal_things_montage",
+      "labels": "shuffled",
+      "pairwise": 0.505051459210479,
+      "seed": 34,
+      "target": "base_l06_global"
+    },
+    {
+      "best_epoch": 3,
+      "input": "causal_things_montage",
+      "labels": "true",
+      "pairwise": 0.5990859692684156,
+      "seed": 35,
+      "target": "base_l06_global"
+    },
+    {
+      "best_epoch": 4,
+      "input": "causal_things_montage",
+      "labels": "shuffled",
+      "pairwise": 0.5320495519809997,
+      "seed": 35,
+      "target": "base_l06_global"
+    }
+  ],
+  "schema": "stage8_1b_baseline_v1",
+  "selection": "best epoch on the validation images, as in Stage 6",
+  "table": {
+    "causal_native, dinov2_large, shuffled labels": {
+      "max": 0.5442621181042858,
+      "mean": 0.5261809229071455,
+      "min": 0.5117537514844004
+    },
+    "causal_native, dinov2_large, true labels": {
+      "max": 0.5472714023534493,
+      "mean": 0.5430790960451978,
+      "min": 0.5383470078088453
+    },
+    "causal_things_montage, base_l06_global, shuffled labels": {
+      "max": 0.5320495519809997,
+      "mean": 0.5121780800556576,
+      "min": 0.4994332289754939
+    },
+    "causal_things_montage, base_l06_global, true labels": {
+      "max": 0.6073671236820326,
+      "mean": 0.6008027756786259,
+      "min": 0.5959552340854296
+    },
+    "causal_things_montage, base_rae_global, shuffled labels": {
+      "max": 0.5313838209363416,
+      "mean": 0.5115633284153202,
+      "min": 0.4840764331210191
+    },
+    "causal_things_montage, base_rae_global, true labels": {
+      "max": 0.5429621432941092,
+      "mean": 0.5377307567742632,
+      "min": 0.533952283277556
+    },
+    "causal_things_montage, dinov2_large, shuffled labels": {
+      "max": 0.5334979668214042,
+      "mean": 0.5264388187172382,
+      "min": 0.5140658174097664
+    },
+    "causal_things_montage, dinov2_large, true labels": {
+      "max": 0.5861357011767245,
+      "mean": 0.5835957273261602,
+      "min": 0.5788756342437654
+    },
+    "published_zero_phase, dinov2_large, shuffled labels": {
+      "max": 0.527231998272698,
+      "mean": 0.5213318819197045,
+      "min": 0.5132741372485516
+    },
+    "published_zero_phase, dinov2_large, true labels": {
+      "max": 0.5446264709057541,
+      "mean": 0.5416501733299747,
+      "min": 0.5387023642448451
+    }
+  },
+  "trials": {
+    "train": 2125,
+    "validation": 472
+  },
+  "window_ms": [
+    0,
+    500
+  ]
+}

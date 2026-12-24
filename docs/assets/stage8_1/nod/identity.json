@@ -1,0 +1,12 @@
+{
+  "identical_files": [],
+  "identical_files_in_training_and_validation": [],
+  "images": {
+    "nod/train": 4375,
+    "nod/validation": 1000,
+    "things/train": 11275,
+    "things/validation": 1144
+  },
+  "not_opened": "reserved and sealed THINGS images, NOD sub-03, NOD runs 8, 9, 24, 25, 27-32",
+  "schema": "stage8_1b_identity_v1"
+}
