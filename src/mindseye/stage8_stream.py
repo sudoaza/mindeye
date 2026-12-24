@@ -64,8 +64,8 @@ class Span:
     start: int
     stop: int
 
-    def updates(self, offset: int = 0) -> int:
-        return max(0, (self.stop - self.start - offset - WINDOW) // STRIDE + 1)
+    def updates(self, offset: int = 0, stride: int = STRIDE) -> int:
+        return max(0, (self.stop - self.start - offset - WINDOW) // stride + 1)
 
 
 def clean_spans(ev: Events, protected: Sequence[str], recordings: Sequence[int], valid_from: int = 0,
@@ -246,6 +246,7 @@ class Sequence8:
     row: np.ndarray  # event row of the target
     supervised: np.ndarray
     age: np.ndarray  # milliseconds between target onset and window end
+    stride: int = STRIDE
 
     def __len__(self) -> int:
         return len(self.image)
@@ -253,15 +254,15 @@ class Sequence8:
 
 def make_sequences(
     data: Recordings, spans: Sequence[Span], roles: Sequence[str], *, length: int | None, rng: np.random.Generator | None = None,
-    rule: TargetRule = NEAREST_500, offset: int = 0,
+    rule: TargetRule = NEAREST_500, offset: int = 0, stride: int = STRIDE,
 ) -> list[Sequence8]:
     """Cut spans into sequences. `rng` draws a random 5 ms grid offset per span; without it all start at `offset`."""
     out, ev = [], data.events
     for s in spans:
-        slack = min(STRIDE - DECIMATION, s.stop - s.start - WINDOW)
+        slack = min(stride - DECIMATION, s.stop - s.start - WINDOW)
         shift = offset if rng is None else DECIMATION * int(rng.integers(0, slack // DECIMATION + 1))
-        n = s.updates(shift)
-        starts = s.start + shift + STRIDE * np.arange(n)
+        n = s.updates(shift, stride)
+        starts = s.start + shift + stride * np.arange(n)
         good = window_quality(data.signals[s.rec], starts)
         row, ok = targets(ev, data.rows[s.rec], starts + WINDOW, roles, rule)
         breaks = np.flatnonzero(~good)
@@ -271,7 +272,7 @@ def make_sequences(
                 k = part[i : i + (length or len(part))]
                 if ok[k].any():
                     out.append(Sequence8(data.subject, s.rec, int(starts[k[0]]), np.where(ok[k], ev.image[row[k]], -1),
-                                         row[k], ok[k], starts[k] + WINDOW - ev.onset[row[k]]))
+                                         row[k], ok[k], starts[k] + WINDOW - ev.onset[row[k]], stride))
     return out
 
 
@@ -298,9 +299,9 @@ def collate(seqs: Sequence[Sequence8], data: Mapping[int, Recordings]) -> dict[s
         k = len(q)
         x, a = data[q.subject].signals[q.rec], q.start // DECIMATION
         for j in range(k):
-            out["eeg"][i, j] = x[:, a + j * STRIDE // DECIMATION :][:, :n]
+            out["eeg"][i, j] = x[:, a + j * q.stride // DECIMATION :][:, :n]
         out["alive"][i, :k], out["supervised"][i, :k], out["image"][i, :k], out["age"][i, :k] = True, q.supervised, q.image, q.age
-        out["end"][i, :k] = q.start + WINDOW + STRIDE * np.arange(k)
+        out["end"][i, :k] = q.start + WINDOW + q.stride * np.arange(k)
         out["presentation"][i, :k] = q.subject * 1_000_000 + q.row
     return out
 

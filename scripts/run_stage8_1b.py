@@ -47,8 +47,8 @@ SETTINGS = {
 }
 
 
-def identity(args: Any) -> None:
-    """Byte-identical files in training and validation, over all subjects and both data sets. Reserved and sealed THINGS images stay closed."""
+def image_files(args: Any) -> dict[tuple[str, str], dict[str, str]]:
+    """`(data set, split) -> image -> path` over all subjects. Reserved and sealed THINGS images stay closed."""
     train, validation = nod.split_images()
     t = torch.load(args.scratch / "targets.pt", weights_only=True)
     role = t["role"].numpy()
@@ -57,6 +57,12 @@ def identity(args: Any) -> None:
     for part, names in (("train", ("train_fit", "unused")), ("validation", ("dev_select",))):
         codes = [s80.ROLE[n] for n in names]
         parts["things", part] = {i: p for i, p in t["paths"].items() if role[int(i.removeprefix("stim-train")) - 1] in codes}
+    return parts
+
+
+def identity(args: Any) -> None:
+    """Byte-identical files in training and validation, over all subjects and both data sets."""
+    parts = image_files(args)
     files = [(key, i, p) for key, images in parts.items() for i, p in images.items()]
     with ThreadPoolExecutor(32) as pool:
         hashes = list(pool.map(lambda f: hashlib.sha256(Path(f[2]).read_bytes()).hexdigest(), files))

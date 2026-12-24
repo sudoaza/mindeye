@@ -114,6 +114,7 @@ def parse_args(phases: Sequence[str], out_dir: Path, scratch: Path, doc: str | N
     p = argparse.ArgumentParser(description=doc, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--phases", nargs="+", required=True, choices=list(phases))
     p.add_argument("--confirm-probe", default=None)
+    p.add_argument("--config", type=Path, default=None)
     p.add_argument("--out-dir", type=Path, default=out_dir)
     p.add_argument("--scratch", type=Path, default=scratch)
     p.add_argument("--checkpoint", type=Path, default=W / "stage7_6b_repair/run/selected_76b.pt")

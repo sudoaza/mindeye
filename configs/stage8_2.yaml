@@ -1,0 +1,8 @@
+# Stage 8.2A: continuous streams. Times in milliseconds.
+stream:
+  stride: 125          # neural update
+  slow_stride: 250     # fallback cadence
+  slow_fraction: 0.2   # of training segments, by a stable hash of segment and epoch
+  lanes: 4
+  chunk_ms: 2000       # truncated backpropagation: 16 updates at 125 ms, 8 at 250 ms
+  seed: 20261222
