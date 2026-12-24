@@ -5,7 +5,7 @@
 
 NOD sub-01 with the initialization, training windows, schedule and validation windows of Stage 8.1b. `reference` measures the
 existing layer 6 head and the finished 8.1b model, including its generated images. `control` changes only the DINO loss of
-8.1b and repeats its eight warmup epochs. `train` is the complete change, without generated-image feedback. `report` compares them image by image.
+8.1b, not even the scale of the layer 6 targets, and repeats its eight warmup epochs. `train` is the complete change, without generated-image feedback. `report` compares them image by image.
 """
 
 from __future__ import annotations
@@ -31,7 +31,8 @@ CONFIG = replace(
     loss_weights={"l06_cosine": 1.0, "l06_retrieval": 0.5, "l06_spatial_cosine": 0.25, "l06_mse": 0.10, "dino_velocity": 1.0, "dino_cosine": 0.5,
                   "dino_retrieval": 0.25, "ubm_velocity": 0.25, "ubm_repeat": 0.025, "clip": 0.0},
     learning_rates=dict(s81b.CONFIG.learning_rates) | {"l06_global": 3e-5, "l06_spatial": 1e-5, "l06_conditioning": 1e-4, "dino_diffusion": 1e-4})
-RUNS = {"reference": s81b.CONFIG, "control": CONTROL, "train": CONFIG}
+RUNS = {"reference": s81b.CONFIG, "control": CONTROL, "train": CONFIG, "final": CONFIG}
+RESCALED = {"train": ("l06",), "final": ("l06",)}  # targets of the training loss; scoring always uses the original scale
 PRIMARY = "active_1/global_pairwise_deployable"  # 375-625 ms, as in 8.1b
 SPATIAL = "active_1/spatial_pairwise_deployable"
 SPATIAL_MARGIN = 0.01  # largest loss of spatial identification that counts as unchanged, fixed before the run
@@ -49,6 +50,12 @@ def control(args: Any, run: s80.Runtime) -> None:
 
 def train(args: Any, run: s80.Runtime) -> None:
     s81b.fit(args, run, "c", s81b.PLAN, s81b.MEASURED_EPOCHS)
+    nod.evaluate(args, run, "c_final", decode=True)
+
+
+def final(args: Any, run: s80.Runtime) -> None:
+    """Score the finished model again."""
+    s81b.restore(run, torch.load(args.out_dir / "nod/c_last.pt", weights_only=True))
     nod.evaluate(args, run, "c_final", decode=True)
 
 
@@ -78,6 +85,9 @@ def report(args: Any) -> None:
         "existing_l06_head": {"pretrained": score(old, "pretrained_readout:l06"), "after_8_1b": score(old, "inmortal:l06"),
                               "after_8_1b_minus_shuffled": change(old, "inmortal:l06", old, "shuffled_inmortal:l06"), "8_1c_minus_8_1b": change(new, "inmortal:l06", old, "inmortal:l06")},
     }
+    out["stages"] = {n: {k: score(d, f"inmortal{k}") for k in (":l06", ":readout", ":gate", "", ":image")} | {
+        f"{a or 'output'} minus {b}": change(d, f"inmortal{a}", d, f"inmortal{b}") for a, b in ((":gate", ":readout"), ("", ":gate"), (":image", ""))}
+        for n, d in (("8_1b", old), ("8_1c", new))}
     if (args.out_dir / "nod/details_c_control_epoch_7.pt").exists():
         flow, before, after = (load(k)["details"] for k in ("c_control_epoch_7", "only_epoch_7", "c_epoch_7"))
         out["after_warmup"] = {m: {"8_1b": score(before, m), "flow_only": score(flow, m), "8_1c": score(after, m),
@@ -86,7 +96,7 @@ def report(args: Any) -> None:
     s81._log(f"report {out}")
 
 
-PHASES = {"reference": reference, "control": control, "train": train, "report": report}
+PHASES = {"reference": reference, "control": control, "train": train, "final": final, "report": report}
 
 
 def main() -> None:
@@ -98,7 +108,7 @@ def main() -> None:
         t0 = time.time()
         if name in RUNS:
             run = s81.load_runtime(args, RUNS[name])
-            nod.attach(args, run, (s81b.SUBJECT,), rescaled=("l06",))
+            nod.attach(args, run, (s81b.SUBJECT,), rescaled=RESCALED.get(name, ()))
             PHASES[name](args, run)
         else:
             report(args)
