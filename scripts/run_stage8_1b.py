@@ -84,8 +84,8 @@ def _published(args: Any) -> tuple[dict[tuple[int, str], np.ndarray], dict[str, 
     windows = {}
     for rows, x in ((old["meta"]["train_rows"], old["train_x"]), (old["meta"]["val_holdout_rows"], old["val_x"])):
         for row, w in zip(rows, x, strict=True):
-            session, run = (int("".join(c for c in part.split("_")[0] if c.isdigit())[-2:]) for part in row["recording_id"][-2:])
-            number = 8 * (session - 1) + run if run <= 8 else run
+            session, run = row["recording_id"][-2:]  # "ses-ImageNet01", "1"
+            number = 8 * (int(session[-2:]) - 1) + int(run)
             if number in nod.RUNS[SUBJECT]:
                 windows[number, row["image_id"]] = w
     return windows, dict(zip(old["meta"]["channels"], old["pos"])), old["targets"]
