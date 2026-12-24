@@ -352,7 +352,7 @@ class Runtime:
         roles = TRAINABLE if split == "train" else ("dev_select",)
         out = [q for i in (range(len(self.args.subjects)) if subjects is None else subjects)
                for q in make_sequences(self.data[i], self.spans[split][i], roles, length=length, rng=rng, offset=offset, rule=rule or self.rules[i])]
-        return out[:: len(out) // 120] if TINY and length != 1 else out
+        return out[:: max(1, len(out) // 120)] if TINY and length != 1 else out
 
     def batch(self, seqs: Sequence[Sequence8]) -> dict[str, torch.Tensor]:
         return {k: torch.from_numpy(v).to(self.dev, non_blocking=True) for k, v in collate(seqs, self.data).items()}
