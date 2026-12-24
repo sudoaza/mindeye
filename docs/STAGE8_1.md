@@ -102,4 +102,4 @@ For reference, Stage 6 reached 56-58% on NOD sub-01 with a decoder trained on NO
 
 - Patience and per-epoch validation for Phase D.
 - The ten-minute latency run and the A100 benchmark of 100 batches: the A100 reached about 18 updates/s before compilation, then its host failed. The RTX 4090 replaced it.
-- The complete local test suite was stopped before it finished; the Stage 8 tests pass.
+- The complete local test suite passed (427 tests) before the last Stage 8 runner and NOD fixes. After them only the 17 Stage 8 tests were rerun; they pass.
