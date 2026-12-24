@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage 8.2A — continuous streams at 125 ms: split simulation, isolation checks and training lanes. CPU only.
+"""Stage 8.2A — continuous streams at 100 ms: split simulation, isolation checks and training lanes. CPU only.
 
     python scripts/run_stage8_2.py --config configs/stage8_2.yaml --phases inventory verify lanes --smoke --scratch /workspace/things-eeg2/stage8_0 --out-dir /workspace/things-eeg2/stage8_2
 
@@ -28,9 +28,9 @@ from safetensors.numpy import load_file
 
 from mindseye.cache import digest, write_json
 from mindseye.stage7_12_retention import EVAL_ROLES, ROLE, TRAINABLE, Events
-from mindseye.stage8_curriculum import StreamConfig, chunk_batch, lanes, outer_split, relaxed_roles, segments, stream_report
+from mindseye.stage8_curriculum import FUTURE, StreamConfig, chunk_batch, lanes, outer_split, relaxed_roles, segments, stream_report
 from mindseye.stage8_nod import ACTIVE, TRAIN_RUNS, VALIDATION_RUNS, build_events
-from mindseye.stage8_stream import EVAL_PROTECTED, NEAREST_500, STRIDE, WINDOW, Recordings, clean_spans, eval_recordings, exposure
+from mindseye.stage8_stream import EVAL_PROTECTED, NEAREST_500, WINDOW, Recordings, clean_spans, eval_recordings, exposure
 
 NOD_INDEX = 1_000_000  # NOD images never share an index with THINGS images
 
@@ -58,8 +58,8 @@ def _total(rows: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
            "longest_segment_s": max(r["longest_segment_s"] for r in rows.values())}
     out["hours_in_segments_of_at_least_s"] = {k: sum(r["minutes_in_segments_of_at_least_s"][k] for r in rows.values()) / 60
                                               for k in next(iter(rows.values()))["minutes_in_segments_of_at_least_s"]}
-    return out | {f"supervised_{s}": sum(r[f"stride_{s}"]["supervised"] for r in rows.values()) for s in ("125", "250")} | {
-        "presentations": sum(r["stride_125"]["presentations"] for r in rows.values())}
+    return out | {f"supervised_{s}": sum(r[f"stride_{s}"]["supervised"] for r in rows.values()) for s in ("100", "125", "250")} | {
+        "presentations": sum(r["stride_100"]["presentations"] for r in rows.values())}
 
 
 def inventory(args: Any, cfg: StreamConfig) -> None:
@@ -137,8 +137,6 @@ def build_lanes(args: Any, cfg: StreamConfig) -> None:
     report = {}
     for k, (name, (ev, signals, spans, rule)) in enumerate(streams.items()):
         data, held = {k: Recordings(k, ev, signals)}, np.isin(ev.role, [ROLE[r] for r in EVAL_ROLES])
-        grid = {stride: {(q.rec, q.start + stride * i) for q in segments(data[k], name, spans, TRAINABLE, rule, StreamConfig(stride=stride, slow_fraction=0), None)
-                         for i in range(len(q))} for stride in (cfg.stride, STRIDE)}
         segs = segments(data[k], name, spans, TRAINABLE, rule, cfg, epoch=0)
         plan = lanes(segs, cfg, np.random.default_rng(cfg.seed))
         steps, carried, waste, violations, following = 0, 0, 0, 0, 0
@@ -153,14 +151,13 @@ def build_lanes(args: Any, cfg: StreamConfig) -> None:
             carried += int((on[:, 0] & ~b["reset"][:, 0]).sum())
             following += int(b["future_valid"].sum())
             for rec, end, more in zip(b["rec"][on], b["end"][on], b["future_valid"][on]):
-                violations += int(blocked[rec][end - WINDOW : end + 125 * more].any())
+                violations += int(blocked[rec][end - WINDOW : end + FUTURE * more].any())
         expected = sum(map(len, segs))
         report[name] = {
-            "segments": len(segs), "segments_at_250_ms": sum(q.stride == cfg.slow_stride for q in segs), "updates": steps, "supervised": int(sum(q.supervised.sum() for q in segs)),
+            "segments": len(segs), "slow_segments": sum(q.stride == cfg.slow_stride for q in segs), "updates": steps, "supervised": int(sum(q.supervised.sum() for q in segs)),
             "chunks": len(plan), "chunk_starts_with_carried_state": carried, "padding_share": waste / (steps + waste), "updates_with_future_target": following,
             "median_updates_per_segment": float(np.median([len(q) for q in segs])), "longest_segment_updates": max(map(len, segs)),
-            "windows_touching_protected_samples": violations, "windows_at_125_ms": len(grid[cfg.stride]), "windows_at_250_ms": len(grid[STRIDE]),
-            "windows_250_missing_in_125": len(grid[STRIDE] - grid[cfg.stride])}
+            "windows_touching_protected_samples": violations}
         _log(f"{name}: {report[name]}")
         if violations or steps != expected:
             raise ValueError(f"{name}: {violations} protected windows, {steps} of {expected} updates scheduled")

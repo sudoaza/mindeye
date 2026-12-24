@@ -1,4 +1,4 @@
-"""Stage 8.2A — continuous training streams: whole segments in parallel lanes, state carried across chunks.
+"""Stage 8.2 — continuous training streams: whole segments in parallel lanes, state carried across chunks.
 
 A segment is an uninterrupted `Sequence8`. A lane plays segments one after another; the state is cleared only where a new
 segment starts. Chunks cut the lanes every `chunk_ms` for truncated backpropagation, which does not touch the state.
@@ -14,16 +14,16 @@ import numpy as np
 import torch
 
 from mindseye.stage7_12_retention import ROLE, Events
-from mindseye.stage8_inmortal import Inmortal, State, Update, draw_noise, keyed_noise
+from mindseye.stage8_inmortal import MODES, Inmortal, State, Update, draw_noise, keyed_noise
 from mindseye.stage8_stream import DECIMATION, WINDOW, Recordings, Sequence8, Span, TargetRule, collate, make_sequences
 
-PHASES = (0, 25, 50, 75, 100)  # grid offsets of successive epochs
-FUTURE = 125  # ms of EEG after the window end that a forecast may be trained on
+PHASE_STEP = 25  # ms between the grid offsets of successive epochs
+FUTURE = 100  # ms of EEG after the window end that a forecast may be trained on
 
 
 @dataclass(frozen=True)
 class StreamConfig:
-    stride: int = 125
+    stride: int = 100
     slow_stride: int = 250
     slow_fraction: float = 0.2
     lanes: int = 4
@@ -31,8 +31,14 @@ class StreamConfig:
     seed: int = 20261222
 
     def __post_init__(self) -> None:
-        if self.chunk_ms % self.slow_stride or self.slow_stride % self.stride or self.stride % DECIMATION:
+        if self.chunk_ms % self.slow_stride or self.chunk_ms % self.stride or self.stride % DECIMATION or self.slow_stride % DECIMATION:
             raise ValueError("chunks must hold whole updates of both cadences on the 200 Hz grid")
+        if self.stride < FUTURE:
+            raise ValueError("a forecast may not reach beyond the next window, which is all that is known to be clean")
+
+    @property
+    def phases(self) -> range:
+        return range(0, self.stride, PHASE_STEP)
 
 
 def _unit(*key: Any) -> float:
@@ -48,8 +54,8 @@ def segments(data: Recordings, name: str, spans: Sequence[Span], roles: Sequence
         shift, stride = 0, cfg.stride
         if epoch is not None:
             slack = (s.stop - s.start - WINDOW) // DECIMATION * DECIMATION
-            first = int(len(PHASES) * _unit(cfg.seed, name, s.rec))
-            shift = min(PHASES[(first + epoch) % len(PHASES)], slack)
+            first = int(len(cfg.phases) * _unit(cfg.seed, name, s.rec))
+            shift = min(cfg.phases[(first + epoch) % len(cfg.phases)], slack)
             if _unit(cfg.seed, name, s.rec, s.start, epoch) < cfg.slow_fraction:
                 stride = cfg.slow_stride
         out += make_sequences(data, [s], roles, length=None, rule=rule, offset=shift, stride=stride)
@@ -135,10 +141,9 @@ def stream_rollout(model: Inmortal, tokens: torch.Tensor, batch: Mapping[str, to
         at = batch["alive"][:, t].nonzero()[:, 0]
         if len(at) == 0:
             continue
-        yes = torch.ones(len(at), dtype=torch.bool, device=dev)
         noise = (draw_noise(len(at), dev, generator, image=image is not None) if keys is None
                  else keyed_noise(keys[at.cpu(), t].tolist(), dev, image=image is not None))
-        up = model.step(tokens[at, t], batch["eeg"][at, t], state.select(at), own=yes, higher=yes, image=image, noise=noise)
+        up = model.step(tokens[at, t], batch["eeg"][at, t], state.select(at), use=MODES["inmortal"].masks(len(at), dev), image=image, noise=noise)
         out.append((at, up))
         state = State(*(getattr(state, f.name).index_copy(0, at, getattr(up.state, f.name).to(getattr(state, f.name).dtype)) for f in fields(State)))
     return out, detached(state)
@@ -181,7 +186,7 @@ def stream_report(ev: Events, spans: Sequence[Span], roles: Sequence[str], rule:
         "resets_per_minute": {"start_or_pause": float(pauses / max(seconds.sum() / 60, 1e-9)),
                               "protected_image": float((len(spans) - pauses) / max(seconds.sum() / 60, 1e-9))},
     }
-    for name, stride, offset in (("125", 125, 0), ("250", 250, 0), ("250_offset_125", 250, 125)):
+    for name, stride, offset in (("100", 100, 0), ("125", 125, 0), ("250", 250, 0), ("250_offset_125", 250, 125)):
         updates, shown = 0, []
         for s in spans:
             ends = s.start + offset + WINDOW + stride * np.arange(s.updates(offset, stride))

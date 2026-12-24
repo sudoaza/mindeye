@@ -16,6 +16,7 @@ import os
 import time
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
+from functools import cached_property
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -284,10 +285,7 @@ class Runtime:
     """Shared models, targets and data of training, evaluation and the live stream."""
 
     def __init__(self, args: Any, cfg: InmortalConfig | None = None) -> None:
-        from mindseye.generation.recovery_rae import RecoveryRAE
-        from mindseye.stage7_05_dit import load_rae_base_dit_and_stats, verify_base_rae_dit_compatibility
-
-        self.args, self.cfg = args, cfg or InmortalConfig(image_feedback=True)
+        self.args, self.cfg = args, cfg or InmortalConfig(image_input=True, image_feedback=True)
         self.ctx = s710.load_context(args)
         self.dev = self.ctx.device
         self.stack, rows, self.store, self.metas = s710.load_stack(self.ctx)
@@ -314,14 +312,7 @@ class Runtime:
             self.spans["train"][i] = clean_spans(ev, EVAL_ROLES, [r for r in recs if r not in held], HISTORY_MS)
             self.spans["development"][i] = clean_spans(ev, EVAL_PROTECTED, held, HISTORY_MS)
             self.info[i] = info
-        rae = RecoveryRAE("base", device=str(self.dev)).load()
-        dit, stat, _ = load_rae_base_dit_and_stats(args.dit_cache_dir, device=self.dev, dit_subpath=args.dit_subpath)
-        s710.freeze_module(rae.model)
-        rgb = s710.s71.load_gt_rgb_256(self.paths, [i for i, r in roles.items() if r == "train_fit"][:8])
-        if not verify_base_rae_dit_compatibility(rae, stat, rgb, device=self.dev)["rae_already_dit_normalized"]:
-            raise ValueError("the RAE latent is expected in DiT coordinates")
-        dit.compile(dynamic=True)  # fuses the elementwise half of the time: 193 -> 377 images/s on an RTX 4090
-        self.image = ImageLevel(dit, rae, t["position_mean"], self.cfg)
+        self.position_mean = t["position_mean"]
 
         mean, scale = self._token_statistics()
         self.pretrained = copy.deepcopy(self.stack.head), copy.deepcopy(spatial).to(self.dev)  # readout before any training
@@ -333,6 +324,24 @@ class Runtime:
             p.requires_grad_(True)
         self.contrastive = ClipLoss(norm_kind="y", temperature=False, symmetric=False).to(self.dev)
         self.generator = torch.Generator(self.dev).manual_seed(SEED)
+
+    @cached_property
+    def image(self) -> ImageLevel:
+        """DiT and RAE, loaded when something is rendered for the first time. Training without image feedback never does."""
+        from mindseye.generation.recovery_rae import RecoveryRAE
+        from mindseye.stage7_05_dit import load_rae_base_dit_and_stats, verify_base_rae_dit_compatibility
+
+        with torch.random.fork_rng():  # loading draws random numbers; the neural part must not notice
+            rae = RecoveryRAE("base", device=str(self.dev)).load()
+            dit, stat, _ = load_rae_base_dit_and_stats(self.args.dit_cache_dir, device=self.dev, dit_subpath=self.args.dit_subpath)
+        s710.freeze_module(rae.model)
+        fit = np.flatnonzero(self.role[:N_IMAGES] == ROLE["train_fit"])[:8]
+        rgb = s710.s71.load_gt_rgb_256(self.paths, [f"stim-train{i + 1:05d}" for i in fit])
+        if not verify_base_rae_dit_compatibility(rae, stat, rgb, device=self.dev)["rae_already_dit_normalized"]:
+            raise ValueError("the RAE latent is expected in DiT coordinates")
+        dit.compile(dynamic=True)  # fuses the elementwise half of the time: 193 -> 377 images/s on an RTX 4090
+        _log("DiT and RAE loaded")
+        return ImageLevel(dit, rae, self.position_mean, self.cfg)
 
     def add_subject(self, name: str, data: Recordings, train: Sequence[Span], development: Sequence[Span], rule: TargetRule) -> None:
         """Another data set in the same montage. Its subject affine starts as the identity."""
@@ -482,7 +491,7 @@ def live_stream(args: Any, run: Runtime) -> None:
     info, ev, dev, m = run.info[i], run.data[i].events, run.dev, run.model
     x = read_volts(_source(args, info, span.rec), info["trials"][span.rec])[:, : span.stop]
     pre, ring, worst = preprocessor(info["ubm_contract"]), np.zeros((63, 0), np.float32), 0.0
-    subject, yes = torch.tensor([i], device=dev), torch.ones(1, dtype=torch.bool, device=dev)
+    subject, yes = torch.tensor([i], device=dev), MODES["inmortal"].masks(1, dev)
     frames: list[tuple[int, torch.Tensor]] = []
     times: list[dict[str, float]] = []
     state = State.empty(1, dev)
@@ -494,7 +503,7 @@ def live_stream(args: Any, run: Runtime) -> None:
         with torch.autocast(dev.type, dtype=torch.bfloat16):
             tok = run.encode(run.stack.ubm, eeg, subject)
             tick()
-            up = m.step(tok, eeg, state, own=yes, higher=yes, image=run.image, noise=keyed_noise(
+            up = m.step(tok, eeg, state, use=yes, image=run.image, noise=keyed_noise(
                 window_keys([args.subjects[i]], [span.rec], np.array([[end]]), SEED)[0].tolist(), dev, image=True))
         tick()
         rgb = run.image.decode(up.state.image)

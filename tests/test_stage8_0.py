@@ -102,7 +102,7 @@ class SpatialMean(nn.Linear):
 def setup():
     torch.manual_seed(0)
     stats = {"ubm_mean": torch.zeros(63, 768), "ubm_scale": torch.ones(768), "dino_mean": torch.zeros(16, 768), "dino_scale": torch.ones(16, 768)}
-    model = m.Inmortal(m.InmortalConfig(image_feedback=True), Head(), nn.Linear(768, 15 * 768), stats)
+    model = m.Inmortal(m.InmortalConfig(image_input=True, image_feedback=True), Head(), nn.Linear(768, 15 * 768), stats)
     image = SimpleNamespace(
         position_mean=torch.zeros(256, 768), refine=lambda z, eps: 0.9 * z + 0.01 * eps,
         compose=lambda g, s: m.reconstruct_native_base_latent(g, m.dct15_to_spatial(s), torch.zeros(256, 768)))
@@ -139,7 +139,7 @@ def test_modes_reset_and_batching_do_not_leak_history(setup):
         # A contaminated past must be unreachable after a reset.
         dirty, a, b = full[1][1].state, [], []
         for state in (dirty.reset(torch.ones(3, dtype=bool)), m.State.empty(3, torch.device("cpu"))):
-            up = model.step(tokens[:, 2], eeg[:, 2], state, own=torch.ones(3, dtype=bool), higher=torch.ones(3, dtype=bool), image=image,
+            up = model.step(tokens[:, 2], eeg[:, 2], state, use=m.MODES["inmortal"].masks(3, torch.device("cpu")), image=image,
                             noise=m.draw_noise(3, torch.device("cpu"), gen(), image=True))
             (a if not a else b).append(up.state)
     for f in ("ubm", "dino", "image"):

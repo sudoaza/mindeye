@@ -5,7 +5,7 @@
     I_t = D_I(compose(D_t), I_{t-1})                  [768, 16, 16], frozen DiT, no gradient
 
 The image is rendered from the DINO state and never influences decoding: it holds no new sensory evidence. Up to Stage 8.1b
-`P(I_{t-1})` was a third operand of D_D; `image_feedback` restores that for those checkpoints.
+`P(I_{t-1})` was a third operand of D_D: `image_input` keeps its weights so that those checkpoints load, `image_feedback` uses them.
 
 The two learned levels are flows from the gated estimate plus a little noise (s = 1) to the clean target (s = 0).
 Training and inference start from the same distribution, and a zero output layer returns the gated estimate itself,
@@ -54,6 +54,7 @@ class InmortalConfig:
     online_epochs: int = 1  # LoRA trainable; with `image_feedback` also the image level inside the loop
     warmup_fraction: float = 0.05  # of each phase
     lr_floor: float = 0.10  # of the peak, at the end of each phase
+    image_input: bool = False  # legacy: the DINO level has weights for the previous image (all checkpoints up to Stage 8.1c)
     image_feedback: bool = False  # legacy: the generated image conditions the next DINO state, so training has to run the DiT
     dino_loss: str = "velocity"  # or "denoising": the same error without the weight 1 / s^2
     l06_conditioning: bool = False  # v1.2: the DINO denoiser reads the predicted layer 6 tokens, its residual is scaled by alpha
@@ -67,16 +68,24 @@ class InmortalConfig:
         "ubm_diffusion": 1e-4, "dino_diffusion": 2e-4, "feedback": 1e-4, "l06_conditioning": 1e-4,
     })
 
+    def __post_init__(self) -> None:
+        if self.image_feedback and not self.image_input:
+            raise ValueError("image feedback needs the weights of `image_input`")
+
 
 @dataclass(frozen=True)
 class Mode:
-    """Which history an update may use; the three evaluation modes share all weights."""
+    """Which history an update may use; all modes share all weights. Image feedback is a property of the configuration."""
 
-    own: bool = True
-    higher: bool = True
+    ubm_self: bool = True
+    dino_self: bool = True
+    dino_to_ubm: bool = True
+
+    def masks(self, n: int, device: torch.device) -> dict[str, torch.Tensor]:
+        return {f.name: torch.full((n,), getattr(self, f.name), device=device) for f in fields(self)}
 
 
-MODES = {"stateless": Mode(False, False), "recurrent": Mode(True, False), "inmortal": Mode(True, True)}
+MODES = {"stateless": Mode(False, False, False), "recurrent": Mode(True, True, False), "inmortal": Mode()}
 
 
 # ---------------------------------------------------------------------------
@@ -368,8 +377,8 @@ class Inmortal(nn.Module):
         self.cfg, self.head, self.spatial = cfg, head, spatial
         self.raw = RawPatches(256)
         self.ubm_denoiser = FlowDenoiser(N_ELECTRODES, 256, 2, 8, 3, (N_DINO,))
-        self.dino_denoiser = FlowDenoiser(N_DINO, 384, 4, 8, 3, (N_ELECTRODES, N_DINO))
-        self.dino_to_ubm, self.image_to_dino = Feedback(N_DINO, N_ELECTRODES), Feedback(N_DINO, N_DINO)
+        self.dino_denoiser = FlowDenoiser(N_DINO, 384, 4, 8, 3, (N_ELECTRODES, N_DINO) if cfg.image_input else (N_ELECTRODES,))
+        self.dino_to_ubm, self.image_to_dino = Feedback(N_DINO, N_ELECTRODES), Feedback(N_DINO, N_DINO) if cfg.image_input else None
         self.ubm_gate, self.dino_gate = Gate(cfg.ubm_gate), Gate(cfg.dino_gate)
         for k in ("ubm_mean", "ubm_scale", "dino_mean", "dino_scale"):
             self.register_buffer(k, stats[k].float().clone())
@@ -385,7 +394,7 @@ class Inmortal(nn.Module):
             "clip": list(h.clip_vith_proj.parameters()), "l06_global": list(h.l06_global_proj.parameters()), "l06_spatial": list(h.l06_spatial.parameters()),
             "ubm_diffusion": [*self.raw.parameters(), *self.ubm_denoiser.parameters()],
             "dino_diffusion": list(self.dino_denoiser.parameters()),
-            "feedback": [p for m in (self.dino_to_ubm, self.image_to_dino, self.ubm_gate, self.dino_gate) for p in m.parameters()],
+            "feedback": [p for m in (self.dino_to_ubm, self.image_to_dino, self.ubm_gate, self.dino_gate) if m is not None for p in m.parameters()],
         }
         return groups | ({"l06_conditioning": list(self.l06_condition.parameters())} if self.l06_condition else {})
 
@@ -404,23 +413,23 @@ class Inmortal(nn.Module):
         return torch.cat([head.l06_global_proj(pooled).float()[:, None], head.l06_spatial(tokens).float()], 1)
 
     def step(
-        self, ubm_tokens: torch.Tensor, eeg: torch.Tensor, state: State, *, own: torch.Tensor, higher: torch.Tensor,
-        image: ImageLevel | None, noise: Mapping[str, torch.Tensor],
+        self, ubm_tokens: torch.Tensor, eeg: torch.Tensor, state: State, *, use: Mapping[str, torch.Tensor], image: ImageLevel | None,
+        noise: Mapping[str, torch.Tensor],
     ) -> Update:
-        """`own` and `higher` are per-sequence switches; `noise` holds unit Gaussians `ubm`, `dino` and `image`.
+        """`use` holds the switches of `Mode` per sequence; `noise` holds unit Gaussians `ubm`, `dino` and `image`.
 
         Without `image` nothing is rendered. Image feedback needs `image` and `cfg.image_feedback`; otherwise it is absent,
         not a zero operand of the gate, and rendering cannot change the UBM and DINO states.
         """
         cfg = self.cfg
-        has_own, has_higher = state.valid & own, state.valid & higher
-        has_image = has_higher if image is not None and cfg.image_feedback else torch.zeros_like(has_higher)
-        on, up, seen = has_own[:, None, None], has_higher[:, None, None], has_image[:, None, None]
+        own_ubm, own_dino, has_dino = (state.valid & use[k] for k in ("ubm_self", "dino_self", "dino_to_ubm"))
+        has_image = has_dino if image is not None and cfg.image_feedback else torch.zeros_like(has_dino)
+        up = has_dino[:, None, None]
         zero = torch.zeros((), device=eeg.device)
 
         e_u = (ubm_tokens.float() - self.ubm_mean) / self.ubm_scale
-        own_u, dino_prev = torch.where(on, state.ubm, zero), torch.where(up, state.dino, zero)
-        start_u, g_u = self.ubm_gate(e_u, own_u, self.dino_to_ubm(dino_prev) * up, state.ubm_evidence, has_own, has_higher, has_own)
+        own_u, dino_prev = torch.where(own_ubm[:, None, None], state.ubm, zero), torch.where(up, state.dino, zero)
+        start_u, g_u = self.ubm_gate(e_u, own_u, self.dino_to_ubm(dino_prev) * up, state.ubm_evidence, own_ubm, has_dino, own_ubm)
         raw = self.raw(eeg)
         flow_u = lambda x, s: self.ubm_denoiser(x, s, start_u, (own_u,), (dino_prev,), raw)  # noqa: E731
         u = integrate(flow_u, start_u, cfg.source_noise[0] * noise["ubm"], cfg.ubm_steps)
@@ -428,26 +437,31 @@ class Inmortal(nn.Module):
         tokens = u * self.ubm_scale + self.ubm_mean
         pooled = self.head.pool(tokens).float()
         e_d, l06 = self.readout(pooled), self.layer6(pooled, tokens)
-        own_d, image_prev = torch.where(on, state.dino, zero), torch.where(seen, state.image_tokens, zero)
-        start_d, g_d = self.dino_gate(e_d, own_d, self.image_to_dino(image_prev) * seen, state.dino_evidence, has_own, has_image, has_own)
+        own_d = torch.where(own_dino[:, None, None], state.dino, zero)
+        contexts, image_prev = (u,), torch.zeros_like(e_d)
+        if cfg.image_input:
+            seen = has_image[:, None, None]
+            contexts = (u, torch.where(seen, state.image_tokens, zero))
+            image_prev = self.image_to_dino(contexts[1]) * seen
+        start_d, g_d = self.dino_gate(e_d, own_d, image_prev, state.dino_evidence, own_dino, has_image, own_dino)
         # Only the prediction conditions the denoiser. It is detached: layer 6 learns from its own targets alone.
         extra = {"condition": (self.l06_condition(l06.detach()),), "gain": self.l06_condition.gain} if self.l06_condition else {}
-        flow_d = lambda x, s: self.dino_denoiser(x, s, start_d, (own_d,), (u, image_prev), **extra)  # noqa: E731
+        flow_d = lambda x, s: self.dino_denoiser(x, s, start_d, (own_d,), contexts, **extra)  # noqa: E731
         d = integrate(flow_d, start_d, cfg.source_noise[1] * noise["dino"], cfg.dino_steps)
 
         with torch.no_grad():
             # Similar evidence keeps the previous image, a large change releases it. No gradient reaches this level,
             # so the rule is fixed: 0.2 for unrelated evidence, up to 0.4 for identical, down to 0 for opposite.
             similar = F.cosine_similarity((e_d - self.evidence_mean).flatten(1), (state.dino_evidence - self.evidence_mean).flatten(1))
-            persistence = (cfg.image_persistence * (1 + similar)).clamp(0, 1) * has_own
+            persistence = (cfg.image_persistence * (1 + similar)).clamp(0, 1) * own_dino
             latent, img_tokens = state.image, state.image_tokens
             if image is not None:
                 native = self.dino_native(d.detach())
                 z = image.compose(self.amplitude[0] * native[:, 0], self.amplitude[1] * native[:, 1:])
                 p = persistence[:, None, None, None]
                 latent = image.refine((1 - p) * z + p * state.image, noise["image"])
-                img_tokens = image_tokens(latent, image.position_mean)
-                img_tokens = (img_tokens - self.dino_mean) / self.dino_scale
+                if cfg.image_feedback:
+                    img_tokens = (image_tokens(latent, image.position_mean) - self.dino_mean) / self.dino_scale
         new = State(torch.ones_like(state.valid), u, d, latent, img_tokens, e_u.detach(), e_d.detach())
         return Update(new, pooled, l06, (flow_u, start_u), (flow_d, start_d), g_u, g_d, persistence)
 
@@ -484,12 +498,13 @@ def rollout(
         n = len(index)
         if n == 0:
             break
-        own, higher = (torch.full((n,), v, device=dev) for v in (mode.own, mode.higher))
+        use = mode.masks(n, dev)
         if training:
             state = state.reset(chance(cfg.history_reset, n))
-            own, higher = own & ~chance(cfg.self_dropout, n), higher & ~chance(cfg.higher_dropout, n)
+            drop = chance(cfg.self_dropout, n), chance(cfg.higher_dropout, n)
+            use = {k: v & ~drop[k == "dino_to_ubm"] for k, v in use.items()}
         up = model.step(
-            tokens[index, t], eeg[index, t], state, own=own, higher=higher, image=image,
+            tokens[index, t], eeg[index, t], state, use=use, image=image,
             noise=draw_noise(n, dev, generator, image=image is not None) if keys is None
             else keyed_noise(keys[index.cpu(), t].tolist(), dev, image=image is not None),
         )

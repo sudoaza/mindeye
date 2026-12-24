@@ -18,19 +18,10 @@ def things(seed=0, n=400):
     return ev, data, st.clean_spans(ev, EVAL_ROLES, [0])
 
 
-def test_125_ms_grid_is_the_union_of_two_250_ms_grids():
-    _, data, spans = things()
-    starts = lambda stride, off: {q.start + stride * i for s in spans for q in st.make_sequences(  # noqa: E731
-        data, [s], st.TRAINABLE, length=None, offset=off, stride=stride) for i in range(len(q))}
-    every = {s.start + 125 * i for s in spans for i in range(s.updates(0, 125))}
-    slow = {s.start + off + 250 * i for s in spans for off in (0, 125) for i in range(s.updates(off, 250))}
-    assert every == slow and starts(125, 0) <= every and starts(250, 0) <= starts(125, 0)
-
-
 def test_every_update_is_scheduled_once_in_order_and_stays_clean():
     ev, data, spans = things()
     segs = c.segments(data, "x", spans, st.TRAINABLE, st.NEAREST_500, CFG, epoch=1)
-    assert {q.stride for q in segs} == {125, 250}
+    assert {q.stride for q in segs} == {100, 250}
     plan = c.lanes(segs, CFG, np.random.default_rng(0))
     seen, where = {}, {}
     held = [(o, o + 500) for o, r in zip(ev.onset, ev.role) if r in (ROLE["dev_select"], ROLE["sealed"])]
@@ -42,17 +33,17 @@ def test_every_update_is_scheduled_once_in_order_and_stays_clean():
                 seen[p.segment] = p.stop
         b = c.chunk_batch(chunk, segs, {0: data})
         for end, more in zip(b["end"][b["alive"]], b["future_valid"][b["alive"]]):  # the forecast target is as clean as the window
-            assert all(end + 125 * more <= lo or end - 500 >= hi for lo, hi in held)
+            assert all(end + c.FUTURE * more <= lo or end - 500 >= hi for lo, hi in held)
         i, j = np.argwhere(b["future_valid"])[0]
-        np.testing.assert_array_equal(b["future"][i, j], data.signals[0][:, b["end"][i, j] // 5 :][:, :25].astype(np.float32))
+        np.testing.assert_array_equal(b["future"][i, j], data.signals[0][:, b["end"][i, j] // 5 :][:, : c.FUTURE // 5].astype(np.float32))
     assert [seen[i] for i in range(len(segs))] == [len(q) for q in segs]
 
 
 def test_phases_rotate_and_do_not_depend_on_other_segments():
     _, data, spans = things()
-    one = [c.segments(data, "x", spans[:1], st.TRAINABLE, st.NEAREST_500, CFG, epoch=e)[0].start - spans[0].start for e in range(5)]
+    one = [c.segments(data, "x", spans[:1], st.TRAINABLE, st.NEAREST_500, CFG, epoch=e)[0].start - spans[0].start for e in range(4)]
     slack = (spans[0].stop - spans[0].start - 500) // 5 * 5
-    assert sorted(one) == sorted(min(p, slack) for p in c.PHASES)
+    assert sorted(one) == sorted(min(p, slack) for p in CFG.phases)
 
 
 def test_nod_fixation_does_not_reset_the_state():
@@ -88,7 +79,7 @@ def test_chunked_and_uninterrupted_rollouts_agree(setup):  # noqa: F811
         torch.testing.assert_close(cut[k], whole[k], atol=1e-5, rtol=1e-4)
     first = m.rollout(model, torch.from_numpy(st.collate([segs[-1]], {0: data})["eeg"]) @ proj, torch.from_numpy(st.collate([segs[-1]], {0: data})["eeg"]),
                       torch.ones(1, len(segs[-1]), dtype=torch.bool), image=image, keys=torch.from_numpy(st.collate([segs[-1]], {0: data})["end"]))
-    torch.testing.assert_close(first[-1][1].state.dino[0], whole[segs[-1].start + 500 + 125 * (len(segs[-1]) - 1)], atol=1e-5, rtol=1e-4)
+    torch.testing.assert_close(first[-1][1].state.dino[0], whole[segs[-1].start + 500 + 100 * (len(segs[-1]) - 1)], atol=1e-5, rtol=1e-4)
 
 
 def test_whole_run_split_alternates_and_relaxation_never_touches_sealed_images():

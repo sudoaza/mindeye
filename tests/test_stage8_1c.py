@@ -37,7 +37,7 @@ def test_alpha_starts_at_a_tenth_scales_the_residual_and_learns():
     d = model.dino_denoiser
     nn.init.normal_(d.out.weight, std=1e-2)
     start, zero = torch.randn(2, 16, 768), torch.zeros(2, 16, 768)
-    args = (zero, torch.ones(2), start, (zero,), (torch.zeros(2, 63, 768), zero))
+    args = (zero, torch.ones(2), start, (zero,), (torch.zeros(2, 63, 768),))
     extra = model.l06_condition(torch.randn(2, 17, 768))
     full, small = d(*args, condition=(extra,)) - start, d(*args, condition=(extra,), gain=model.l06_condition.gain) - start
     torch.testing.assert_close(small, 0.1 * full, atol=1e-5, rtol=1e-3)
@@ -101,5 +101,19 @@ def test_rendering_cannot_change_the_neural_states(setup):  # noqa: F811
         assert all(torch.equal(getattr(a.state, k), getattr(v.state, k)) for k in ("ubm", "dino") for v in (b, c))
     assert (off[1].ubm_gate[..., 2] > 0).all() and (on[1].dino_gate[..., 2] == 0).all()  # DINO still reaches UBM
     assert not torch.equal(on[1].state.image, seed[1].state.image)
-    legacy = build(image_feedback=True)
+    legacy = build(image_input=True, image_feedback=True)
     assert not torch.equal(run(legacy, image)[1].state.dino, run(legacy, other)[1].state.dino)
+
+
+def test_without_image_input_the_dino_level_has_no_image_weights_and_every_level_can_be_cut_alone(setup):  # noqa: F811
+    _, _, tokens, eeg, alive = setup
+    model = build(l06_conditioning=True)
+    assert not [k for k in model.state_dict() if "image_to_dino" in k] and len(model.dino_denoiser.contexts) == 1
+    with pytest.raises(ValueError):
+        build(image_feedback=True)
+    gates = {}
+    for cut in (None, "ubm_self", "dino_self", "dino_to_ubm"):
+        with torch.no_grad():
+            up = m.rollout(model, tokens, eeg, alive, generator=gen(), image=None, mode=m.Mode(**({cut: False} if cut else {})))[1][1]
+        gates[cut] = [bool((g > 0).all()) for g in (up.ubm_gate[..., 1], up.dino_gate[..., 1], up.ubm_gate[..., 2])]
+    assert gates == {None: [True] * 3, "ubm_self": [False, True, True], "dino_self": [True, False, True], "dino_to_ubm": [True, True, False]}
