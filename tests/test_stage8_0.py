@@ -74,6 +74,23 @@ def test_causal_preprocessing_ignores_the_future_and_the_chunking():
     assert whole.shape == (3, 5000) and 0.3 < np.median(np.abs(whole[:, 2000:])) < 2
 
 
+def test_recording_wide_scaling_differs_from_streaming_only_in_scale_and_zero_phase_has_no_delay():
+    rng, n = np.random.default_rng(2), 60_000
+    t = np.arange(n) / 1000
+    x = np.sin(2 * np.pi * 10 * t)[None] * np.array([[1e-6], [5e-6]]) + 1e-8 * rng.normal(size=(2, n))
+    pre = st.CausalPreprocessor(2, band_hz=(0.1, 75.0), notch_hz=(50.0, 60.0), clamp=20.0)
+    causal, zero = (st.recording_wide(x, pre, zero_phase=z) for z in (False, True))
+    streaming = pre(x)
+    assert causal.shape == zero.shape == streaming.shape == (2, n // 5)
+    late = slice(8000, 11000)
+    for a, b in zip(causal[:, late], streaming[:, late]):
+        assert np.corrcoef(a, b)[0, 1] > 0.999
+    original = x[:, ::5][:, late]
+    shift = lambda y: int(np.argmax([np.corrcoef(original[0, : 2900], y[0, late][k : 2900 + k])[0, 1] for k in range(15)]))  # noqa: E731
+    assert shift(zero) == 0 and shift(causal) > 0
+    np.testing.assert_allclose(np.percentile(zero, 75, axis=1) - np.percentile(zero, 25, axis=1), 1, atol=1e-3)
+
+
 class Head(nn.Module):
     def __init__(self):
         super().__init__()

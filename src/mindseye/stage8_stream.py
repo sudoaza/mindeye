@@ -217,6 +217,22 @@ class CausalPreprocessor:
         return {str(ms): float(e[ms:].sum() / e.sum()) for ms in (10, 20, 50, 100, 250, 500, 1000, 5000)}
 
 
+def recording_wide(x: np.ndarray, pre: CausalPreprocessor, *, zero_phase: bool) -> np.ndarray:
+    """The filters of `pre` with one median and IQR per channel over the whole recording, as in the original pipeline.
+
+    Offline comparison only. `zero_phase` runs the filters forwards and backwards, which removes their delay.
+    """
+    from scipy import signal
+
+    if zero_phase:
+        y = signal.sosfiltfilt(pre.sos, x, axis=1)
+    else:
+        y = signal.sosfilt(pre.sos, x, axis=1, zi=signal.sosfilt_zi(pre.sos)[:, None, :] * x[None, :, :1])[0]
+    y = y[:, ::DECIMATION]
+    q25, q50, q75 = np.percentile(y, (25, 50, 75), axis=1, keepdims=True)
+    return np.clip((y - q50) / (q75 - q25), -pre.clamp, pre.clamp).astype(np.float32)
+
+
 # ---------------------------------------------------------------------------
 # Sequences
 # ---------------------------------------------------------------------------
@@ -322,5 +338,5 @@ def batches(seqs: Sequence[Sequence8], updates: int, rng: np.random.Generator | 
 
 __all__ = [
     "CausalPreprocessor", "EVAL_PROTECTED", "MIN_AGE_500", "NEAREST_500", "Recordings", "Sequence8", "Span", "TRAINABLE", "TargetRule", "batches", "clean_spans", "collate",
-    "eval_recordings", "exposure", "make_sequences", "span_report", "targets", "window_quality",
+    "eval_recordings", "exposure", "make_sequences", "recording_wide", "span_report", "targets", "window_quality",
 ]

@@ -172,7 +172,7 @@ def build_lanes(args: Any, cfg: StreamConfig) -> None:
 @torch.no_grad()
 def latency(args: Any, cfg: StreamConfig) -> None:
     """One subject, one window at a time: UBM with LoRA, both diffusion levels and their feedback. Filtering and rendering are not included."""
-    run = s81.load_runtime(args, InmortalConfig(l06_conditioning=True))
+    run = s81.load_runtime(args, InmortalConfig(l06_conditioning="residual"))
     use, state = MODES["inmortal"].masks(1, run.dev), State.empty(1, run.dev, image=False)
     x, subject = torch.from_numpy(run.data[0].signals[run.spans["train"][0][0].rec][:, : 100 * 12]).float(), torch.zeros(1, dtype=torch.long, device=run.dev)
     ms = []

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field, fields
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 import torch
 import torch.nn as nn
@@ -57,8 +57,10 @@ class InmortalConfig:
     image_input: bool = False  # legacy: the DINO level has weights for the previous image (all checkpoints up to Stage 8.1c)
     image_feedback: bool = False  # legacy: the generated image conditions the next DINO state, so training has to run the DiT
     dino_loss: str = "velocity"  # or "denoising": the same error without the weight 1 / s^2
-    l06_conditioning: bool = False  # v1.2: the DINO denoiser reads the predicted layer 6 tokens, its residual is scaled by alpha
-    l06_gain: float = 0.1  # initial alpha
+    l06_conditioning: str | None = None  # predicted layer 6 tokens in the DINO denoiser: "residual" adds its own weighted term
+    # and leaves the denoiser alone; "context" (legacy, Stage 8.1c) adds context tokens and scales the whole residual by alpha
+    l06_gain: float = 0.1  # initial strength of that term, or alpha
+    l06_gradient: tuple[float, ...] = (0.0,)  # share of the layer 12 gradient that reaches layer 6, per epoch; the last value stays
     loss_weights: Mapping[str, float] = field(default_factory=lambda: {
         "dino_velocity": 1.0, "dino_cosine": 0.5, "dino_retrieval": 0.25,
         "ubm_velocity": 0.25, "ubm_repeat": 0.025, "clip": 0.15, "l06_mse": 0.10,
@@ -71,6 +73,8 @@ class InmortalConfig:
     def __post_init__(self) -> None:
         if self.image_feedback and not self.image_input:
             raise ValueError("image feedback needs the weights of `image_input`")
+        if self.l06_conditioning not in (None, "residual", "context"):
+            raise ValueError(f"unknown layer 6 conditioning {self.l06_conditioning!r}")
 
 
 @dataclass(frozen=True)
@@ -145,20 +149,22 @@ class FlowDenoiser(nn.Module):
     def forward(
         self, x: torch.Tensor, s: torch.Tensor, start: torch.Tensor, inputs: Sequence[torch.Tensor],
         contexts: Sequence[torch.Tensor], extra: torch.Tensor | float = 0.0, *, condition: Sequence[torch.Tensor] = (),
-        gain: torch.Tensor | float = 1.0,
+        gain: torch.Tensor | float = 1.0, residual: Callable[[torch.Tensor], torch.Tensor] | None = None,
     ) -> torch.Tensor:
-        """`condition` holds more context tokens, already of width `dim`; `gain` scales the residual."""
+        """`residual` maps the last hidden state to another additive term. Legacy: `condition` holds more context tokens, already
+        of width `dim`, and `gain` scales the residual."""
         h = self.position + extra + sum(f(v) for f, v in zip(self.inputs, (x, start, *inputs), strict=True))
         c = torch.cat([f(v) + p for f, v, p in zip(self.contexts, contexts, self.context_position, strict=True)] + list(condition), 1)
         w = torch.exp(-math.log(1e4) * torch.arange(self.dim // 2, device=x.device) / (self.dim // 2)) * 1000 * s[:, None]
         level = self.level(torch.cat([w.cos(), w.sin()], -1))
         for block in self.blocks:
             h = block(h, c, level)
-        return start + gain * self.out(self.norm(h)).float()
+        clean = start + gain * self.out(self.norm(h)).float()
+        return clean if residual is None else clean + residual(h)
 
 
 class L06Condition(nn.Module):
-    """Predicted layer 6 tokens as context of the DINO denoiser, and the bounded weight alpha of its residual."""
+    """Legacy (Stage 8.1c): predicted layer 6 tokens as context of the DINO denoiser, and the bounded weight alpha of its residual."""
 
     def __init__(self, dim: int, gain: float) -> None:
         super().__init__()
@@ -171,6 +177,23 @@ class L06Condition(nn.Module):
 
     def forward(self, l06: torch.Tensor) -> torch.Tensor:
         return self.project(l06) + self.position
+
+
+class L06Residual(L06Condition):
+    """What the predicted layer 6 tokens add to the clean DINO tokens, with its own bounded strength. Zero at the start."""
+
+    def __init__(self, dim: int, gain: float, heads: int = 8) -> None:
+        super().__init__(dim, gain)
+        self.query_norm, self.context_norm, self.attention = nn.LayerNorm(dim), nn.LayerNorm(dim), Attention(dim, heads)
+        self.out = nn.Linear(dim, DIM)
+        nn.init.zeros_(self.out.weight)
+        nn.init.zeros_(self.out.bias)
+
+    def residual(self, hidden: torch.Tensor, context: torch.Tensor) -> torch.Tensor:
+        return self.gain * self.out(self.attention(self.query_norm(hidden), self.context_norm(context))).float()
+
+
+L06_CONDITIONING = {"residual": L06Residual, "context": L06Condition}
 
 
 class RawPatches(nn.Module):
@@ -384,7 +407,11 @@ class Inmortal(nn.Module):
             self.register_buffer(k, stats[k].float().clone())
         self.register_buffer("evidence_mean", torch.zeros(N_DINO, DIM))  # typical DINO evidence, for persistence
         self.register_buffer("amplitude", torch.ones(2))  # global and spatial gain before the image level
-        self.l06_condition = L06Condition(self.dino_denoiser.dim, cfg.l06_gain) if cfg.l06_conditioning else None  # last: all other weights start alike
+        self.l06_condition = L06_CONDITIONING[cfg.l06_conditioning](self.dino_denoiser.dim, cfg.l06_gain) if cfg.l06_conditioning else None  # last: all other weights start alike
+        self.start_epoch(0)
+
+    def start_epoch(self, epoch: int) -> None:
+        self.l06_gradient = self.cfg.l06_gradient[min(epoch, len(self.cfg.l06_gradient) - 1)]
 
     def parameter_groups(self) -> dict[str, list[nn.Parameter]]:
         h = self.head
@@ -444,8 +471,14 @@ class Inmortal(nn.Module):
             contexts = (u, torch.where(seen, state.image_tokens, zero))
             image_prev = self.image_to_dino(contexts[1]) * seen
         start_d, g_d = self.dino_gate(e_d, own_d, image_prev, state.dino_evidence, own_dino, has_image, own_dino)
-        # Only the prediction conditions the denoiser. It is detached: layer 6 learns from its own targets alone.
-        extra = {"condition": (self.l06_condition(l06.detach()),), "gain": self.l06_condition.gain} if self.l06_condition else {}
+        extra: dict[str, Any] = {}
+        if self.l06_condition:  # only the prediction conditions the denoiser, never the target
+            fixed = l06.detach()
+            context = self.l06_condition(fixed + self.l06_gradient * (l06 - fixed) if self.l06_gradient else fixed)
+            if cfg.l06_conditioning == "residual":
+                extra = {"residual": lambda h: self.l06_condition.residual(h, context)}
+            else:
+                extra = {"condition": (context,), "gain": self.l06_condition.gain}
         flow_d = lambda x, s: self.dino_denoiser(x, s, start_d, (own_d,), contexts, **extra)  # noqa: E731
         d = integrate(flow_d, start_d, cfg.source_noise[1] * noise["dino"], cfg.dino_steps)
 

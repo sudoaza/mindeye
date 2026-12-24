@@ -26,13 +26,13 @@ def test_denoising_loss_is_the_velocity_loss_without_its_level_weight():
 
 
 def test_conditioning_keeps_every_other_initial_weight():
-    old, new = build().state_dict(), build(l06_conditioning=True).state_dict()
+    old, new = build().state_dict(), build(l06_conditioning="context").state_dict()
     assert set(new) - set(old) == {f"l06_condition.{k}" for k in ("project.weight", "project.bias", "position", "logit")}
     assert all(torch.equal(v, new[k]) for k, v in old.items())
 
 
 def test_alpha_starts_at_a_tenth_scales_the_residual_and_learns():
-    model = build(l06_conditioning=True)
+    model = build(l06_conditioning="context")
     assert float(model.l06_condition.gain) == pytest.approx(0.1)
     d = model.dino_denoiser
     nn.init.normal_(d.out.weight, std=1e-2)
@@ -46,7 +46,7 @@ def test_alpha_starts_at_a_tenth_scales_the_residual_and_learns():
 
 def test_layer6_learns_from_its_own_targets_only_and_true_layer6_never_reaches_the_prediction(setup):  # noqa: F811
     _, image, tokens, eeg, alive = setup
-    model = build(l06_conditioning=True, loss_weights=NEW)
+    model = build(l06_conditioning="context", loss_weights=NEW)
     nn.init.normal_(model.dino_denoiser.out.weight, std=1e-3)
     ids = torch.tensor([[1, 2, 3, 4], [5, 6, -1, -1], [7, 1, 2, -1]])
     batch = {"image": ids, "supervised": ids >= 0, "presentation": torch.arange(12).view(3, 4)}
@@ -65,6 +65,31 @@ def test_layer6_learns_from_its_own_targets_only_and_true_layer6_never_reaches_t
     assert all(v is None for k in ("l06_global", "l06_spatial") for v in grad(final, k))
     assert all(v is not None and v.abs().sum() > 0 for v in grad(final, "l06_conditioning"))
     assert all(v is not None and v.abs().sum() > 0 for v in grad(a["l06_cosine"], "l06_global"))
+
+
+def test_the_layer6_term_is_separate_and_leaves_the_denoiser_alone(setup):  # noqa: F811
+    _, _, tokens, eeg, alive = setup
+    base, new = build(), build(l06_conditioning="residual", l06_gradient=(0.0, 0.0, 0.25, 0.25, 1.0))
+    assert all(torch.equal(v, new.state_dict()[k]) for k, v in base.state_dict().items())
+    for model in (base, new):
+        nn.init.constant_(model.dino_denoiser.out.weight, 1e-4)
+    run = lambda model: m.rollout(model, tokens, eeg, alive, generator=gen(), image=None)[-1][1]  # noqa: E731
+    assert torch.equal(run(base).state.dino, run(new).state.dino)  # the same model until its own term has learned something
+    nn.init.normal_(new.l06_condition.out.weight, std=1e-2)
+    with torch.no_grad():
+        both = run(new).state.dino - run(base).state.dino
+        new.l06_condition.logit.fill_(-30.0)
+        assert both.abs().max() > 1e-4 and torch.allclose(run(new).state.dino, run(base).state.dino, atol=1e-6)
+        new.l06_condition.logit.fill_(0.0)
+    grads = []
+    for epoch in (0, 1, 2, 4, 9):
+        new.start_epoch(epoch)
+        up = m.rollout(new, tokens[:, :1], eeg[:, :1], alive[:, :1], generator=gen(), image=None)[0][1]
+        g_ = torch.autograd.grad(up.state.dino.square().sum(), new.head.l06_global_proj.parameters(), allow_unused=True)
+        grads.append(torch.zeros(1) if g_[0] is None else g_[0])
+    assert not grads[0].any() and not grads[1].any() and grads[3].any()
+    torch.testing.assert_close(grads[2], 0.25 * grads[3])
+    torch.testing.assert_close(grads[4], grads[3])
 
 
 def test_geometry_separates_a_good_a_shrunken_and_a_collapsed_prediction():
@@ -95,7 +120,7 @@ def test_rendering_cannot_change_the_neural_states(setup):  # noqa: F811
         with torch.no_grad():
             return [u for _, u in m.rollout(model, tokens, eeg, alive, keys=keys, image=renderer)]
 
-    model = build(l06_conditioning=True)
+    model = build(l06_conditioning="context")
     off, on, seed = (run(model, r) for r in (None, image, other))
     for a, b, c in zip(off, on, seed):
         assert all(torch.equal(getattr(a.state, k), getattr(v.state, k)) for k in ("ubm", "dino") for v in (b, c))
@@ -107,7 +132,7 @@ def test_rendering_cannot_change_the_neural_states(setup):  # noqa: F811
 
 def test_without_image_input_the_dino_level_has_no_image_weights_and_every_level_can_be_cut_alone(setup):  # noqa: F811
     _, _, tokens, eeg, alive = setup
-    model = build(l06_conditioning=True)
+    model = build(l06_conditioning="context")
     assert not [k for k in model.state_dict() if "image_to_dino" in k] and len(model.dino_denoiser.contexts) == 1
     with pytest.raises(ValueError):
         build(image_feedback=True)

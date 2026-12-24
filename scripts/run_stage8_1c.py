@@ -23,15 +23,19 @@ import run_stage8_1b as s81b
 import torch
 
 from mindseye.cache import write_json
+from mindseye.stage8_inmortal import InmortalConfig
 from mindseye.stage8_training import paired, summarize
 
 CONTROL = replace(s81b.CONFIG, dino_loss="denoising")
 CONFIG = replace(
-    CONTROL, l06_conditioning=True, image_feedback=False,
+    CONTROL, l06_conditioning="context", image_feedback=False,
     loss_weights={"l06_cosine": 1.0, "l06_retrieval": 0.5, "l06_spatial_cosine": 0.25, "l06_mse": 0.10, "dino_velocity": 1.0, "dino_cosine": 0.5,
                   "dino_retrieval": 0.25, "ubm_velocity": 0.25, "ubm_repeat": 0.025, "clip": 0.0},
     learning_rates=dict(s81b.CONFIG.learning_rates) | {"l06_global": 3e-5, "l06_spatial": 1e-5, "l06_conditioning": 1e-4, "dino_diffusion": 1e-4})
-RUNS = {"reference": s81b.CONFIG, "control": CONTROL, "train": CONFIG, "final": CONFIG}
+CORRECTED = replace(  # after the review: the denoiser keeps its full residual and rate, layer 6 has its own term and opens to layer 12 later
+    CONFIG, l06_conditioning="residual", l06_gradient=(0.0, 0.0, 0.25, 0.25, 1.0),
+    learning_rates=dict(CONFIG.learning_rates) | {"dino_diffusion": InmortalConfig().learning_rates["dino_diffusion"]})
+RUNS = {"reference": s81b.CONFIG, "control": CONTROL, "train": CONFIG, "final": CONFIG, "corrected": CORRECTED}
 RESCALED = {"train": ("l06",), "final": ("l06",)}  # targets of the training loss; scoring always uses the original scale
 PRIMARY = "active_1/global_pairwise_deployable"  # 375-625 ms, as in 8.1b
 SPATIAL = "active_1/spatial_pairwise_deployable"
@@ -57,6 +61,11 @@ def final(args: Any, run: s80.Runtime) -> None:
     """Score the finished model again."""
     s81b.restore(run, torch.load(args.out_dir / "nod/c_last.pt", weights_only=True))
     nod.evaluate(args, run, "c_final", decode=True)
+
+
+def corrected(args: Any, run: s80.Runtime) -> None:
+    s81b.fit(args, run, "c_corrected", s81b.PLAN, s81b.MEASURED_EPOCHS)
+    nod.evaluate(args, run, "c_corrected_final", decode=True)
 
 
 def report(args: Any) -> None:
@@ -96,7 +105,7 @@ def report(args: Any) -> None:
     s81._log(f"report {out}")
 
 
-PHASES = {"reference": reference, "control": control, "train": train, "final": final, "report": report}
+PHASES = {"reference": reference, "control": control, "train": train, "final": final, "corrected": corrected, "report": report}
 
 
 def main() -> None:

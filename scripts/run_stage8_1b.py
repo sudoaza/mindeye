@@ -175,6 +175,7 @@ def fit(args: Any, run: s80.Runtime, name: str, plan: Sequence[str], measured: S
         if epoch == plan.index(phase):
             opt.start_phase(round(1.02 * plan.count(phase) * len(order)))  # later epochs may have a few more batches
         m.spatial.requires_grad_(epoch >= SPATIAL_FROZEN)
+        m.start_epoch(epoch)
         set_ubm_lora_trainable(ubm, phase == "online")
         since = len(history)
         report = s81.run_epoch(run, opt, memory, history, order, phase=phase, epoch=epoch)
