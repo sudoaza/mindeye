@@ -38,6 +38,12 @@
           "start_or_pause": 0.3339426756476632
         },
         "segments": 18,
+        "stride_100": {
+          "images": 2131,
+          "presentations": 2131,
+          "supervised": 11198,
+          "updates": 32259
+        },
         "stride_125": {
           "images": 2131,
           "presentations": 2131,
@@ -74,6 +80,12 @@
           "start_or_pause": 0.33416831730526664
         },
         "segments": 17,
+        "stride_100": {
+          "images": 2016,
+          "presentations": 2016,
+          "supervised": 10590,
+          "updates": 30447
+        },
         "stride_125": {
           "images": 2016,
           "presentations": 2016,
@@ -112,6 +124,12 @@
           "start_or_pause": 0.3337570193273127
         },
         "segments": 4,
+        "stride_100": {
+          "images": 474,
+          "presentations": 474,
+          "supervised": 2488,
+          "updates": 7172
+        },
         "stride_125": {
           "images": 474,
           "presentations": 474,
@@ -148,6 +166,12 @@
           "start_or_pause": 0.33399575825387023
         },
         "segments": 4,
+        "stride_100": {
+          "images": 473,
+          "presentations": 473,
+          "supervised": 2501,
+          "updates": 7167
+        },
         "stride_125": {
           "images": 473,
           "presentations": 473,
@@ -191,6 +215,12 @@
           "start_or_pause": 30.71606834325206
         },
         "segments": 623,
+        "stride_100": {
+          "images": 133,
+          "presentations": 145,
+          "supervised": 305,
+          "updates": 3794
+        },
         "stride_125": {
           "images": 133,
           "presentations": 145,
@@ -227,6 +257,12 @@
           "start_or_pause": 30.011611635454194
         },
         "segments": 616,
+        "stride_100": {
+          "images": 174,
+          "presentations": 191,
+          "supervised": 404,
+          "updates": 3978
+        },
         "stride_125": {
           "images": 174,
           "presentations": 191,
@@ -263,6 +299,12 @@
           "start_or_pause": 29.77927002382637
         },
         "segments": 622,
+        "stride_100": {
+          "images": 155,
+          "presentations": 165,
+          "supervised": 330,
+          "updates": 4009
+        },
         "stride_125": {
           "images": 154,
           "presentations": 164,
@@ -299,6 +341,12 @@
           "start_or_pause": 30.522239145377302
         },
         "segments": 610,
+        "stride_100": {
+          "images": 173,
+          "presentations": 188,
+          "supervised": 384,
+          "updates": 3892
+        },
         "stride_125": {
           "images": 170,
           "presentations": 185,
@@ -335,6 +383,12 @@
           "start_or_pause": 29.982331840165617
         },
         "segments": 616,
+        "stride_100": {
+          "images": 173,
+          "presentations": 186,
+          "supervised": 385,
+          "updates": 3971
+        },
         "stride_125": {
           "images": 173,
           "presentations": 186,
@@ -371,6 +425,12 @@
           "start_or_pause": 29.029707931762903
         },
         "segments": 618,
+        "stride_100": {
+          "images": 164,
+          "presentations": 181,
+          "supervised": 371,
+          "updates": 4195
+        },
         "stride_125": {
           "images": 163,
           "presentations": 180,
@@ -407,6 +467,12 @@
           "start_or_pause": 30.317749869540435
         },
         "segments": 608,
+        "stride_100": {
+          "images": 168,
+          "presentations": 183,
+          "supervised": 376,
+          "updates": 3952
+        },
         "stride_125": {
           "images": 169,
           "presentations": 184,
@@ -443,6 +509,12 @@
           "start_or_pause": 29.0711507763122
         },
         "segments": 650,
+        "stride_100": {
+          "images": 181,
+          "presentations": 196,
+          "supervised": 400,
+          "updates": 4033
+        },
         "stride_125": {
           "images": 181,
           "presentations": 196,
@@ -479,6 +551,12 @@
           "start_or_pause": 29.656260986865043
         },
         "segments": 631,
+        "stride_100": {
+          "images": 183,
+          "presentations": 200,
+          "supervised": 412,
+          "updates": 3992
+        },
         "stride_125": {
           "images": 183,
           "presentations": 200,
@@ -517,6 +595,12 @@
           "start_or_pause": 36.38272606558436
         },
         "segments": 4859,
+        "stride_100": {
+          "images": 8556,
+          "presentations": 13717,
+          "supervised": 28006,
+          "updates": 28180
+        },
         "stride_125": {
           "images": 8542,
           "presentations": 13680,
@@ -553,6 +637,12 @@
           "start_or_pause": 40.43519537883481
         },
         "segments": 4663,
+        "stride_100": {
+          "images": 7855,
+          "presentations": 11801,
+          "supervised": 23934,
+          "updates": 24111
+        },
         "stride_125": {
           "images": 7833,
           "presentations": 11746,
@@ -589,6 +679,12 @@
           "start_or_pause": 40.128134015228525
         },
         "segments": 4668,
+        "stride_100": {
+          "images": 7961,
+          "presentations": 11964,
+          "supervised": 24228,
+          "updates": 24407
+        },
         "stride_125": {
           "images": 7941,
           "presentations": 11923,
@@ -625,6 +721,12 @@
           "start_or_pause": 40.72272055783663
         },
         "segments": 4619,
+        "stride_100": {
+          "images": 7827,
+          "presentations": 11698,
+          "supervised": 23776,
+          "updates": 23956
+        },
         "stride_125": {
           "images": 7811,
           "presentations": 11660,
@@ -661,6 +763,12 @@
           "start_or_pause": 40.69452528100283
         },
         "segments": 4623,
+        "stride_100": {
+          "images": 7860,
+          "presentations": 11709,
+          "supervised": 23814,
+          "updates": 23998
+        },
         "stride_125": {
           "images": 7843,
           "presentations": 11668,
@@ -697,6 +805,12 @@
           "start_or_pause": 40.80580673106896
         },
         "segments": 4617,
+        "stride_100": {
+          "images": 7851,
+          "presentations": 11683,
+          "supervised": 23761,
+          "updates": 23939
+        },
         "stride_125": {
           "images": 7836,
           "presentations": 11635,
@@ -733,6 +847,12 @@
           "start_or_pause": 40.52381678785768
         },
         "segments": 4661,
+        "stride_100": {
+          "images": 7920,
+          "presentations": 11800,
+          "supervised": 23883,
+          "updates": 24050
+        },
         "stride_125": {
           "images": 7902,
           "presentations": 11766,
@@ -769,6 +889,12 @@
           "start_or_pause": 40.794760355515194
         },
         "segments": 4658,
+        "stride_100": {
+          "images": 7841,
+          "presentations": 11579,
+          "supervised": 23503,
+          "updates": 23704
+        },
         "stride_125": {
           "images": 7835,
           "presentations": 11554,
@@ -805,6 +931,12 @@
           "start_or_pause": 40.59111255085075
         },
         "segments": 4591,
+        "stride_100": {
+          "images": 7877,
+          "presentations": 11833,
+          "supervised": 24098,
+          "updates": 24247
+        },
         "stride_125": {
           "images": 7865,
           "presentations": 11790,
@@ -843,6 +975,12 @@
           "start_or_pause": 15.741555311473535
         },
         "segments": 3054,
+        "stride_100": {
+          "images": 14428,
+          "presentations": 30595,
+          "supervised": 63139,
+          "updates": 63476
+        },
         "stride_125": {
           "images": 14426,
           "presentations": 30589,
@@ -879,6 +1017,12 @@
           "start_or_pause": 15.552485459724707
         },
         "segments": 3484,
+        "stride_100": {
+          "images": 14389,
+          "presentations": 30018,
+          "supervised": 62262,
+          "updates": 62620
+        },
         "stride_125": {
           "images": 14386,
           "presentations": 30010,
@@ -915,6 +1059,12 @@
           "start_or_pause": 15.547483900140834
         },
         "segments": 3448,
+        "stride_100": {
+          "images": 14429,
+          "presentations": 30131,
+          "supervised": 62428,
+          "updates": 62789
+        },
         "stride_125": {
           "images": 14429,
           "presentations": 30139,
@@ -951,6 +1101,12 @@
           "start_or_pause": 15.507121725136523
         },
         "segments": 3426,
+        "stride_100": {
+          "images": 14411,
+          "presentations": 30295,
+          "supervised": 62721,
+          "updates": 63062
+        },
         "stride_125": {
           "images": 14412,
           "presentations": 30296,
@@ -987,6 +1143,12 @@
           "start_or_pause": 15.530456372783338
         },
         "segments": 3453,
+        "stride_100": {
+          "images": 14396,
+          "presentations": 30166,
+          "supervised": 62514,
+          "updates": 62866
+        },
         "stride_125": {
           "images": 14395,
           "presentations": 30161,
@@ -1023,6 +1185,12 @@
           "start_or_pause": 15.453567179260228
         },
         "segments": 3431,
+        "stride_100": {
+          "images": 14447,
+          "presentations": 30398,
+          "supervised": 63014,
+          "updates": 63371
+        },
         "stride_125": {
           "images": 14448,
           "presentations": 30389,
@@ -1059,6 +1227,12 @@
           "start_or_pause": 15.575038374262661
         },
         "segments": 3482,
+        "stride_100": {
+          "images": 14371,
+          "presentations": 29988,
+          "supervised": 62135,
+          "updates": 62489
+        },
         "stride_125": {
           "images": 14371,
           "presentations": 29982,
@@ -1095,6 +1269,12 @@
           "start_or_pause": 15.542875000128495
         },
         "segments": 3442,
+        "stride_100": {
+          "images": 14412,
+          "presentations": 30174,
+          "supervised": 62473,
+          "updates": 62844
+        },
         "stride_125": {
           "images": 14411,
           "presentations": 30169,
@@ -1131,6 +1311,12 @@
           "start_or_pause": 15.495837991628713
         },
         "segments": 3461,
+        "stride_100": {
+          "images": 14442,
+          "presentations": 30231,
+          "supervised": 62667,
+          "updates": 63018
+        },
         "stride_125": {
           "images": 14442,
           "presentations": 30225,
@@ -1169,6 +1355,12 @@
           "start_or_pause": 2015999999999.9998
         },
         "segments": 0,
+        "stride_100": {
+          "images": 0,
+          "presentations": 0,
+          "supervised": 0,
+          "updates": 0
+        },
         "stride_125": {
           "images": 0,
           "presentations": 0,
@@ -1205,6 +1397,12 @@
           "start_or_pause": 2015999999999.9998
         },
         "segments": 0,
+        "stride_100": {
+          "images": 0,
+          "presentations": 0,
+          "supervised": 0,
+          "updates": 0
+        },
         "stride_125": {
           "images": 0,
           "presentations": 0,
@@ -1241,6 +1439,12 @@
           "start_or_pause": 2015999999999.9998
         },
         "segments": 0,
+        "stride_100": {
+          "images": 0,
+          "presentations": 0,
+          "supervised": 0,
+          "updates": 0
+        },
         "stride_125": {
           "images": 0,
           "presentations": 0,
@@ -1277,6 +1481,12 @@
           "start_or_pause": 2015999999999.9998
         },
         "segments": 0,
+        "stride_100": {
+          "images": 0,
+          "presentations": 0,
+          "supervised": 0,
+          "updates": 0
+        },
         "stride_125": {
           "images": 0,
           "presentations": 0,
@@ -1313,6 +1523,12 @@
           "start_or_pause": 2015999999999.9998
         },
         "segments": 0,
+        "stride_100": {
+          "images": 0,
+          "presentations": 0,
+          "supervised": 0,
+          "updates": 0
+        },
         "stride_125": {
           "images": 0,
           "presentations": 0,
@@ -1349,6 +1565,12 @@
           "start_or_pause": 2015999999999.9998
         },
         "segments": 0,
+        "stride_100": {
+          "images": 0,
+          "presentations": 0,
+          "supervised": 0,
+          "updates": 0
+        },
         "stride_125": {
           "images": 0,
           "presentations": 0,
@@ -1385,6 +1607,12 @@
           "start_or_pause": 2015999999999.9998
         },
         "segments": 0,
+        "stride_100": {
+          "images": 0,
+          "presentations": 0,
+          "supervised": 0,
+          "updates": 0
+        },
         "stride_125": {
           "images": 0,
           "presentations": 0,
@@ -1421,6 +1649,12 @@
           "start_or_pause": 2015999999999.9998
         },
         "segments": 0,
+        "stride_100": {
+          "images": 0,
+          "presentations": 0,
+          "supervised": 0,
+          "updates": 0
+        },
         "stride_125": {
           "images": 0,
           "presentations": 0,
@@ -1457,6 +1691,12 @@
           "start_or_pause": 2015999999999.9998
         },
         "segments": 0,
+        "stride_100": {
+          "images": 0,
+          "presentations": 0,
+          "supervised": 0,
+          "updates": 0
+        },
         "stride_125": {
           "images": 0,
           "presentations": 0,
@@ -1495,6 +1735,12 @@
           "start_or_pause": 13.205001158385146
         },
         "segments": 3360,
+        "stride_100": {
+          "images": 11275,
+          "presentations": 45435,
+          "supervised": 93199,
+          "updates": 137655
+        },
         "stride_125": {
           "images": 11275,
           "presentations": 45435,
@@ -1531,6 +1777,12 @@
           "start_or_pause": 13.195470340627713
         },
         "segments": 3360,
+        "stride_100": {
+          "images": 11275,
+          "presentations": 45570,
+          "supervised": 93442,
+          "updates": 137760
+        },
         "stride_125": {
           "images": 11275,
           "presentations": 45570,
@@ -1567,6 +1819,12 @@
           "start_or_pause": 13.198907868938774
         },
         "segments": 3360,
+        "stride_100": {
+          "images": 11275,
+          "presentations": 45554,
+          "supervised": 93351,
+          "updates": 137721
+        },
         "stride_125": {
           "images": 11275,
           "presentations": 45554,
@@ -1603,6 +1861,12 @@
           "start_or_pause": 13.195634444271354
         },
         "segments": 3360,
+        "stride_100": {
+          "images": 11275,
+          "presentations": 45568,
+          "supervised": 93391,
+          "updates": 137761
+        },
         "stride_125": {
           "images": 11275,
           "presentations": 45568,
@@ -1639,6 +1903,12 @@
           "start_or_pause": 13.196328906977403
         },
         "segments": 3360,
+        "stride_100": {
+          "images": 11275,
+          "presentations": 45554,
+          "supervised": 93438,
+          "updates": 137751
+        },
         "stride_125": {
           "images": 11275,
           "presentations": 45554,
@@ -1675,6 +1945,12 @@
           "start_or_pause": 13.194842465951123
         },
         "segments": 3360,
+        "stride_100": {
+          "images": 11275,
+          "presentations": 45563,
+          "supervised": 93472,
+          "updates": 137769
+        },
         "stride_125": {
           "images": 11275,
           "presentations": 45563,
@@ -1711,6 +1987,12 @@
           "start_or_pause": 13.218157026984711
         },
         "segments": 3360,
+        "stride_100": {
+          "images": 11275,
+          "presentations": 45534,
+          "supervised": 93243,
+          "updates": 137560
+        },
         "stride_125": {
           "images": 11275,
           "presentations": 45534,
@@ -1747,6 +2029,12 @@
           "start_or_pause": 13.195116236145456
         },
         "segments": 3360,
+        "stride_100": {
+          "images": 11275,
+          "presentations": 45551,
+          "supervised": 93337,
+          "updates": 137765
+        },
         "stride_125": {
           "images": 11275,
           "presentations": 45551,
@@ -1783,6 +2071,12 @@
           "start_or_pause": 13.205012402624497
         },
         "segments": 3360,
+        "stride_100": {
+          "images": 11275,
+          "presentations": 45526,
+          "supervised": 93345,
+          "updates": 137650
+        },
         "stride_125": {
           "images": 11275,
           "presentations": 45526,
@@ -1821,6 +2115,12 @@
           "start_or_pause": 37.394954216222345
         },
         "segments": 3142,
+        "stride_100": {
+          "images": 6646,
+          "presentations": 8928,
+          "supervised": 18217,
+          "updates": 18325
+        },
         "stride_125": {
           "images": 6627,
           "presentations": 8892,
@@ -1857,6 +2157,12 @@
           "start_or_pause": 40.560088684955815
         },
         "segments": 3105,
+        "stride_100": {
+          "images": 5968,
+          "presentations": 7820,
+          "supervised": 15888,
+          "updates": 15990
+        },
         "stride_125": {
           "images": 5947,
           "presentations": 7781,
@@ -1893,6 +2199,12 @@
           "start_or_pause": 40.68925498902541
         },
         "segments": 3084,
+        "stride_100": {
+          "images": 6037,
+          "presentations": 7828,
+          "supervised": 15869,
+          "updates": 15977
+        },
         "stride_125": {
           "images": 6025,
           "presentations": 7805,
@@ -1929,6 +2241,12 @@
           "start_or_pause": 40.56196564573201
         },
         "segments": 3100,
+        "stride_100": {
+          "images": 5978,
+          "presentations": 7808,
+          "supervised": 15880,
+          "updates": 15984
+        },
         "stride_125": {
           "images": 5965,
           "presentations": 7776,
@@ -1965,6 +2283,12 @@
           "start_or_pause": 40.774733418662734
         },
         "segments": 3064,
+        "stride_100": {
+          "images": 5979,
+          "presentations": 7806,
+          "supervised": 15891,
+          "updates": 16010
+        },
         "stride_125": {
           "images": 5962,
           "presentations": 7778,
@@ -2001,6 +2325,12 @@
           "start_or_pause": 40.771654801337625
         },
         "segments": 3051,
+        "stride_100": {
+          "images": 6006,
+          "presentations": 7846,
+          "supervised": 15962,
+          "updates": 16085
+        },
         "stride_125": {
           "images": 5996,
           "presentations": 7824,
@@ -2037,6 +2367,12 @@
           "start_or_pause": 40.446043353102716
         },
         "segments": 3117,
+        "stride_100": {
+          "images": 6009,
+          "presentations": 7841,
+          "supervised": 15938,
+          "updates": 16048
+        },
         "stride_125": {
           "images": 5989,
           "presentations": 7814,
@@ -2073,6 +2409,12 @@
           "start_or_pause": 41.092902709427385
         },
         "segments": 3111,
+        "stride_100": {
+          "images": 5919,
+          "presentations": 7625,
+          "supervised": 15418,
+          "updates": 15564
+        },
         "stride_125": {
           "images": 5910,
           "presentations": 7609,
@@ -2109,6 +2451,12 @@
           "start_or_pause": 40.93455040523377
         },
         "segments": 3063,
+        "stride_100": {
+          "images": 5973,
+          "presentations": 7786,
+          "supervised": 15808,
+          "updates": 15901
+        },
         "stride_125": {
           "images": 5965,
           "presentations": 7757,
@@ -2398,6 +2746,7 @@
       "longest_segment_s": 181.95,
       "presentations": 4147,
       "segments": 35,
+      "supervised_100": 21788,
       "supervised_125": 17428,
       "supervised_250": 8741
     },
@@ -2414,6 +2763,7 @@
       "longest_segment_s": 180.164,
       "presentations": 947,
       "segments": 8,
+      "supervised_100": 4989,
       "supervised_125": 3982,
       "supervised_250": 1999
     },
@@ -2428,8 +2778,9 @@
         "8": 0.0
       },
       "longest_segment_s": 4.549,
-      "presentations": 1631,
+      "presentations": 1635,
       "segments": 5594,
+      "supervised_100": 3367,
       "supervised_125": 2724,
       "supervised_250": 1493
     },
@@ -2444,8 +2795,9 @@
         "8": 0.0
       },
       "longest_segment_s": 4.55,
-      "presentations": 107422,
+      "presentations": 107784,
       "segments": 41959,
+      "supervised_100": 219003,
       "supervised_125": 178824,
       "supervised_250": 99069
     },
@@ -2460,8 +2812,9 @@
         "8": 0.0
       },
       "longest_segment_s": 4.699,
-      "presentations": 271960,
+      "presentations": 271996,
       "segments": 30681,
+      "supervised_100": 563353,
       "supervised_125": 449993,
       "supervised_250": 234275
     },
@@ -2478,6 +2831,7 @@
       "longest_segment_s": 0.0,
       "presentations": 0,
       "segments": 0,
+      "supervised_100": 0,
       "supervised_125": 0,
       "supervised_250": 0
     },
@@ -2494,6 +2848,7 @@
       "longest_segment_s": 4.714,
       "presentations": 409855,
       "segments": 30240,
+      "supervised_100": 840218,
       "supervised_125": 676221,
       "supervised_250": 348314
     },
@@ -2508,8 +2863,9 @@
         "8": 0.0
       },
       "longest_segment_s": 4.549,
-      "presentations": 71036,
+      "presentations": 71288,
       "segments": 27837,
+      "supervised_100": 144871,
       "supervised_125": 118317,
       "supervised_250": 65562
     }

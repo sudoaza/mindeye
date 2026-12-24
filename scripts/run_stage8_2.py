@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Stage 8.2A — continuous streams at 100 ms: split simulation, isolation checks and training lanes. CPU only.
+"""Stage 8.2A — continuous streams at 100 ms: split simulation, isolation checks and training lanes.
 
     python scripts/run_stage8_2.py --config configs/stage8_2.yaml --phases inventory verify lanes --smoke --scratch /workspace/things-eeg2/stage8_0 --out-dir /workspace/things-eeg2/stage8_2
 
 `inventory` reads event metadata of all THINGS participants and NOD sub-01/02 and compares split policies. `verify` compares
 image files by content. `lanes` builds one training epoch from the cached signals and checks it against the uncut segments.
+These need no GPU. `latency` times one live neural update, without rendering, on the GPU.
 """
 
 from __future__ import annotations
@@ -19,9 +20,11 @@ from typing import Any, Mapping
 import run_stage7_10 as s710  # sets thread limits and sys.path before torch is used
 import run_stage7_12 as s712
 import run_stage8_0 as s80
+import run_stage8_1 as s81
 import run_stage8_1_nod as nod
 import run_stage8_1b as s81b
 import numpy as np
+import torch
 import yaml
 from PIL import Image
 from safetensors.numpy import load_file
@@ -29,10 +32,12 @@ from safetensors.numpy import load_file
 from mindseye.cache import digest, write_json
 from mindseye.stage7_12_retention import EVAL_ROLES, ROLE, TRAINABLE, Events
 from mindseye.stage8_curriculum import FUTURE, StreamConfig, chunk_batch, lanes, outer_split, relaxed_roles, segments, stream_report
+from mindseye.stage8_inmortal import MODES, InmortalConfig, State, keyed_noise
 from mindseye.stage8_nod import ACTIVE, TRAIN_RUNS, VALIDATION_RUNS, build_events
 from mindseye.stage8_stream import EVAL_PROTECTED, NEAREST_500, WINDOW, Recordings, clean_spans, eval_recordings, exposure
 
 NOD_INDEX = 1_000_000  # NOD images never share an index with THINGS images
+LATENCY_UPDATES, LATENCY_WARMUP = 520, 20
 
 
 def _log(msg: str) -> None:
@@ -164,7 +169,31 @@ def build_lanes(args: Any, cfg: StreamConfig) -> None:
     write_json(args.out_dir / "lanes.json", {"schema": "stage8_2a_lanes_v1", "zero_sealed_access": True, "config": vars(cfg), "epoch": 0, "streams": report})
 
 
-PHASES = {"inventory": inventory, "verify": verify, "lanes": build_lanes}
+@torch.no_grad()
+def latency(args: Any, cfg: StreamConfig) -> None:
+    """One subject, one window at a time: UBM with LoRA, both diffusion levels and their feedback. Filtering and rendering are not included."""
+    run = s81.load_runtime(args, InmortalConfig(l06_conditioning=True))
+    use, state = MODES["inmortal"].masks(1, run.dev), State.empty(1, run.dev, image=False)
+    x, subject = torch.from_numpy(run.data[0].signals[run.spans["train"][0][0].rec][:, : 100 * 12]).float(), torch.zeros(1, dtype=torch.long, device=run.dev)
+    ms = []
+    for k in range(LATENCY_UPDATES):
+        window = x[None, :, 20 * (k % 50) :][..., : WINDOW // 5]
+        torch.cuda.synchronize()
+        t0 = time.perf_counter()
+        eeg = window.to(run.dev)
+        with torch.autocast(run.dev.type, dtype=torch.bfloat16):
+            up = run.model.step(run.encode(run.stack.ubm, eeg, subject), eeg, state, use=use, image=None, noise=keyed_noise([k], run.dev, image=False))
+        state = up.state
+        torch.cuda.synchronize()
+        ms.append(1000 * (time.perf_counter() - t0))
+    report = {"schema": "stage8_2_latency_v1", "gpu": torch.cuda.get_device_name(run.dev), "updates": LATENCY_UPDATES - LATENCY_WARMUP, "budget_ms": cfg.stride,
+              "ms": {str(q): float(np.percentile(ms[LATENCY_WARMUP:], q)) for q in (50, 95, 99, 100)}, "first_update_ms": ms[0],
+              "peak_gib": torch.cuda.max_memory_allocated(run.dev) / 2**30, "dit_loaded": "image" in vars(run)}
+    write_json(args.out_dir / "latency.json", report)
+    _log(f"latency {report}")
+
+
+PHASES = {"inventory": inventory, "verify": verify, "lanes": build_lanes, "latency": latency}
 
 
 def main() -> None:

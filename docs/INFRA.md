@@ -30,7 +30,7 @@ From billing, stage reports and past sessions. Hours are billed hours since Octo
 
 | GPU | Memory | Price | Our use | Speed | Verdict |
 |---|---|---|---|---|---|
-| RTX 4090 | 24 GB | $0.89/h | 54 h | 43-48 updates/s (compiled DiT) | **First choice.** Often sold out. One model process only. |
+| RTX 4090 | 24 GB | $0.89/h | 54 h | 43-48 updates/s (compiled DiT); LoRA training 51 without DiT, 27 with it | **First choice.** Often sold out. One model process only. |
 | RTX PRO 4500 Blackwell | 32 GB | $0.72/h | 28 h, Stages 7.0.5-7.2 | not measured on Stage 8 | **Second choice.** No failure on record, more memory, cheaper. |
 | A100 SXM 80 GB | 80 GB | $2.19/h | 52 h | about 18 updates/s, before DiT compilation | Only when more than 32 GB is needed, or nothing else is free. One host failed. |
 | L4 | 24 GB | $0.69/h | 45 h | 12.9 updates/s, before DiT compilation | The slow one. Fine for small jobs, no margin for live use (246 of 250 ms). One host failed. |
