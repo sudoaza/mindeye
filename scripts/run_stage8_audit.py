@@ -42,6 +42,7 @@ STEPS = (  # name, compared with
     ("B causal filter", "A original windows"),
     ("C streaming scaling", "B causal filter"),
     ("D 250 ms grid", "C streaming scaling"),
+    ("D, only updates within 10 ms of 500 ms", "C streaming scaling"),
     ("trained readout, no diffusion", "D 250 ms grid"),
     ("E UBM diffusion", "trained readout, no diffusion"),
     ("gated input of the DINO diffusion", "E UBM diffusion"),
@@ -211,7 +212,9 @@ def audit(args: Any) -> None:
     r = s81.collect_pretrained(run, c.sequences)
     on, trial = trials(r)
     add("D 250 ms grid", {k: r[k][on] for k in ("dino", "l06")}, trial)
-    grid = {"updates": len(trial), "presentations": len(trial.unique()), "age_ms": r["age"][on].quantile(torch.tensor([0, 0.05, 0.5, 0.95, 1], device=dev)).tolist()}
+    aligned = (r["age"][on] - WINDOW).abs() <= 10  # must score like C: the same windows through the grid code
+    add("D, only updates within 10 ms of 500 ms", {k: r[k][on][aligned] for k in ("dino", "l06")}, trial[aligned])
+    grid = {"aligned_updates": int(aligned.sum()), "updates": len(trial), "presentations": len(trial.unique()), "age_ms": r["age"][on].quantile(torch.tensor([0, 0.05, 0.5, 0.95, 1], device=dev)).tolist()}
 
     saved = torch.load(CHECKPOINT, map_location="cpu", weights_only=True)
     run.model.load_state_dict(saved["model"])
