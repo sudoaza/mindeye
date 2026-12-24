@@ -35,7 +35,6 @@ from mindseye.stage8_training import paired, pairwise_identification, per_image,
 
 CHECKPOINT = s80.W / "stage8_1/epoch_2.pt"  # trained on THINGS sub-01 and sub-02, two warmup epochs and one with LoRA
 CONFIG = InmortalConfig(image_input=True, image_feedback=False)  # the weights of that checkpoint, without its image feedback
-SIGNALS = Path("/tmp/stage8_audit")
 AGES = range(350, 751, 10)  # window end after the onset, ms
 STEPS = (  # name, compared with
     ("A original windows", None),
@@ -56,17 +55,20 @@ STEPS = (  # name, compared with
 
 def _filter(job: Mapping[str, Any]) -> str:
     x, pre = s80.read_volts(Path(job["bdf"]), job["trial"]), s80.preprocessor(job["contract"])
-    save_file({k: torch.from_numpy(recording_wide(x, pre, zero_phase=k == "zero_phase")).to(torch.float16) for k in ("causal", "zero_phase")}, job["out"])
-    return Path(job["out"]).name
+    out, partial = Path(job["out"]), Path(job["out"]).with_suffix(".partial")
+    save_file({k: torch.from_numpy(recording_wide(x, pre, zero_phase=k == "zero_phase")).to(torch.float16).contiguous() for k in ("causal", "zero_phase")}, partial)
+    partial.replace(out)
+    return out.name
 
 
 def signals(args: Any) -> None:
-    SIGNALS.mkdir(exist_ok=True)
+    root = args.out_dir / "signals"
+    root.mkdir(exist_ok=True)
     roles, jobs = s80.s712.image_roles(args), []
     for s in args.subjects:
         ev, info = s80.s712.load_events(args, s, roles)
         for r in np.unique(ev.rec).tolist():
-            if not (out := SIGNALS / f"{s}_{r:02d}.safetensors").is_file():
+            if not (out := root / f"{s}_{r:02d}.safetensors").is_file():
                 jobs.append({"bdf": str(s80._source(args, info, r)), "trial": info["trials"][r], "contract": info["ubm_contract"], "out": str(out)})
     with ProcessPoolExecutor(s80.CACHE_WORKERS, mp_context=mp.get_context("spawn")) as pool:
         for k, name in enumerate(pool.map(_filter, jobs)):
@@ -81,7 +83,7 @@ class Cohort:
         for i, s in enumerate(args.subjects):
             ev = run.data[i].events
             run.spans.setdefault("every_recording", {})[i] = clean_spans(ev, EVAL_PROTECTED, np.unique(ev.rec).tolist(), s80.HISTORY_MS)
-            self.wide[i] = {int(r): load_file(str(SIGNALS / f"{s}_{r:02d}.safetensors")) for r in np.unique(ev.rec)}
+            self.wide[i] = {int(r): load_file(str(args.out_dir / "signals" / f"{s}_{r:02d}.safetensors")) for r in np.unique(ev.rec)}
         self.sequences = [q for o in s81.OFFSETS for q in run.sequences("every_recording", None, None, o)]
         streamed = {(q.subject, int(r)) for q in self.sequences for r in q.row[q.supervised]}
         self.cached, keep = {}, []
@@ -210,7 +212,7 @@ def audit(args: Any) -> None:
     add("D 250 ms grid", {k: r[k][on] for k in ("dino", "l06")}, trial)
     grid = {"updates": len(trial), "presentations": len(trial.unique()), "age_ms": r["age"][on].quantile(torch.tensor([0, 0.05, 0.5, 0.95, 1], device=dev)).tolist()}
 
-    saved = torch.load(CHECKPOINT, weights_only=True)
+    saved = torch.load(CHECKPOINT, map_location="cpu", weights_only=True)
     run.model.load_state_dict(saved["model"])
     with torch.no_grad():
         for n, p in nod.lora_parameters(run).items():
