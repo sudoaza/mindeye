@@ -32,7 +32,6 @@ from safetensors.torch import load_file, save_file
 from mindseye.cache import write_json
 from mindseye.stage6_2_rae import set_ubm_lora_trainable
 from mindseye.stage7_2_dual_teacher import load_atm_clip_index
-from mindseye.stage7_targets import decompose_dino_patches
 from mindseye.stage8_geometry import geometry, image_means, principal_axes
 from mindseye.stage8_inmortal import MODES, RepeatMemory
 from mindseye.stage8_nod import (
@@ -375,13 +374,10 @@ def collapse(args: Any, run: s80.Runtime, stage: str, r: Mapping[str, torch.Tens
                                                for k, v in (("true_eeg", generated(r, on, stim)), ("shuffled_eeg", generated(wrong, off, stim_off)))}
 
     # The same predictions decoded again without and with foreign spatial tokens; the noise of every image is fixed.
-    native, eps = m.dino_native(r["dino"][on]), torch.randn((int(on.sum()), 768, 16, 16), device=run.dev, generator=torch.Generator(run.dev).manual_seed(s81.SEED))
+    native = m.dino_native(r["dino"][on])
     spatial, made = native[:, 1:], {}
     for k, v in {"own": spatial, "average": spatial.mean(0).expand_as(spatial), "foreign": spatial.roll(len(spatial) // 2, 0)}.items():
-        rgb = torch.cat([run.image.decode(run.image.refine(run.image.compose(m.amplitude[0] * a, m.amplitude[1] * b), e))
-                         for a, b, e in zip(native[:, 0].split(32), v.split(32), eps.split(32))])
-        z = torch.cat([run.image.rae._encode_rgb(q).float() for q in rgb.split(32)]).flatten(2).transpose(1, 2)
-        made[k] = (rgb, *decompose_dino_patches(z, run.image.position_mean))
+        made[k] = tuple(map(torch.cat, zip(*s81.render(run, torch.cat([native[:, :1], v], 1)))))
     ids = r["image"][on].unique()
     mean = run.nod_target_mean["dino"][0]
     score = {k: per_image(pairwise_identification(v[1] - m.dino_mean[0] - mean * m.dino_scale[0], (run.targets["dino"][ids, 0] - mean) * m.dino_scale[0], stim), stim, len(ids))

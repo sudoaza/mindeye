@@ -228,15 +228,14 @@ def audit(args: Any) -> None:
     native = run.model.dino_mean[0] + mean["dino"][0]
     for mode, name, picture in (("stateless", "G DINO diffusion", "I generated image"), ("recurrent", "H own history", None),
                                 ("inmortal", "H own history and DINO to UBM", "I generated image, with history")):
-        picture = picture if dev.type == "cuda" else None  # the image decoder is too slow for a CPU
-        r = s81.collect(run, c.sequences, MODES[mode], image=picture is not None, decode=picture is not None)
+        r = s81.collect(run, c.sequences, MODES[mode], image=False)
         on, trial = trials(r)
         if mode == "stateless":
             add("E UBM diffusion", {"dino": r["evidence"][on], "l06": r["l06"][on]}, trial)
             add("gated input of the DINO diffusion", {"dino": r["start"][on]}, trial)
         add(name, {"dino": r["dino"][on]} | ({} if mode == "stateless" else {"l06": r["l06"][on]}), trial)
-        if picture:
-            add(picture, {"dino": (r["generated"] - native)[on]}, trial)
+        if picture and dev.type == "cuda":  # the image decoder is too slow for a CPU
+            add(picture, {"dino": torch.cat([g for _, g, _ in s81.render(run, run.model.dino_native(r["dino"][on]))]) - native}, trial)
 
     # Window timing: original and trained readout, filters with and without delay.
     curve: dict[str, dict[int, dict[str, torch.Tensor]]] = {}

@@ -13,7 +13,7 @@ import json
 import time
 from collections import Counter
 from dataclasses import asdict, replace
-from typing import Any, Mapping, Sequence
+from typing import Any, Iterator, Mapping, Sequence
 
 import run_stage7_10 as s710  # sets thread limits and sys.path before torch is used
 import run_stage7_11 as s711
@@ -108,6 +108,16 @@ def collect(run: s80.Runtime, seqs: Sequence[Sequence8], mode: Mode, *, image: b
                 acc.setdefault("generated", []).append(decompose_dino_patches(z, run.image.position_mean)[0])
                 acc.setdefault("rgb", []).append((rgb * 255).round().to(torch.uint8).cpu())
     return {k: torch.cat(v) for k, v in acc.items()}
+
+
+@torch.no_grad()
+def render(run: s80.Runtime, dino: torch.Tensor, batch: int = 32) -> Iterator[tuple[torch.Tensor, torch.Tensor, torch.Tensor]]:
+    """RGB images of DINO states in native units, each on its own, with their global and spatial features. Equal noise for equal rows."""
+    m, generator = run.model, torch.Generator(run.dev).manual_seed(SEED)
+    for v in dino.split(batch):
+        z = run.image.compose(m.amplitude[0] * v[:, 0], m.amplitude[1] * v[:, 1:])
+        rgb = run.image.decode(run.image.refine(z, torch.randn(z.shape, device=run.dev, generator=generator)))
+        yield rgb, *decompose_dino_patches(run.image.rae._encode_rgb(rgb).float().flatten(2).transpose(1, 2), run.image.position_mean)
 
 
 def flow_table(run: s80.Runtime, r: Mapping[str, torch.Tensor], average: torch.Tensor) -> dict[str, Any]:
