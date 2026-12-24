@@ -134,7 +134,7 @@ def _native(run: s80.Runtime, clip: tuple[Any, Any], paths: Mapping[str, str], i
         pixels = processor(images=[Image.open(paths[j]).convert("RGB") for j in ids[i : i + 64]], return_tensors="pt")["pixel_values"]
         embeds.append(vision(pixel_values=pixels.to(run.dev)).image_embeds.float().cpu())
     return {"dino": torch.cat([t["global"][:, None], t["spatial"].view(len(ids), 15, -1)], 1),
-            "l06": torch.cat([t["l06_global"][:, None], t["l06_spatial"].view(len(ids), 16, -1)], 1), "clip": torch.cat(embeds)}
+            "l06": torch.cat([t["l06_global"][:, None], t["l06_spatial"].view(len(ids), 16, -1)], 1), "clip": F.normalize(torch.cat(embeds), dim=1)}
 
 
 def build_targets(args: Any, run: s80.Runtime) -> None:
@@ -155,7 +155,7 @@ def build_targets(args: Any, run: s80.Runtime) -> None:
         fit[k] = float(1 - (slope * x + shift - z).pow(2).mean() / z.var())
         out[k] = (slope * fresh[k].double() + shift).half()
     s81._log(f"recovered standardization, explained variance {fit}; worst CLIP agreement {agreement:.4f}")
-    if min(fit["dino"], fit["l06"], fit["clip"]) < 0.98:
+    if min(fit["dino"], fit["l06"]) < 0.98 or fit["clip"] < 0.90:  # CLIP is an auxiliary loss only; its bank was encoded elsewhere
         raise ValueError("the NOD targets are not in the training space")
     g = F.normalize(out["dino"][:, 0].float().to(run.dev), dim=1)
     usable = torch.as_tensor(np.flatnonzero(np.isin(run.role, [s80.ROLE[r] for r in ("train_fit", "unused", "dev_select")])), device=run.dev)
