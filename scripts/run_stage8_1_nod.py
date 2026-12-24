@@ -223,7 +223,7 @@ def alignment(run: s80.Runtime) -> dict[str, Any]:
     every, scale, out = TargetRule(0, 2500, run_gap=3000), run.model.dino_scale[0], {}
     for split in ("development", "train"):
         offsets = s81.OFFSETS if split == "development" else (0,)
-        r = [s81.collect_pretrained(run, run.sequences(split, None, EVAL_LENGTH, o, subjects=run.nod, rule=every)) for o in offsets]
+        r = [s81.collect_pretrained(run, run.sequences(split, None, EVAL_LENGTH, o, subjects=run.nod, rule=every), global_only=True) for o in offsets]
         r = {k: torch.cat([p[k] for p in r]) for k in r[0]}
         pred, y = r["dino"][:, 0] * scale, (run.targets["dino"][r["image"], 0] - run.nod_target_mean[0]) * scale
         for i in run.nod:

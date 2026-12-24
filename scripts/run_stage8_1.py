@@ -51,18 +51,19 @@ def _log(msg: str) -> None:
 
 
 @torch.no_grad()
-def collect_pretrained(run: s80.Runtime, seqs: Sequence[Sequence8], every_window: bool = False) -> dict[str, torch.Tensor]:
+def collect_pretrained(run: s80.Runtime, seqs: Sequence[Sequence8], *, every_window: bool = False,
+                       global_only: bool = False) -> dict[str, torch.Tensor]:
     """The readout as it was before Stage 8, applied to the same causal windows: no diffusion, no history."""
-    acc: dict[str, list[torch.Tensor]] = {k: [] for k in ("dino", "image", "subject", "position", "rec", "end")}
+    acc: dict[str, list[torch.Tensor]] = {k: [] for k in ("dino", "image", "subject", "position", "rec", "end", "age", "presentation")}
     head, spatial = run.pretrained
     for ids in batches(seqs, 512):
         b = run.batch([seqs[i] for i in ids])
         on = b["alive"] if every_window else b["supervised"]
         with torch.autocast(run.dev.type, dtype=torch.bfloat16):
             z = run.model.readout(head.pool(run.tokens(run.frozen, b)[on]).float(), head, spatial)
-            acc["dino"].append(z[:, :1].clone() if every_window else z)
+            acc["dino"].append(z[:, :1].clone() if global_only else z)
         acc["position"].append(torch.arange(on.shape[1], device=run.dev).expand_as(on)[on])
-        for k in ("image", "end"):
+        for k in ("image", "end", "age", "presentation"):
             acc[k].append(b[k][on])
         for k in ("subject", "rec"):
             acc[k].append(b[k][:, None].expand_as(on)[on])
@@ -132,7 +133,7 @@ def rules(args: Any, run: s80.Runtime) -> None:
                            "definition": "pretrained readout on causal windows; differences are nearest minus minimum age"}
     rule_set = {"nearest_500": NEAREST_500, "min_age_500": MIN_AGE_500}
     for cohort, split in (("dev_select", "development"), ("unused", "train")):  # neither was seen by the readout
-        parts = [collect_pretrained(run, run.sequences(split, None, None, o), every_window=True) for o in OFFSETS]  # global token only
+        parts = [collect_pretrained(run, run.sequences(split, None, None, o), every_window=True, global_only=True) for o in OFFSETS]
         r = {k: torch.cat([p.pop(k) for p in parts]) for k in list(parts[0])}
         subject, rec, end = (r[k].cpu().numpy() for k in ("subject", "rec", "end"))
         image, ok, age = ({k: np.zeros(len(end), t) for k in rule_set} for t in (np.int64, bool, np.int64))
