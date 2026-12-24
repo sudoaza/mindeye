@@ -21,8 +21,9 @@ def test_fixation_has_no_target_but_keeps_the_stream_alive():
 
 
 def test_test_runs_are_refused_and_order_is_confirmed_by_reaction_times():
-    with pytest.raises(ValueError):
-        nod.build_events({29: (np.array([500]), np.array([0]), 2000)})
+    for run in (8, 9, 24, 25, *range(27, 33)):
+        with pytest.raises(ValueError):
+            nod.build_events({run: (np.array([500]), np.array([0]), 2000)})
     rng = np.random.default_rng(1)
     onset, rt = 0.5 + 1.5 * np.arange(100), rng.uniform(0.3, 1.1, 100)
     assert nod.presentations(onset, onset + rt - 0.1, rt)[1] == 2000

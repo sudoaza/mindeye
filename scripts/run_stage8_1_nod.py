@@ -3,7 +3,7 @@
 
     python scripts/run_stage8_1_nod.py --phases cache targets adapt --smoke --scratch /workspace/things-eeg2/stage8_0 --out-dir /workspace/things-eeg2/stage8_1
 
-Only NOD sub-01 and sub-02 and their global runs 1-28 are read. NOD sub-03 and runs 29-32 stay untouched.
+Only NOD sub-01 and sub-02 are read. NOD sub-03, the confirmation runs 8, 9, 24, 25 and runs 27-32 stay untouched.
 """
 
 from __future__ import annotations

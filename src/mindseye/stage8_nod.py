@@ -20,7 +20,9 @@ PRESENTATION_MS, NEURAL_DELAY_MS = 800, 100
 ACTIVE = TargetRule(375, PRESENTATION_MS + NEURAL_DELAY_MS, run_gap=3000)
 OBSERVE = TargetRule(375, 2500, run_gap=3000)  # labels fixation windows with the image shown before, for measurement only
 AGE_BINS = {"active_1": (375, 625), "active_2": (625, 901), "fixation_1": (901, 1150), "fixation_2": (1150, 1400), "fixation_3": (1400, 2501)}
-TRAIN_RUNS, VALIDATION_RUNS = range(1, 25), range(25, 29)  # global runs 29-32 are the untouched NOD test runs
+# Eight runs per session. The Stage 8.2 split (six train, one development, one confirmation, reversed every other session)
+# restricted to runs outside the older NOD test set 29-32. Confirmation runs 8, 9, 24, 25 and runs 27-32 are never used.
+TRAIN_RUNS, VALIDATION_RUNS = (*range(1, 7), *range(11, 23)), (7, 10, 23, 26)
 REFERENCE = "Fz"  # THINGS-EEG2 was recorded against Fz
 
 
@@ -83,7 +85,7 @@ def build_events(runs: Mapping[int, tuple[np.ndarray, np.ndarray, int]]) -> Even
     """`runs[global run] = (onsets in ms, image index, samples)`. Roles follow the run, so no segment mixes splits."""
     order = sorted(runs)
     if not set(order) <= {*TRAIN_RUNS, *VALIDATION_RUNS}:
-        raise ValueError("NOD test runs must stay untouched")
+        raise ValueError("NOD confirmation and test runs must stay untouched")
     size = [len(runs[r][0]) for r in order]
     role = [ROLE["train_fit" if r in TRAIN_RUNS else "dev_select"] for r in order]
     return Events(rec=np.repeat(order, size), onset=np.concatenate([runs[r][0] for r in order]), role=np.repeat(role, size),
