@@ -46,7 +46,10 @@ class InmortalConfig:
     batch_sequences: int = 8
     accumulation: int = 4
     clip: float = 1.0
-    warmup_fraction: float = 0.05
+    warmup_epochs: int = 2  # UBM and DINO levels only: no image feedback, no LoRA
+    online_epochs: int = 1  # image feedback generated inside the loop, LoRA trainable
+    warmup_fraction: float = 0.05  # of each phase
+    lr_floor: float = 0.10  # of the peak, at the end of each phase
     loss_weights: Mapping[str, float] = field(default_factory=lambda: {
         "dino_velocity": 1.0, "dino_cosine": 0.5, "dino_retrieval": 0.25,
         "ubm_velocity": 0.25, "ubm_repeat": 0.025, "clip": 0.15, "l06": 0.10,
@@ -349,14 +352,24 @@ class Inmortal(nn.Module):
     def dino_native(self, dino: torch.Tensor) -> torch.Tensor:
         return dino * self.dino_scale + self.dino_mean
 
+    def readout(self, pooled: torch.Tensor, head: nn.Module | None = None, spatial: nn.Module | None = None) -> torch.Tensor:
+        """Standardized DINO tokens of the feed-forward heads (by default the trained ones): the evidence of the DINO level."""
+        head, spatial = head or self.head, spatial or self.spatial
+        spatial = (spatial(pooled).float().unflatten(-1, (N_DINO - 1, DIM)) - self.dino_mean[1:]) / self.dino_scale[1:]
+        return torch.cat([head.reg_proj(pooled).float()[:, None], spatial], 1)
+
     def step(
         self, ubm_tokens: torch.Tensor, eeg: torch.Tensor, state: State, *, own: torch.Tensor, higher: torch.Tensor,
-        image: ImageLevel | None, noise: Mapping[str, torch.Tensor], cached_image_tokens: torch.Tensor | None = None,
+        image: ImageLevel | None, noise: Mapping[str, torch.Tensor],
     ) -> Update:
-        """`own` and `higher` are per-sequence switches; `noise` holds unit Gaussians `ubm`, `dino` and `image`."""
+        """`own` and `higher` are per-sequence switches; `noise` holds unit Gaussians `ubm`, `dino` and `image`.
+
+        Without `image` the image level does not exist: its feedback is absent, not a zero operand of the gate.
+        """
         cfg = self.cfg
         has_own, has_higher = state.valid & own, state.valid & higher
-        on, up = has_own[:, None, None], has_higher[:, None, None]
+        has_image = has_higher if image is not None else torch.zeros_like(has_higher)
+        on, up, seen = has_own[:, None, None], has_higher[:, None, None], has_image[:, None, None]
         zero = torch.zeros((), device=eeg.device)
 
         e_u = (ubm_tokens.float() - self.ubm_mean) / self.ubm_scale
@@ -368,11 +381,9 @@ class Inmortal(nn.Module):
 
         tokens = u * self.ubm_scale + self.ubm_mean
         pooled = self.head.pool(tokens).float()
-        e_d = torch.cat([
-            self.head.reg_proj(pooled).float()[:, None],
-            (self.spatial(pooled).float().unflatten(-1, (N_DINO - 1, DIM)) - self.dino_mean[1:]) / self.dino_scale[1:]], 1)
-        own_d, image_prev = torch.where(on, state.dino, zero), torch.where(up, state.image_tokens, zero)
-        start_d, g_d = self.dino_gate(e_d, own_d, self.image_to_dino(image_prev) * up, state.dino_evidence, has_own, has_higher, has_own)
+        e_d = self.readout(pooled)
+        own_d, image_prev = torch.where(on, state.dino, zero), torch.where(seen, state.image_tokens, zero)
+        start_d, g_d = self.dino_gate(e_d, own_d, self.image_to_dino(image_prev) * seen, state.dino_evidence, has_own, has_image, has_own)
         flow_d = lambda x, s: self.dino_denoiser(x, s, start_d, (own_d,), (u, image_prev))  # noqa: E731
         d = integrate(flow_d, start_d, cfg.source_noise[1] * noise["dino"], cfg.dino_steps)
 
@@ -382,9 +393,7 @@ class Inmortal(nn.Module):
             similar = F.cosine_similarity((e_d - self.evidence_mean).flatten(1), (state.dino_evidence - self.evidence_mean).flatten(1))
             persistence = (cfg.image_persistence * (1 + similar)).clamp(0, 1) * has_own
             latent, img_tokens = state.image, state.image_tokens
-            if cached_image_tokens is not None:
-                img_tokens = cached_image_tokens
-            elif image is not None:
+            if image is not None:
                 native = self.dino_native(d.detach())
                 z = image.compose(self.amplitude[0] * native[:, 0], self.amplitude[1] * native[:, 1:])
                 p = persistence[:, None, None, None]
@@ -400,14 +409,21 @@ def draw_noise(n: int, device: torch.device, generator: torch.Generator, *, imag
     return {k: torch.randn((n, *s), device=device, generator=generator) for k, s in shapes.items()}
 
 
+def keyed_noise(keys: Sequence[int], device: torch.device, *, image: bool) -> dict[str, torch.Tensor]:
+    """Noise that depends only on each window's own key, so results do not change with batching or mode."""
+    rows = [draw_noise(1, device, torch.Generator(device).manual_seed(int(k)), image=image) for k in keys]
+    return {k: torch.cat([r[k] for r in rows]) for k in rows[0]}
+
+
 def rollout(
-    model: Inmortal, tokens: torch.Tensor, eeg: torch.Tensor, alive: torch.Tensor, *, generator: torch.Generator,
-    image: ImageLevel | None, mode: Mode = MODES["inmortal"], training: bool = False,
-    cached_image_tokens: torch.Tensor | None = None, state: State | None = None,
+    model: Inmortal, tokens: torch.Tensor, eeg: torch.Tensor, alive: torch.Tensor, *, image: ImageLevel | None,
+    generator: torch.Generator | None = None, keys: torch.Tensor | None = None, mode: Mode = MODES["inmortal"], training: bool = False,
+    state: State | None = None,
 ) -> list[tuple[torch.Tensor, Update]]:
     """Run `[B, T]` updates in order. Returns `(sequence indices, update)` per time step, only for live sequences.
 
     With `training`, histories are reset and feedback is dropped at random; all feedback is the model's own output.
+    Noise comes from `generator` in training and from one key per window (`keys [B, T]`, on the CPU) in evaluation.
     """
     cfg, dev, b = model.cfg, tokens.device, len(tokens)
     if state is None:
@@ -426,8 +442,8 @@ def rollout(
             own, higher = own & ~chance(cfg.self_dropout, n), higher & ~chance(cfg.higher_dropout, n)
         up = model.step(
             tokens[index, t], eeg[index, t], state, own=own, higher=higher, image=image,
-            noise=draw_noise(n, dev, generator, image=image is not None),
-            cached_image_tokens=None if cached_image_tokens is None else cached_image_tokens[index, t],
+            noise=draw_noise(n, dev, generator, image=image is not None) if keys is None
+            else keyed_noise(keys[index.cpu(), t].tolist(), dev, image=image is not None),
         )
         out.append((index, up))
         state = up.state
@@ -513,5 +529,5 @@ def corrupt(eeg: torch.Tensor, generator: torch.Generator, *, channels: float = 
 
 __all__ = [
     "MODES", "ImageLevel", "Inmortal", "InmortalConfig", "Mode", "RepeatMemory", "State", "Update", "corrupt", "draw_noise",
-    "first_of_each", "image_tokens", "integrate", "rollout", "sequence_losses", "velocity_loss",
+    "first_of_each", "image_tokens", "integrate", "keyed_noise", "rollout", "sequence_losses", "velocity_loss",
 ]

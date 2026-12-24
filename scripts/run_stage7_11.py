@@ -354,11 +354,13 @@ class ConceptScorer:
         self.centers = {"image_center": clip_fit.mean(0), "text_center": self.text.mean(0)}
         self.n_concepts = len(words)
 
-    def from_clip(self, embeds: np.ndarray) -> tuple[dict[str, float], dict[str, np.ndarray]]:
-        """`embeds [R, N, 1024]`; results average over runs."""
-        ranks = open_set_ranks(embeds, self.text, self.true, **self.centers)
+    def from_clip(self, embeds: np.ndarray, rows: Sequence[int] | None = None) -> tuple[dict[str, float], dict[str, np.ndarray]]:
+        """`embeds [R, N, 1024]`; results average over runs. `rows` names the stimulus of each of the N images."""
+        rows = range(len(self.true)) if rows is None else rows
+        true, concepts = [self.true[i] for i in rows], [self.concepts[i] for i in rows]
+        ranks = open_set_ranks(embeds, self.text, true, **self.centers)
         per = {
-            "concept_two_way": np.mean([exact_concept_wins(e, self.text[self.true], self.concepts) for e in embeds], 0),
+            "concept_two_way": np.mean([exact_concept_wins(e, self.text[true], concepts) for e in embeds], 0),
             "open_set_top1": (ranks <= 1).mean(0), "open_set_top5": (ranks <= 5).mean(0),
         }
         return {k: float(v.mean()) for k, v in per.items()} | {
@@ -888,17 +890,17 @@ def recon(ctx: s710.Context) -> None:
     }))
     scorer.save_per_stimulus(args.out_dir / "recon_per_stimulus.npz")
     scorer.render(args.out_dir / "substitution_grid.jpg", ("GT", *describe))
-    write_recognition_sheet(ctx, scorer, args.out_dir)
+    write_recognition_sheet([clean_things_concept_name(c) for c in scorer.concepts], {k: scorer.first_run[k] for k in ("R1", "R4", "Rbest", "RGT")},
+                            args.out_dir, {"subject": scorer.subjects[0], "seed": scorer.seeds[0]})
 
 
-def write_recognition_sheet(ctx: s710.Context, scorer: s710.ReconScorer, out: Path) -> None:
+def write_recognition_sheet(names: Sequence[str], shown: Mapping[str, torch.Tensor], out: Path, info: Mapping[str, Any]) -> None:
     """Numbered images without condition labels, a form with five options each, and the key in a separate file."""
-    names = [clean_things_concept_name(c) for c in scorer.concepts]
-    conditions = ["R1", "R4", "Rbest", "RGT"]
+    conditions = list(shown)  # condition -> uint8 images `[N, 3, H, W]` of the stimuli called `names`
     per = min(24, len(set(names)) // len(conditions))
     key = design_recognition_sheet(names, conditions, per_condition=per)
     cols = 8
-    images = [scorer.first_run[k["condition"]][k["stimulus"]].float() / 255 for k in key]
+    images = [shown[k["condition"]][k["stimulus"]].float() / 255 for k in key]
     rows = [images[i : i + cols] for i in range(0, len(images), cols)]
     labels = [f"items {i + 1}-{i + len(r)}" for i, r in zip(range(0, len(images), cols), rows)]
     s710._render_contact_grid(rows, labels, [f"+{c}" for c in range(cols)], out / "recognition_sheet.jpg", tile=208)
@@ -906,7 +908,7 @@ def write_recognition_sheet(ctx: s710.Context, scorer: s710.ReconScorer, out: Pa
         w = csv.writer(fh)
         w.writerow(["item", "A", "B", "C", "D", "E", "your_answer"])
         w.writerows([k["item"], *k["options"], ""] for k in key)
-    write_json(out / "recognition_key.json", {"subject": scorer.subjects[0], "seed": scorer.seeds[0], "items": key})
+    write_json(out / "recognition_key.json", dict(info) | {"items": key})
 
 
 def main() -> None:

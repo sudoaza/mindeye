@@ -7,6 +7,7 @@ import torch.nn as nn
 
 from mindseye import stage8_inmortal as m
 from mindseye import stage8_stream as st
+from mindseye.stage8_training import window_keys
 from mindseye.stage7_12_retention import EVAL_ROLES, ROLE, Events
 
 
@@ -30,35 +31,29 @@ def test_training_windows_never_touch_a_reserved_response():
     for q in seqs:  # the complete history of every sequence is clean, not only its supervised windows
         a, b = q.start, q.start + 250 * (len(q) - 1) + 500
         assert all(b <= h0 or a >= h1 for h0, h1 in held)
-        assert ((q.age[q.supervised] >= 230) & (q.age[q.supervised] <= 500)).all()
+        assert ((q.age[q.supervised] >= 375) & (q.age[q.supervised] <= 625)).all()
         assert set(ev.role[q.row[q.supervised]]) <= {ROLE["train_fit"], ROLE["unused"]}
 
 
 def test_targets_follow_real_onsets_and_pauses_reset_the_state():
     ev = make_events(["train_fit"] * 4)
-    row, ok = st.targets(ev, np.arange(4), np.array([1229, 1230, 1430, 2100, 2200]), ("train_fit",))
-    assert ok.tolist() == [False, True, True, True, False] and row[1:4].tolist() == [0, 1, 3]
+    row, ok = st.targets(ev, np.arange(4), np.array([1374, 1375, 1599, 1601, 2225, 2226]), ("train_fit",))
+    assert ok.tolist() == [False, True, True, True, True, False] and row[1:5].tolist() == [0, 0, 1, 3]
     on = np.concatenate([1000 + 200 * np.arange(5), 6000 + 200 * np.arange(5)])
     ev = Events(rec=np.zeros(10, int), onset=on, role=np.zeros(10, int), image=np.arange(10), n_samples=np.full(10, 9000), sfreq=1000.0, duration=100)
     spans = st.clean_spans(ev, EVAL_ROLES, [0])
-    assert [(s.start, s.stop) for s in spans] == [(730, 2300), (5730, 7300)]
+    assert [(s.start, s.stop) for s in spans] == [(875, 2425), (5875, 7425)]
 
 
-def test_older_target_age_shifts_targets_and_spans():
-    ev = make_events(["train_fit"] * 10)
-    ends = np.array([1500, 1700, 1900])
-    row230, ok230 = st.targets(ev, np.arange(10), ends, ("train_fit",))
-    row500, ok500 = st.targets(ev, np.arange(10), ends, ("train_fit",), min_age=500)
-    assert row230.tolist() == [1, 2, 3] and ok230.all()  # every target is 300 ms old
-    assert row500.tolist() == [0, 1, 2] and ok500.all()  # every target is exactly 500 ms old
-    spans230 = st.clean_spans(ev, EVAL_ROLES, [0])
-    spans500 = st.clean_spans(ev, EVAL_ROLES, [0], min_age=500)
-    assert spans500[0].start - spans230[0].start == 270
-    assert st.exposure(ev, spans500) == 0
-    rng = np.random.default_rng(2)
-    data = st.Recordings(0, ev, {0: rng.normal(size=(63, ev.n_samples[0] // 5)).astype(np.float16)})
-    seqs = st.make_sequences(data, spans500, st.TRAINABLE, length=8, rng=rng, min_age=500)
-    assert seqs and all((q.age[q.supervised] >= 500).all() for q in seqs)
+def test_rules_disagree_only_when_a_newer_onset_is_closer():
+    ev, rows = make_events(["train_fit"] * 10), np.arange(10)
+    ends = np.arange(1500, 3000, 5)
+    near, ok = st.targets(ev, rows, ends, ("train_fit",), st.NEAREST_500)
+    old, ok_old = st.targets(ev, rows, ends, ("train_fit",), st.MIN_AGE_500)
+    both = ok & ok_old
+    a, b = (ends - ev.onset[r] for r in (near, old))
+    assert (abs(a[both] - 500) <= abs(b[both] - 500)).all() and set((near - old)[both]) == {0, 1}
+    assert a[both].min() >= 400 and a[both].max() <= 600 and b[both].min() >= 500
 
 
 def test_causal_preprocessing_ignores_the_future_and_the_chunking():
@@ -173,6 +168,26 @@ def test_losses_reach_every_trainable_group_through_time(setup):
     model.zero_grad()
     for f in (model.ubm_denoiser, model.dino_denoiser):
         nn.init.zeros_(f.out.weight)
+
+
+def test_keyed_noise_does_not_depend_on_the_batch_or_the_mode(setup):
+    model, image, tokens, eeg, alive = setup
+    keys = window_keys(["a", "b", "b"], [0, 0, 1], np.arange(12).reshape(3, 4), 7)
+    assert len(keys.unique()) == 12 and torch.equal(keys, window_keys(["a", "b", "b"], [0, 0, 1], np.arange(12).reshape(3, 4), 7))
+    with torch.no_grad():
+        full = m.rollout(model, tokens, eeg, alive, keys=keys, image=image)
+        alone = m.rollout(model, tokens[2:], eeg[2:], alive[2:], keys=keys[2:], image=image)
+        no_image = m.rollout(model, tokens, eeg, alive, keys=keys, image=None, mode=m.MODES["recurrent"])
+        with_image = m.rollout(model, tokens, eeg, alive, keys=keys, image=image, mode=m.MODES["recurrent"])
+    torch.testing.assert_close(full[2][1].state.dino[1], alone[2][1].state.dino[0], atol=1e-4, rtol=1e-4)
+    torch.testing.assert_close(no_image[2][1].state.dino, with_image[2][1].state.dino)
+
+
+def test_missing_image_level_gets_no_gate_weight(setup):
+    model, _, tokens, eeg, alive = setup
+    with torch.no_grad():
+        ups = m.rollout(model, tokens, eeg, alive, generator=gen(), image=None)
+    assert (ups[1][1].dino_gate[..., 2] == 0).all() and (ups[1][1].ubm_gate[..., 2] > 0).all()
 
 
 def test_velocity_loss_is_zero_for_a_perfect_denoiser_and_repeats_are_removed():

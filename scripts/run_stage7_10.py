@@ -732,12 +732,22 @@ def locked_calibration(ctx: Context) -> tuple[dict[str, Any], dict[str, Reps], d
     return {"global": g_cal | {"applied": applied}, "S0_locked_spatial_scale": s_locked}, hold, first
 
 
+def load_clip_image_encoder(ctx: Context) -> tuple[Any, Any]:
+    from transformers import CLIPImageProcessor, CLIPVisionModelWithProjection
+
+    model = CLIPVisionModelWithProjection.from_pretrained(
+        "h94/IP-Adapter", subfolder="models/image_encoder", cache_dir=str(ctx.args.clip_cache_dir)
+    ).to(ctx.device).eval()
+    return model, CLIPImageProcessor(
+        size={"shortest_edge": 224}, crop_size={"height": 224, "width": 224},
+        image_mean=[0.48145466, 0.4578275, 0.40821073], image_std=[0.26862954, 0.26130258, 0.27577711],
+    )
+
+
 class ReconScorer:
     """Frozen DiT + RAE decoding and scoring of one stimulus cohort; one `score` call per condition."""
 
     def __init__(self, ctx: Context, subjects: Sequence[str], seeds: Sequence[int]) -> None:
-        from transformers import CLIPImageProcessor, CLIPVisionModelWithProjection
-
         from mindseye.generation.recovery_rae import RecoveryRAE
         from mindseye.stage7_05_dit import load_rae_base_dit_and_stats, verify_base_rae_dit_compatibility
 
@@ -768,13 +778,7 @@ class ReconScorer:
         self.gt_cn = self.cn.encode_rgb_tensors(self.gt_rgb)
         st_tgt = load_file(str(W / "stage7_6b_repair/dev_representations/dev_targets_and_stats.safetensors"))
         self.mu_dino = st_tgt["train_fit_mean_dino_l12"].float()
-        self.clip_model = CLIPVisionModelWithProjection.from_pretrained(
-            "h94/IP-Adapter", subfolder="models/image_encoder", cache_dir=str(args.clip_cache_dir)
-        ).to(dev).eval()
-        self.clip_proc = CLIPImageProcessor(
-            size={"shortest_edge": 224}, crop_size={"height": 224, "width": 224},
-            image_mean=[0.48145466, 0.4578275, 0.40821073], image_std=[0.26862954, 0.26130258, 0.27577711],
-        )
+        self.clip_model, self.clip_proc = load_clip_image_encoder(ctx)
         self.setup = semantic_setup(ctx, ctx.cohort)
         self.grid_pos = np.linspace(0, len(self.ids) - 1, min(12, len(self.ids))).astype(int).tolist()
         self.grids: dict[str, list[torch.Tensor]] = {"GT": [self.gt_rgb[p] for p in self.grid_pos]}

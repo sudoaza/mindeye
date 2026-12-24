@@ -20,10 +20,35 @@ DECIMATION = SOURCE_HZ // UBM_HZ
 WINDOW = 500
 STRIDE = 250
 RESPONSE = 500  # samples after an onset that count as its response
-MIN_AGE = 230  # an image becomes the target 230 ms after its onset
-MAX_AGE = WINDOW  # and stops being one when its onset leaves the window
-RUN_GAP = 1000  # a longer pause between onsets ends the image run and resets the state
 EVAL_PROTECTED = ("dev_calib", "dev_eval_unsealed", "sealed")  # never inside a development stream
+
+
+@dataclass(frozen=True)
+class TargetRule:
+    """Which presentation a window `[t - 500, t)` describes. The only place where target timing is decided.
+
+    With `center`, the onset nearest to `t - center`; without it, the newest onset at least `min_age` old.
+    The pretrained readout was fitted on windows that start at the onset, hence an age of 500 ms.
+    """
+
+    min_age: int
+    max_age: int
+    center: int | None = None
+    run_gap: int = 1000  # a longer pause between onsets ends the image run and resets the state
+
+    def assign(self, onsets: np.ndarray, ends: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Index into the sorted `onsets` for every window end, and whether its age is allowed."""
+        k = np.searchsorted(onsets, ends - (self.min_age if self.center is None else self.center), "right") - 1
+        if self.center is not None:
+            older, newer = np.maximum(k, 0), np.minimum(k + 1, len(onsets) - 1)
+            off = lambda i: np.abs(ends - onsets[i] - self.center)  # noqa: E731
+            k = np.where((k < 0) | (off(newer) < off(older)), newer, older)
+        age = ends - onsets[np.maximum(k, 0)]
+        return np.maximum(k, 0), (k >= 0) & (age >= self.min_age) & (age <= self.max_age)
+
+
+NEAREST_500 = TargetRule(375, 625, center=500)
+MIN_AGE_500 = TargetRule(500, 750)  # Stage 8.0 comparison rule
 
 
 # ---------------------------------------------------------------------------
@@ -43,7 +68,8 @@ class Span:
         return max(0, (self.stop - self.start - offset - WINDOW) // STRIDE + 1)
 
 
-def clean_spans(ev: Events, protected: Sequence[str], recordings: Sequence[int], valid_from: int = 0, min_age: int = MIN_AGE) -> list[Span]:
+def clean_spans(ev: Events, protected: Sequence[str], recordings: Sequence[int], valid_from: int = 0,
+                rule: TargetRule = NEAREST_500) -> list[Span]:
     """Maximal spans inside image runs that share no sample with a protected response."""
     if ev.sfreq != SOURCE_HZ:
         raise ValueError(f"expected {SOURCE_HZ} Hz events, got {ev.sfreq}")
@@ -53,10 +79,10 @@ def clean_spans(ev: Events, protected: Sequence[str], recordings: Sequence[int],
         if rec not in recordings:
             continue
         held = on[np.isin(ev.role[rows], codes)]
-        cuts = np.flatnonzero(np.diff(on) > RUN_GAP) + 1
+        cuts = np.flatnonzero(np.diff(on) > rule.run_gap) + 1
         for run in np.split(on, cuts):
-            lo = max(int(run[0]) + min_age - WINDOW, valid_from, 0)
-            hi = min(int(run[-1]) + MAX_AGE, n)
+            lo = max(int(run[0]) + rule.min_age - WINDOW, valid_from, 0)
+            hi = min(int(run[-1]) + rule.max_age, n)
             for h in held[(held + RESPONSE > lo) & (held < hi)]:
                 if h > lo:
                     out.append(Span(rec, lo, int(h)))
@@ -67,17 +93,10 @@ def clean_spans(ev: Events, protected: Sequence[str], recordings: Sequence[int],
     return [s for s in aligned if s.updates()]
 
 
-def targets(ev: Events, rows: np.ndarray, ends: np.ndarray, roles: Sequence[str], min_age: int = MIN_AGE) -> tuple[np.ndarray, np.ndarray]:
-    """Event row of the newest image at least `min_age` old at every window end, and whether it may be supervised.
-
-    The age cap is one stride past `min_age`, never below the window length, so an older rule still targets the
-    newest image old enough rather than one already replaced by later onsets.
-    """
-    on = ev.onset[rows]
-    k = np.searchsorted(on, ends - min_age, "right") - 1
-    row = rows[np.maximum(k, 0)]
-    ok = (k >= 0) & (ends - ev.onset[row] <= max(MAX_AGE, min_age + STRIDE)) & np.isin(ev.role[row], [ROLE[r] for r in roles])
-    return row, ok
+def targets(ev: Events, rows: np.ndarray, ends: np.ndarray, roles: Sequence[str], rule: TargetRule = NEAREST_500) -> tuple[np.ndarray, np.ndarray]:
+    """Event row of the target of every window end, and whether it may be supervised."""
+    k, ok = rule.assign(ev.onset[rows], ends)
+    return rows[k], ok & np.isin(ev.role[rows[k]], [ROLE[r] for r in roles])
 
 
 def eval_recordings(ev: Events, n_sessions: int = 4, sessions: Sequence[int] = (1, 3), position: int = 2) -> list[int]:
@@ -101,14 +120,14 @@ def exposure(ev: Events, spans: Sequence[Span], roles: Sequence[str] = EVAL_ROLE
     return total
 
 
-def span_report(ev: Events, spans: Sequence[Span], roles: Sequence[str], n_images: int, min_age: int = MIN_AGE) -> tuple[dict[str, Any], np.ndarray]:
+def span_report(ev: Events, spans: Sequence[Span], roles: Sequence[str], n_images: int) -> tuple[dict[str, Any], np.ndarray]:
     """Sequence counts at grid offset 0, and supervised updates per image."""
     lengths = np.array([s.updates() for s in spans], int)
     per_image, by_role, supervised, after_warmup = np.zeros(n_images, np.int64), np.zeros(len(ROLE), np.int64), 0, 0
     by_rec = {int(ev.rec[r[0]]): r for r in ev.recordings()}
     for s in spans:
         ends = s.start + WINDOW + STRIDE * np.arange(s.updates())
-        row, ok = targets(ev, by_rec[s.rec], ends, roles, min_age=min_age)
+        row, ok = targets(ev, by_rec[s.rec], ends, roles)
         supervised += int(ok.sum())
         after_warmup += int(ok[2:].sum())
         per_image += np.bincount(ev.image[row[ok]], minlength=n_images)
@@ -234,17 +253,17 @@ class Sequence8:
 
 def make_sequences(
     data: Recordings, spans: Sequence[Span], roles: Sequence[str], *, length: int | None, rng: np.random.Generator | None = None,
-    min_age: int = MIN_AGE,
+    rule: TargetRule = NEAREST_500, offset: int = 0,
 ) -> list[Sequence8]:
-    """Cut spans into sequences. `rng` draws a random 5 ms grid offset per span; without it the offset is 0."""
+    """Cut spans into sequences. `rng` draws a random 5 ms grid offset per span; without it all start at `offset`."""
     out, ev = [], data.events
     for s in spans:
         slack = min(STRIDE - DECIMATION, s.stop - s.start - WINDOW)
-        offset = 0 if rng is None else DECIMATION * int(rng.integers(0, slack // DECIMATION + 1))
-        n = s.updates(offset)
-        starts = s.start + offset + STRIDE * np.arange(n)
+        shift = offset if rng is None else DECIMATION * int(rng.integers(0, slack // DECIMATION + 1))
+        n = s.updates(shift)
+        starts = s.start + shift + STRIDE * np.arange(n)
         good = window_quality(data.signals[s.rec], starts)
-        row, ok = targets(ev, data.rows[s.rec], starts + WINDOW, roles, min_age=min_age)
+        row, ok = targets(ev, data.rows[s.rec], starts + WINDOW, roles, rule)
         breaks = np.flatnonzero(~good)
         for part in np.split(np.arange(n), np.unique(np.concatenate([breaks, breaks + 1]))):
             part = part[good[part]]
@@ -273,7 +292,7 @@ def collate(seqs: Sequence[Sequence8], data: Mapping[int, Recordings]) -> dict[s
     out = {
         "eeg": np.zeros((b, t, 63, n), np.float32), "alive": np.zeros((b, t), bool), "supervised": np.zeros((b, t), bool),
         "image": np.full((b, t), -1), "presentation": np.full((b, t), -1), "age": np.zeros((b, t), np.float32),
-        "subject": np.array([q.subject for q in seqs]),
+        "subject": np.array([q.subject for q in seqs]), "end": np.full((b, t), -1), "rec": np.array([q.rec for q in seqs]),
     }
     for i, q in enumerate(seqs):
         k = len(q)
@@ -281,6 +300,7 @@ def collate(seqs: Sequence[Sequence8], data: Mapping[int, Recordings]) -> dict[s
         for j in range(k):
             out["eeg"][i, j] = x[:, a + j * STRIDE // DECIMATION :][:, :n]
         out["alive"][i, :k], out["supervised"][i, :k], out["image"][i, :k], out["age"][i, :k] = True, q.supervised, q.image, q.age
+        out["end"][i, :k] = q.start + WINDOW + STRIDE * np.arange(k)
         out["presentation"][i, :k] = q.subject * 1_000_000 + q.row
     return out
 
@@ -300,6 +320,6 @@ def batches(seqs: Sequence[Sequence8], updates: int, rng: np.random.Generator | 
 
 
 __all__ = [
-    "CausalPreprocessor", "EVAL_PROTECTED", "Recordings", "Sequence8", "Span", "TRAINABLE", "batches", "clean_spans", "collate",
+    "CausalPreprocessor", "EVAL_PROTECTED", "MIN_AGE_500", "NEAREST_500", "Recordings", "Sequence8", "Span", "TRAINABLE", "TargetRule", "batches", "clean_spans", "collate",
     "eval_recordings", "exposure", "make_sequences", "span_report", "targets", "window_quality",
 ]
