@@ -11,6 +11,7 @@ Everything is reported on images of `dev_select`, which no training step sees. R
 
 from __future__ import annotations
 
+import copy
 import time
 from typing import Any, Callable, Mapping, Sequence
 
@@ -38,7 +39,7 @@ from mindseye.stage8_validity import interval, retrieval_scores
 PEAK = s82b.PEAK
 BATCH = 512
 RATE = 1e-4
-STEPS = {"dino": 12_000, "dino_eeg": 2_000, "ubm": 4_000}
+STEPS = {"dino": 4_000, "dino_eeg": 1_000, "ubm": 4_000}
 if s80.TINY:
     STEPS = dict.fromkeys(STEPS, 20)
 RIDGE = (1e-3, 1e-2, 1e-1, 1.0, 1e1, 1e2, 1e3)
@@ -139,27 +140,34 @@ def _line(t: Mapping[str, Any]) -> str:
 # ---------------------------------------------------------------------------
 
 
-def fit(name: str, level: torch.nn.Module, steps: int, rate: float, loss: Callable[[], dict[str, torch.Tensor]], check: Callable[[], float]) -> dict[str, Any]:
-    """`loss` returns the weighted terms of a fresh batch; `check` is the error on images kept from training. Final weights are used."""
+def fit(name: str, level: torch.nn.Module, steps: int, rate: float, loss: Callable[[], dict[str, torch.Tensor]], check: Callable[[], float],
+        keep_best: bool = True) -> dict[str, Any]:
+    """`loss` returns the weighted terms of a fresh batch; `check` is the error on images kept from training; with `keep_best` the weights with the smallest one are used."""
     level.train()
     opt = PhasedOptimizer({n: list(m.parameters()) for n, m in level.named_children()}, dict.fromkeys(dict(level.named_children()), rate),
                           clip=1.0, warmup_fraction=0.05, floor=0.1)
     opt.start_phase(steps)
     rows, checks, t0 = [], [(0, check())], time.time()
+    best = copy.deepcopy(level.state_dict())
     for k in range(steps):
         with torch.autocast("cuda", dtype=torch.bfloat16):
             terms = loss()
         sum(terms.values()).backward()
         row = opt.step(measure=k % 50 == 0)
         if k % 50 == 0:
-            rows.append({"step": k} | {n: float(v) for n, v in terms.items()} | {n: row[n] for n in ("gradient_norm", "group_gradient_norm", "relative_update")})
-        if (k + 1) % max(1, steps // 10) == 0:
+            rows.append({"step": k} | {n: float(v.detach()) for n, v in terms.items()} | {n: row[n] for n in ("gradient_norm", "group_gradient_norm", "relative_update")})
+        if (k + 1) % max(1, steps // 20) == 0:
             checks.append((k + 1, check()))
+            if checks[-1][1] < min(c for _, c in checks[:-1]):
+                best = copy.deepcopy(level.state_dict())
             s81._log(f"{name} {k + 1}/{steps}: {(k + 1) / (time.time() - t0):.1f} steps/s, held-out error {checks[-1][1]:.4f}, " + " ".join(f"{n}={v:.4f}" for n, v in rows[-1].items() if isinstance(v, float)))
+    moved = opt.displacement()
+    if keep_best:
+        level.load_state_dict(best)
     level.eval()
     norm = np.array([r["gradient_norm"] for r in rows])
-    return {"steps": steps, "seconds": time.time() - t0, "held_out_error": checks, "clipped_share": float((norm > 1).mean()), "median_gradient_norm": float(np.median(norm)),
-            "displacement": opt.displacement(), "history": rows}
+    return {"steps": steps, "seconds": time.time() - t0, "held_out_error": checks, "used_step": min(checks, key=lambda c: c[1])[0] if keep_best else steps, "clipped_share": float((norm > 1).mean()), "median_gradient_norm": float(np.median(norm)),
+            "displacement": moved, "history": rows}
 
 
 def _split(images: torch.Tensor) -> torch.Tensor:
@@ -215,15 +223,15 @@ def dino(args: Any, p: s82b.Predictor) -> None:
     pairs = {k: checked_targets(run.targets[t], d["train/image"], allowed) for k, t in (("l12", "dino"), ("l06", "l06"))}
     pair_kept = torch.isin(d["train/image"], images[kept])
     gain = {k: prediction_gain(d[f"train/{k}"][~pair_kept], pairs[k][~pair_kept]) for k in pairs}
-    residual = {k: d[f"train/{k}"][~pair_kept] - gain[k] * pairs[k][~pair_kept] for k in pairs}
+    residual, unseen = ({k: d[f"train/{k}"][m] - gain[k] * pairs[k][m] for k in pairs} for m in (~pair_kept, pair_kept))
     shares = torch.tensor(list(SHARES.values()), device=dev)
     s81._log(f"DINO level: {int((~kept).sum())} training images, {int((~pair_kept).sum())} real predictions of {len(d['train/image'][~pair_kept].unique())} images, "
              f"gain global {float(gain['l12'][0]):.4f} spatial {float(gain['l12'][1]):.4f}")
 
-    def synthetic(rows: torch.Tensor, g: torch.Generator, kind: str | None = None, strength: float | None = None) -> tuple[torch.Tensor, ...]:
+    def synthetic(rows: torch.Tensor, g: torch.Generator, kept_errors: bool = False) -> tuple[torch.Tensor, ...]:
         n = len(rows)
-        k = shares.multinomial(n, True, generator=g) if kind is None else torch.full((n,), list(SHARES).index(kind), device=dev)
-        a, b = corrupt_tokens(bank["l12"][rows], bank["l06"][rows], k, residual, gain, scale, g, strength)
+        k = shares.multinomial(n, True, generator=g)
+        a, b = corrupt_tokens(bank["l12"][rows], bank["l06"][rows], k, unseen if kept_errors else residual, gain, scale, g, mix=not kept_errors)
         return a, b, bank["l12"][rows]
 
     def objective(level: DinoDenoiser, start: torch.Tensor, l06: torch.Tensor, y: torch.Tensor, g: torch.Generator) -> dict[str, torch.Tensor]:
@@ -239,7 +247,7 @@ def dino(args: Any, p: s82b.Predictor) -> None:
         return float((apply(level, start, l06, torch.ones(len(y), device=dev), steps=1) - y).pow(2).mean())
 
     use, own = torch.where(~kept)[0], torch.where(kept)[0]
-    probe = synthetic(own, _generator(dev, 3))
+    probe = synthetic(own, _generator(dev, 3), kept_errors=True)
     real = tuple(d[f"train/{k}"] for k in ("l12", "l06")) + (pairs["l12"],)
     real_kept, real_use = (tuple(v[m] for v in real) for m in (pair_kept, ~pair_kept))
     weight = 1 / torch.bincount(d["train/image"])[d["train/image"][~pair_kept]].float()
@@ -256,7 +264,7 @@ def dino(args: Any, p: s82b.Predictor) -> None:
         report[name] = fit(f"images only, {name}", level, STEPS["dino"], RATE, step, lambda: held_out(level, *probe))  # noqa: B023
         levels[f"images only, {name}"] = level
         torch.save(level.state_dict(), args.out_dir / f"dino_{name.replace(' ', '_')}.pt")
-    best = f"images only, {min(report, key=lambda n: report[n]['held_out_error'][-1][1])}"
+    best = f"images only, {min(report, key=lambda n: min(e for _, e in report[n]['held_out_error']))}"
     level, g = DinoDenoiser().to(dev), _generator(dev, 5)
     level.load_state_dict(levels[best].state_dict())
 
@@ -293,7 +301,7 @@ def dino(args: Any, p: s82b.Predictor) -> None:
         for strength in (0.0, 0.5, 1.0):
             g = _generator(dev, 7)
             k = torch.full((len(ids),), list(SHARES).index(kind), device=dev)
-            a, b = corrupt_tokens(score.y, y06, k, residual, gain, scale, g, strength)
+            a, b = corrupt_tokens(score.y, y06, k, unseen, gain, scale, g, strength, mix=False)
             t = out["synthetic"][f"{kind}, {strength}"] = table(methods(a, b, every), "input")
             s81._log(f"validation images, {kind} {strength}: {_line({n: t[n] for n in ('input', 'linear, synthetic', best, 'with real predictions')})}")
     a, b = d["validation/l12"], d["validation/l06"]
@@ -388,7 +396,7 @@ def ubm(args: Any, p: s82b.Predictor) -> None:
             return terms
 
         held = lambda: float((apply(level, check_u, check_x, steps=1) - t["clean"][own[:1024]].float()).pow(2).mean())  # noqa: B023, E731
-        report[name] = fit(f"UBM, {name}", level, STEPS["ubm"], RATE, loss, held)
+        report[name] = fit(f"UBM, {name}", level, STEPS["ubm"], RATE, loss, held, keep_best=False)  # the error to the clean tokens is not the goal of every variant
         levels[name] = level
         torch.save(level.state_dict(), args.out_dir / f"ubm_{name.replace(',', '').replace(' ', '_')}.pt")
 

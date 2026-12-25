@@ -22,7 +22,7 @@ def test_token_corruptions_have_the_intended_strength_and_leave_nothing_of_the_t
     y12, y06, residual, gain = _bank()
     scale = torch.rand(16, 768) + 0.5
     for i, name in enumerate(dn.SHARES):
-        a, b = dn.corrupt_tokens(y12, y06, torch.full((64,), i), residual, gain, scale, gen(), strength=1.0)
+        a, b = dn.corrupt_tokens(y12, y06, torch.full((64,), i), residual, gain, scale, gen(), strength=1.0, mix=False)
         cos = float(nn.functional.cosine_similarity(a.flatten(1), y12.flatten(1)).mean())
         low, high = {"gaussian": (0.4, 0.5), "attenuated": (0.05, 0.2), "masked": (0.2, 0.35), "eeg_residual": (0.0, 0.1), "clean": (0.99, 1.0)}[name]
         assert low <= cos <= high, (name, cos)
@@ -30,6 +30,16 @@ def test_token_corruptions_have_the_intended_strength_and_leave_nothing_of_the_t
             row = ((a - 0.05 * y12) / 1.5).flatten(1) @ residual["l12"].flatten(1).T
             other = ((b - 0.05 * y06) / 1.5).flatten(1) @ residual["l06"].flatten(1).T
             assert torch.equal(row.argmax(1), other.argmax(1))
+
+
+def test_mixed_errors_keep_the_covariance_between_layers_and_never_repeat():
+    y12, y06, _, gain = _bank(4000)
+    zero = {k: 0 * v for k, v in gain.items()}
+    shared = torch.randn(30, 1, 1, generator=gen())
+    residual = {"l12": shared * torch.ones(30, 16, 768), "l06": -2 * shared * torch.ones(30, 17, 768)}
+    a, b = dn.corrupt_tokens(y12, y06, torch.full((4000,), 3), residual, zero, torch.ones(16, 768), gen(), strength=0.5)
+    torch.testing.assert_close(b[:, 0], -2 * a[:, 0], atol=1e-3, rtol=1e-3)
+    assert float(a[:, 0, 0].var()) == pytest.approx(float(shared.pow(2).mean()), rel=0.1) and len(a[:, 0, 0].unique()) > 3900
 
 
 def test_masked_cells_are_image_regions():

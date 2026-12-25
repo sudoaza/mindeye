@@ -39,18 +39,25 @@ def mask_cells(y: torch.Tensor, scale: torch.Tensor, keep: torch.Tensor) -> torc
 
 def corrupt_tokens(
     y12: torch.Tensor, y06: torch.Tensor, kind: torch.Tensor, residual: Mapping[str, torch.Tensor], gain: Mapping[str, torch.Tensor],
-    scale: torch.Tensor, generator: torch.Generator, strength: float | None = None,
+    scale: torch.Tensor, generator: torch.Generator, strength: float | None = None, mix: bool = True,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Corrupted `(layer 12 [B, 16, D], layer 6 [B, 17, D])`; `kind` indexes `SHARES`.
 
     `residual` holds what real EEG predictions contain besides the attenuated target. Both layers take it from the same
-    presentation, because their real errors are correlated; all other corruptions are independent. `strength` in [0, 1] fixes the
-    severity for tests, otherwise it is drawn for every sample and layer.
+    presentation, because their real errors are correlated; all other corruptions are independent. With `mix` every sample gets a new
+    random combination with the same covariance: a few thousand fixed residuals are memorized within minutes. `strength` in [0, 1]
+    fixes the severity for tests, otherwise it is drawn for every sample and layer.
     """
     b, dev, names = len(y12), y12.device, list(SHARES)
     u = lambda *s: torch.rand(s, device=dev, generator=generator)  # noqa: E731
     level = lambda: u(b, 1, 1) if strength is None else torch.full((b, 1, 1), strength, device=dev)  # noqa: E731
-    row, spread = torch.randint(len(residual["l12"]), (b,), device=dev, generator=generator), 0.5 + level()
+    m, spread = len(residual["l12"]), 0.5 + level()
+    if mix:
+        weight = torch.randn((b, m), device=dev, generator=generator) / m**0.5
+        error = {k: (weight @ v.flatten(1)).view(b, *v.shape[1:]) for k, v in residual.items()}
+    else:
+        row = torch.randint(m, (b,), device=dev, generator=generator)
+        error = {k: v[row] for k, v in residual.items()}
     out = []
     for layer, y in (("l12", y12), ("l06", y06)):
         eps, a = torch.randn(y.shape, device=dev, generator=generator), level()
@@ -59,7 +66,7 @@ def corrupt_tokens(
             "gaussian": y + (0.1 + 1.9 * a) * eps,
             "attenuated": (0.7 - 0.65 * a) * y + 0.5 * level() * eps,
             "masked": mask_cells(y, scale, keep) if layer == "l12" else torch.cat([y[:, :1], y[:, 1:] * keep[..., None]], 1),
-            "eeg_residual": gain[layer] * y + spread * residual[layer][row],
+            "eeg_residual": gain[layer] * y + spread * error[layer],
             "clean": y + 0.05 * a * eps,
         }
         out.append(torch.stack([made[n] for n in names])[kind, torch.arange(b, device=dev)])
