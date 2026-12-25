@@ -4,18 +4,20 @@ NOD sub-01, one seed, same initial weights, training windows, schedule and 473 v
 
 ## Summary
 
-- **The target scores are missed:** layer 6 reaches 54.3% (goal 57%), layer 12 53.5% (goal 55%).
-- **The change still helps.** Layer 6 is now above shuffled EEG by 4.7 points [1.2, 8.2]; in 8.1b it was at chance. Generated images are above shuffled EEG for the first time, by 3.0 points [0.5, 5.5].
+- **The target scores are missed:** layer 6 reaches 54.4% (goal 57%), layer 12 53.5% (goal 55%).
+- **The change still helps.** Layer 6 is now above shuffled EEG by 4.8 points [1.3, 8.3]; in 8.1b it was at chance. Generated images are above shuffled EEG for the first time, by 3.0 points [0.5, 5.5].
 - **The improvement of layer 12 over 8.1b is not significant:** +1.2 points [-1.1, 3.7].
-- **The DINO diffusion does no harmful work any more, but no useful work either.** Its output is practically its input. The predicted layer 6 therefore has almost no influence on layer 12.
+- **The direct layer 12 prediction is the best one: 55.3%.** The gate lowers it by 1.5 points [0.2, 2.8] and the DINO diffusion by another 0.35 [0.02, 0.69].
+- **The corrected flow loss alone changes nothing** (-0.1 points [-2.0, 1.7] against 8.1b after the same eight epochs).
+- **The DINO diffusion does almost no work.** Its output is practically its input. The predicted layer 6 therefore has almost no influence on layer 12.
 - **The global predictions are small and mostly noise:** their spread is 14-19% of the images' spread, and even that explains no variance.
 
 ## Acceptance criteria
 
 | Metric | Criterion | Result | Met |
 |---|---|---|---|
-| Layer 6 pairwise | at least 57% | 54.3% | no |
-| Layer 6 minus shuffled EEG | interval above zero | +4.7 [1.2, 8.2] | yes |
+| Layer 6 pairwise | at least 57% | 54.4% | no |
+| Layer 6 minus shuffled EEG | interval above zero | +4.8 [1.3, 8.3] | yes |
 | Layer 12 pairwise | at least 55% | 53.5% | no |
 | Layer 12 minus 8.1b | positive | +1.2 [-1.1, 3.7] | positive, not significant |
 | Global error of the diffusion, output minus gated input | below zero | +0.0012 [0.0010, 0.0015] | no (8.1b: +0.095) |
@@ -31,7 +33,32 @@ NOD sub-01, one seed, same initial weights, training windows, schedule and 473 v
 4. Generated images are no longer fed back (decided during the run). The eight warmup epochs never used images, so they were kept; the two LoRA epochs were restarted from the warmup checkpoint without feedback.
 5. Layer 6 targets are centered and scaled with NOD training images. Layer 12 is only centered, as in 8.1b, because the image decoder needs its original scale.
 
-The control run with only the corrected loss is still missing. **The gains cannot be assigned to a single change.**
+All scores were computed again in the original feature scale, because the scaling of point 5 also entered the first scoring. Layer 6 changed by 0.1 points at most and layer 12 not at all.
+
+## Control: only the corrected flow loss
+
+Layer 12 after the eight warmup epochs, 375-625 ms:
+
+| Condition | 8.1b | Corrected loss only | Full 8.1c | Loss only minus 8.1b | 8.1c minus loss only |
+|---|---|---|---|---|---|
+| Stateless | 52.4% | 52.3% | 54.3% | -0.1 [-2.0, 1.7] | +2.0 [-0.3, 4.3] |
+| Recurrent | 52.1% | 51.8% | 53.0% | -0.3 [-2.1, 1.6] | +1.2 [-1.1, 3.7] |
+
+Any gain of 8.1c therefore comes from the other changes, mainly the layer 6 losses, but it is not significant. **It cannot be assigned to one of them.**
+
+## Every stage scored on its own
+
+INMORTAL mode, 375-625 ms:
+
+| Stage | 8.1b | 8.1c |
+|---|---|---|
+| Layer 6 prediction | 50.4% | 54.4% |
+| Direct layer 12 prediction | 50.9% | **55.3%** |
+| Gated input of the DINO diffusion | 50.1% | 53.8% |
+| Output of the DINO diffusion | 52.2% | 53.5% |
+| Generated image | 50.4% | 52.8% |
+
+In 8.1c the shared encoder carries the gain, and each later step loses some of it. The 55.3% was not the primary measure and was looked at afterwards, so it does not count as reaching the 55% goal.
 
 ## Identification, 375-625 ms
 
@@ -40,7 +67,7 @@ The control run with only the corrected loss is still missing. **The gains canno
 | Pretrained readout | 50.2% | 50.2% | 50.7% | 50.6% |
 | Stateless | 50.7% | 55.0% | 52.5% | 54.3% |
 | Recurrent | 51.3% | 54.2% | 52.6% | 53.4% |
-| INMORTAL | 50.4% | 54.3% | 52.2% | 53.5% |
+| INMORTAL | 50.4% | 54.4% | 52.2% | 53.5% |
 | INMORTAL, shuffled EEG | 50.2% | 49.6% | 51.4% | 50.8% |
 
 - The existing layer 6 head held no hidden signal on NOD: 50.2% before any training, 50.4% after 8.1b.
@@ -96,9 +123,11 @@ The generated images show no recognizable objects.
 
 ## Recommendation
 
-1. Do not start full THINGS training on these scores.
-2. Run the same setup longer on NOD first. The Stage 6 decoder reached 60.1% on the same layer 6 target with up to 25 epochs and its best epoch chosen on the validation images, so 57% is not proven impossible, but it is not comparable either.
-3. Give the layer 6 path a real chance: start alpha higher or let layer 6 enter the gated estimate directly. At 0.1 the test says little about whether layer 6 helps layer 12.
-4. Keep history as an ablation until it beats the stateless model.
+Revised after the [regression audit](STAGE8_AUDIT.md), which found that window timing causes most of the loss between Stage 7 and Stage 8.
 
-Reports: `docs/assets/stage8_1/nod/` (`c_report.json`, `c_train.json`, `eval_c_reference.json`, `eval_c_epoch_3.json`, `eval_c_epoch_7.json`, `eval_c_final.json`). Code: `scripts/run_stage8_1c.py` at `c985685`. The warmup checkpoint was continued with a one-off script, because the changed configuration has a new run digest.
+1. Do not start full THINGS training on these scores, and do not repeat this NOD run longer or with a larger alpha yet.
+2. Measure the NOD scores against window timing first, as in the audit. The 375-625 ms range used here mixes windows that the THINGS readout can and cannot use.
+3. Treat the direct layer 12 prediction as the baseline. The gate and the diffusion have to beat it.
+4. The corrected architecture (separate layer 6 term, full diffusion residual, gradual gradient) is implemented and tested, but not trained.
+
+Reports: `docs/assets/stage8_1/nod/` (`c_report.json`, `c_train.json`, `c_control_train.json`, `eval_c_reference.json`, `eval_c_control_epoch_7.json`, `eval_c_epoch_3.json`, `eval_c_epoch_7.json`, `eval_c_final.json`). Code: `scripts/run_stage8_1c.py`; the model was trained at `c985685` and scored again at `4d6e164`. The warmup checkpoint was continued with a one-off script, because the changed configuration has a new run digest.
