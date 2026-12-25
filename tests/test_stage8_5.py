@@ -114,6 +114,40 @@ def test_scores_of_perfect_empty_and_mirrored_predictions():
     assert (sp.spatial_scores(mirrored, y, c)["right layout, not mirrored"] == 0).all()
 
 
+def test_layout_does_not_depend_on_an_asymmetric_training_center():
+    c = 3 * field(1, 9)[0]
+    y = c + field(400, 1, d=8).repeat(1, 1, 96)
+    for seed in (2, 3):  # the same picture for every image knows nothing about any of them
+        constant = (c + 5 * field(1, seed)[0]).expand(400, -1, -1)
+        assert abs(float(sp.spatial_scores(constant, y, c)["right layout, not mirrored"].mean()) - 0.5) < 0.1
+    empty = sp.spatial_scores(c.expand(400, -1, -1), y, c)
+    assert (empty["right layout, not mirrored"] == 0.5).all() and empty["16x16"].isnan().all()
+    half = y - c
+    symmetric = c + half + half.unflatten(1, (16, 16)).flip(2).flatten(1, 2)
+    assert (sp.spatial_scores(y, y, c)["right layout, not mirrored"] == 1).all()
+    assert abs(float(sp.spatial_scores(y, symmetric, c)["right layout, not mirrored"].mean()) - 0.5) < 0.1
+
+
+@pytest.mark.parametrize("r", [4, 8])
+def test_projection_keeps_what_the_coarse_grid_can_express(r):
+    made = sp.expanded(sp.pooled(field(6), r))  # nothing here needs a finer grid
+    torch.testing.assert_close(sp.projected(made, r), made, atol=1e-5, rtol=1e-5)
+    assert (sp.expanded(sp.pooled(made, r)) - made).norm() > 0.1 * made.norm()  # the cut smooths a second time
+    s = field(2, 4)
+    once = sp.projected(s, r)
+    torch.testing.assert_close(sp.projected(once, r), once, atol=1e-5, rtol=1e-4)
+    assert abs(float((once * (s - once)).sum() / s.pow(2).sum())) < 1e-5 and once.mean(1).abs().max() < 1e-6
+
+
+def test_the_8x8_model_has_no_native_detail_after_projection():
+    coarse, native = heads(8)
+    torch.nn.init.normal_(native.output.weight, std=0.1)
+    x, state = torch.randn(2, 63, 768, generator=gen()), torch.randn(2, 768, generator=gen(1))
+    s0 = coarse(x).detach()
+    delta = native.eval()(x, state, s0) - s0
+    torch.testing.assert_close(sp.projected(delta, 8), delta, atol=1e-5, rtol=1e-4)
+
+
 def test_nonfinite_predictions_and_targets_are_refused():
     y, c = field(2), torch.zeros(256, 768)
     bad = y.clone()
@@ -301,3 +335,50 @@ def test_noise_keys_do_not_depend_on_the_batch():
     one = window_keys(["a", "b"], [1, 2], np.array([[10], [20]]), 5)[:, 0]
     assert one.tolist() == window_keys(["b", "a"], [2, 1], np.array([[20], [10]]), 5)[:, 0].flip(0).tolist() and one[0] != one[1]
     assert one[0] != window_keys(["a"], [1], np.array([[10]]), 6)[0, 0]
+
+
+# -- stored results and the decision ----------------------------------------
+
+
+def test_finished_pieces_survive_a_restart(tmp_path):
+    p = s85.Pieces(tmp_path / "r", "d")
+    assert p.load("510_1") is None
+    p.save("510_1", {"S2|DiT latent|16x16": torch.arange(6.0).view(2, 3).T}, noise_seed=1)
+    (tmp_path / "r" / "510_2.partial").write_bytes(b"interrupted")
+    again = s85.Pieces(tmp_path / "r", "d")
+    assert torch.equal(again.load("510_1")["S2|DiT latent|16x16"], torch.arange(6.0).view(2, 3).T) and again.load("510_2") is None
+    assert again.done["pieces"]["510_1"]["noise_seed"] == 1
+    with pytest.raises(ValueError):
+        s85.Pieces(tmp_path / "r", "other")
+    (tmp_path / "r" / "510_1.safetensors").write_bytes(b"changed")
+    with pytest.raises(ValueError):
+        again.load("510_1")
+
+
+def results(**change):
+    """Saved results in which S2 clears everything; `change` replaces single differences by (mean, low, high)."""
+    good = {"mean": 0.02, "low": 0.015, "high": 0.025, "p": 0.001}
+    def table(prefix, pairs, measures):
+        out = {q: {f"{prefix}{k}": dict(good) for k in measures} for q in pairs}
+        for name, v in change.items():
+            q, k = name.split("|")
+            if q in out and f"{prefix}{k}" in out[q]:
+                out[q][f"{prefix}{k}"] = dict(zip(("mean", "low", "high"), v)) | {"p": 0.5}
+        return {"differences": out}
+    ev = table("", ["S1 - S1a", "S1 - S0", "S2 - S0", "S2 - S2-4", "S2 - S1", "S2 - S2-8", f"S2 - {s85.CUT}", f"S2 - {s85.PROJECTED}"],
+               ["4x4 @ off-center", "4x4 @ aligned", "within cells @ off-center", "16x16 @ off-center", "fine @ off-center", "right layout, not mirrored @ off-center"])
+    re = table("DiT and RAE: ", ["S1 - S0", "S2 - S0", "S2 - S1", "S2 - S2-8"], ["ConvNeXt pairwise", "DINO top10", "luminance layout"])
+    m = {"coarse_reference": "S1", "rendered": ["S0", "S1", "S2", s85.CUT],
+         "thresholds": {"convnext_gain": 0.01, "aligned_convnext_lower_bound": -0.01, "top10_lower_bound": -0.01, "aligned_4x4_cosine_loss": 0.002}}
+    who = ("all", "sub-01", "sub-02")
+    return s85.decide(m, -0.01, {"results": dict.fromkeys(who, ev)}, {"results": {w: {"off-center": re, "aligned": re} for w in who}}, who[1:])
+
+
+def test_promotion_needs_the_native_gate_and_a_layout_margin():
+    assert results()[1] == "S2"
+    gates, chosen = results(**{"S2 - S2-8|fine @ off-center": (0.001, -0.001, 0.003)})
+    assert chosen == "S1" and gates["16x16 rather than 8x8"]["native superiority"] == "unconfirmed" and not gates["promotion"]["S2"]["passed"]
+    gates, chosen = results(**{f"S2 - {s85.CUT}|fine @ off-center": (-0.1, -0.2, -0.05)})
+    assert chosen == "S2"  # the cut is a diagnostic
+    gates, chosen = results(**{"S2 - S0|luminance layout": (-0.05, -0.11, 0.01)})  # large, uncertain loss
+    assert chosen == "S1" and not gates["promotion"]["S2"]["guards"]["layout"]

@@ -54,6 +54,20 @@ def repeated(coarse: torch.Tensor) -> torch.Tensor:
     return coarse.unflatten(1, (r, r)).repeat_interleave(GRID // r, 1).repeat_interleave(GRID // r, 2).flatten(1, 2)
 
 
+@lru_cache(4)
+def _projection(r: int) -> torch.Tensor:
+    u = F.interpolate(torch.eye(r, dtype=torch.float64)[None], size=GRID, mode="linear", align_corners=False)[0].T  # [16, r]
+    return u @ torch.linalg.pinv(u)
+
+
+def projected(field: torch.Tensor, r: int) -> torch.Tensor:
+    """The closest field that an r x r grid can express after bilinear upsampling. Such a field comes back unchanged.
+
+    `expanded(pooled(field, r))` does not have this property: it smooths a second time."""
+    p = _projection(r).to(field)
+    return enforce_zero_spatial_mean(torch.einsum("ij,bjkd,lk->bild", p, field.unflatten(1, (GRID, GRID)), p).flatten(1, 2))
+
+
 def bands(field: torch.Tensor) -> dict[str, torch.Tensor]:
     """The three grids, and the orthogonal parts between them: `field = R4(4x4) + mid + fine`."""
     p4, p8 = pooled(field, 4), pooled(field, 8)
@@ -80,6 +94,7 @@ def spatial_scores(pred: torch.Tensor, target: torch.Tensor, center: torch.Tenso
     """One value per row, both sides centered with the mean training field.
 
     `products/*` holds `p.y`, `p.p`, `y.y`, from which cosines and errors at any gain follow. A cosine without a direction is NaN.
+    The layout test mirrors the centered target, so that the asymmetry of the center cannot decide it. No preference counts as half.
     """
     p, y = finite("spatial prediction", pred.float()) - center, finite("spatial target", target.float()) - center
     a, b, out = bands(p), bands(y), {}
@@ -95,8 +110,8 @@ def spatial_scores(pred: torch.Tensor, target: torch.Tensor, center: torch.Tenso
     for k in ("4x4", "16x16"):
         sim = F.normalize(a[k], dim=2) @ F.normalize(b[k], dim=2).transpose(1, 2)
         out[f"position accuracy {k}"] = (sim.argmax(2) == torch.arange(sim.shape[1], device=sim.device)).double().mean(1)
-    mirrored = target.float().unflatten(1, (GRID, GRID)).flip(2).flatten(1, 2) - center
-    out["right layout, not mirrored"] = (F.cosine_similarity(p.flatten(1), y.flatten(1)) > F.cosine_similarity(p.flatten(1), mirrored.flatten(1))).double()
+    mirrored = y.unflatten(1, (GRID, GRID)).flip(2).flatten(1, 2)  # same length as `y`: the products decide
+    out["right layout, not mirrored"] = 0.5 * (1 + torch.sign((p * y).sum((1, 2)) - (p * mirrored).sum((1, 2))).double())
     return out
 
 

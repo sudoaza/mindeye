@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Stage 8.5 — does a native 16x16 spatial head recover image detail from EEG, and does the frozen image generator use it?
 
-    python scripts/run_stage8_5.py --phases preflight cache oracle train select evaluate replay render report --smoke --scratch /workspace/things-eeg2/stage8_0 --out-dir /workspace/things-eeg2/stage8_5
+    python scripts/run_stage8_5.py --phases preflight cache oracle train select evaluate replay render report --scratch /workspace/things-eeg2/stage8_0 --out-dir /workspace/things-eeg2/stage8_5
 
 `preflight` splits the rows and checks parity with the old path. `cache` encodes native targets of training images. `oracle` measures
 what the renderer can use. `train` fits the matched arms with seed 33. `select` compares them on training images only, decides about
 more seeds and writes the decision manifest. Only then `evaluate`, `replay` and `render` read the held-out recordings. `report` needs
-no GPU. `--smoke` = sub-01 and sub-02. With STAGE8_TINY every phase runs on a few training images and never reads held-out rows.
+no GPU. Always sub-01 and sub-02 only. `--smoke` runs every phase on a few training images, in a directory of its own, and never
+reads held-out rows. Held-out scores go to `SCORING`; `amendment.json` there lists what changed after the decision was frozen.
 """
 
 from __future__ import annotations
@@ -14,11 +15,16 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from functools import cached_property
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
+
+if "--smoke" in sys.argv:
+    os.environ["STAGE8_TINY"] = "1"  # read on import by the stage 8 runners
 
 import run_stage7_10 as s710  # sets thread limits and sys.path before torch is used
 import run_stage8_0 as s80
@@ -43,7 +49,7 @@ from mindseye.stage8_inmortal import finite
 from mindseye.stage8_readout import CENTRE, UNSEEN, VARIED, GlobalReadout, presentation_schedule, timing_schedule
 from mindseye.stage8_spatial import (
     DIM, RESOLUTIONS, WEIGHTS, CoarseHead, NativeHead, best_gain, bootstrap, by_image, composed, expanded, field_losses, hashed_order, nearest_event, nearest_tick,
-    overlapping, pooled, recording_ticks, relative_error, shuffled_within_cells, spatial_scores, state_digest, train_head, window_union,
+    overlapping, pooled, projected, recording_ticks, relative_error, shuffled_within_cells, spatial_scores, state_digest, train_head, window_union,
 )
 from mindseye.stage8_stream import WINDOW, window_quality
 from mindseye.stage8_training import PhasedOptimizer, pairwise_identification, window_keys
@@ -64,7 +70,10 @@ RENDER_SEEDS = (s80.SEED, s80.SEED + 1, s80.SEED + 2)
 PANEL = 256  # identities of the image comparisons on training images
 CHUNK, DRAWS = 128, 5000
 PHASES_MS, NEAR, FAR = (0, 20, 40, 60, 80), 50, 100
-SHEET, GRID_ROWS = 64, 12
+SHEET, GRID_ROWS = (16, 4) if TINY else (64, 12)
+SCORING, LAYOUT_MARGIN = "scoring_v2", -0.01
+CUT, PROJECTED = "S2, correction cut to 8x8", "S2, correction projected to 8x8"
+FEATURES = ("global", "convnext", "rgb", "field")
 Rows = Mapping[str, np.ndarray]
 Field = Callable[[Mapping[str, torch.Tensor]], torch.Tensor]
 
@@ -394,6 +403,25 @@ class Lab:
             raise ValueError("weights or splits changed after the decision was frozen")
         return m
 
+    @cached_property
+    def amendment(self) -> dict[str, Any]:
+        """Corrections of the scoring after the decision was frozen. Weights, gains, rows and seeds stay those of the manifest."""
+        self.manifest  # noqa: B018
+        out, path = self.dir / SCORING, self.dir / SCORING / "amendment.json"
+        out.mkdir(exist_ok=True)
+        now = {
+            "schema": "stage8_5_scoring_v2", "manifest_sha256": sha256_file(self.dir / "decision_manifest.json"), "after_first_held_out_scores": True, "retrained": False,
+            "rendered": list(dict.fromkeys((*self.manifest["rendered"], "S2-8", CUT))), "layout_lower_bound": LAYOUT_MARGIN,
+            "changes": ["16x16 against 8x8: the trained S2-8 is the comparison; the 8x8 cut smooths twice and is a diagnostic, next to an exact projection",
+                        "layout: the centered target is mirrored, no preference counts as half", "layout guard: lower bound of luminance layout minus S0 above the margin",
+                        "promotion of S2 needs the 16x16 gate", "per-image render scores, features and latents are stored after every timing and seed",
+                        "the review grid shows other images than the blind sheet"]}
+        if not path.is_file():
+            write_json(path, now)
+        if json.loads(path.read_text()) != now:
+            raise ValueError("the scoring changed after its amendment was written")
+        return now
+
     # -- rendering ------------------------------------------------------------
 
     @cached_property
@@ -451,8 +479,8 @@ def measure(lab: Lab, rows: Rows, ages: Sequence[int], fields: Mapping[str, Fiel
                     if name.startswith("S2"):
                         add(f"{name}, EEG tokens of another image", spatial_scores(f(x | {"tokens": tokens[donor[s]].float()}), y, center))
                 if name == "S2":
-                    cut = enforce_zero_spatial_mean(x["coarse"] + expanded(pooled(p - x["coarse"], 8)))
-                    add("S2, correction cut to 8x8", spatial_scores(cut, y, center))
+                    for label, coarser in ((CUT, expanded(pooled(p - x["coarse"], 8))), (PROJECTED, projected(p - x["coarse"], 8))):
+                        add(label, spatial_scores(enforce_zero_spatial_mean(x["coarse"] + coarser), y, center))
                 if beyond is not None:
                     add(f"{name}, target without its global part", spatial_scores(p, y - beyond(bank.glob[at[s]]), center))
     return {n: {k: torch.stack([torch.cat(q) for q in v]) if k != "grid" else torch.cat([w for q in v for w in q]) for k, v in d.items()} for n, d in acc.items()}
@@ -515,10 +543,11 @@ def true_global_ridge(lab: Lab) -> tuple[Callable[[torch.Tensor], torch.Tensor],
 
 @torch.no_grad()
 def render_rows(lab: Lab, rows: Rows, end: np.ndarray, inputs: Mapping[str, tuple[torch.Tensor, torch.Tensor, float, float]], bank: Bank, *,
-                seeds: Sequence[int], direct: bool = True, keep: np.ndarray | None = None) -> dict[str, dict[str, dict[str, torch.Tensor]]]:
+                seeds: Sequence[int], direct: bool = True, keep: np.ndarray | None = None, latents: bool = False) -> dict[str, dict[str, dict[str, torch.Tensor]]]:
     """`inputs[name] = (global, field, global gain, spatial gain)` for all rows. Returns `[seed, row, ...]` per name, stage and measure.
 
     Two branches start at the composed latent: decoding it directly ("RAE only"), and after the DiT. Equal rows get equal noise.
+    Without `direct` only the second one is computed. `latents` also returns the full field after the DiT.
     """
     dev, image, at, center = lab.run.dev, lab.run.image, bank.at(rows["image"]), lab.stats["center"]
     acc: dict[str, dict[str, dict[str, list[torch.Tensor]]]] = {}
@@ -527,7 +556,7 @@ def render_rows(lab: Lab, rows: Rows, end: np.ndarray, inputs: Mapping[str, tupl
     def latent(name: str, stage: str, z: torch.Tensor, y: torch.Tensor) -> None:
         g, f = decompose_dino_patches(z.float().flatten(2).transpose(1, 2), lab.run.position_mean)
         s = spatial_scores(f, y, center)
-        put(name, stage, {"global": g} | {k: s[k] for k in SHOWN})
+        put(name, stage, {"global": g} | {k: s[k] for k in SHOWN} | ({"field": f.half()} if latents and stage == "DiT latent" else {}))
 
     def put(name: str, stage: str, values: Mapping[str, torch.Tensor]) -> None:
         for k, v in values.items():
@@ -550,10 +579,9 @@ def render_rows(lab: Lab, rows: Rows, end: np.ndarray, inputs: Mapping[str, tupl
             noise = lab.noise(part, end[s], seed)
             for name, (g, f, gg, sg) in inputs.items():
                 z = composed(lab.run.position_mean, g[s], f[s], gg, sg)
-                if k == 0:
+                if direct and k == 0:
                     latent(name, "composed latent", z, y)
-                    if direct:
-                        pixels(name, "RAE only", z, y, truth, None)
+                    pixels(name, "RAE only", z, y, truth, None)
                 x = finite("DiT latent", image.refine(z, noise))
                 latent(name, "DiT latent", x, y)
                 pixels(name, "DiT and RAE", x, y, truth, keep[s] if keep is not None and k == 0 else None)
@@ -568,7 +596,7 @@ def identified(lab: Lab, out: Mapping[str, Mapping[str, Mapping[str, torch.Tenso
     pictures = bank.convnext.to(dev)
     for name, stages in out.items():
         for stage, d in stages.items():
-            r = {k: v for k, v in d.items() if k not in ("global", "convnext", "rgb")}
+            r = {k: v for k, v in d.items() if k not in FEATURES}
             for label, middle in ({"DINO": lab.global_mean} | ({"DINO, own center": own[name, stage].to(dev)} if own is not None and (name, stage) in own else {})).items():
                 q = [retrieval_scores(g.to(dev) - middle, gallery, stim) for g in d["global"]]
                 r |= {f"{label} {k}": torch.stack([v[k] for v in q]).cpu() for k in ("pairwise", "top1", "top10", "rank")}
@@ -576,6 +604,36 @@ def identified(lab: Lab, out: Mapping[str, Mapping[str, Mapping[str, torch.Tenso
                 r["ConvNeXt pairwise"] = torch.stack([pairwise_identification(v.to(dev), pictures, stim) for v in d["convnext"]]).cpu()
             res.setdefault(name, {})[stage] = r
     return res
+
+
+class Pieces:
+    """Results of a long phase, one file at a time. A file counts once `complete.json` lists its checksum, so a restart continues."""
+
+    def __init__(self, root: Path, run_digest: str) -> None:
+        root.mkdir(parents=True, exist_ok=True)
+        self.root, self.path = root, root / "complete.json"
+        self.done = json.loads(self.path.read_text()) if self.path.is_file() else {"digest": run_digest, "pieces": {}}
+        if self.done["digest"] != run_digest:
+            raise ValueError(f"{root} holds results of another run")
+
+    def load(self, name: str) -> dict[str, torch.Tensor] | None:
+        if name not in self.done["pieces"]:
+            return None
+        path = self.root / f"{name}.safetensors"
+        if sha256_file(path) != self.done["pieces"][name]["sha256"]:
+            raise ValueError(f"{path} changed after it was written")
+        return load_file(str(path))
+
+    def save(self, name: str, tensors: Mapping[str, torch.Tensor], **info: Any) -> None:
+        path, partial = self.root / f"{name}.safetensors", self.root / f"{name}.partial"
+        save_file({k: v.cpu().contiguous().clone() for k, v in tensors.items()}, partial)
+        self.done["pieces"][name] = {"sha256": sha256_file(partial), "bytes": partial.stat().st_size, **info}
+        partial.replace(path)
+        write_json(self.path, self.done)
+
+
+def flat(nested: Mapping[str, Mapping[str, Mapping[str, torch.Tensor]]]) -> dict[str, torch.Tensor]:
+    return {f"{a}|{s}|{k}": v for a, q in nested.items() for s, d in q.items() for k, v in d.items()}
 
 
 def diversity(features: torch.Tensor) -> float:
@@ -780,7 +838,7 @@ def select(lab: Lab) -> None:
     size = {name: float(torch.cat([f(lab.context(tokens[s])).pow(2).mean((1, 2)) for s in _slices(len(tokens))]).mean().sqrt()) for name, f in fields.items()}
     spatial_gain = {name: k["spatial"] * size["S0"] / v for name, v in size.items()}
     statistical = {name: best_gain(v["products/16x16"][0]) for name, v in cs.items()}
-    pairs = [(a, b) for a in fields for b in ("S0", "S2-4", coarse)] + [("S1", "S1a"), ("S2", "S2-8"), ("S2", "S2 state only"), ("S2", "S2, correction cut to 8x8")] + [
+    pairs = [(a, b) for a in fields for b in ("S0", "S2-4", coarse)] + [("S1", "S1a"), ("S2", "S2-8"), ("S2", "S2 state only"), ("S2", CUT), ("S2", PROJECTED)] + [
         (a, f"{a}, {c}") for a in ("S0", "S2-4", "S2") for c in ("target of another image", "positions exchanged within cells", "EEG tokens of another image")]
     out = {"schema": "stage8_5_validation_v1", "zero_sealed_access": True, "rows": len(stim), "images": len(stim.unique())} | compare(values, pairs)
     out["quality"] = {a: quality(v, statistical[a], PRIMARY) for a, v in scores.items() if a in fields}
@@ -794,16 +852,16 @@ def select(lab: Lab) -> None:
         f = {name: fields[name](x) for name in shown}
         inputs = {name: (g, v, k["global"], spatial_gain[name]) for name, v in f.items()}
         inputs |= {f"{name}, gain of S0": (g, f[name], k["global"], k["spatial"]) for name in shown if name != "S0"}
-        inputs["S2, correction cut to 8x8"] = (g, enforce_zero_spatial_mean(x["coarse"] + expanded(pooled(f["S2"] - x["coarse"], 8))), k["global"], spatial_gain["S2"])
+        inputs[CUT] = (g, enforce_zero_spatial_mean(x["coarse"] + expanded(pooled(f["S2"] - x["coarse"], 8))), k["global"], spatial_gain["S2"])
         got = identified(lab, render_rows(lab, rows, rows["onset"] + a, inputs, bank, seeds=RENDER_SEEDS[:1]), at, bank)
-        out["rendered"][p] = compare({name: stage_values(d, at, n) for name, d in got.items()}, [(q, "S0") for q in inputs] + [("S2", "S2-4"), ("S2", coarse), ("S2", "S2, correction cut to 8x8")])
+        out["rendered"][p] = compare({name: stage_values(d, at, n) for name, d in got.items()}, [(q, "S0") for q in inputs] + [("S2", "S2-4"), ("S2", coarse), ("S2", CUT)])
         for name, d in out["rendered"][p]["scores"].items():
             _log(f"validation images {p}, {name}: ConvNeXt {100 * d['DiT and RAE: ConvNeXt pairwise']['mean']:.1f}, DINO {100 * d['DiT and RAE: DINO pairwise']['mean']:.1f}")
     write_json(lab.dir / "validation.json", s710._json_safe(out))
     write_json(lab.dir / "decision_manifest.json", s710._json_safe({
         "schema": "stage8_5_decision_v1", "written": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "zero_sealed_access": True, "split": lab.split_report["digest"], "frozen": lab.checksum(),
         "parent": lab.parent["sha256"], "heads": {p.name: sha256_file(p) for p in sorted((lab.dir / "heads").glob("*.pt"))}, "coarse_reference": coarse, "aligned_guard": fine_enough,
-        "S2_minus_S2-4": gains_over, "more_seeds": replicate, "rendered": shown + (["S2, correction cut to 8x8"] if replicate else []), "global_gain": k["global"], "spatial_gain": spatial_gain,
+        "S2_minus_S2-4": gains_over, "more_seeds": replicate, "rendered": shown + ([CUT] if replicate else []), "global_gain": k["global"], "spatial_gain": spatial_gain,
         "statistical_gain": statistical, "field_rms": size, "primary_timings_ms": list(PRIMARY), "stress_timings_ms": list(STRESS), "render_seeds": list(RENDER_SEEDS), "bootstrap_draws": DRAWS,
         "gallery": "all scoreable dev_select images", "primary_contrast": "S2 - S0, ConvNeXt pairwise after DiT and RAE, off-center",
         "thresholds": {"convnext_gain": 0.01, "aligned_convnext_lower_bound": -0.01, "top10_lower_bound": -0.01, "aligned_4x4_cosine_loss": ALIGNED_LOSS,
@@ -827,7 +885,7 @@ def cohorts(lab: Lab, rows: Rows) -> dict[str, np.ndarray]:
 
 
 def evaluate(lab: Lab) -> None:
-    m, held, bank = lab.manifest, lab.held, lab.held_bank
+    m, _, held, bank = lab.manifest, lab.amendment, lab.held, lab.held_bank
     rows, n = held["rows"], len(bank.ids)
     stim = bank.at(rows["image"])
     fields = lab.fields(SEEDS)
@@ -836,7 +894,7 @@ def evaluate(lab: Lab) -> None:
     scores = measure(lab, rows, ages, fields, bank, controls=("S0", "S2-4", "S2"), beyond=beyond)
     coarse = m["coarse_reference"]
     pairs = [(a, b) for a in ("S0C", "S1a", "S1", "S2-4", "S2", "S2-8", "S2 state only") for b in ("S0", "S2-4", coarse)] + [
-        ("S1", "S1a"), ("S2", "S2-8"), ("S2", "S2 state only"), ("S2", "S2, correction cut to 8x8")] + [
+        ("S1", "S1a"), ("S2", "S2-8"), ("S2", "S2 state only"), ("S2", CUT), ("S2", PROJECTED)] + [
         (a, f"{a}, {c}") for a in ("S0", "S2-4", "S2") for c in ("target of another image", "positions exchanged within cells", "EEG tokens of another image")] + [
         (f"{a}, target without its global part", f"{b}, target without its global part") for a, b in (("S2", "S0"), ("S2", "S2-4"), ("S2", coarse))]
     out: dict[str, Any] = {"schema": "stage8_5_eval_v1", "zero_sealed_access": True, "timings_ms": ages, "cohort": held["report"], "gallery": n, "coarse_reference": coarse,
@@ -849,7 +907,7 @@ def evaluate(lab: Lab) -> None:
             runs = [v for k, v in values.items() if k == arm or k.startswith(f"{arm} seed ") and "," not in k]
             if len(runs) > 1:
                 values[f"{arm}, mean of seeds"] = {k: torch.stack([r[k] for r in runs]).mean(0) for k in runs[0]}
-        some = values if name == "all" else {k: v for k, v in values.items() if k in ("S0", "S1a", "S1", "S2-4", "S2", coarse, "S2, correction cut to 8x8")}
+        some = values if name == "all" else {k: v for k, v in values.items() if k in ("S0", "S1a", "S1", "S2-4", "S2", "S2-8", coarse, CUT, PROJECTED)}
         extra = [("S2, mean of seeds", "S2-4, mean of seeds"), ("S2, mean of seeds", "S0"), ("S2-4, mean of seeds", "S0")]
         out["results"][name] = {"rows": int(on.sum()), "images": len(stim.cpu()[on].unique())} | compare(some, pairs + extra)
     for a, s in scores.items():
@@ -869,8 +927,8 @@ def evaluate(lab: Lab) -> None:
         ident[name] = {k: torch.stack([v[k] for v in q]) for k in ("pairwise", "top10")}
     out["global_readout"] = {who: compare({a: {f"{k} @ {p}": by_image(v[i][:, torch.as_tensor(on, device=v.device)], stim[torch.as_tensor(on, device=v.device)], n) for k, v in d.items()
                                                for p, i in panels(PRIMARY).items()} for a, d in ident.items()}, [("C", "A")]) for who, on in cohorts(lab, rows).items() if "recording" not in who}
-    write_json(lab.dir / "evaluation.json", s710._json_safe(out))
-    save_file({f"{a}|{k}": v.contiguous() for a, d in scores.items() for k, v in d.items() if k in SHOWN} | {"image": torch.as_tensor(rows["image"].copy())}, lab.dir / "evaluation_rows.safetensors")
+    write_json(lab.dir / SCORING / "evaluation.json", s710._json_safe(out))
+    save_file({f"{a}|{k}": v.contiguous() for a, d in scores.items() for k, v in d.items() if k in SHOWN} | {"image": torch.as_tensor(rows["image"].copy())}, lab.dir / SCORING / "evaluation_rows.safetensors")
     _log(f"global readout: {json.dumps({a: {k: round(100 * v['mean'], 2) for k, v in d.items()} for a, d in out['global_readout'].get('Stage 8.4 presentations', out['global_readout']['all'])['scores'].items()})}")
     for a, d in out["results"]["all"]["scores"].items():
         if "," not in a:
@@ -962,48 +1020,69 @@ def replay(lab: Lab) -> None:
 
 
 def render(lab: Lab) -> None:
-    """Images of the arms in the manifest on the held-out rows, at 510 ms and the four off-center timings."""
-    m, bank, dev = lab.manifest, lab.held_bank, lab.run.dev
-    rows, n, names = lab.held["rows"], len(bank.ids), m["rendered"]
+    """Images of the arms on the held-out rows, at 510 ms and the four off-center timings. Continues after an interruption."""
+    m, bank = lab.manifest, lab.held_bank
+    rows, n, names = lab.held["rows"], len(bank.ids), lab.amendment["rendered"]
     fields, stim = lab.fields(), bank.at(rows["image"])
+    gains = {k: m["spatial_gain"][k.split(",")[0]] for k in names}
+    store = Pieces(lab.dir / SCORING / "render", digest({"amendment": lab.amendment, "rows": {k: rows[k].tolist() for k in ("subject", "rec", "onset", "image")}, "gallery": bank.ids.tolist(),
+                                                         "timings": PRIMARY, "seeds": RENDER_SEEDS, "gains": gains, "sheet": [SHEET, GRID_ROWS]}))
 
     def inputs(r: Rows, age: int) -> dict[str, tuple[torch.Tensor, torch.Tensor, float, float]]:
         with torch.no_grad():
             t = lab.tokens(r, age)
             c = [lab.context(t[s]) for s in _slices(len(t))]
             f = {k: torch.cat([fields[k](x) for x in c]) for k in names if k in fields}
-            if "S2, correction cut to 8x8" in names:
-                base = torch.cat([x["coarse"] for x in c])
-                f["S2, correction cut to 8x8"] = enforce_zero_spatial_mean(base + expanded(pooled(f["S2"] - base, 8)))
+            base = torch.cat([x["coarse"] for x in c])
+            f[CUT] = enforce_zero_spatial_mean(base + expanded(pooled(f["S2"] - base, 8)))
         g = lab.global_native(t)
-        return {k: (g, v, m["global_gain"], m["spatial_gain"][k.split(",")[0]]) for k, v in f.items()}
+        return {k: (g, f[k], m["global_gain"], gains[k]) for k in names}
 
-    cal = one_per_image(lab.splits["calibration"], CALIBRATION)
-    own = {(a, s): d["global"].flatten(0, 1).mean(0) for a, q in render_rows(lab, cal, cal["onset"] + CENTRE, inputs(cal, CENTRE), lab.selection_bank, seeds=RENDER_SEEDS[:1]).items() for s, d in q.items()}
+    if (own := store.load("own_center")) is None:
+        cal = one_per_image(lab.splits["calibration"], CALIBRATION)
+        got = render_rows(lab, cal, cal["onset"] + CENTRE, inputs(cal, CENTRE), lab.selection_bank, seeds=RENDER_SEEDS[:1])
+        own = {f"{a}|{s}": d["global"].flatten(0, 1).mean(0) for a, q in got.items() for s, d in q.items()}
+        store.save("own_center", own)
+    centers = {tuple(k.split("|")): v for k, v in own.items()}
 
-    first = one_per_image(rows, SHEET)
+    picked = one_per_image(rows, SHEET + GRID_ROWS)
     key = lambda p: list(zip(*(p[k].tolist() for k in ("subject", "rec", "onset"))))  # noqa: E731
-    chosen = {k: UNSEEN[i % len(UNSEEN)] for i, k in enumerate(sorted(key(first), key=lambda k: hashlib.sha256(f"sheet/{k}".encode()).hexdigest()))}
+    chosen = {k: UNSEEN[i % len(UNSEEN)] for i, k in enumerate(sorted(key(picked), key=lambda k: hashlib.sha256(f"sheet/{k}".encode()).hexdigest()))}
     acc: dict[str, dict[str, dict[str, list[torch.Tensor]]]] = {}
     pictures: dict[str, dict[Any, torch.Tensor]] = {}
     spread: dict[str, float] = {}
     for age in PRIMARY:
-        keep = np.array([chosen.get(k) == age for k in key(rows)])
-        got = render_rows(lab, rows, rows["onset"] + age, inputs(rows, age), bank, seeds=RENDER_SEEDS, keep=keep)
-        for a, q in got.items():
-            if "rgb" in q["DiT and RAE"]:
-                pictures.setdefault(a, {}).update(zip([k for k, on in zip(key(rows), keep) if on], q["DiT and RAE"]["rgb"]))
-            if age == CENTRE:
-                spread[a] = diversity(q["DiT and RAE"]["convnext"][0])
-        for a, q in identified(lab, got, stim, bank, own).items():
-            for s, d in q.items():
-                for k, v in d.items():
-                    acc.setdefault(a, {}).setdefault(s, {}).setdefault(k, []).append(v)
-        _log(f"rendered {age} ms: " + ", ".join(f"{a} {100 * float(q['DiT and RAE']['ConvNeXt pairwise'][-1].mean()):.1f}" for a, q in acc.items()))
+        keep, end, x = np.array([chosen.get(k) == age for k in key(rows)]), rows["onset"] + age, None
+        merged: dict[tuple[str, str, str], list[torch.Tensor]] = {}
+        for seed in RENDER_SEEDS:
+            name, first = f"{age}_{seed}", seed == RENDER_SEEDS[0]
+            if (piece := store.load(name)) is None:
+                x = x or inputs(rows, age)
+                got = render_rows(lab, rows, end, x, bank, seeds=(seed,), direct=first, keep=keep if first else None, latents=True)
+                known = identified(lab, got, stim, bank, centers)
+                try:  # large and only for later analyses; the scores below do not depend on it
+                    store.save(f"{name}_latents", {f"{a}|{k}": q["DiT latent"][k][0].half() for a, q in got.items() for k in ("global", "field")}, timing_ms=age, noise_seed=seed)
+                except OSError as e:
+                    _log(f"latents of {name} are not stored: {e}")
+                piece = flat({a: {s: {k: v for k, v in d.items() if k != "field"} | known[a][s] for s, d in q.items()} for a, q in got.items()}) | {
+                    k: torch.as_tensor(np.array(v)) for k, v in {**{k: rows[k] for k in ("subject", "rec", "onset", "image")}, "window end": end}.items()} | {
+                    "noise key": window_keys([lab.run.names[i] for i in rows["subject"]], rows["rec"].tolist(), end[:, None], seed)[:, 0]}
+                store.save(name, piece, timing_ms=age, noise_seed=seed, rows=len(end))
+                _log(f"stored {name}: " + ", ".join(f"{a} {100 * float(q['DiT and RAE']['ConvNeXt pairwise'].mean()):.1f}" for a, q in known.items()))
+            for k, v in piece.items():
+                if "|" in k:
+                    merged.setdefault(tuple(k.split("|")), []).append(v)
+        for (a, s, k), v in merged.items():
+            if k not in FEATURES:
+                acc.setdefault(a, {}).setdefault(s, {}).setdefault(k, []).append(torch.cat(v))
+            elif k == "rgb":
+                pictures.setdefault(a, {}).update(zip([w for w, on in zip(key(rows), keep) if on], v[0]))
+            elif k == "convnext" and s == "DiT and RAE" and age == CENTRE:
+                spread[a] = diversity(v[0][0])
     coarse, at = m["coarse_reference"], panels(PRIMARY)
-    pairs = [(a, b) for a in names for b in ("S0", coarse, "S2-4") if a != b] + [("S2", "S2, correction cut to 8x8")]
-    out: dict[str, Any] = {"schema": "stage8_5_render_v1", "zero_sealed_access": True, "rows": len(stim), "gallery": n, "arms": names, "seeds": RENDER_SEEDS, "global_gain": m["global_gain"],
-                           "spatial_gain": {k: m["spatial_gain"][k.split(",")[0]] for k in names}, "image_diversity_510": spread, "results": {}}
+    pairs = [(a, b) for a in names for b in ("S0", coarse, "S2-4") if a != b] + [("S2", "S2-8"), ("S2", CUT)]
+    out: dict[str, Any] = {"schema": "stage8_5_render_v2", "zero_sealed_access": True, "rows": len(stim), "gallery": n, "arms": names, "seeds": RENDER_SEEDS, "global_gain": m["global_gain"],
+                           "spatial_gain": gains, "image_diversity_510": spread, "results": {}}
     for name, on in cohorts(lab, rows).items():
         on = torch.as_tensor(on)
         for p, i in at.items():
@@ -1011,18 +1090,17 @@ def render(lab: Lab) -> None:
                       for a, q in acc.items()}
             out["results"].setdefault(name, {})[p] = compare(values, pairs)
     out["median_DINO_rank"] = {a: {p: float(torch.stack([q["DiT and RAE"]["DINO rank"][j] for j in i]).median()) for p, i in at.items()} for a, q in acc.items()}
-    if not TINY:
-        out["seeds_apart"] = {str(seed): {p: compare({a: {"ConvNeXt pairwise": by_image(torch.stack([q["DiT and RAE"]["ConvNeXt pairwise"][j][s] for j in i]), stim.cpu(), n)} for a, q in acc.items()}, [("S2", "S0")])["differences"]
-                                          for p, i in at.items()} for s, seed in enumerate(RENDER_SEEDS)}
-    write_json(lab.dir / "render.json", s710._json_safe(out))
-    order = sorted(pictures["S0"], key=lambda k: hashlib.sha256(f"order/{k}".encode()).hexdigest())
-    truth = {k: bank.rgb[int(bank.at(np.array([i]))[0])] for k, i in zip(key(first), first["image"])}
-    names_of = {k: Path(lab.run.paths[f"stim-train{int(i) + 1:05d}"]).parent.name for k, i in zip(key(first), first["image"])}
-    sheets(lab.dir, order, truth, pictures, {k: {"timing_ms": chosen[k], "image": names_of[k]} for k in order})
+    out["seeds_apart"] = {str(seed): {p: compare({a: {"ConvNeXt pairwise": by_image(torch.stack([q["DiT and RAE"]["ConvNeXt pairwise"][j][s] for j in i]), stim.cpu(), n)} for a, q in acc.items()}, [("S2", "S0")])["differences"]
+                                      for p, i in at.items()} for s, seed in enumerate(RENDER_SEEDS)}
+    write_json(lab.dir / SCORING / "render.json", s710._json_safe(out))
+    order = sorted(key(picked), key=lambda k: hashlib.sha256(f"order/{k}".encode()).hexdigest())
+    truth = {k: bank.rgb[int(bank.at(np.array([i]))[0])] for k, i in zip(key(picked), picked["image"])}
+    names_of = {k: Path(lab.run.paths[f"stim-train{int(i) + 1:05d}"]).parent.name for k, i in zip(key(picked), picked["image"])}
+    sheets(lab.dir / SCORING, order[:SHEET], order[SHEET:], truth, pictures, {k: {"timing_ms": chosen[k], "image": names_of[k]} for k in order})
 
 
-def sheets(out: Path, order: Sequence[Any], truth: Mapping[Any, torch.Tensor], pictures: Mapping[str, Mapping[Any, torch.Tensor]], info: Mapping[Any, Mapping[str, Any]]) -> None:
-    """Blind sheet without truth or names, its key in a separate file, and an open grid of the first rows for review."""
+def sheets(out: Path, order: Sequence[Any], shown: Sequence[Any], truth: Mapping[Any, torch.Tensor], pictures: Mapping[str, Mapping[Any, torch.Tensor]], info: Mapping[Any, Mapping[str, Any]]) -> None:
+    """Blind sheet without truth or names, its key in a separate file, and an open grid of other images for review."""
     from PIL import Image, ImageDraw
 
     tile, step = 160, 176
@@ -1040,11 +1118,11 @@ def sheets(out: Path, order: Sequence[Any], truth: Mapping[Any, torch.Tensor], p
     sheet.save(out / "blind_sheet.jpg", quality=88)
     write_json(out / "blind_key.json", key)
     arms = list(pictures)
-    grid = Image.new("RGB", ((1 + len(arms)) * step, 16 + min(GRID_ROWS, len(order)) * step), "white")
+    grid = Image.new("RGB", ((1 + len(arms)) * step, 16 + len(shown) * step), "white")
     draw = ImageDraw.Draw(grid)
     for c, a in enumerate(("shown image", *arms)):
         draw.text((c * step + 4, 2), a, fill="black")
-        for r, k in enumerate(order[:GRID_ROWS]):
+        for r, k in enumerate(shown):
             grid.paste(as_image(truth[k] if c == 0 else pictures[a][k]), (c * step, 16 + r * step))
     grid.save(out / "review_grid.jpg", quality=88)
 
@@ -1054,46 +1132,49 @@ def sheets(out: Path, order: Sequence[Any], truth: Mapping[Any, torch.Tensor], p
 # ---------------------------------------------------------------------------
 
 
-def report(lab: Lab) -> None:
-    """Every predeclared gate from the saved results, and the figure. No model is loaded."""
-    read = lambda n: json.loads((lab.dir / f"{n}.json").read_text())  # noqa: E731
-    m, ev, re = read("decision_manifest"), read("evaluation"), read("render")
+def decide(m: Mapping[str, Any], margin: float, ev: Mapping[str, Any], re: Mapping[str, Any], subjects: Sequence[str]) -> tuple[dict[str, Any], str]:
+    """Every gate from the saved results, and the recommended path. `margin`: lowest accepted bound of the layout difference to S0."""
     coarse, t = m["coarse_reference"], m["thresholds"]
     d = lambda who, k, a, b: ev["results"][who]["differences"][f"{a} - {b}"][k]  # noqa: E731
     r = lambda who, p, k, a, b: re["results"][who][p]["differences"][f"{a} - {b}"][f"DiT and RAE: {k}"]  # noqa: E731
-    subjects = [s for s in lab.args.subjects if s in ev["results"]]
     gates: dict[str, Any] = {}
-    e = d("all", "4x4 @ off-center", "S1", "S1a")
-    g = d("all", "4x4 @ aligned", "S1", "S1a")
+    e, g = d("all", "4x4 @ off-center", "S1", "S1a"), d("all", "4x4 @ aligned", "S1", "S1a")
     gates["varied timing helps the coarse head"] = {"passed": e["low"] > 0 and g["mean"] >= -t["aligned_4x4_cosine_loss"], "off-center": e, "aligned": g}
     e, each = d("all", "within cells @ off-center", "S2", "S2-4"), [d(s, "within cells @ off-center", "S2", "S2-4")["mean"] for s in subjects]
     b = d("all", "16x16 @ off-center", "S2", coarse)
     detail = e["low"] > 0 and min(each) > 0 and b["low"] > 0
     gates["native prediction recovers added detail"] = {"passed": detail, "within cells, S2 - S2-4": e, "per subject": dict(zip(subjects, each)), f"16x16, S2 - {coarse}": b}
-    e = d("all", "fine @ off-center", "S2", "S2, correction cut to 8x8")
-    cut = "S2, correction cut to 8x8"
-    use = {"right layout": d("all", "right layout, not mirrored @ off-center", "S2", cut)} | (
-        {k: r("all", "off-center", k, "S2", cut) for k in ("ConvNeXt pairwise", "luminance layout")} if cut in re["arms"] else {})
-    gates["16x16 rather than 8x8"] = {"passed": e["low"] > 0 and any(v["low"] > 0 for v in use.values()), "fine band, S2 - S2 cut to 8x8": e, "use, S2 - S2 cut to 8x8": use,
-                                       "fine band, S2 - S2-8": d("all", "fine @ off-center", "S2", "S2-8")}
+    e = d("all", "fine @ off-center", "S2", "S2-8")
+    use = {"right layout": d("all", "right layout, not mirrored @ off-center", "S2", "S2-8")} | {k: r("all", "off-center", k, "S2", "S2-8") for k in ("ConvNeXt pairwise", "luminance layout")}
+    native = e["low"] > 0 and any(v["low"] > 0 for v in use.values())
+    gates["16x16 rather than 8x8"] = {"passed": native, "native superiority": "confirmed" if native else "unconfirmed", "fine band, S2 - S2-8": e, "use, S2 - S2-8": use,
+                                       "diagnostics, fine band": {f"S2 - {k}": d("all", "fine @ off-center", "S2", k) for k in (CUT, PROJECTED)}}
     p = {}
-    for arm in (a for a in re["arms"] if a != "S0" and "," not in a):
-        gain, aligned, top = r("all", "off-center", "ConvNeXt pairwise", arm, "S0"), r("all", "aligned", "ConvNeXt pairwise", arm, "S0"), r("all", "off-center", "DINO top10", arm, "S0")
+    for arm in (a for a in m["rendered"] if a != "S0" and "," not in a):  # S2-8 is a control and no candidate
+        gain, aligned, top, layout = r("all", "off-center", "ConvNeXt pairwise", arm, "S0"), r("all", "aligned", "ConvNeXt pairwise", arm, "S0"), r("all", "off-center", "DINO top10", arm, "S0"), r("all", "off-center", "luminance layout", arm, "S0")
         each, coarse_loss = [r(s, "off-center", "ConvNeXt pairwise", arm, "S0")["mean"] for s in subjects], d("all", "4x4 @ aligned", arm, "S0")
         guards = {"aligned ConvNeXt": aligned["low"] > t["aligned_convnext_lower_bound"], "off-center top 10": top["low"] > t["top10_lower_bound"], "aligned 4x4 cosine": coarse_loss["mean"] >= -t["aligned_4x4_cosine_loss"],
-                  "layout": r("all", "off-center", "luminance layout", arm, "S0")["high"] >= 0}  # C is identical by construction; its checksum is part of the manifest
-        better = arm != "S2" or (detail and (coarse == "S0" or r("all", "off-center", "ConvNeXt pairwise", "S2", coarse)["low"] > 0))
+                  "layout": layout["low"] > margin}  # C is identical by construction; its checksum is part of the manifest
+        better = arm != "S2" or (detail and native and (coarse == "S0" or r("all", "off-center", "ConvNeXt pairwise", "S2", coarse)["low"] > 0))
         p[arm] = {"passed": gain["mean"] >= t["convnext_gain"] and gain["low"] > 0 and min(each) > 0 and all(guards.values()) and better, "off-center ConvNeXt, minus S0": gain,
-                  "per subject": dict(zip(subjects, each)), "aligned ConvNeXt, minus S0": aligned, "off-center top 10, minus S0": top, "aligned 4x4 cosine, minus S0": coarse_loss, "guards": guards}
-    adjusted = holm_bonferroni_adjust({a: q["off-center ConvNeXt, minus S0"]["p"] for a, q in p.items() if a != "S2"}) if len(p) > 1 else {}
-    for a, v in adjusted.items():
+                  "per subject": dict(zip(subjects, each)), "aligned ConvNeXt, minus S0": aligned, "off-center top 10, minus S0": top, "aligned 4x4 cosine, minus S0": coarse_loss, "luminance layout, minus S0": layout, "guards": guards}
+    others = {a: q["off-center ConvNeXt, minus S0"]["p"] for a, q in p.items() if a != "S2"}
+    for a, v in (holm_bonferroni_adjust(others) if others else {}).items():
         p[a]["p after Holm"] = v
         p[a]["passed"] = p[a]["passed"] and v < 0.05
     gates["promotion"] = p
-    chosen = "S2" if p["S2"]["passed"] else next((a for a in sorted(p, key=lambda a: -p[a]["off-center ConvNeXt, minus S0"]["mean"]) if p[a]["passed"]), "S0")
-    write_json(lab.dir / "decision.json", s710._json_safe({"schema": "stage8_5_result_v1", "zero_sealed_access": True, "coarse_reference": coarse, "gates": gates, "recommended_spatial_path": chosen}))
+    return gates, "S2" if p["S2"]["passed"] else next((a for a in sorted(p, key=lambda a: -p[a]["off-center ConvNeXt, minus S0"]["mean"]) if p[a]["passed"]), "S0")
+
+
+def report(lab: Lab) -> None:
+    """Decision and figure from the saved results. No model is loaded."""
+    out = lab.dir / SCORING
+    read = lambda p: json.loads(p.read_text())  # noqa: E731
+    m, ev, re = read(lab.dir / "decision_manifest.json"), read(out / "evaluation.json"), read(out / "render.json")
+    gates, chosen = decide(m, read(out / "amendment.json")["layout_lower_bound"], ev, re, [s for s in lab.args.subjects if s in ev["results"]])
+    write_json(out / "decision.json", s710._json_safe({"schema": "stage8_5_result_v2", "zero_sealed_access": True, "coarse_reference": m["coarse_reference"], "gates": gates, "recommended_spatial_path": chosen}))
     _log(f"recommended spatial path: {chosen}; gates: " + json.dumps({k: v["passed"] if "passed" in v else {a: q["passed"] for a, q in v.items()} for k, v in gates.items()}))
-    figure(lab.dir, ev, re, read("oracle"))
+    figure(out, ev, re, read(lab.dir / "oracle.json"))
 
 
 def figure(out: Path, ev: Mapping[str, Any], re: Mapping[str, Any], oracle_: Mapping[str, Any]) -> None:
@@ -1137,7 +1218,9 @@ PHASES: dict[str, Callable[[Lab], None]] = {"preflight": preflight, "cache": cac
 
 def main() -> None:
     args = s710.parse_args(PHASES, s80.W / "stage8_5", s80.W / "stage8_0", __doc__)
-    args.subjects = list(s710.STAGE7_1_TRAIN_SUBJECTS)[: 2 if args.smoke else None]
+    args.subjects, args.smoke = list(s710.STAGE7_1_TRAIN_SUBJECTS)[:2], True  # the shared loader reads `smoke` as "two subjects"
+    if TINY and not any(k in args.out_dir.name for k in ("tiny", "smoke")):
+        args.out_dir = args.out_dir.with_name(args.out_dir.name + "_smoke")
     lab = Lab(args)
     for name in args.phases:
         t0 = time.time()
