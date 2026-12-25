@@ -230,6 +230,7 @@ def audit(args: Any) -> None:
     frozen, pretrained, run.frozen, run.pretrained = run.frozen, run.pretrained, run.stack.ubm, (run.model.head, run.model.spatial)
     r = s81.collect_pretrained(run, c.sequences)
     run.frozen, run.pretrained = frozen, pretrained
+    on, trial = trials(r)
     add("trained readout, no diffusion", {k: r[k][on] for k in ("dino", "l06")}, trial)
     native = run.model.dino_mean[0] + mean["dino"][0]
     for mode, name, picture in (("stateless", "G DINO diffusion", "I generated image"), ("recurrent", "H own history", None),
