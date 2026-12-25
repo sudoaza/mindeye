@@ -42,12 +42,12 @@ from mindseye.stage7_targets import decompose_dino_patches, enforce_zero_spatial
 from mindseye.stage8_inmortal import finite
 from mindseye.stage8_readout import CENTRE, UNSEEN, VARIED, GlobalReadout, presentation_schedule, timing_schedule
 from mindseye.stage8_spatial import (
-    RESOLUTIONS, WEIGHTS, CoarseHead, NativeHead, best_gain, by_image, composed, contrast, expanded, field_losses, hashed_order, nearest_event, nearest_tick,
+    RESOLUTIONS, WEIGHTS, CoarseHead, NativeHead, best_gain, bootstrap, by_image, composed, expanded, field_losses, hashed_order, nearest_event, nearest_tick,
     overlapping, pooled, recording_ticks, relative_error, shuffled_within_cells, spatial_scores, state_digest, train_head, window_union,
 )
 from mindseye.stage8_stream import WINDOW, window_quality
 from mindseye.stage8_training import PhasedOptimizer, pairwise_identification, window_keys
-from mindseye.stage8_validity import donors, interval, retrieval_scores
+from mindseye.stage8_validity import donors, retrieval_scores
 
 TINY = s80.TINY
 PARENT, PARENT_EPOCH = "C x10 seed 33", 7
@@ -256,7 +256,7 @@ class Lab:
         report["validation_rows_with_fit_windows_in_their_60_s_scaling_history"] = int(overlapping((late, union[1][val]), place[val], (union[0][fit], union[1][fit]), place[fit]).sum())
         out = {"fit": fit, "calibration": cal, "validation": val}
         if TINY:
-            out = {"fit": fit[:600], "calibration": cal[:48], "validation": val[:96]}
+            out = {k: v[:: max(1, len(v) // n)] for k, v, n in (("fit", fit, 600), ("calibration", cal, 48), ("validation", val, 96))}
         out = {k: _take(rows, v) for k, v in out.items()}
         report |= {k: {"rows": len(v["image"]), "images": len(np.unique(v["image"])), "by_subject": np.bincount(v["subject"]).tolist(),
                        "by_role": {r: int((v["role"] == ROLE[r]).sum()) for r in TRAINABLE}} for k, v in out.items()}
@@ -464,8 +464,8 @@ def image_values(scores: Mapping[str, torch.Tensor], ages: Sequence[int], stim: 
 
 
 def compare(values: Mapping[str, Mapping[str, torch.Tensor]], pairs: Sequence[tuple[str, str]]) -> dict[str, Any]:
-    return {"scores": {n: {k: interval(v, draws=DRAWS) for k, v in d.items()} for n, d in values.items()},
-            "differences": {f"{a} - {b}": {k: contrast(values[a][k], values[b][k], DRAWS) for k in values[a] if k in values[b]} for a, b in dict.fromkeys(pairs) if a != b and a in values and b in values}}
+    return {"scores": {n: {k: bootstrap(v, DRAWS) for k, v in d.items()} for n, d in values.items()},
+            "differences": {f"{a} - {b}": {k: bootstrap(values[a][k] - values[b][k], DRAWS) for k in values[a] if k in values[b]} for a, b in dict.fromkeys(pairs) if a != b and a in values and b in values}}
 
 
 def quality(scores: Mapping[str, torch.Tensor], gain: float, ages: Sequence[int]) -> dict[str, Any]:
@@ -563,7 +563,7 @@ def identified(lab: Lab, out: Mapping[str, Mapping[str, Mapping[str, torch.Tenso
     for name, stages in out.items():
         for stage, d in stages.items():
             r = {k: v for k, v in d.items() if k not in ("global", "convnext", "rgb")}
-            for label, middle in {"DINO": lab.global_mean} | ({"DINO, own center": own[name, stage].to(dev)} if own is not None and (name, stage) in own else {}):
+            for label, middle in ({"DINO": lab.global_mean} | ({"DINO, own center": own[name, stage].to(dev)} if own is not None and (name, stage) in own else {})).items():
                 q = [retrieval_scores(g.to(dev) - middle, gallery, stim) for g in d["global"]]
                 r |= {f"{label} {k}": torch.stack([v[k] for v in q]).cpu() for k in ("pairwise", "top1", "top10", "rank")}
             if "convnext" in d:
@@ -743,6 +743,7 @@ def train(lab: Lab, seeds: Sequence[int] = (33,), arms: Sequence[str] = tuple(AR
         for arm in arms:
             out["runs"][f"{arm} seed {seed}"] = train_arm(lab, arm, seed)
             write_json(path, s710._json_safe(out))
+    lab.__dict__.pop("fit_tokens", None)  # 8 GB that the renderer needs
     if lab.checksum() != before:
         raise ValueError("a frozen part changed during training")
 
@@ -815,7 +816,8 @@ def cohorts(lab: Lab, rows: Rows) -> dict[str, np.ndarray]:
     every = {"all": np.ones(len(place), bool)} | {names[i]: rows["subject"] == i for i in np.unique(rows["subject"])}
     if "historical" in rows:
         every["Stage 8.4 presentations"] = rows["historical"]
-    return every | {f"recording {p}": place == p for p in np.unique(place)} | {f"without recording {p}": place != p for p in np.unique(place)}
+    recordings = np.unique(place)[: 2 if TINY else None]
+    return every | {f"recording {p}": place == p for p in recordings} | {f"without recording {p}": place != p for p in recordings}
 
 
 def evaluate(lab: Lab) -> None:

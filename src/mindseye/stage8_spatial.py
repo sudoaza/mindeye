@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+from functools import lru_cache
 from itertools import combinations
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence
@@ -24,7 +25,6 @@ from mindseye.stage8_inmortal import Attention, finite
 from mindseye.stage8_readout import gradient_agreement
 from mindseye.stage8_stream import WINDOW, Span
 from mindseye.stage8_training import PhasedOptimizer, load_checkpoint, per_image, save_checkpoint
-from mindseye.stage8_validity import interval
 
 GRID, CELLS, DIM = 16, 256, 768
 RESOLUTIONS = (4, 8, 16)
@@ -340,15 +340,20 @@ def by_image(values: torch.Tensor, stim: torch.Tensor, n: int, presentation: tor
     return per_image(v[on], stim[on], n)
 
 
-def contrast(a: torch.Tensor, b: torch.Tensor, draws: int = 5000) -> dict[str, float]:
-    """Paired difference over images with a 95% bootstrap interval and a two-sided bootstrap p value."""
-    d = a - b
-    out = interval(d, draws=draws)
-    v = d[torch.isfinite(d)].double().cpu().numpy()
-    if len(v):
-        means = v[np.random.default_rng(0).integers(0, len(v), (draws, len(v)))].mean(1)
-        out["p"] = float(min(1.0, 2 * min((1 + (means <= 0).sum()) / (draws + 1), (1 + (means >= 0).sum()) / (draws + 1))))
-    return out
+@lru_cache(8)
+def _resamples(n: int, draws: int) -> np.ndarray:
+    return np.random.default_rng(0).integers(0, n, (draws, n))
+
+
+def bootstrap(values: torch.Tensor, draws: int = 5000) -> dict[str, float]:
+    """`interval` with a two-sided p value against zero. Resamples are drawn once per number of images: there are thousands of calls."""
+    v = values[torch.isfinite(values)].double().cpu().numpy()
+    if not len(v):
+        return {"mean": float("nan"), "low": float("nan"), "high": float("nan"), "images": 0, "p": float("nan")}
+    means = v[_resamples(len(v), draws)].mean(1)
+    tail = min((means <= 0).sum(), (means >= 0).sum())
+    return {"mean": float(v.mean()), "low": float(np.quantile(means, 0.025)), "high": float(np.quantile(means, 0.975)), "images": len(v),
+            "p": float(min(1.0, 2 * (1 + tail) / (draws + 1)))}
 
 
 def hashed_order(ids: Iterable[int], prefix: str = "85/") -> list[int]:

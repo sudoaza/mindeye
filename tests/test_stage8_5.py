@@ -13,6 +13,7 @@ from mindseye.stage7_1_unified_base import reconstruct_native_base_latent
 from mindseye.stage7_targets import decompose_dino_patches
 from mindseye.stage8_stream import Span
 from mindseye.stage8_training import PhasedOptimizer, window_keys
+from mindseye.stage8_validity import interval
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import run_stage8_5 as s85  # noqa: E402
@@ -128,7 +129,9 @@ def test_images_are_the_unit():
     out = sp.by_image(v, stim, 4, shown)
     assert out[0] == 0.25 and out[1].isnan() and out[2] == 1 and out[3].isnan()
     assert sp.by_image(v, stim, 4)[0] == pytest.approx(1 / 3)
-    d = sp.contrast(torch.full((50,), 0.3) + 0.01 * torch.randn(50, generator=gen()), torch.zeros(50))
+    paired = torch.cat([0.3 + 0.01 * torch.randn(50, generator=gen()), torch.tensor([float("nan")])])
+    d = sp.bootstrap(paired)
+    assert {k: v for k, v in d.items() if k != "p"} == pytest.approx(interval(paired, draws=5000))
     assert d["low"] > 0.29 and d["p"] < 0.001 and d["images"] == 50
 
 
