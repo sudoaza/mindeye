@@ -40,10 +40,10 @@ class PhasedOptimizer:
     """
 
     def __init__(self, groups: Mapping[str, Sequence[nn.Parameter]], peaks: Mapping[str, float], *, clip: float,
-                 warmup_fraction: float, floor: float) -> None:
+                 warmup_fraction: float, floor: float, undecayed: Sequence[str] = ()) -> None:
         self.groups, self.peaks, self.clip = {k: list(v) for k, v in groups.items()}, dict(peaks), clip
         self.shape = (warmup_fraction, floor)
-        self.adam = torch.optim.AdamW([{"params": v, "lr": peaks[k], "name": k} for k, v in self.groups.items()], weight_decay=0.01)
+        self.adam = torch.optim.AdamW([{"params": v, "lr": peaks[k], "name": k} | ({"weight_decay": 0.0} if k in undecayed else {}) for k, v in self.groups.items()], weight_decay=0.01)
         self.initial = {k: [p.detach().clone() for p in v] for k, v in self.groups.items()}
         self.step_in_phase = self.steps = 0
 
