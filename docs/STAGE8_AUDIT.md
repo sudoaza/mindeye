@@ -2,7 +2,7 @@
 
 Where did the pretrained decoder lose its signal? Published: 76.4% (Stage 7.6b, nine subjects). Stage 8.1: 61.6%. Nothing was trained for this audit.
 
-**Corrected on Dec 25:** the timing curve now uses the same presentations at every offset, every 74% names its cohort, the five streams are scored separately, and the explanation of the dip and the consequences are revised after [Stage 8.2B](STAGE8_2B.md).
+**Corrected on Dec 25:** the timing curve now uses the same presentations at every offset, every 74% names its cohort, the five streams are scored separately, and the explanation of the dip and the consequences are revised after [Stage 8.2B](STAGE8_2B.md). Presentations without a window at 510 ms no longer count as 50%, which moves the aligned baseline from 72.6% to 74.4%.
 
 THINGS sub-01 and sub-02, `dev_select` images only: 4,059 presentations of 1,136 images, the same ones in every step. The main numbers come from 325 presentations of 276 images in recordings that Stage 8.1 never trained on. Measure: pairwise identification of the global layer 12 feature (chance 50%). Intervals are 95% paired bootstrap over images. Sub-03 and all sealed or reserved images were not opened.
 
@@ -44,13 +44,13 @@ Several numbers near 74% appear in the Stage 8 reports. They come from different
 
 | Score | Window | Images |
 |---|---|---|
-| 72.6% | 510 ms, live signals | 276, held-out recordings |
-| 72.7% | 510 ms, live signals | 1,136, all recordings |
-| 74.0% | 510 ms, live signals, first version of the curve | 1,131, whichever were valid at that offset |
+| 74.4% | 510 ms, live signals | 261, held-out recordings |
+| 74.0% | 510 ms, live signals | 1,131, all recordings |
+| 72.6%, 72.7% | The same two in earlier reports | Wrong: presentations without a window counted as 50% |
 | 75.1% | 510 ms, live signals, same presentations at all offsets | 1,031, all recordings |
 | 74.7% | Grid updates that end within 10 ms of 500 ms | 178, held-out recordings, selected by timing |
 
-**Use 72.6% as the aligned baseline.** It is the only one on all held-out images. Top-10 is 6.0% there (chance 0.9%).
+**Use 74.4% as the aligned baseline.** It covers all held-out images that have a window at 510 ms. Top-10 is 6.3% there (chance 0.9%).
 
 ## One live stream at a time
 
@@ -90,10 +90,10 @@ The parts are rounded. The 71.2% quoted in earlier reports is a ridge regression
 
 ## Consequences
 
-1. **Protect the baseline first:** decode from windows that end 510 ms after the onset. This needs no training and gives 72.6% on held-out recordings with live signals. Every later layer has to beat that number.
-2. **A faster grid does not solve it.** With updates every 100 ms, windows are still up to 50 ms off, where the readout has lost most of its signal. Either the onset time is known, or the readout has to work at several timings. Stage 8.2B shows that the information exists at every timing tested, so train the readout on varied timing before trying an alignment network.
+1. **Protect the baseline first:** decode from windows that end 510 ms after the onset. This needs no training and gives 74.4% on held-out recordings with live signals. Every later layer has to beat that number.
+2. **A faster grid does not solve it.** With updates every 100 ms, windows are still up to 50 ms off, where the readout has lost most of its signal. Either the onset time is known, or the readout has to work at several timings. Stage 8.2B shows that the information exists at every timing tested, so train the readout on varied timing before trying an alignment network. [Stage 8.4](STAGE8_4.md) did this: +7.3 points at untrained timings.
 3. **The diffusion does not help on aligned windows.** Its gain of 3 points was measured on badly timed windows. On aligned windows the Stage 8.1 weights give no gain at either level ([Stage 8.3](STAGE8_3.md)).
-4. **Report the honest floor.** Recording and sequence position alone allow about 55% pairwise, not 50%. Give top-10 beside pairwise.
+4. **Chance is 50%.** On held-out recordings, recording and sequence position alone give 50.4%. The earlier "honest floor" of 55% is withdrawn. Give top-10 beside pairwise.
 5. **Image generation needs its own check.** It loses more than half of what is above chance.
 6. **Do not start full THINGS training on the present grid.** It would spend its capacity on timing.
 

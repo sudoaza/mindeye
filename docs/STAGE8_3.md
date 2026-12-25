@@ -2,6 +2,12 @@
 
 Can each level restore clean representations on its own, without the rest of the pipeline? THINGS sub-01 and sub-02, windows ending 510 ms after the onset. The encoder, LoRA, attentive pool, readout heads, DiT and RAE stayed frozen, and the DiT was never loaded. Scores are on `dev_select` images, which no training step saw. Intervals are 95% bootstrap over images. Sub-03 and all sealed or reserved images were not opened.
 
+**Corrected on Dec 25 after review.** The scores are unchanged. Three things were wrong in the interpretation or the setup:
+
+- "Predictions contain about 2% of the target" described an amplitude, not information. See "Why it fails on real predictions".
+- The DINO versions were trained with global and spatial errors weighted 50/50, but their best step was selected with 1/16 and 15/16. The selection therefore mostly followed the spatial tokens. The code is fixed; the versions were not trained again, so a better step for the global token may have been missed.
+- The errors used for selecting the step and for the synthetic test came from the same held-out pool. The synthetic scores are therefore slightly optimistic. The scores on real predictions are not affected.
+
 ## Summary
 
 - **Neither level is ready to be promoted.** Both leave clean inputs alone. Neither improves identification from real EEG on unseen recordings.
@@ -72,7 +78,18 @@ Trained on image features alone with the planned corruption shares, then for up 
 
 ### Why it fails on real predictions
 
-Real predictions contain about 2% of the target in the global token and 0.15% in the spatial tokens; the rest is error. The synthetic errors match the size and the covariance of the real ones, but they are independent of the image. Real errors probably are not: predictions are wrong in ways that depend on the image and the EEG. This is the most likely explanation, not a tested one. Few real predictions are available, about 2,900 for training.
+Separate measures of the global prediction at 510 ms on held-out recordings, from [Stage 8.4](STAGE8_4.md):
+
+| Measure | Value |
+|---|---|
+| Amplitude of the target in the prediction | 0.020 |
+| Cosine with the target | 0.062 |
+| Variance explained, after the best scaling | 0.4% |
+| Length relative to the target | 0.30 |
+| Effective rank, against that of the targets | 169 of 227 |
+| Pairwise, top 10 | 74.4%, 6.3% |
+
+The amplitude alone says little: scaling the prediction changes it, but not the identification. A single trial explains little variance and still identifies images far above chance. The synthetic errors match the size and the covariance of the real ones, but they are independent of the image. Real errors probably are not: predictions are wrong in ways that depend on the image and the EEG. This is the most likely explanation, not a tested one. Few real predictions are available, about 2,900 for training.
 
 ### A first run was discarded
 
@@ -96,12 +113,13 @@ Non-finite targets, predictions, recurrent states, calibration values, gradients
 ## What this means
 
 1. **Do not start joint adaptation.** Its condition, that both denoisers work independently, is not met.
-2. **Improve the prediction before denoising it.** At a gain of 2% there is little for a denoiser to recover. The next step with the best evidence is a readout trained on varied window timing ([Stage 8.2B](STAGE8_2B.md)).
+2. **Improve the prediction before denoising it.** The next step with the best evidence is a readout trained on varied window timing ([Stage 8.2B](STAGE8_2B.md)).
 3. **For another DINO attempt,** use many more real out-of-fold predictions, no layer 6 term and one step. It must beat the input on held-out recordings.
 4. **Keep the UBM level with the image loss as a candidate only.** Its gain has to be confirmed on more unseen recordings.
 
 ## Limits
 
+- The image loss of the UBM level was computed in another scaling than the evaluation. This is fixed in the code; the version was not trained again.
 - Two subjects, one seed. The held-out recordings contain only 261 images here, so a gain below about 2 points would not be visible for the UBM level with image loss.
 - UBM tests use the largest corruption strengths, one at a time.
 - The DINO training run stopped from lack of memory before scoring. Its saved weights were scored later, and its training history in the report comes from the log.

@@ -1,0 +1,1214 @@
+{
+  "amplitude": {
+    "A": [
+      1.6073286533355713,
+      17.191665649414062
+    ],
+    "B": [
+      1.3941130638122559,
+      17.191665649414062
+    ],
+    "C": [
+      1.194129467010498,
+      17.191665649414062
+    ]
+  },
+  "conditions": {
+    "A": "A",
+    "B": "B x10 seed 33",
+    "C": "C x10 seed 33"
+  },
+  "presentations": 303,
+  "results": {
+    "aligned": {
+      "differences": {
+        "B - A": {
+          "DiT and RAE, own mean, pairwise": {
+            "high": 0.024489594409843527,
+            "images": 261,
+            "low": -0.011023300757844273,
+            "mean": 0.006687258426587004
+          },
+          "DiT and RAE, own mean, top10": {
+            "high": 0.0210727969348659,
+            "images": 261,
+            "low": -0.011494252873563218,
+            "mean": 0.0038314176245210726
+          },
+          "DiT and RAE, target mean, pairwise": {
+            "high": 0.01695628751948058,
+            "images": 261,
+            "low": -0.008603557986058368,
+            "mean": 0.0042494416032316665
+          },
+          "DiT and RAE, target mean, top10": {
+            "high": -0.0038314176245210726,
+            "images": 261,
+            "low": -0.028735632183908042,
+            "mean": -0.014687100893997445
+          },
+          "RAE only, own mean, pairwise": {
+            "high": 0.021751396695191324,
+            "images": 261,
+            "low": -0.008748417641399562,
+            "mean": 0.006162337333535877
+          },
+          "RAE only, own mean, top10": {
+            "high": 0.0,
+            "images": 261,
+            "low": 0.0,
+            "mean": 0.0
+          },
+          "RAE only, target mean, pairwise": {
+            "high": 0.013024161560922905,
+            "images": 261,
+            "low": -0.007678236872753053,
+            "mean": 0.002783263287592622
+          },
+          "RAE only, target mean, top10": {
+            "high": 0.0,
+            "images": 261,
+            "low": 0.0,
+            "mean": 0.0
+          },
+          "composed latent, own mean, pairwise": {
+            "high": 0.03142281465728222,
+            "images": 261,
+            "low": 0.010064433642209731,
+            "mean": 0.020612014110419092
+          },
+          "composed latent, own mean, top10": {
+            "high": 0.017241379310344827,
+            "images": 261,
+            "low": -0.034482758620689655,
+            "mean": -0.007662835249042145
+          },
+          "composed latent, target mean, pairwise": {
+            "high": 0.03290014684287812,
+            "images": 261,
+            "low": 0.010754581103965882,
+            "mean": 0.02156227319526727
+          },
+          "composed latent, target mean, top10": {
+            "high": 0.02681992337164751,
+            "images": 261,
+            "low": -0.019157088122605363,
+            "mean": 0.0038314176245210726
+          },
+          "prediction, own mean, pairwise": {
+            "high": 0.03142281465728222,
+            "images": 261,
+            "low": 0.010064433642209731,
+            "mean": 0.020612014110419092
+          },
+          "prediction, own mean, top10": {
+            "high": 0.017241379310344827,
+            "images": 261,
+            "low": -0.034482758620689655,
+            "mean": -0.007662835249042145
+          },
+          "prediction, target mean, pairwise": {
+            "high": 0.03286051051811342,
+            "images": 261,
+            "low": 0.010766719552607443,
+            "mean": 0.02151501341840093
+          },
+          "prediction, target mean, top10": {
+            "high": 0.02681992337164751,
+            "images": 261,
+            "low": -0.019157088122605363,
+            "mean": 0.0038314176245210726
+          }
+        },
+        "C - A": {
+          "DiT and RAE, own mean, pairwise": {
+            "high": 0.032178577255669756,
+            "images": 261,
+            "low": -0.018413168599253966,
+            "mean": 0.007091216995515951
+          },
+          "DiT and RAE, own mean, top10": {
+            "high": 0.019795657726692208,
+            "images": 261,
+            "low": -0.02490421455938697,
+            "mean": -0.002554278416347382
+          },
+          "DiT and RAE, target mean, pairwise": {
+            "high": 0.02115765355207857,
+            "images": 261,
+            "low": -0.017822984004816,
+            "mean": 0.0014881203548984155
+          },
+          "DiT and RAE, target mean, top10": {
+            "high": 0.01532567049808429,
+            "images": 261,
+            "low": -0.0210727969348659,
+            "mean": -0.0019157088122605363
+          },
+          "RAE only, own mean, pairwise": {
+            "high": 0.01584455753033909,
+            "images": 261,
+            "low": -0.03403040097670204,
+            "mean": -0.009273043360845274
+          },
+          "RAE only, own mean, top10": {
+            "high": 0.007662835249042145,
+            "images": 261,
+            "low": -0.03065134099616858,
+            "mean": -0.011494252873563218
+          },
+          "RAE only, target mean, pairwise": {
+            "high": 0.009186723941015284,
+            "images": 261,
+            "low": -0.02378531121125683,
+            "mean": -0.00744735317118729
+          },
+          "RAE only, target mean, top10": {
+            "high": 0.01532567049808429,
+            "images": 261,
+            "low": -0.01532567049808429,
+            "mean": 0.0
+          },
+          "composed latent, own mean, pairwise": {
+            "high": 0.03199003043754676,
+            "images": 261,
+            "low": -0.0038326272497622932,
+            "mean": 0.013960763132873113
+          },
+          "composed latent, own mean, top10": {
+            "high": 0.04980842911877394,
+            "images": 261,
+            "low": -0.01532567049808429,
+            "mean": 0.017241379310344827
+          },
+          "composed latent, target mean, pairwise": {
+            "high": 0.034934159816812096,
+            "images": 261,
+            "low": -0.001388213749219371,
+            "mean": 0.016554424696609112
+          },
+          "composed latent, target mean, top10": {
+            "high": 0.06130268199233716,
+            "images": 261,
+            "low": -0.005747126436781609,
+            "mean": 0.02681992337164751
+          },
+          "prediction, own mean, pairwise": {
+            "high": 0.03199003043754676,
+            "images": 261,
+            "low": -0.0038326272497622932,
+            "mean": 0.013960763132873113
+          },
+          "prediction, own mean, top10": {
+            "high": 0.04980842911877394,
+            "images": 261,
+            "low": -0.01532567049808429,
+            "mean": 0.017241379310344827
+          },
+          "prediction, target mean, pairwise": {
+            "high": 0.03485450740121862,
+            "images": 261,
+            "low": -0.0014718888720104029,
+            "mean": 0.016489723811613528
+          },
+          "prediction, target mean, top10": {
+            "high": 0.06130268199233716,
+            "images": 261,
+            "low": -0.005747126436781609,
+            "mean": 0.02681992337164751
+          }
+        },
+        "C - B": {
+          "DiT and RAE, own mean, pairwise": {
+            "high": 0.021713363827141733,
+            "images": 261,
+            "low": -0.020621845831856472,
+            "mean": 0.0004039585689289471
+          },
+          "DiT and RAE, own mean, top10": {
+            "high": 0.010855683269476371,
+            "images": 261,
+            "low": -0.02490421455938697,
+            "mean": -0.006385696040868455
+          },
+          "DiT and RAE, target mean, pairwise": {
+            "high": 0.013893966501820062,
+            "images": 261,
+            "low": -0.018728880787212854,
+            "mean": -0.002761321248333251
+          },
+          "DiT and RAE, target mean, top10": {
+            "high": 0.03065134099616858,
+            "images": 261,
+            "low": -0.0038314176245210726,
+            "mean": 0.01277139208173691
+          },
+          "RAE only, own mean, pairwise": {
+            "high": 0.007331918353109295,
+            "images": 261,
+            "low": -0.03917853787252239,
+            "mean": -0.015435380694381152
+          },
+          "RAE only, own mean, top10": {
+            "high": 0.007662835249042145,
+            "images": 261,
+            "low": -0.03065134099616858,
+            "mean": -0.011494252873563218
+          },
+          "RAE only, target mean, pairwise": {
+            "high": 0.004798091042584427,
+            "images": 261,
+            "low": -0.02556163181258123,
+            "mean": -0.010230616458779913
+          },
+          "RAE only, target mean, top10": {
+            "high": 0.01532567049808429,
+            "images": 261,
+            "low": -0.01532567049808429,
+            "mean": 0.0
+          },
+          "composed latent, own mean, pairwise": {
+            "high": 0.007290495721302345,
+            "images": 261,
+            "low": -0.020781446036648832,
+            "mean": -0.006651250977545978
+          },
+          "composed latent, own mean, top10": {
+            "high": 0.05555555555555555,
+            "images": 261,
+            "low": -0.0038314176245210726,
+            "mean": 0.02490421455938697
+          },
+          "composed latent, target mean, pairwise": {
+            "high": 0.008824370854220458,
+            "images": 261,
+            "low": -0.019034212702752882,
+            "mean": -0.005007848498658161
+          },
+          "composed latent, target mean, top10": {
+            "high": 0.05363984674329502,
+            "images": 261,
+            "low": -0.005747126436781609,
+            "mean": 0.022988505747126436
+          },
+          "prediction, own mean, pairwise": {
+            "high": 0.007290495721302345,
+            "images": 261,
+            "low": -0.020781446036648832,
+            "mean": -0.006651250977545978
+          },
+          "prediction, own mean, top10": {
+            "high": 0.05555555555555555,
+            "images": 261,
+            "low": -0.0038314176245210726,
+            "mean": 0.02490421455938697
+          },
+          "prediction, target mean, pairwise": {
+            "high": 0.008788644713375067,
+            "images": 261,
+            "low": -0.019071626692772067,
+            "mean": -0.005025289606787406
+          },
+          "prediction, target mean, top10": {
+            "high": 0.05363984674329502,
+            "images": 261,
+            "low": -0.005747126436781609,
+            "mean": 0.022988505747126436
+          }
+        }
+      },
+      "scores": {
+        "A": {
+          "DiT and RAE, own mean, pairwise": {
+            "high": 0.6809714837882086,
+            "images": 261,
+            "low": 0.6145942551240288,
+            "mean": 0.6482145368823177
+          },
+          "DiT and RAE, own mean, top10": {
+            "high": 0.07471264367816093,
+            "images": 261,
+            "low": 0.02490421455938697,
+            "mean": 0.04789272030651341
+          },
+          "DiT and RAE, target mean, pairwise": {
+            "high": 0.6486721127933341,
+            "images": 261,
+            "low": 0.5777405466380858,
+            "mean": 0.6132833729977889
+          },
+          "DiT and RAE, target mean, top10": {
+            "high": 0.06130268199233716,
+            "images": 261,
+            "low": 0.017241379310344827,
+            "mean": 0.037675606641123884
+          },
+          "RAE only, own mean, pairwise": {
+            "high": 0.583892095802319,
+            "images": 261,
+            "low": 0.5202176481509613,
+            "mean": 0.5516059884888687
+          },
+          "RAE only, own mean, top10": {
+            "high": 0.04980842911877394,
+            "images": 261,
+            "low": 0.007662835249042145,
+            "mean": 0.02681992337164751
+          },
+          "RAE only, target mean, pairwise": {
+            "high": 0.555357191081405,
+            "images": 261,
+            "low": 0.4892886137694736,
+            "mean": 0.5218120748729893
+          },
+          "RAE only, target mean, top10": {
+            "high": 0.03065134099616858,
+            "images": 261,
+            "low": 0.0038314176245210726,
+            "mean": 0.01532567049808429
+          },
+          "composed latent, own mean, pairwise": {
+            "high": 0.7731267405944604,
+            "images": 261,
+            "low": 0.7133491850501572,
+            "mean": 0.7433422789339545
+          },
+          "composed latent, own mean, top10": {
+            "high": 0.11302681992337164,
+            "images": 261,
+            "low": 0.04789272030651341,
+            "mean": 0.07854406130268199
+          },
+          "composed latent, target mean, pairwise": {
+            "high": 0.7741310530490997,
+            "images": 261,
+            "low": 0.7146761861360069,
+            "mean": 0.7447600722399447
+          },
+          "composed latent, target mean, top10": {
+            "high": 0.09386973180076628,
+            "images": 261,
+            "low": 0.038314176245210725,
+            "mean": 0.06513409961685823
+          },
+          "prediction, own mean, pairwise": {
+            "high": 0.7731267405944604,
+            "images": 261,
+            "low": 0.7133491850501572,
+            "mean": 0.7433422789339545
+          },
+          "prediction, own mean, top10": {
+            "high": 0.11302681992337164,
+            "images": 261,
+            "low": 0.04789272030651341,
+            "mean": 0.07854406130268199
+          },
+          "prediction, target mean, pairwise": {
+            "high": 0.7740142538862728,
+            "images": 261,
+            "low": 0.7147699461576114,
+            "mean": 0.7447392554334679
+          },
+          "prediction, target mean, top10": {
+            "high": 0.09386973180076628,
+            "images": 261,
+            "low": 0.038314176245210725,
+            "mean": 0.06513409961685823
+          }
+        },
+        "B": {
+          "DiT and RAE, own mean, pairwise": {
+            "high": 0.6876542272182559,
+            "images": 261,
+            "low": 0.6221724728678245,
+            "mean": 0.6549017953089046
+          },
+          "DiT and RAE, own mean, top10": {
+            "high": 0.08045977011494253,
+            "images": 261,
+            "low": 0.02681992337164751,
+            "mean": 0.05172413793103448
+          },
+          "DiT and RAE, target mean, pairwise": {
+            "high": 0.6525665012574478,
+            "images": 261,
+            "low": 0.5831038561727456,
+            "mean": 0.6175328146010206
+          },
+          "DiT and RAE, target mean, top10": {
+            "high": 0.0421455938697318,
+            "images": 261,
+            "low": 0.007662835249042145,
+            "mean": 0.022988505747126436
+          },
+          "RAE only, own mean, pairwise": {
+            "high": 0.5896286309855352,
+            "images": 261,
+            "low": 0.5255217985720796,
+            "mean": 0.5577683258224045
+          },
+          "RAE only, own mean, top10": {
+            "high": 0.04980842911877394,
+            "images": 261,
+            "low": 0.007662835249042145,
+            "mean": 0.02681992337164751
+          },
+          "RAE only, target mean, pairwise": {
+            "high": 0.5574923202862593,
+            "images": 261,
+            "low": 0.49115031140817256,
+            "mean": 0.524595338160582
+          },
+          "RAE only, target mean, top10": {
+            "high": 0.03065134099616858,
+            "images": 261,
+            "low": 0.0038314176245210726,
+            "mean": 0.01532567049808429
+          },
+          "composed latent, own mean, pairwise": {
+            "high": 0.7917264727890582,
+            "images": 261,
+            "low": 0.7358401269262579,
+            "mean": 0.7639542930443736
+          },
+          "composed latent, own mean, top10": {
+            "high": 0.10158045977011425,
+            "images": 261,
+            "low": 0.0421455938697318,
+            "mean": 0.07088122605363985
+          },
+          "composed latent, target mean, pairwise": {
+            "high": 0.79330907050146,
+            "images": 261,
+            "low": 0.7381247573716813,
+            "mean": 0.7663223454352118
+          },
+          "composed latent, target mean, top10": {
+            "high": 0.10153256704980843,
+            "images": 261,
+            "low": 0.040229885057471264,
+            "mean": 0.06896551724137931
+          },
+          "prediction, own mean, pairwise": {
+            "high": 0.7917264727890582,
+            "images": 261,
+            "low": 0.7358401269262579,
+            "mean": 0.7639542930443736
+          },
+          "prediction, own mean, top10": {
+            "high": 0.10158045977011425,
+            "images": 261,
+            "low": 0.0421455938697318,
+            "mean": 0.07088122605363985
+          },
+          "prediction, target mean, pairwise": {
+            "high": 0.793248842416775,
+            "images": 261,
+            "low": 0.7380848116079014,
+            "mean": 0.7662542688518688
+          },
+          "prediction, target mean, top10": {
+            "high": 0.10153256704980843,
+            "images": 261,
+            "low": 0.040229885057471264,
+            "mean": 0.06896551724137931
+          }
+        },
+        "C": {
+          "DiT and RAE, own mean, pairwise": {
+            "high": 0.6875631677553294,
+            "images": 261,
+            "low": 0.6229797429968325,
+            "mean": 0.6553057538778335
+          },
+          "DiT and RAE, own mean, top10": {
+            "high": 0.07215836526181353,
+            "images": 261,
+            "low": 0.02234993614303959,
+            "mean": 0.04533844189016603
+          },
+          "DiT and RAE, target mean, pairwise": {
+            "high": 0.6491824339910318,
+            "images": 261,
+            "low": 0.5804217513123028,
+            "mean": 0.6147714933526874
+          },
+          "DiT and RAE, target mean, top10": {
+            "high": 0.05810983397190293,
+            "images": 261,
+            "low": 0.01532567049808429,
+            "mean": 0.03575989782886335
+          },
+          "RAE only, own mean, pairwise": {
+            "high": 0.5749478595259395,
+            "images": 261,
+            "low": 0.5089134048981383,
+            "mean": 0.5423329451280234
+          },
+          "RAE only, own mean, top10": {
+            "high": 0.03065134099616858,
+            "images": 261,
+            "low": 0.0038314176245210726,
+            "mean": 0.01532567049808429
+          },
+          "RAE only, target mean, pairwise": {
+            "high": 0.5486632093889424,
+            "images": 261,
+            "low": 0.4793241570599918,
+            "mean": 0.514364721701802
+          },
+          "RAE only, target mean, top10": {
+            "high": 0.03065134099616858,
+            "images": 261,
+            "low": 0.0038314176245210726,
+            "mean": 0.01532567049808429
+          },
+          "composed latent, own mean, pairwise": {
+            "high": 0.7839332511913402,
+            "images": 261,
+            "low": 0.7288901266449498,
+            "mean": 0.7573030420668276
+          },
+          "composed latent, own mean, top10": {
+            "high": 0.13218390804597702,
+            "images": 261,
+            "low": 0.06321839080459771,
+            "mean": 0.09578544061302682
+          },
+          "composed latent, target mean, pairwise": {
+            "high": 0.7877655690020873,
+            "images": 261,
+            "low": 0.7334453080606049,
+            "mean": 0.7613144969365537
+          },
+          "composed latent, target mean, top10": {
+            "high": 0.12643678160919541,
+            "images": 261,
+            "low": 0.05938697318007663,
+            "mean": 0.09195402298850575
+          },
+          "prediction, own mean, pairwise": {
+            "high": 0.7839332511913402,
+            "images": 261,
+            "low": 0.7288901266449498,
+            "mean": 0.7573030420668276
+          },
+          "prediction, own mean, top10": {
+            "high": 0.13218390804597702,
+            "images": 261,
+            "low": 0.06321839080459771,
+            "mean": 0.09578544061302682
+          },
+          "prediction, target mean, pairwise": {
+            "high": 0.787673665614574,
+            "images": 261,
+            "low": 0.7333319549231748,
+            "mean": 0.7612289792450813
+          },
+          "prediction, target mean, top10": {
+            "high": 0.12643678160919541,
+            "images": 261,
+            "low": 0.05938697318007663,
+            "mean": 0.09195402298850575
+          }
+        }
+      }
+    },
+    "unseen": {
+      "differences": {
+        "B - A": {
+          "DiT and RAE, own mean, pairwise": {
+            "high": 0.015347148378820863,
+            "images": 261,
+            "low": -0.004931828475140799,
+            "mean": 0.005162286698060656
+          },
+          "DiT and RAE, own mean, top10": {
+            "high": 0.011494252873563218,
+            "images": 261,
+            "low": -0.004789272030651341,
+            "mean": 0.003352490421455939
+          },
+          "DiT and RAE, target mean, pairwise": {
+            "high": 0.011110098401606825,
+            "images": 261,
+            "low": -0.00440414001271514,
+            "mean": 0.003277803095515379
+          },
+          "DiT and RAE, target mean, top10": {
+            "high": 0.004310344827586207,
+            "images": 261,
+            "low": -0.006864623243933588,
+            "mean": -0.0012771392081736906
+          },
+          "RAE only, own mean, pairwise": {
+            "high": 0.007739614804687704,
+            "images": 261,
+            "low": -0.0077710474791972605,
+            "mean": 0.00015809520594572775
+          },
+          "RAE only, own mean, top10": {
+            "high": 0.0065453384418901655,
+            "images": 261,
+            "low": -0.0025582694763729235,
+            "mean": 0.001756066411238825
+          },
+          "RAE only, target mean, pairwise": {
+            "high": 0.005044703388638521,
+            "images": 261,
+            "low": -0.0061063956824818156,
+            "mean": -0.0005146533439105247
+          },
+          "RAE only, target mean, top10": {
+            "high": 0.0023946360153256703,
+            "images": 261,
+            "low": -0.005268199233716475,
+            "mean": -0.0014367816091954023
+          },
+          "composed latent, own mean, pairwise": {
+            "high": 0.016501837645787974,
+            "images": 261,
+            "low": 0.0009361479624847356,
+            "mean": 0.008679623722157522
+          },
+          "composed latent, own mean, top10": {
+            "high": 0.003352490421455939,
+            "images": 261,
+            "low": -0.013888888888888888,
+            "mean": -0.004789272030651341
+          },
+          "composed latent, target mean, pairwise": {
+            "high": 0.014475704817684155,
+            "images": 261,
+            "low": -0.002912239578937899,
+            "mean": 0.005590859734107495
+          },
+          "composed latent, target mean, top10": {
+            "high": 0.004310344827586207,
+            "images": 261,
+            "low": -0.012452107279693486,
+            "mean": -0.0038314176245210726
+          },
+          "prediction, own mean, pairwise": {
+            "high": 0.016501837645787974,
+            "images": 261,
+            "low": 0.0009361479624847356,
+            "mean": 0.00867962372215752
+          },
+          "prediction, own mean, top10": {
+            "high": 0.003352490421455939,
+            "images": 261,
+            "low": -0.013888888888888888,
+            "mean": -0.004789272030651341
+          },
+          "prediction, target mean, pairwise": {
+            "high": 0.014574922218283907,
+            "images": 261,
+            "low": -0.002770175423790794,
+            "mean": 0.005699304043524007
+          },
+          "prediction, target mean, top10": {
+            "high": 0.004310344827586207,
+            "images": 261,
+            "low": -0.012452107279693486,
+            "mean": -0.0038314176245210726
+          }
+        },
+        "C - A": {
+          "DiT and RAE, own mean, pairwise": {
+            "high": 0.05321657636673585,
+            "images": 261,
+            "low": 0.01805387825543909,
+            "mean": 0.03527492249959209
+          },
+          "DiT and RAE, own mean, top10": {
+            "high": 0.012292464878671774,
+            "images": 261,
+            "low": -0.008141762452107279,
+            "mean": 0.002234993614303959
+          },
+          "DiT and RAE, target mean, pairwise": {
+            "high": 0.03935079342976577,
+            "images": 261,
+            "low": 0.012957793924868198,
+            "mean": 0.026045059946776482
+          },
+          "DiT and RAE, target mean, top10": {
+            "high": 0.008141762452107279,
+            "images": 261,
+            "low": -0.008141762452107279,
+            "mean": 0.0
+          },
+          "RAE only, own mean, pairwise": {
+            "high": 0.01864740338470021,
+            "images": 261,
+            "low": -0.017920728053741116,
+            "mean": 0.0003270207774233317
+          },
+          "RAE only, own mean, top10": {
+            "high": 0.0028735632183908046,
+            "images": 261,
+            "low": -0.007662835249042145,
+            "mean": -0.0019157088122605363
+          },
+          "RAE only, target mean, pairwise": {
+            "high": 0.014508086907353944,
+            "images": 261,
+            "low": -0.011494755711962918,
+            "mean": 0.001696569727862448
+          },
+          "RAE only, target mean, top10": {
+            "high": 0.0028735632183908046,
+            "images": 261,
+            "low": -0.004789272030651341,
+            "mean": -0.0009578544061302681
+          },
+          "composed latent, own mean, pairwise": {
+            "high": 0.09844792774317687,
+            "images": 261,
+            "low": 0.057685259028586545,
+            "mean": 0.07776540021716995
+          },
+          "composed latent, own mean, top10": {
+            "high": 0.034482758620689655,
+            "images": 261,
+            "low": 0.0014367816091954023,
+            "mean": 0.017241379310344827
+          },
+          "composed latent, target mean, pairwise": {
+            "high": 0.09583164548415954,
+            "images": 261,
+            "low": 0.057229420195677984,
+            "mean": 0.07646111476811766
+          },
+          "composed latent, target mean, top10": {
+            "high": 0.03735632183908046,
+            "images": 261,
+            "low": 0.007183908045977011,
+            "mean": 0.021551724137931036
+          },
+          "prediction, own mean, pairwise": {
+            "high": 0.09844792774317687,
+            "images": 261,
+            "low": 0.057685259028586545,
+            "mean": 0.07776540021716995
+          },
+          "prediction, own mean, top10": {
+            "high": 0.034482758620689655,
+            "images": 261,
+            "low": 0.0014367816091954023,
+            "mean": 0.017241379310344827
+          },
+          "prediction, target mean, pairwise": {
+            "high": 0.09593056399480142,
+            "images": 261,
+            "low": 0.05747083185646531,
+            "mean": 0.07658123336765295
+          },
+          "prediction, target mean, top10": {
+            "high": 0.035440613026819924,
+            "images": 261,
+            "low": 0.004789272030651341,
+            "mean": 0.019636015325670497
+          }
+        },
+        "C - B": {
+          "DiT and RAE, own mean, pairwise": {
+            "high": 0.04698475942523109,
+            "images": 261,
+            "low": 0.013243613600688646,
+            "mean": 0.03011263580153144
+          },
+          "DiT and RAE, own mean, top10": {
+            "high": 0.009582535121328166,
+            "images": 261,
+            "low": -0.01165389527458493,
+            "mean": -0.0011174968071519797
+          },
+          "DiT and RAE, target mean, pairwise": {
+            "high": 0.03599313397021508,
+            "images": 261,
+            "low": 0.009572615491079722,
+            "mean": 0.0227672568512611
+          },
+          "DiT and RAE, target mean, top10": {
+            "high": 0.00878432311621961,
+            "images": 261,
+            "low": -0.005906768837803321,
+            "mean": 0.0012771392081736906
+          },
+          "RAE only, own mean, pairwise": {
+            "high": 0.017269436286506776,
+            "images": 261,
+            "low": -0.017040926122841662,
+            "mean": 0.0001689255714776039
+          },
+          "RAE only, own mean, top10": {
+            "high": 0.0009578544061302681,
+            "images": 261,
+            "low": -0.008620689655172414,
+            "mean": -0.0036717752234993613
+          },
+          "RAE only, target mean, pairwise": {
+            "high": 0.014198021981422393,
+            "images": 261,
+            "low": -0.009780519829414712,
+            "mean": 0.002211223071772974
+          },
+          "RAE only, target mean, top10": {
+            "high": 0.0038314176245210726,
+            "images": 261,
+            "low": -0.0028735632183908046,
+            "mean": 0.0004789272030651341
+          },
+          "composed latent, own mean, pairwise": {
+            "high": 0.08674021821076736,
+            "images": 261,
+            "low": 0.051112661822539554,
+            "mean": 0.06908577649501241
+          },
+          "composed latent, own mean, top10": {
+            "high": 0.036877394636015325,
+            "images": 261,
+            "low": 0.008620689655172414,
+            "mean": 0.022030651340996167
+          },
+          "composed latent, target mean, pairwise": {
+            "high": 0.08846152196173084,
+            "images": 261,
+            "low": 0.052829049712784334,
+            "mean": 0.07087025503401016
+          },
+          "composed latent, target mean, top10": {
+            "high": 0.040708812260536395,
+            "images": 261,
+            "low": 0.011015325670498084,
+            "mean": 0.025383141762452106
+          },
+          "prediction, own mean, pairwise": {
+            "high": 0.08674021821076736,
+            "images": 261,
+            "low": 0.051112661822539554,
+            "mean": 0.06908577649501241
+          },
+          "prediction, own mean, top10": {
+            "high": 0.036877394636015325,
+            "images": 261,
+            "low": 0.008620689655172414,
+            "mean": 0.022030651340996167
+          },
+          "prediction, target mean, pairwise": {
+            "high": 0.08845366291401535,
+            "images": 261,
+            "low": 0.05280390076009476,
+            "mean": 0.07088192932412893
+          },
+          "prediction, target mean, top10": {
+            "high": 0.038314176245210725,
+            "images": 261,
+            "low": 0.009099616858237548,
+            "mean": 0.02346743295019157
+          }
+        }
+      },
+      "scores": {
+        "A": {
+          "DiT and RAE, own mean, pairwise": {
+            "high": 0.5764112071778599,
+            "images": 261,
+            "low": 0.5348497954889417,
+            "mean": 0.5554765079525826
+          },
+          "DiT and RAE, own mean, top10": {
+            "high": 0.031609195402298854,
+            "images": 261,
+            "low": 0.010057471264367816,
+            "mean": 0.019636015325670497
+          },
+          "DiT and RAE, target mean, pairwise": {
+            "high": 0.5713190119330936,
+            "images": 261,
+            "low": 0.5155205397179041,
+            "mean": 0.5428478797801295
+          },
+          "DiT and RAE, target mean, top10": {
+            "high": 0.03735632183908046,
+            "images": 261,
+            "low": 0.01053639846743295,
+            "mean": 0.022828863346104723
+          },
+          "RAE only, own mean, pairwise": {
+            "high": 0.5316199308263148,
+            "images": 261,
+            "low": 0.48795246313456103,
+            "mean": 0.5097471883245847
+          },
+          "RAE only, own mean, top10": {
+            "high": 0.020114942528735632,
+            "images": 261,
+            "low": 0.0038314176245210726,
+            "mean": 0.011015325670498084
+          },
+          "RAE only, target mean, pairwise": {
+            "high": 0.5257905076769006,
+            "images": 261,
+            "low": 0.4678375592857022,
+            "mean": 0.4966043287705144
+          },
+          "RAE only, target mean, top10": {
+            "high": 0.020114942528735632,
+            "images": 261,
+            "low": 0.0028735632183908046,
+            "mean": 0.01053639846743295
+          },
+          "composed latent, own mean, pairwise": {
+            "high": 0.6422579342976578,
+            "images": 261,
+            "low": 0.5948284512295983,
+            "mean": 0.6190279676608098
+          },
+          "composed latent, own mean, top10": {
+            "high": 0.04885057471264368,
+            "images": 261,
+            "low": 0.022509578544061302,
+            "mean": 0.034961685823754786
+          },
+          "composed latent, target mean, pairwise": {
+            "high": 0.6436478780922804,
+            "images": 261,
+            "low": 0.5989963169724487,
+            "mean": 0.6218416122335307
+          },
+          "composed latent, target mean, top10": {
+            "high": 0.04741379310344827,
+            "images": 261,
+            "low": 0.021551724137931036,
+            "mean": 0.034003831417624523
+          },
+          "prediction, own mean, pairwise": {
+            "high": 0.6422579342976578,
+            "images": 261,
+            "low": 0.5948284512295983,
+            "mean": 0.6190279676608098
+          },
+          "prediction, own mean, top10": {
+            "high": 0.04885057471264368,
+            "images": 261,
+            "low": 0.022509578544061302,
+            "mean": 0.034961685823754786
+          },
+          "prediction, target mean, pairwise": {
+            "high": 0.6434639728593853,
+            "images": 261,
+            "low": 0.5987988737826389,
+            "mean": 0.62162008202947
+          },
+          "prediction, target mean, top10": {
+            "high": 0.04741379310344827,
+            "images": 261,
+            "low": 0.022030651340996167,
+            "mean": 0.034003831417624523
+          }
+        },
+        "B": {
+          "DiT and RAE, own mean, pairwise": {
+            "high": 0.581026409213406,
+            "images": 261,
+            "low": 0.5409061112798961,
+            "mean": 0.5606387946506434
+          },
+          "DiT and RAE, own mean, top10": {
+            "high": 0.034961685823754786,
+            "images": 261,
+            "low": 0.01293103448275862,
+            "mean": 0.022988505747126436
+          },
+          "DiT and RAE, target mean, pairwise": {
+            "high": 0.5741801307801802,
+            "images": 261,
+            "low": 0.519488272261324,
+            "mean": 0.546125682875645
+          },
+          "DiT and RAE, target mean, top10": {
+            "high": 0.034961685823754786,
+            "images": 261,
+            "low": 0.010057471264367816,
+            "mean": 0.021551724137931036
+          },
+          "RAE only, own mean, pairwise": {
+            "high": 0.5313486969804379,
+            "images": 261,
+            "low": 0.49003587734400056,
+            "mean": 0.5099052835305303
+          },
+          "RAE only, own mean, top10": {
+            "high": 0.022030651340996167,
+            "images": 261,
+            "low": 0.005427841634738186,
+            "mean": 0.01277139208173691
+          },
+          "RAE only, target mean, pairwise": {
+            "high": 0.5251018300504667,
+            "images": 261,
+            "low": 0.46801733632082637,
+            "mean": 0.4960896754266038
+          },
+          "RAE only, target mean, top10": {
+            "high": 0.01867816091954023,
+            "images": 261,
+            "low": 0.0019157088122605363,
+            "mean": 0.009099616858237548
+          },
+          "composed latent, own mean, pairwise": {
+            "high": 0.6507941224872146,
+            "images": 261,
+            "low": 0.603692841691,
+            "mean": 0.6277075913829675
+          },
+          "composed latent, own mean, top10": {
+            "high": 0.042157567049808255,
+            "images": 261,
+            "low": 0.01867816091954023,
+            "mean": 0.03017241379310345
+          },
+          "composed latent, target mean, pairwise": {
+            "high": 0.6494334523267,
+            "images": 261,
+            "low": 0.6040469067350809,
+            "mean": 0.6274324719676383
+          },
+          "composed latent, target mean, top10": {
+            "high": 0.042624521072796934,
+            "images": 261,
+            "low": 0.019157088122605363,
+            "mean": 0.03017241379310345
+          },
+          "prediction, own mean, pairwise": {
+            "high": 0.6507941224872146,
+            "images": 261,
+            "low": 0.603692841691,
+            "mean": 0.6277075913829675
+          },
+          "prediction, own mean, top10": {
+            "high": 0.042157567049808255,
+            "images": 261,
+            "low": 0.01867816091954023,
+            "mean": 0.03017241379310345
+          },
+          "prediction, target mean, pairwise": {
+            "high": 0.6493051300769098,
+            "images": 261,
+            "low": 0.6039319114610585,
+            "mean": 0.627319386072994
+          },
+          "prediction, target mean, top10": {
+            "high": 0.042624521072796934,
+            "images": 261,
+            "low": 0.019157088122605363,
+            "mean": 0.03017241379310345
+          }
+        },
+        "C": {
+          "DiT and RAE, own mean, pairwise": {
+            "high": 0.6122448956627903,
+            "images": 261,
+            "low": 0.5694611963474944,
+            "mean": 0.5907514304521748
+          },
+          "DiT and RAE, own mean, top10": {
+            "high": 0.034323116219667944,
+            "images": 261,
+            "low": 0.011494252873563218,
+            "mean": 0.021871008939974457
+          },
+          "DiT and RAE, target mean, pairwise": {
+            "high": 0.59723041532342,
+            "images": 261,
+            "low": 0.5407433885541322,
+            "mean": 0.568892939726906
+          },
+          "DiT and RAE, target mean, top10": {
+            "high": 0.03767560664112388,
+            "images": 261,
+            "low": 0.010855683269476371,
+            "mean": 0.022828863346104723
+          },
+          "RAE only, own mean, pairwise": {
+            "high": 0.5323268055766538,
+            "images": 261,
+            "low": 0.4874677585644281,
+            "mean": 0.510074209102008
+          },
+          "RAE only, own mean, top10": {
+            "high": 0.019169061302681818,
+            "images": 261,
+            "low": 0.0019157088122605363,
+            "mean": 0.009099616858237548
+          },
+          "RAE only, target mean, pairwise": {
+            "high": 0.5279897435031872,
+            "images": 261,
+            "low": 0.46815628850405927,
+            "mean": 0.4983008984983769
+          },
+          "RAE only, target mean, top10": {
+            "high": 0.0210727969348659,
+            "images": 261,
+            "low": 0.0019157088122605363,
+            "mean": 0.009578544061302681
+          },
+          "composed latent, own mean, pairwise": {
+            "high": 0.7205060980584109,
+            "images": 261,
+            "low": 0.6726604476457317,
+            "mean": 0.6967933678779799
+          },
+          "composed latent, own mean, top10": {
+            "high": 0.07136015325670499,
+            "images": 261,
+            "low": 0.034961685823754786,
+            "mean": 0.05220306513409962
+          },
+          "composed latent, target mean, pairwise": {
+            "high": 0.7217680536567253,
+            "images": 261,
+            "low": 0.674650024473813,
+            "mean": 0.6983027270016485
+          },
+          "composed latent, target mean, top10": {
+            "high": 0.07375478927203065,
+            "images": 261,
+            "low": 0.038314176245210725,
+            "mean": 0.05555555555555555
+          },
+          "prediction, own mean, pairwise": {
+            "high": 0.7205060980584109,
+            "images": 261,
+            "low": 0.6726604476457317,
+            "mean": 0.6967933678779799
+          },
+          "prediction, own mean, top10": {
+            "high": 0.07136015325670499,
+            "images": 261,
+            "low": 0.034961685823754786,
+            "mean": 0.05220306513409962
+          },
+          "prediction, target mean, pairwise": {
+            "high": 0.7217006662784615,
+            "images": 261,
+            "low": 0.6745283551628494,
+            "mean": 0.6982013153971227
+          },
+          "prediction, target mean, top10": {
+            "high": 0.07183908045977011,
+            "images": 261,
+            "low": 0.03639846743295019,
+            "mean": 0.05363984674329502
+          }
+        }
+      }
+    }
+  },
+  "schema": "stage8_4_render_v1",
+  "zero_sealed_access": true
+}
