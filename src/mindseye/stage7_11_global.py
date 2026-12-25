@@ -122,6 +122,22 @@ def fuse_least_squares(preds: Sequence[torch.Tensor], y: torch.Tensor, mu: torch
 
 
 @torch.no_grad()
+def check_retrieval(pred: torch.Tensor, gallery: torch.Tensor, true: torch.Tensor | None = None) -> None:
+    """Comparisons with NaN are false, so an invalid prediction would score as a perfect one. Refuse it instead.
+
+    A prediction of length zero is allowed: it ties with every image and scores exactly at chance.
+    """
+    if len(gallery) < 2 or pred.shape[1:] != gallery.shape[1:]:
+        raise ValueError(f"cannot rank {tuple(pred.shape)} against {tuple(gallery.shape)}")
+    for name, v in (("predictions", pred), ("gallery", gallery)):
+        if not torch.isfinite(v).all():
+            raise ValueError(f"{name} contain non-finite values")
+    if not gallery.flatten(1).any(1).all():
+        raise ValueError("a gallery entry has length zero")
+    if true is not None and (len(true) != len(pred) or (true < 0).any() or (true >= len(gallery)).any()):
+        raise ValueError("target rows do not match the predictions and the gallery")
+
+
 def vector_metrics(
     pred: torch.Tensor, gt: torch.Tensor, train_mean: torch.Tensor, *, device: torch.device | str = "cpu"
 ) -> tuple[dict[str, float], dict[str, np.ndarray]]:
@@ -132,6 +148,7 @@ def vector_metrics(
     """
     p, g = pred.to(device, torch.float32), gt.to(device, torch.float32)
     mu = train_mean.to(device, torch.float32)
+    check_retrieval(p - mu, g - mu, torch.arange(len(p), device=p.device))
     n = len(p)
     cos = F.cosine_similarity(p - p.mean(0), g - g.mean(0), dim=1)
     r2 = 1.0 - (p - g).pow(2).sum(1) / (g - mu).pow(2).sum(1).mean()

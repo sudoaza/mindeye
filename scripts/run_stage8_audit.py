@@ -86,7 +86,8 @@ class Cohort:
             ev = run.data[i].events
             run.spans.setdefault("every_recording", {})[i] = clean_spans(ev, EVAL_PROTECTED, np.unique(ev.rec).tolist(), s80.HISTORY_MS)
             self.wide[i] = {int(r): load_file(str(args.out_dir / "signals" / f"{s}_{r:02d}.safetensors")) for r in np.unique(ev.rec)}
-        self.sequences = [q for o in s81.OFFSETS for q in run.sequences("every_recording", None, None, o)]
+        self.streams = {o: run.sequences("every_recording", None, None, o) for o in s81.OFFSETS}  # one independent stream per grid phase
+        self.sequences = [q for v in self.streams.values() for q in v]
         streamed = {(q.subject, int(r)) for q in self.sequences for r in q.row[q.supervised]}
         self.cached, keep = {}, []
         for i, s in enumerate(args.subjects):
@@ -188,9 +189,8 @@ def audit(args: Any) -> None:
                     details[cohort][label] = {"global_pairwise": per_image(pairwise_identification(value[on], y, stim), stim, len(present))}
                     continue
                 v = value[on] * (scale if key == "dino" else 1)
-                own = torch.stack([v[subject == s].mean(0) for s in range(len(args.subjects))])
                 details[cohort][label] = score_dino(v, gallery[key][torch.searchsorted(c.ids, present)], torch.searchsorted(present, image), subject, {},
-                                                    target_mean=mean[key], prediction_mean=own)
+                                                    target_mean=mean[key], prediction_mean=None)
             s81._log(f"{cohort} {name}: " + " ".join(f"{k}={v['mean']:.4f}" for k, v in summarize(details[cohort][name]).items()) if name in details[cohort] else name)
 
     every, x = torch.arange(len(c.row), device=dev), c.original()
@@ -210,11 +210,16 @@ def audit(args: Any) -> None:
         n = torch.tensor([c.index.get((p // 1_000_000, p % 1_000_000), -1) for p in r["presentation"].tolist()], device=dev)
         return n >= 0, n[n >= 0]
 
-    r = s81.collect_pretrained(run, c.sequences)
+    parts = [s81.collect_pretrained(run, v) for v in c.streams.values()]
+    phase = torch.repeat_interleave(torch.arange(len(parts), device=dev), torch.tensor([len(p["age"]) for p in parts], device=dev))
+    r = {k: torch.cat([p[k] for p in parts]) for k in parts[0]}
     on, trial = trials(r)
+    phase = phase[on]
     add("D 250 ms grid", {k: r[k][on] for k in ("dino", "l06")}, trial)
     aligned = (r["age"][on] - WINDOW).abs() <= 10  # must score like C: the same windows through the grid code
     add("D, only updates within 10 ms of 500 ms", {k: r[k][on][aligned] for k in ("dino", "l06")}, trial[aligned])
+    for n, offset in enumerate(c.streams):  # what one live stream would score
+        add(f"D, only the stream with offset {offset} ms", {"dino": r["dino"][on][phase == n]}, trial[phase == n])
     grid = {"aligned_updates": int(aligned.sum()), "updates": len(trial), "presentations": len(trial.unique()), "age_ms": r["age"][on].quantile(torch.tensor([0, 0.05, 0.5, 0.95, 1], device=dev)).tolist()}
 
     saved = torch.load(CHECKPOINT, map_location="cpu", weights_only=True)
@@ -240,12 +245,13 @@ def audit(args: Any) -> None:
 
     # Window timing: original and trained readout, filters with and without delay.
     curve: dict[str, dict[int, dict[str, torch.Tensor]]] = {}
-    inside = {a: np.flatnonzero(c.inside(a)) for a in AGES if dev.type == "cuda" or a % 50 == 0}
+    ages = [a for a in AGES if dev.type == "cuda" or a % 50 == 0]
+    at = np.flatnonzero(np.logical_and.reduce([c.inside(a) for a in ages]))  # the same presentations at every age
+    stim, y = torch.searchsorted(c.ids, torch.as_tensor(c.image[at], device=dev)), gallery["dino"] - mean["dino"]
     for name, source, trained in (("original readout, zero phase", "zero_phase", False), ("original readout, streaming", "streaming", False),
                                   ("trained readout, streaming", "streaming", True)):
-        for a, at in inside.items():
+        for a in ages:
             z = feedforward(run, c.windows(source, a, at), c.subject[at], trained=trained)["dino"] * scale
-            stim, y = torch.searchsorted(c.ids, torch.as_tensor(c.image[at], device=dev)), gallery["dino"] - mean["dino"]
             curve.setdefault(name, {})[a] = {"global_pairwise": per_image(pairwise_identification((z - mean["dino"])[:, 0], y[:, 0], stim), stim, len(c.ids))}
         s81._log(f"{name}: " + " ".join(f"{a}:{float(v['global_pairwise'].nanmean()):.3f}" for a, v in curve[name].items()))
 
@@ -255,14 +261,16 @@ def audit(args: Any) -> None:
         for a, b in STEPS for key in ("dino", "l06") if b and layer(a, key) in details[k] and layer(b, key) in details[k]}
     details = {k: {n: {m: v.cpu() for m, v in d.items()} for n, d in s.items()} for k, s in details.items()}
     write_json(args.out_dir / "audit.json", s710._json_safe({
-        "schema": "stage8_audit_v1", "zero_sealed_access": True, "subjects": args.subjects, "checkpoint": CHECKPOINT.name, "primary": "global_pairwise",
+        "schema": "stage8_audit_v2", "zero_sealed_access": True, "subjects": args.subjects, "checkpoint": CHECKPOINT.name, "primary": "global_pairwise",
         "cohorts": {k: {"presentations": int(v.sum()), "images": len(np.unique(c.image[v.cpu().numpy()]))} for k, v in cohorts.items()},
-        "historical": history, "waveform_cosine": waveform, "grid": grid,
+        "age_curve_presentations": len(at), "historical": history, "waveform_cosine": waveform, "grid": grid,
         "scores": {k: {n: summarize(d) for n, d in s.items()} for k, s in details.items()}, "changes": {k: changes(k) for k in details},
         "age_curve": {n: {str(a): summarize(v)["global_pairwise"] for a, v in s.items()} for n, s in curve.items()},
         "age_curve_minus_500_ms": {n: {str(a): paired(v, s[500])["global_pairwise"] for a, v in s.items() if a != 500} for n, s in curve.items()},
     }))
-    torch.save({"ids": c.ids.cpu(), "details": details}, args.out_dir / "details.pt")
+    torch.save({  # every per-image row belongs to the `ids` of its own cohort
+        "ids": {k: torch.unique(torch.as_tensor(c.image)[v.cpu()]) for k, v in cohorts.items()} | {"age_curve": c.ids.cpu()}, "details": details,
+        "presentations": {k: torch.as_tensor(getattr(c, k)) for k in ("subject", "rec", "onset", "image", "held")}}, args.out_dir / "details.pt")
 
 
 def figure(args: Any) -> None:

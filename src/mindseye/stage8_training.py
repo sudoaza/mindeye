@@ -13,6 +13,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from mindseye.stage6_2_rae import stimulus_clustered_paired_bootstrap_ci
+from mindseye.stage7_11_global import check_retrieval
 
 POSITION_BINS = {"0": (0, 0), "1": (1, 1), "2-3": (2, 3), "4-7": (4, 7), "8+": (8, 10**9)}
 
@@ -122,6 +123,7 @@ def window_keys(subjects: Sequence[str], recordings: Sequence[int], ends: np.nda
 
 def pairwise_identification(pred: torch.Tensor, gallery: torch.Tensor, true: torch.Tensor) -> torch.Tensor:
     """Share of wrong gallery entries that are less similar to each prediction than the true one (ties count half)."""
+    check_retrieval(pred, gallery, true)
     sim = F.normalize(pred.flatten(1), dim=1) @ F.normalize(gallery.flatten(1), dim=1).T
     at = sim.gather(1, true[:, None])
     return 1 - ((sim > at).sum(1) + 0.5 * ((sim == at).sum(1) - 1)) / (len(gallery) - 1)
@@ -140,27 +142,28 @@ def position_groups(position: torch.Tensor) -> dict[str, torch.Tensor]:
 
 def score_dino(
     pred: torch.Tensor, gallery: torch.Tensor, stim: torch.Tensor, subject: torch.Tensor, groups: Mapping[str, torch.Tensor], *,
-    target_mean: torch.Tensor, prediction_mean: torch.Tensor,
+    target_mean: torch.Tensor, prediction_mean: torch.Tensor | None,
 ) -> dict[str, torch.Tensor]:
     """Per-image metrics of `pred [N, 16, D]` against `gallery [K, 16, D]`, both in centered native units.
 
     `*_cosine` centers with the evaluated predictions themselves. `*_deployable` uses only `prediction_mean [S, 16, D]`,
-    the mean prediction of each subject on training streams, and `target_mean`, the mean training target. `groups` are
-    masks over updates whose metrics are reported separately.
+    the mean prediction of each subject on training streams, and `target_mean`, the mean training target. They are left out
+    when there is no such mean. `groups` are masks over updates whose deployable metrics are reported separately.
     """
     n, own = len(gallery), pred.clone()
     for s in subject.unique():
         own[subject == s] -= pred[subject == s].mean(0)
-    fixed, y = pred - prediction_mean[subject], gallery - target_mean
+    y, fixed = gallery - target_mean, None if prediction_mean is None else pred - prediction_mean[subject]
     own_y, out = gallery - gallery.mean(0), {}
     cos = lambda a, b: F.cosine_similarity(a.flatten(1), b.flatten(1))  # noqa: E731
     for name, sl in (("global", slice(0, 1)), ("spatial", slice(1, None))):
         updates = {
             f"{name}_cosine": cos(own[:, sl], own_y[stim][:, sl]),
             f"{name}_pairwise": pairwise_identification(pred[:, sl] - target_mean[sl], y[:, sl], stim),
-            f"{name}_cosine_deployable": cos(fixed[:, sl], y[stim][:, sl]),
-            f"{name}_pairwise_deployable": pairwise_identification(fixed[:, sl], y[:, sl], stim),
         }
+        if fixed is not None:
+            updates |= {f"{name}_cosine_deployable": cos(fixed[:, sl], y[stim][:, sl]),
+                        f"{name}_pairwise_deployable": pairwise_identification(fixed[:, sl], y[:, sl], stim)}
         out |= {k: per_image(v, stim, n) for k, v in updates.items()}
         for label, on in groups.items():
             if on.any():
