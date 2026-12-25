@@ -12,6 +12,7 @@ Everything is reported on images of `dev_select`, which no training step sees. R
 from __future__ import annotations
 
 import copy
+import json
 import time
 from typing import Any, Callable, Mapping, Sequence
 
@@ -256,7 +257,9 @@ def dino(args: Any, p: s82b.Predictor) -> None:
               "linear, real predictions": Linear(glob(*real), real[2][:, 0], pair_kept)}
     weight = 1 / torch.bincount(d["train/image"])[d["train/image"][~pair_kept]].float()
     saved = torch.load(aud.CHECKPOINT, weights_only=True)["model"]
-    levels, report = {}, {}
+    levels, done = {}, args.out_dir / "dino_training.json"  # written when all levels are trained; then only the scores are repeated
+    report = json.loads(done.read_text()) if done.is_file() else {}
+    trained = bool(report)
     for name in ("from Stage 8.1", "from scratch"):
         torch.manual_seed(s80.SEED)
         level, g = DinoDenoiser().to(dev), _generator(dev, 4)
@@ -265,10 +268,15 @@ def dino(args: Any, p: s82b.Predictor) -> None:
             levels["before training"] = DinoDenoiser().to(dev).eval()
             levels["before training"].load_level(saved)
         step = lambda: objective(level, *synthetic(use[torch.randint(len(use), (BATCH,), device=dev, generator=g)], g), g)  # noqa: B023, E731
-        report[name] = fit(f"images only, {name}", level, STEPS["dino"], RATE, step, lambda: held_out(level, *probe))  # noqa: B023
+        path = args.out_dir / f"dino_{name.replace(' ', '_')}.pt"
+        if trained:
+            level.load_state_dict(torch.load(path, weights_only=True))
+            level.eval()
+        else:
+            report[name] = fit(f"images only, {name}", level, STEPS["dino"], RATE, step, lambda: held_out(level, *probe))  # noqa: B023
+            torch.save(level.state_dict(), path)
         levels[f"images only, {name}"] = level
-        torch.save(level.state_dict(), args.out_dir / f"dino_{name.replace(' ', '_')}.pt")
-    best = f"images only, {min(report, key=lambda n: min(e for _, e in report[n]['held_out_error']))}"
+    best = f"images only, {min(('from Stage 8.1', 'from scratch'), key=lambda n: min(e for _, e in report[n]['held_out_error']))}"
     level, g = DinoDenoiser().to(dev), _generator(dev, 5)
     level.load_state_dict(levels[best].state_dict())
 
@@ -277,9 +285,15 @@ def dino(args: Any, p: s82b.Predictor) -> None:
         b = synthetic(use[torch.randint(len(use), (BATCH // 2,), device=dev, generator=g)], g)
         return objective(level, *(torch.cat([r[a], s]) for r, s in zip(real_use, b)), g)
 
-    report["with real predictions"] = fit("with real predictions", level, STEPS["dino_eeg"], RATE / 3, mixed, lambda: held_out(level, *real_kept))
+    path = args.out_dir / "dino_with_real_predictions.pt"
+    if trained:
+        level.load_state_dict(torch.load(path, weights_only=True))
+        level.eval()
+    else:
+        report["with real predictions"] = fit("with real predictions", level, STEPS["dino_eeg"], RATE / 3, mixed, lambda: held_out(level, *real_kept))
+        torch.save(level.state_dict(), path)
+        write_json(done, s710._json_safe(report))
     levels["with real predictions"] = level
-    torch.save(level.state_dict(), args.out_dir / "dino_with_real_predictions.pt")
 
     # Validation images: synthetic corruption at three strengths, then the real predictions.
     ids = d["validation/image"].unique()
