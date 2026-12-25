@@ -14,6 +14,7 @@ import torch.nn.functional as F
 
 from mindseye.stage6_2_rae import stimulus_clustered_paired_bootstrap_ci
 from mindseye.stage7_11_global import check_retrieval
+from mindseye.stage8_inmortal import finite
 
 POSITION_BINS = {"0": (0, 0), "1": (1, 1), "2-3": (2, 3), "4-7": (4, 7), "8+": (8, 10**9)}
 
@@ -55,13 +56,15 @@ class PhasedOptimizer:
         for g in self.adam.param_groups:
             g["lr"] = factor * self.peaks[g["name"]]
         active = {k: [p for p in v if p.grad is not None] for k, v in self.groups.items()}
-        norm = float(nn.utils.clip_grad_norm_([p for v in active.values() for p in v], self.clip))
+        size = {k: float(nn.utils.get_total_norm([p.grad for p in v])) for k, v in active.items() if v} if measure else {}
+        norm = float(nn.utils.clip_grad_norm_([p for v in active.values() for p in v], self.clip, error_if_nonfinite=True))
         before = {k: [p.detach().clone() for p in v] for k, v in active.items()} if measure else {}
         self.adam.step()
         self.adam.zero_grad(set_to_none=True)
         self.step_in_phase += 1
         row: dict[str, Any] = {"gradient_norm": norm, "lr": {k: factor * self.peaks[k] for k, v in active.items() if v}}
         if measure:
+            row["group_gradient_norm"] = size  # before clipping
             row["relative_update"] = {k: relative_change(active[k], before[k]) for k in active if active[k]}
         return row
 
@@ -86,6 +89,9 @@ def relative_change(now: Sequence[torch.Tensor], before: Sequence[torch.Tensor])
 def save_checkpoint(path: Path, run_digest: str, generator: torch.Generator, payload: Mapping[str, Any]) -> None:
     """Atomic write of `payload` with every random state and the digest of configuration and data."""
     rng = {"generator": generator.get_state(), "torch": torch.get_rng_state(), "cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else []}
+    for part in ("model", "lora", "affine"):
+        for name, v in payload.get(part, {}).items():
+            finite(f"checkpoint {part}.{name}", v)
     partial = path.with_suffix(".partial")
     torch.save(dict(payload) | {"run_digest": run_digest, "rng": rng}, partial)
     partial.replace(path)
@@ -130,7 +136,8 @@ def pairwise_identification(pred: torch.Tensor, gallery: torch.Tensor, true: tor
 
 
 def per_image(values: torch.Tensor, stim: torch.Tensor, n: int) -> torch.Tensor:
-    """Mean over the updates of every image, NaN for images without any."""
+    """Mean over the updates of every image. NaN only ever means an image without any update: invalid values are refused."""
+    finite("score", values)
     total = torch.zeros(n, dtype=torch.float64, device=values.device).index_add_(0, stim, values.double())
     return total / torch.bincount(stim, minlength=n)
 
@@ -174,8 +181,9 @@ def score_dino(
 def summarize(detail: Mapping[str, torch.Tensor]) -> dict[str, dict[str, float]]:
     out = {}
     for k, v in detail.items():
-        v = v[torch.isfinite(v)]
-        out[k] = {"mean": float(v.mean()), "se": float(v.std() / len(v) ** 0.5) if len(v) > 1 else float("nan"), "images": len(v)}
+        v, everyone = v[~v.isnan()], len(v)
+        finite(k, v)
+        out[k] = {"mean": float(v.mean()), "se": float(v.std() / len(v) ** 0.5) if len(v) > 1 else float("nan"), "images": len(v), "images_without_updates": everyone - len(v)}
     return out
 
 

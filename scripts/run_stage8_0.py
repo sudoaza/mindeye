@@ -38,7 +38,7 @@ from mindseye.stage7_12_retention import EVAL_ROLES, ROLE, TRAINABLE
 from mindseye.stage7_1_unified_base import partition_mapper_holdout_ids
 from mindseye.stage7_targets import decompose_dino_patches, pool_spatial_residuals
 from mindseye.stage8_inmortal import (
-    MODES, ImageLevel, Inmortal, InmortalConfig, Mode, RepeatMemory, State, corrupt, keyed_noise, rollout, sequence_losses,
+    MODES, ImageLevel, Inmortal, InmortalConfig, Mode, RepeatMemory, State, corrupt, finite, keyed_noise, rollout, sequence_losses,
 )
 from mindseye.stage8_stream import (
     EVAL_PROTECTED, NEAREST_500, STRIDE, WINDOW, CausalPreprocessor, Recordings, Sequence8, Span, TargetRule, batches, clean_spans, collate,
@@ -376,6 +376,7 @@ class Runtime:
         live, eeg = b["alive"], b["eeg"] if eeg is None else eeg
         subject = b["subject"][:, None].expand_as(live)[live]
         flat = torch.cat([self.encode(ubm, eeg[live][i : i + 512], subject[i : i + 512]) for i in range(0, len(subject), 512)])
+        finite("UBM tokens", flat)
         out = flat.new_zeros((*live.shape, 63, DIM))
         return out.index_put(torch.where(live), flat)
 
@@ -404,8 +405,10 @@ class Runtime:
         self.model.evidence_mean.copy_(torch.cat(evidence).mean(0))
         p, y = self.model.dino_native(torch.cat(dino)), self.model.dino_native(self.targets["dino"][torch.cat(target)])
         r = lambda v: v.pow(2).mean().sqrt()  # noqa: E731
-        self.model.amplitude.copy_(torch.stack([
-            self.args.g_frac * r(y[:, 0]) / r(p[:, 0]), self.args.s_frac * r(y[:, 1:]) / r(p[:, 1:])]))
+        size = finite("RMS of predictions", torch.stack([r(p[:, 0]), r(p[:, 1:])]))
+        if (size < 1e-6).any():
+            raise ValueError(f"predictions without amplitude cannot be calibrated: {size.tolist()}")
+        self.model.amplitude.copy_(finite("amplitude", torch.stack([self.args.g_frac * r(y[:, 0]), self.args.s_frac * r(y[:, 1:])]) / size))
         _log(f"amplitude (global, spatial): {self.model.amplitude.tolist()}")
 
     def roll(self, b: Mapping[str, torch.Tensor], *, mode: Mode = MODES["inmortal"], image: ImageLevel | None, seed: int = SEED,
@@ -418,11 +421,15 @@ class Runtime:
 
     # -- training -----------------------------------------------------------
 
+    def allowed(self, *roles: str) -> torch.Tensor:
+        """Mask of the images whose targets may be used by a consumer that is entitled to `roles`."""
+        return torch.as_tensor(np.isin(self.role, [ROLE[r] for r in roles]), device=self.dev)
+
     def losses(self, b: Mapping[str, torch.Tensor], evidence: torch.Tensor, clean: torch.Tensor, eeg: torch.Tensor, memory: RepeatMemory,
                image: ImageLevel | None) -> tuple[dict[str, torch.Tensor], Any]:
         with torch.autocast(self.dev.type, dtype=torch.bfloat16):
             ups = rollout(self.model, evidence, eeg, b["alive"], generator=self.generator, image=image, training=True)
-            return sequence_losses(self.model, ups, b, clean, self.targets, self.contrastive, memory, self.generator), ups
+            return sequence_losses(self.model, ups, b, clean, self.targets, self.contrastive, memory, self.generator, self.allowed("train_fit", "unused")), ups
 
     def gradient_table(self, losses: Mapping[str, torch.Tensor], groups: Mapping[str, Sequence[torch.nn.Parameter]]) -> dict[str, Any]:
         """Norm of every weighted loss's gradient in every parameter group."""

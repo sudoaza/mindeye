@@ -395,7 +395,7 @@ def train(args: Any, run: s80.Runtime) -> None:
         report["epochs"].append(epoch_report | {
             "epoch": epoch, "phase": phase, "supervised": int(sum(q.supervised.sum() for q in seqs)),
             "lengths": {str(a): b for a, b in sorted(Counter(map(len, seqs)).items())}, "displacement_from_start": opt.displacement(),
-            "loss": {n: float(np.mean([r[n] for r in history[since:]])) for n in cfg.loss_weights}})
+            "loss": {n: float(np.mean([r[n] for r in history[since:]])) for n, w in cfg.loss_weights.items() if w}})
         if online and not report["epochs"][-1]["displacement_from_start"]["lora"] > 0:
             raise RuntimeError("LoRA did not move during an online epoch")
         weights = {"model": {n: v.cpu() for n, v in m.state_dict().items()}, "lora": {n: p.detach().cpu() for n, p in lora.items()}}

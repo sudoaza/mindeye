@@ -33,7 +33,7 @@ from mindseye.cache import write_json
 from mindseye.stage6_2_rae import set_ubm_lora_trainable
 from mindseye.stage7_2_dual_teacher import load_atm_clip_index
 from mindseye.stage8_geometry import geometry, image_means, principal_axes
-from mindseye.stage8_inmortal import MODES, RepeatMemory
+from mindseye.stage8_inmortal import MODES, RepeatMemory, finite
 from mindseye.stage8_nod import (
     ACTIVE, AGE_BINS, OBSERVE, SOURCE, TRAIN_RUNS, UNCONFIRMED, VALIDATION_RUNS, build_events, montage_matrix, presentations, read_volts, recording_name,
 )
@@ -225,7 +225,9 @@ def attach(args: Any, run: s80.Runtime, subjects: Sequence[str] = SUBJECTS, resc
     run.canonical = {}
     for k in ("dino", "l06"):  # otherwise the average NOD image alone earns a cosine of 0.145, far above the EEG signal
         own, things = t[k][fit].float(), run.targets[k][torch.as_tensor(run.role == s80.ROLE["train_fit"], device=run.dev)].cpu()
-        ratio = things.std(0) / own.std(0)
+        if (own.std(0) <= 0).any():
+            raise ValueError(f"{k}: a target dimension does not vary over the NOD training images")
+        ratio = finite(f"{k} rescaling", things.std(0) / own.std(0))
         s81._log(f"{k}: THINGS / NOD target spread, quantiles 5 50 95%: {ratio.flatten().quantile(torch.tensor([0.05, 0.5, 0.95])).tolist()}")
         ratio = ratio if k in rescaled else torch.ones_like(ratio)
         t[k] = (t[k].float() - own.mean(0)) * ratio + things.mean(0)

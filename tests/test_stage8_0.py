@@ -175,7 +175,7 @@ def test_losses_reach_every_trainable_group_through_time(setup):
         nn.init.normal_(f.out.weight, std=1e-3)
     ups = m.rollout(model, tokens, eeg, alive, generator=gen(), image=image, training=True)
     memory = m.RepeatMemory(9, torch.device("cpu"))
-    losses = m.sequence_losses(model, ups, batch, tokens, targets, contrast, memory, gen())
+    losses = m.sequence_losses(model, ups, batch, tokens, targets, contrast, memory, gen(), torch.arange(9) > 0)
     assert set(losses) == set(model.cfg.loss_weights) and all(torch.isfinite(v) for v in losses.values())
     sum(model.cfg.loss_weights[k] * v for k, v in losses.items()).backward()
     assert all(torch.isfinite(p.grad).all() for p in model.parameters() if p.grad is not None)

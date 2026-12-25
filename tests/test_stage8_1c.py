@@ -55,7 +55,7 @@ def test_layer6_learns_from_its_own_targets_only_and_true_layer6_never_reaches_t
 
     def losses(targets):
         ups = m.rollout(model, tokens, eeg, alive, generator=gen(), image=image, training=True)
-        return m.sequence_losses(model, ups, batch, tokens, targets, contrast, m.RepeatMemory(9, torch.device("cpu")), gen())
+        return m.sequence_losses(model, ups, batch, tokens, targets, contrast, m.RepeatMemory(9, torch.device("cpu")), gen(), torch.arange(9) > 0)
 
     a, b = losses(targets), losses(targets | {"l06": -targets["l06"]})
     assert set(a) == set(NEW) and all(torch.equal(a[k], b[k]) == k.startswith("dino") for k in NEW)

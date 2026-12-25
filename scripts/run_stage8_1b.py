@@ -183,7 +183,7 @@ def fit(args: Any, run: s80.Runtime, name: str, plan: Sequence[str], measured: S
         run.calibrate(run.nod_calibration)
         epochs.append(report | {"epoch": epoch, "phase": phase, "displacement": opt.displacement(),
                                 "alpha": float(m.l06_condition.gain) if m.l06_condition else None,
-                                "loss": {n: float(np.mean([r[n] for r in history[since:]])) for n in cfg.loss_weights}})
+                                "loss": {n: float(np.mean([r[n] for r in history[since:]])) for n, w in cfg.loss_weights.items() if w}})
         save_checkpoint(last, run_digest, run.generator, nod.weights(run) | {"optimizer": opt.state_dict(), "history": history, "epochs": epochs, "epoch": epoch})
         write_json(args.out_dir / f"nod/{name}_train.json", s710._json_safe({
             "schema": "stage8_1b_train_v2", "subject": SUBJECT, "parent": args.checkpoint.name, "config": asdict(cfg), "plan": plan,

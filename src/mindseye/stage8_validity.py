@@ -39,15 +39,22 @@ def interval(values: torch.Tensor, seed: int = 0) -> dict[str, float]:
     return {"mean": float(v.mean()), "low": float(np.quantile(means, 0.025)), "high": float(np.quantile(means, 0.975)), "images": len(v)}
 
 
-def retrieval(pred: torch.Tensor, gallery: torch.Tensor, image: torch.Tensor) -> dict[str, dict[str, float]]:
-    """Pairwise identification beside the measures that show how much identity is really recovered."""
-    sim, k = similarity(pred, gallery), len(gallery)
+def retrieval_scores(pred: torch.Tensor, gallery: torch.Tensor, image: torch.Tensor) -> dict[str, torch.Tensor]:
+    """The scores of `retrieval` for every prediction."""
     check_retrieval(pred, gallery, image)
+    sim = similarity(pred, gallery)
     at = sim.gather(1, image[:, None])
     rank = (sim >= at).sum(1)  # ties never count as a hit
-    values = {"pairwise": win_matrix(sim).gather(1, image[:, None])[:, 0], "top1": (rank <= 1).double(), "top10": (rank <= 10).double(), "cosine": at[:, 0]}
+    return {"pairwise": win_matrix(sim).gather(1, image[:, None])[:, 0], "top1": (rank <= 1).double(), "top10": (rank <= 10).double(),
+            "cosine": at[:, 0], "rank": rank.double()}
+
+
+def retrieval(pred: torch.Tensor, gallery: torch.Tensor, image: torch.Tensor) -> dict[str, dict[str, float]]:
+    """Pairwise identification beside the measures that show how much identity is really recovered."""
+    values, k = retrieval_scores(pred, gallery, image), len(gallery)
+    rank = values.pop("rank")
     return {n: interval(per_image(v, image, k)) for n, v in values.items()} | {
-        "median_rank": {"mean": float(rank.double().median())}, "chance": {"top1": 1 / k, "top10": 10 / k, "median_rank": (k + 1) / 2}}
+        "median_rank": {"mean": float(rank.median())}, "chance": {"top1": 1 / k, "top10": 10 / k, "median_rank": (k + 1) / 2}}
 
 
 def neighbour_scores(sim: torch.Tensor, pred: torch.Tensor, target: torch.Tensor, own: torch.Tensor) -> torch.Tensor:

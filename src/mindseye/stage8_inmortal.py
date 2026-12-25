@@ -543,6 +543,8 @@ def rollout(
         )
         out.append((index, up))
         state = up.state
+    for f in ("ubm", "dino", "image"):  # an invalid value stays in the recurrent state, so the last one is enough
+        finite(f"recurrent {f} state", getattr(state, f))
     return out
 
 
@@ -567,6 +569,23 @@ class RepeatMemory:
         return loss
 
 
+def finite(name: str, x: torch.Tensor) -> torch.Tensor:
+    if not torch.isfinite(x).all():
+        raise FloatingPointError(f"{name}: {int((~torch.isfinite(x)).sum())} of {x.numel()} values are not finite")
+    return x
+
+
+def checked_targets(bank: torch.Tensor, ids: torch.Tensor, allowed: torch.Tensor) -> torch.Tensor:
+    """Rows of a target bank. Reserved rows hold NaN on purpose; asking for one is an error, never a value to replace."""
+    if ids.dtype != torch.long:
+        raise TypeError("image ids have to be int64")
+    if ((ids < 0) | (ids >= len(bank))).any():
+        raise IndexError("image id outside the target bank")
+    if not allowed[ids].all():
+        raise ValueError("a target of an image that is not allowed here was requested")
+    return finite("supervised target", bank.index_select(0, ids))
+
+
 def first_of_each(values: torch.Tensor) -> torch.Tensor:
     """Positions of the first occurrence of every value: contrastive batches must not repeat an image."""
     _, inverse = values.unique(return_inverse=True)
@@ -577,9 +596,12 @@ def first_of_each(values: torch.Tensor) -> torch.Tensor:
 def sequence_losses(
     model: Inmortal, updates: Sequence[tuple[torch.Tensor, Update]], batch: Mapping[str, torch.Tensor],
     clean_tokens: torch.Tensor, targets: Mapping[str, torch.Tensor], contrastive: Any, memory: RepeatMemory,
-    generator: torch.Generator,
+    generator: torch.Generator, allowed: torch.Tensor,
 ) -> dict[str, torch.Tensor]:
-    """Unweighted losses. DINO terms use supervised updates only; UBM denoising uses every live update."""
+    """Unweighted losses with a weight. DINO terms use supervised updates only; UBM denoising uses every live update.
+
+    `allowed` marks the images whose targets may be used for training. Losses with weight zero are not computed.
+    """
     cfg, terms, kept = model.cfg, {k: [] for k in ("ubm", "dino")}, []
     for t, (idx, up) in enumerate(updates):
         dev, n = idx.device, len(idx)
@@ -589,29 +611,35 @@ def sequence_losses(
         terms["ubm"].append(velocity_loss(*up.ubm_flow, clean, cfg.source_noise[0] * noise["ubm"], level(cfg.ubm_steps)).mean(1))
         on = batch["supervised"][idx, t]
         if on.any():
-            image = batch["image"][idx, t].clamp(min=0)
-            y = torch.where(on[:, None, None], targets["dino"][image], 0.0)  # reserved targets are NaN: keep them out of the graph
+            image = batch["image"][idx, t]
+            known = checked_targets(targets["dino"], image[on], allowed)
+            y = known.new_zeros((n, *known.shape[1:])).index_put((on,), known)  # updates without a target stay out of the loss
             v = DINO_LOSSES[cfg.dino_loss](*up.dino_flow, y, cfg.source_noise[1] * noise["dino"], level(cfg.dino_steps))
             terms["dino"].append(((v[:, 0] + v[:, 1:].mean(1)) / 2)[on])
             kept.append((image[on], batch["presentation"][idx, t][on], up.state.dino[on], up.state.ubm[on], up.pooled[on], up.l06[on]))
     image, presentation, dino, ubm, pooled, l06 = (torch.cat(v) for v in zip(*kept))
-    y = targets["dino"][image]
+    y = checked_targets(targets["dino"], image, allowed)
     native = lambda v: v * model.dino_scale  # centered native units  # noqa: E731
     cos_g = F.cosine_similarity(native(dino)[:, 0], native(y)[:, 0], -1)
     cos_s = F.cosine_similarity(native(dino)[:, 1:].flatten(1), native(y)[:, 1:].flatten(1), -1)
     one = first_of_each(image)
-    clip = model.head.clip_vith_proj(pooled).float()
-    y_clip, y_l06 = targets["clip"][image], targets["l06"][image]
+    weighted = {k for k, w in cfg.loss_weights.items() if w}
     losses = {
         "ubm_velocity": torch.cat(terms["ubm"]).mean(), "ubm_repeat": memory.loss(ubm, image, presentation),
         "dino_velocity": torch.cat(terms["dino"]).mean(), "dino_cosine": 1 - (cos_g.mean() + cos_s.mean()) / 2,
         "dino_retrieval": contrastive(dino[one, 0], y[one, 0]),
-        "clip": contrastive(clip[one], y_clip[one]) + 0.25 * (1 - F.cosine_similarity(clip, y_clip, -1)).mean(),
-        "l06_mse": F.mse_loss(l06[:, 0], y_l06[:, 0]) + F.mse_loss(l06[:, 1:], y_l06[:, 1:]),
-        "l06_cosine": 1 - F.cosine_similarity(l06[:, 0], y_l06[:, 0], -1).mean(), "l06_retrieval": contrastive(l06[one, 0], y_l06[one, 0]),
-        "l06_spatial_cosine": 1 - F.cosine_similarity(l06[:, 1:].flatten(1), y_l06[:, 1:].flatten(1), -1).mean(),
     }
-    return {k: losses[k] for k in cfg.loss_weights}
+    if "clip" in weighted:
+        clip, y_clip = model.head.clip_vith_proj(pooled).float(), checked_targets(targets["clip"], image, allowed)
+        losses["clip"] = contrastive(clip[one], y_clip[one]) + 0.25 * (1 - F.cosine_similarity(clip, y_clip, -1)).mean()
+    if any(k.startswith("l06") for k in weighted):
+        y_l06 = checked_targets(targets["l06"], image, allowed)
+        losses |= {
+            "l06_mse": F.mse_loss(l06[:, 0], y_l06[:, 0]) + F.mse_loss(l06[:, 1:], y_l06[:, 1:]),
+            "l06_cosine": 1 - F.cosine_similarity(l06[:, 0], y_l06[:, 0], -1).mean(), "l06_retrieval": contrastive(l06[one, 0], y_l06[one, 0]),
+            "l06_spatial_cosine": 1 - F.cosine_similarity(l06[:, 1:].flatten(1), y_l06[:, 1:].flatten(1), -1).mean(),
+        }
+    return {k: losses[k] for k in cfg.loss_weights if k in weighted}
 
 
 def corrupt(eeg: torch.Tensor, generator: torch.Generator, *, channels: float = 0.1, noise: float = 0.2, mask: int = 10) -> torch.Tensor:
@@ -626,6 +654,6 @@ def corrupt(eeg: torch.Tensor, generator: torch.Generator, *, channels: float = 
 
 
 __all__ = [
-    "MODES", "ImageLevel", "Inmortal", "InmortalConfig", "Mode", "RepeatMemory", "State", "Update", "corrupt", "denoising_loss", "draw_noise",
-    "first_of_each", "image_tokens", "integrate", "keyed_noise", "rollout", "sequence_losses", "velocity_loss",
+    "MODES", "ImageLevel", "Inmortal", "InmortalConfig", "Mode", "RepeatMemory", "State", "Update", "checked_targets", "corrupt", "denoising_loss",
+    "draw_noise", "finite", "first_of_each", "image_tokens", "integrate", "keyed_noise", "rollout", "sequence_losses", "velocity_loss",
 ]
