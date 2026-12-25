@@ -44,7 +44,7 @@ Layer 12 after the eight warmup epochs, 375-625 ms:
 | Stateless | 52.4% | 52.3% | 54.3% | -0.1 [-2.0, 1.7] | +2.0 [-0.3, 4.3] |
 | Recurrent | 52.1% | 51.8% | 53.0% | -0.3 [-2.1, 1.6] | +1.2 [-1.1, 3.7] |
 
-Any gain of 8.1c therefore comes from the other changes, mainly the layer 6 losses, but it is not significant. **It cannot be assigned to one of them.**
+Any gain of 8.1c therefore comes from the other changes, but it is not significant. **It cannot be assigned to one of them.**
 
 ## Every stage scored on its own
 
@@ -65,8 +65,8 @@ In 8.1c the shared encoder carries the gain, and each later step loses some of i
 | Condition | Layer 6, 8.1b | Layer 6, 8.1c | Layer 12, 8.1b | Layer 12, 8.1c |
 |---|---|---|---|---|
 | Pretrained readout | 50.2% | 50.2% | 50.7% | 50.6% |
-| Stateless | 50.7% | 55.0% | 52.5% | 54.3% |
-| Recurrent | 51.3% | 54.2% | 52.6% | 53.4% |
+| Stateless | 50.7% | 55.1% | 52.5% | 54.3% |
+| Recurrent | 51.4% | 54.3% | 52.6% | 53.4% |
 | INMORTAL | 50.4% | 54.4% | 52.2% | 53.5% |
 | INMORTAL, shuffled EEG | 50.2% | 49.6% | 51.4% | 50.8% |
 
