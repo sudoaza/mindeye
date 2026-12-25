@@ -289,9 +289,9 @@ def replay(args: Any, p: s82b.Predictor) -> None:
                 acc.setdefault(f"z/{n}", []).append(space(apply(r, tokens)))
     d = {n: torch.cat(v) for n, v in acc.items()}
     ids = p.cohort.ids
+    known = torch.isin(d["image"], ids)  # the gallery is fixed: images without a usable window at 500 ms are not in it
+    outside, d = int((~known).sum()), {n: v[known] for n, v in d.items()}
     stim, gallery = torch.searchsorted(ids, d["image"]), space(checked_targets(run.targets["dino"][:, 0], ids, run.allowed("dev_select")))
-    if not torch.equal(ids[stim], d["image"]):
-        raise ValueError("a replayed image is missing in the gallery")
     near = (d["age"] - CENTRE).abs() <= NEAR
     values = {n: retrieval_scores(d[f"z/{n}"], gallery, stim) for n in readouts}
     which = conditions(chosen)
@@ -299,11 +299,11 @@ def replay(args: Any, p: s82b.Predictor) -> None:
     pick = {"event": near, "all": torch.ones_like(near)} | {f"event, {s}": near & (d["subject"] == i) for i, s in enumerate(args.subjects)} | {
         f"event, phase {q} ms": near & (d["phase"] == q) for q in PHASES_MS}
     events = {f: len(torch.unique(d["presentation"][near & (d["phase"] == f)])) for f in PHASES_MS}
-    out = {"schema": "stage8_4_replay_v1", "zero_sealed_access": True, "stride_ms": STRIDE, "phases_ms": PHASES_MS, "windows": windows, "windows_near_a_dev_image": len(near),
+    out = {"schema": "stage8_4_replay_v1", "zero_sealed_access": True, "stride_ms": STRIDE, "phases_ms": PHASES_MS, "windows": windows, "windows_near_a_dev_image": len(near), "updates_with_an_image_outside_the_gallery": outside,
            "events_with_an_update": events, "events": len(d["presentation"].unique()), "events_with_two_updates": int(near.sum()) - sum(events.values()),
            "results": {n: table(on) for n, on in pick.items()}}
     write_json(args.out_dir / "replay.json", s710._json_safe(out))
-    s81._log(f"replay: {len(near)} updates, " + "; ".join(f"{n} {q}: {100 * v['pairwise']['mean']:+.1f} [{100 * v['pairwise']['low']:.1f}, {100 * v['pairwise']['high']:.1f}]"
+    s81._log(f"replay: {len(near)} updates, {outside} left out, " + "; ".join(f"{n} {q}: {100 * v['pairwise']['mean']:+.1f} [{100 * v['pairwise']['low']:.1f}, {100 * v['pairwise']['high']:.1f}]"
                                                       for n in ("event", "all") for q, v in out["results"][n]["differences"].items()))
 
 
