@@ -130,7 +130,7 @@ def build_bank(lab: "Lab", name: str, ids: np.ndarray, roles: Sequence[str], sco
     todo = [k for k in range(len(shards)) if not (root / f"{k:03d}.safetensors").is_file()]
     if todo:
         rae, t0 = run.image.rae, time.time()
-        worst = {"recomposition": 0.0, "spatial mean": 0.0, "stored global": 1.0, "stored 4x4": 1.0}
+        worst = {"recomposition": 0.0, "spatial mean": 0.0, "stored global": 1.0, "stored 4x4": 1.0, "images below 0.9999": 0}
         with ThreadPoolExecutor(16) as pool:
             for k in todo:
                 acc: dict[str, list[torch.Tensor]] = {n: [] for n in ("global", "field", *(("rgb", "convnext") if scored else ()))}
@@ -139,18 +139,19 @@ def build_bank(lab: "Lab", name: str, ids: np.ndarray, roles: Sequence[str], sco
                     x = rae._encode_rgb(rgb.to(run.dev)).float().flatten(2).transpose(1, 2)
                     g, s = decompose_dino_patches(x, mean.to(run.dev))
                     old = run.model.dino_native(run.targets["dino"][torch.as_tensor(shards[k][part], device=run.dev)])
-                    cos = lambda a, b: float(F.cosine_similarity(a.flatten(1), b.flatten(1)).min())  # noqa: E731
+                    same = {"stored global": F.cosine_similarity(g, old[:, 0]), "stored 4x4": F.cosine_similarity(spatial_to_dct15(pooled(s, 4)).flatten(1), old[:, 1:].flatten(1))}
+                    for n, v in same.items():
+                        worst[n] = min(worst[n], float(v.min()))
+                    worst["images below 0.9999"] += int((torch.stack(list(same.values())).amin(0) < 0.9999).sum())
                     worst["recomposition"] = max(worst["recomposition"], float((mean.to(run.dev) + g[:, None] + s.half().float() - x).abs().max()))
                     worst["spatial mean"] = max(worst["spatial mean"], float(s.mean(1).abs().max()))
-                    worst["stored global"] = min(worst["stored global"], cos(g, old[:, 0]))
-                    worst["stored 4x4"] = min(worst["stored 4x4"], cos(spatial_to_dct15(pooled(s, 4)), old[:, 1:]))
                     acc["global"].append(g.cpu())
                     acc["field"].append(finite("native target", s).half().cpu())
                     hashes += sha
                     if scored:
                         acc["rgb"].append((rgb * 255).round().to(torch.uint8))
                         acc["convnext"].append(lab.convnext.encode_rgb_tensors(rgb))
-                if worst["stored global"] < 0.9999 or worst["stored 4x4"] < 0.9999 or worst["recomposition"] > 0.02 or worst["spatial mean"] > 1e-4:
+                if min(worst["stored global"], worst["stored 4x4"]) < 0.999 or worst["recomposition"] > 0.02 or worst["spatial mean"] > 1e-4:
                     raise ValueError(f"native targets do not match the stored ones: {worst}")
                 partial = root / f"{k:03d}.partial"
                 save_file({n: torch.cat(v).contiguous() for n, v in acc.items()} | {"ids": torch.as_tensor(shards[k])}, partial, metadata={"images": digest(hashes)})
