@@ -250,6 +250,10 @@ def dino(args: Any, p: s82b.Predictor) -> None:
     probe = synthetic(own, _generator(dev, 3), kept_errors=True)
     real = tuple(d[f"train/{k}"] for k in ("l12", "l06")) + (pairs["l12"],)
     real_kept, real_use = (tuple(v[m] for v in real) for m in (pair_kept, ~pair_kept))
+    glob = lambda a, b, *_: torch.cat([a[:, 0], b[:, 0]], 1)  # noqa: E731
+    g, rows = _generator(dev, 6), torch.arange(len(images), device=dev).repeat(6)
+    linear = {"linear, synthetic": Linear(torch.cat([glob(*synthetic(r, g)) for r in rows.split(BATCH)]), bank["l12"][rows, 0], kept[rows]),
+              "linear, real predictions": Linear(glob(*real), real[2][:, 0], pair_kept)}
     weight = 1 / torch.bincount(d["train/image"])[d["train/image"][~pair_kept]].float()
     saved = torch.load(aud.CHECKPOINT, weights_only=True)["model"]
     levels, report = {}, {}
@@ -276,13 +280,6 @@ def dino(args: Any, p: s82b.Predictor) -> None:
     report["with real predictions"] = fit("with real predictions", level, STEPS["dino_eeg"], RATE / 3, mixed, lambda: held_out(level, *real_kept))
     levels["with real predictions"] = level
     torch.save(level.state_dict(), args.out_dir / "dino_with_real_predictions.pt")
-
-    glob = lambda a, b: torch.cat([a[:, 0], b[:, 0]], 1)  # noqa: E731
-    g = _generator(dev, 6)
-    draws = [synthetic(torch.arange(len(images), device=dev), g) for _ in range(6)]
-    linear = {"linear, synthetic": Linear(torch.cat([glob(a, b) for a, b, _ in draws]), bank["l12"][:, 0].repeat(6, 1), kept.repeat(6)),
-              "linear, real predictions": Linear(glob(*real[:2]), real[2][:, 0], pair_kept)}
-    del draws
 
     # Validation images: synthetic corruption at three strengths, then the real predictions.
     ids = d["validation/image"].unique()
