@@ -360,7 +360,8 @@ def figure(args: Any) -> None:
 
     v, sh, de = (json.loads((args.out_dir / f"{n}.json").read_text()) for n in ("validity", "shift", "decoders"))
     fig, ax = plt.subplots(2, 3, figsize=(18, 10), constrained_layout=True)
-    band = lambda a, c, label, key="mean", f=100: (  # noqa: E731
+    in_order = lambda c: dict(sorted(c.items(), key=lambda q: int(q[0])))  # noqa: E731  JSON keys are sorted as text
+    band = lambda a, c, label, key="mean", f=100: (c := in_order(c)) and (  # noqa: E731
         a.plot([int(t) for t in c], [f * q[key] for q in c.values()], label=label),
         a.fill_between([int(t) for t in c], [f * q["low"] for q in c.values()], [f * q["high"] for q in c.values()], alpha=0.2))
     for lag in SHOWN_LAGS:
@@ -371,7 +372,7 @@ def figure(args: Any) -> None:
     ax[0, 1].set(title="Signed weight of every image in the prediction", ylabel="Weight, all neighbours fitted together")
     for a in ax[0, :2]:
         a.set_xlabel("Window end after onset of the shown image (ms)")
-    for k, c in sh["centered_cosine"].items():
+    for k, c in ((k, in_order(c)) for k, c in sh["centered_cosine"].items()):
         ax[0, 2].plot([int(a) - sh["reference_ms"] for a in c], list(c.values()), label=k)
     ax[0, 2].set(title="Similarity to the unshifted window, by level", xlabel="Shift (ms)", ylabel="Centered cosine")
     for a, name in zip(ax[1, :2], ("original UBM", "EEG without UBM")):
