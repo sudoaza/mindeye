@@ -30,12 +30,12 @@ def win_matrix(sim: torch.Tensor) -> torch.Tensor:
     return (below + upto - 1).double() / 2 / (sim.shape[1] - 1)
 
 
-def interval(values: torch.Tensor, seed: int = 0) -> dict[str, float]:
+def interval(values: torch.Tensor, seed: int = 0, draws: int = DRAWS) -> dict[str, float]:
     """Mean over images with a 95% bootstrap interval; NaN marks images without any presentation."""
     v = values[torch.isfinite(values)].double().cpu().numpy()
     if not len(v):
         return {"mean": float("nan"), "low": float("nan"), "high": float("nan"), "images": 0}
-    means = v[np.random.default_rng(seed).integers(0, len(v), (DRAWS, len(v)))].mean(1)
+    means = v[np.random.default_rng(seed).integers(0, len(v), (draws, len(v)))].mean(1)
     return {"mean": float(v.mean()), "low": float(np.quantile(means, 0.025)), "high": float(np.quantile(means, 0.975)), "images": len(v)}
 
 
@@ -57,6 +57,19 @@ def retrieval(pred: torch.Tensor, gallery: torch.Tensor, image: torch.Tensor) ->
         "median_rank": {"mean": float(rank.median())}, "chance": {"top1": 1 / k, "top10": 10 / k, "median_rank": (k + 1) / 2}}
 
 
+def conflicting(start: np.ndarray, image: np.ndarray, tolerance: int = 1) -> np.ndarray:
+    """Windows that begin within `tolerance` samples of a window with another image. `start` is unique across recordings."""
+    order, out = np.argsort(start, kind="stable"), np.zeros(len(start), bool)
+    s, v = start[order], image[order]
+    for k in range(1, len(s)):
+        close = s[k:] - s[:-k] <= tolerance
+        if not close.any():
+            break
+        clash = close & (v[k:] != v[:-k])
+        out[order[k:][clash]] = out[order[:-k][clash]] = True
+    return out
+
+
 def neighbour_scores(sim: torch.Tensor, pred: torch.Tensor, target: torch.Tensor, own: torch.Tensor) -> torch.Tensor:
     """Identification of `target [N, D]`, which may lie outside the gallery. `own` is its gallery row or -1."""
     at = (F.normalize(pred.float(), dim=1) * F.normalize(target.float(), dim=1)).sum(1, keepdim=True)
@@ -75,21 +88,38 @@ def permuted(strata: torch.Tensor, generator: torch.Generator) -> torch.Tensor:
 
 
 def permutation_null(wins: torch.Tensor, image: torch.Tensor, strata: torch.Tensor, n: int = 2000, seed: int = 0) -> dict[str, float]:
-    """The score after exchanging the labels of presentations inside each stratum, against the real one."""
+    """Significance test: the score after exchanging the labels of presentations inside each stratum, against the real one.
+
+    A random permutation leaves labels unchanged, about one in every stratum. `null_mean` therefore exceeds 50% even when the
+    stratum says nothing about the image: it is no estimate of what the stratum explains. `within_strata` measures without it.
+    """
     generator, k = torch.Generator(wins.device).manual_seed(seed), wins.shape[1]
     score = lambda label: float(per_image(wins.gather(1, label[:, None])[:, 0], label, k).nanmean())  # noqa: E731
-    real, null = score(image), np.array([score(image[permuted(strata, generator)]) for _ in range(n)])
+    real, null, unchanged = score(image), [], []
+    for _ in range(n):
+        label = image[permuted(strata, generator)]
+        null.append(score(label))
+        unchanged.append(float((label == image).double().mean()))
+    null = np.array(null)
     return {"score": real, "null_mean": float(null.mean()), "null_low": float(np.quantile(null, 0.025)), "null_high": float(np.quantile(null, 0.975)),
-            "null_max": float(null.max()), "p": float((1 + (null >= real).sum()) / (n + 1)), "permutations": n,
+            "null_max": float(null.max()), "p": float((1 + (null >= real).sum()) / (n + 1)), "permutations": n, "unchanged_labels": float(np.mean(unchanged)),
             "presentations_that_can_move": int((torch.bincount(strata)[strata] > 1).sum())}
 
 
-def against(sim: torch.Tensor, image: torch.Tensor, rivals: torch.Tensor) -> torch.Tensor:
-    """Per image: share of its `rivals [K, K]` (boolean, no diagonal) that are less similar than the image itself."""
-    at, mask = sim.gather(1, image[:, None]), rivals[image]
+def against(sim: torch.Tensor, image: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+    """Per image: share of the rivals of each prediction (`mask [N, K]`, without the image itself) that are less similar than the image."""
+    at = sim.gather(1, image[:, None])
     value = (((sim < at) + 0.5 * (sim == at)) * mask).sum(1) / mask.sum(1)
     has = mask.any(1)
     return per_image(value[has], image[has], sim.shape[1])
+
+
+def within_strata(sim: torch.Tensor, image: torch.Tensor, strata: torch.Tensor) -> torch.Tensor:
+    """Per image: identification among the other images of its stratum only. Whatever the stratum alone predicts scores exactly 50%."""
+    _, s = strata.unique(return_inverse=True)
+    shown = torch.zeros((int(s.max()) + 1, sim.shape[1]), dtype=torch.bool, device=sim.device)
+    shown[s, image] = True
+    return against(sim, image, shown[s].scatter(1, image[:, None], False))
 
 
 def nearest(features: torch.Tensor, m: int) -> torch.Tensor:
@@ -97,6 +127,19 @@ def nearest(features: torch.Tensor, m: int) -> torch.Tensor:
     d = torch.cdist(features.double(), features.double())
     d.fill_diagonal_(float("inf"))
     return torch.zeros_like(d, dtype=torch.bool).scatter_(1, d.topk(m, largest=False).indices, True)
+
+
+def donors(image: torch.Tensor, group: torch.Tensor, generator: torch.Generator) -> torch.Tensor:
+    """For every prediction another one of the same group that belongs to a different image."""
+    out = permuted(group, generator)
+    for _ in range(1000):
+        same = (image[out] == image).nonzero()[:, 0]
+        if not len(same):
+            return out
+        swap = torch.randint(len(image), (len(same),), device=image.device, generator=generator)
+        ok = group[swap] == group[same]
+        out[same[ok]] = swap[ok]
+    raise ValueError("a group has no second image")
 
 
 def simulated_decoder(pred: torch.Tensor, gallery: torch.Tensor, image: torch.Tensor, donor: torch.Tensor, score: float) -> tuple[torch.Tensor, float]:
@@ -180,6 +223,6 @@ def standardizer(x: torch.Tensor, subject: torch.Tensor) -> Any:
 
 
 __all__ = [
-    "ElectrodePCA", "against", "centered_cosine", "interval", "lag_response", "linear_cka", "nearest", "neighbour_scores", "permutation_null", "permuted",
-    "phase_randomized", "retrieval", "similarity", "simulated_decoder", "standardizer", "win_matrix",
+    "ElectrodePCA", "against", "centered_cosine", "conflicting", "donors", "interval", "lag_response", "linear_cka", "nearest", "neighbour_scores", "permutation_null", "permuted",
+    "phase_randomized", "retrieval", "similarity", "simulated_decoder", "standardizer", "win_matrix", "within_strata",
 ]

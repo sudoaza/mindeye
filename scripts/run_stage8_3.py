@@ -60,18 +60,18 @@ def _generator(dev: torch.device, seed: int = 0) -> torch.Generator:
 # ---------------------------------------------------------------------------
 
 
-def training_presentations(run: s80.Runtime) -> dict[str, np.ndarray]:
-    """Presentations of trainable images whose window at 510 ms, with 10 ms on both sides, stays in one training span."""
-    out, margin = [], 5 * SHIFT_SAMPLES
+def training_presentations(run: s80.Runtime, ages: Sequence[int] = (PEAK,), margin: int = 5 * SHIFT_SAMPLES) -> dict[str, np.ndarray]:
+    """Presentations of trainable images whose windows at all `ages`, with `margin` ms on both sides, stay in one training span."""
+    out = []
     for i, data in run.data.items():
         ev, allowed = data.events, np.isin(data.events.role, [ROLE[r] for r in TRAINABLE])
-        start = ev.onset + PEAK - WINDOW - margin
+        start, stop = (5 * np.round((ev.onset + a) / 5).astype(int) + m for a, m in ((min(ages) - WINDOW, -margin), (max(ages), margin)))
         inside = np.zeros(len(ev), bool)
         for s in run.spans["train"][i]:
-            inside |= (ev.rec == s.rec) & (start >= s.start) & (start + WINDOW + 2 * margin <= s.stop)
+            inside |= (ev.rec == s.rec) & (start >= s.start) & (stop <= s.stop)
         for r in np.unique(ev.rec):
             at = np.flatnonzero(allowed & inside & (ev.rec == r))
-            good = at[window_quality(data.signals[int(r)], 5 * np.round((ev.onset[at] + PEAK - WINDOW) / 5).astype(int))]
+            good = at[np.logical_and.reduce([window_quality(data.signals[int(r)], 5 * np.round((ev.onset[at] + a - WINDOW) / 5).astype(int)) for a in ages])]
             out += [(i, int(r), int(ev.onset[j]), int(ev.image[j]), int(ev.role[j])) for j in good]
     return dict(zip(("subject", "rec", "onset", "image", "role"), np.array(out).T))
 
@@ -218,7 +218,6 @@ def dino(args: Any, p: s82b.Predictor) -> None:
     allowed, scale = run.allowed(*TRAINABLE), run.model.dino_scale
     d = {k: v.to(dev) for k, v in load_file(args.out_dir / "predictions.safetensors").items()}
     images = torch.where(allowed)[0]
-    images = images[torch.isfinite(run.targets["dino"][images]).all(2).all(1)]
     kept = _split(images)
     bank = {k: checked_targets(run.targets[t], images, allowed) for k, t in (("l12", "dino"), ("l06", "l06"))}
     pairs = {k: checked_targets(run.targets[t], d["train/image"], allowed) for k, t in (("l12", "dino"), ("l06", "l06"))}
@@ -245,7 +244,8 @@ def dino(args: Any, p: s82b.Predictor) -> None:
         return {"denoising": (e[:, 0].mean() + e[:, 1:].mean()) / 2, "cosine": 0.25 * (cos(slice(0, 1)) + cos(slice(1, None)))}
 
     def held_out(level: DinoDenoiser, start: torch.Tensor, l06: torch.Tensor, y: torch.Tensor) -> float:
-        return float((apply(level, start, l06, torch.ones(len(y), device=dev), steps=1) - y).pow(2).mean())
+        e = (apply(level, start, l06, torch.ones(len(y), device=dev), steps=1) - y).pow(2).mean((0, 2))
+        return float((e[0] + e[1:].mean()) / 2)  # global and spatial count the same, as in training
 
     use, own = torch.where(~kept)[0], torch.where(kept)[0]
     probe = synthetic(own, _generator(dev, 3), kept_errors=True)
@@ -376,6 +376,8 @@ def ubm(args: Any, p: s82b.Predictor) -> None:
         """Frozen readouts on standardized UBM tokens."""
         return m.readout(head.pool(z * m.ubm_scale + m.ubm_mean).float(), head, spatial)
 
+    centred = lambda v: (v - run.train_mean[0]) * m.dino_scale[0]  # the space in which identification is scored  # noqa: E731
+
     def batch(at: torch.Tensor, g: torch.Generator) -> tuple[torch.Tensor, torch.Tensor]:
         x = corrupt_eeg(t["x"][at], g)
         return x, encode(x, t["subject"][at])
@@ -403,7 +405,7 @@ def ubm(args: Any, p: s82b.Predictor) -> None:
             terms = {"denoising": denoising_loss(denoise, u, y, noise, s).mean()}
             if visual:  # noqa: B023
                 z = read(denoise(u + noise, torch.ones(len(at), device=dev)))
-                terms["image"] = visual * (1 - F.cosine_similarity(z[:, 0], y12[at])).mean()  # noqa: B023
+                terms["image"] = visual * (1 - F.cosine_similarity(centred(z[:, 0]), centred(y12[at]))).mean()  # noqa: B023
             return terms
 
         held = lambda: float((apply(level, check_u, check_x, steps=1) - t["clean"][own[:1024]].float()).pow(2).mean())  # noqa: B023, E731

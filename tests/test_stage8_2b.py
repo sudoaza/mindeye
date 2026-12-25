@@ -87,6 +87,33 @@ def test_permutations_stay_in_their_stratum_and_detect_structure():
     assert known["null_mean"] == pytest.approx(known["score"])
 
 
+def test_a_permutation_mean_above_chance_is_not_information_of_the_stratum():
+    """Groups of five without any relation to the image: the permutation mean exceeds 50% because one label in five stays."""
+    g = gen(4)
+    gallery, image = torch.randn(300, 64, generator=g), torch.randint(300, (2000,), generator=g)
+    pred, strata = 0.12 * gallery[image] * 8**0.5 + torch.randn(2000, 64, generator=g), torch.arange(2000) % 400
+    sim = va.similarity(pred, gallery)
+    null = va.permutation_null(va.win_matrix(sim), image, strata, n=100)
+    assert null["unchanged_labels"] == pytest.approx(0.2, abs=0.02) and null["null_mean"] > 0.53
+    assert null["null_mean"] == pytest.approx(0.5 + null["unchanged_labels"] * (null["score"] - 0.5), abs=0.01)
+    assert float(va.within_strata(sim, image, strata).nanmean()) == pytest.approx(null["score"], abs=0.02)
+    known = va.similarity(torch.randn(400, 64, generator=g)[strata], gallery)  # knows the stratum, not the image
+    assert float(va.within_strata(known, image, strata).nanmean()) == pytest.approx(0.5, abs=0.02)
+
+
+def test_donors_never_show_the_same_image_and_stay_in_their_group():
+    image, group = torch.arange(300) % 7, torch.arange(300) % 3
+    d = va.donors(image, group, gen())
+    assert (image[d] != image).all() and torch.equal(group[d], group)
+
+
+def test_windows_with_two_images_are_found():
+    onset, image = np.array([0, 200, 400, 1000, 1202]), np.array([5, 6, 7, 8, 9])  # ms; 600 ms after one onset is 400 ms after the next
+    start = np.concatenate([np.round((onset + a) / 5).astype(int) for a in (400, 600)])
+    assert va.conflicting(start, np.tile(image, 2)).tolist() == [False, True, True, False, True, True, True, False, True, False]
+    assert not va.conflicting(start, np.zeros(10, int)).any()
+
+
 def test_lag_response_separates_a_negative_lobe_from_correlated_neighbours():
     g = gen(2)
     y = torch.nn.functional.normalize(torch.randn(3000, 64, generator=g), dim=1)
@@ -109,11 +136,11 @@ def test_hard_distractors_expose_a_decoder_of_coarse_attributes():
     rivals = (group[:, None] == group) & ~torch.eye(200, dtype=torch.bool)
     sim = va.similarity(coarse, gallery)
     total = float(per_image(va.win_matrix(sim).gather(1, image[:, None])[:, 0], image, 200).mean())
-    twin, _ = va.simulated_decoder(coarse, gallery, image, torch.randperm(2000, generator=g), total)
+    twin, _ = va.simulated_decoder(coarse, gallery, image, va.donors(image, torch.zeros(2000, dtype=torch.long), g), total)
     ideal = va.similarity(twin, gallery)
     assert float(per_image(va.win_matrix(ideal).gather(1, image[:, None])[:, 0], image, 200).mean()) == pytest.approx(total, abs=0.005)
-    assert float(va.against(sim, image, rivals).mean()) == pytest.approx(0.5, abs=0.03)
-    assert float(va.against(ideal, image, rivals).mean()) > 0.55
+    assert float(va.against(sim, image, rivals[image]).mean()) == pytest.approx(0.5, abs=0.03)
+    assert float(va.against(ideal, image, rivals[image]).mean()) > 0.55
     near = va.nearest(gallery, 5)
     assert (near.sum(1) == 5).all() and not near.diagonal().any()
 

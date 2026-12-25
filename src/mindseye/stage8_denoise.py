@@ -26,7 +26,10 @@ SHIFT_SAMPLES = 2  # 10 ms at 200 Hz
 
 
 def prediction_gain(pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
-    """Least-squares strength of the target in a prediction `[N, T, D]`, one value for the first token and one for the others."""
+    """Amplitude of the target in a prediction `[N, T, D]`, one value for the first token and one for the others.
+
+    It says nothing about information: a prediction of 0.02 times the target has gain 0.02 and identifies every image.
+    """
     fit = lambda a, b: (a * b).sum() / b.pow(2).sum()  # noqa: E731
     return torch.stack([fit(pred[:, :1], target[:, :1]), *[fit(pred[:, 1:], target[:, 1:])] * (pred.shape[1] - 1)])[:, None]
 
@@ -98,8 +101,10 @@ def corrupt_eeg(wide: torch.Tensor, generator: torch.Generator, *, untouched: fl
     amount = lambda name: (u(b, 1, 1) if only is None else torch.full((b, 1, 1), float(only == name), device=dev))  # noqa: E731
     pos = torch.arange(n, device=dev)
     at = torch.randint(0, 2 * SHIFT_SAMPLES + 1, (b,), device=dev, generator=generator)
-    if only is not None:
-        at = torch.where(at > SHIFT_SAMPLES, 2 * SHIFT_SAMPLES, 0) if only == "shift" else torch.full_like(at, SHIFT_SAMPLES)
+    if only == "shift":  # both directions equally often
+        at = torch.arange(b, device=dev) % 2 * 2 * SHIFT_SAMPLES
+    elif only is not None:
+        at = torch.full_like(at, SHIFT_SAMPLES)
     clean = wide[..., SHIFT_SAMPLES : SHIFT_SAMPLES + n]
     x, sd = wide.gather(2, (at[:, None] + pos)[:, None].expand(b, c, n)), clean.std(-1, keepdim=True)
     x = x * (1 + 0.2 * amount("gain") * (2 * u(b, c, 1) - 1))

@@ -64,6 +64,29 @@ def test_an_invalid_recurrent_state_fails(step):
         m.rollout(model, tokens, bad, alive, generator=gen(), image=None)
 
 
+def test_an_invalid_state_of_a_sequence_that_ends_early_fails(step):
+    model, tokens, eeg, alive, _ = step[3]
+    short = int((~alive[:, -1]).nonzero()[0])
+    bad = eeg.clone()
+    bad[short, 0, 0, 0] = torch.inf
+    with pytest.raises(FloatingPointError, match="recurrent"), torch.no_grad():
+        m.rollout(model, tokens, bad, alive, generator=gen(), image=None, mode=m.MODES["stateless"])
+
+
+def test_no_supervised_update_is_a_clear_error_and_disabled_memory_stays_empty(step, monkeypatch):
+    losses, batch, _, _ = step
+    with pytest.raises(ValueError, match="supervised update"):
+        losses(batch=batch | {"supervised": torch.zeros_like(batch["supervised"])})
+    monkeypatch.setattr(m.RepeatMemory, "loss", lambda *_: pytest.fail("disabled loss was computed"))
+    assert set(losses({"ubm_repeat": 0.0, "dino_velocity": 0.0, "ubm_velocity": 0.0})) == {"dino_cosine", "dino_retrieval", "clip", "l06_mse"}
+
+
+def test_repeat_memory_keeps_the_last_presentation_of_an_image():
+    memory, u = m.RepeatMemory(4, torch.device("cpu")), torch.randn(3, 63, 768)
+    memory.loss(u, torch.tensor([2, 1, 2]), torch.tensor([10, 11, 12]))
+    assert memory.source.tolist() == [-1, 11, 12, -1] and torch.allclose(memory.value[2], u[2].mean(0))
+
+
 def test_checked_targets():
     bank = torch.randn(9, 4)
     assert torch.equal(m.checked_targets(bank, torch.tensor([3, 3, 8]), ALLOWED), bank[[3, 3, 8]])

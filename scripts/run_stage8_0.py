@@ -38,7 +38,7 @@ from mindseye.stage7_12_retention import EVAL_ROLES, ROLE, TRAINABLE
 from mindseye.stage7_1_unified_base import partition_mapper_holdout_ids
 from mindseye.stage7_targets import decompose_dino_patches, pool_spatial_residuals
 from mindseye.stage8_inmortal import (
-    MODES, ImageLevel, Inmortal, InmortalConfig, Mode, RepeatMemory, State, corrupt, finite, keyed_noise, rollout, sequence_losses,
+    MODES, ImageLevel, Inmortal, InmortalConfig, Mode, RepeatMemory, State, checked_targets, corrupt, finite, keyed_noise, rollout, sequence_losses,
 )
 from mindseye.stage8_stream import (
     EVAL_PROTECTED, NEAREST_500, STRIDE, WINDOW, CausalPreprocessor, Recordings, Sequence8, Span, TargetRule, batches, clean_spans, collate,
@@ -403,7 +403,7 @@ class Runtime:
                 evidence.append(up.state.dino_evidence[on])
                 target.append(b["image"][idx, t][on])
         self.model.evidence_mean.copy_(torch.cat(evidence).mean(0))
-        p, y = self.model.dino_native(torch.cat(dino)), self.model.dino_native(self.targets["dino"][torch.cat(target)])
+        p, y = self.model.dino_native(torch.cat(dino)), self.model.dino_native(checked_targets(self.targets["dino"], torch.cat(target), self.allowed(*TRAINABLE)))
         r = lambda v: v.pow(2).mean().sqrt()  # noqa: E731
         size = finite("RMS of predictions", torch.stack([r(p[:, 0]), r(p[:, 1:])]))
         if (size < 1e-6).any():

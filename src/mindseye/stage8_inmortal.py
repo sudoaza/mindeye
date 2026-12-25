@@ -543,8 +543,9 @@ def rollout(
         )
         out.append((index, up))
         state = up.state
-    for f in ("ubm", "dino", "image"):  # an invalid value stays in the recurrent state, so the last one is enough
-        finite(f"recurrent {f} state", getattr(state, f))
+        for f in fields(State):  # at every update: a sequence that ends early leaves the state
+            if f.name != "valid":
+                finite(f"recurrent {f.name} state", getattr(state, f.name))
     return out
 
 
@@ -565,7 +566,8 @@ class RepeatMemory:
         v = ubm.mean(1)
         known = (self.source[image] >= 0) & (self.source[image] != presentation)
         loss = (1 - F.cosine_similarity(v, self.value[image], -1))[known].sum() / known.sum().clamp(min=1)
-        self.value[image], self.source[image] = v.detach().float(), presentation
+        last = torch.full_like(self.source, -1).scatter_reduce(0, image, torch.arange(len(image), device=image.device), "amax")[image.unique()]
+        self.value[image[last]], self.source[image[last]] = v[last].detach().float(), presentation[last]  # one write per image
         return loss
 
 
@@ -603,32 +605,34 @@ def sequence_losses(
     `allowed` marks the images whose targets may be used for training. Losses with weight zero are not computed.
     """
     cfg, terms, kept = model.cfg, {k: [] for k in ("ubm", "dino")}, []
+    weighted = {k for k, w in cfg.loss_weights.items() if w}
+    if not any(batch["supervised"][idx, t].any() for t, (idx, _) in enumerate(updates)):
+        raise ValueError("a training batch needs at least one supervised update")
     for t, (idx, up) in enumerate(updates):
         dev, n = idx.device, len(idx)
         noise = draw_noise(n, dev, generator, image=False)
         level = lambda steps: 1 - (1 - 1 / steps) * torch.rand(n, device=dev, generator=generator)  # noqa: B023, E731
-        clean = (clean_tokens[idx, t].float() - model.ubm_mean) / model.ubm_scale
-        terms["ubm"].append(velocity_loss(*up.ubm_flow, clean, cfg.source_noise[0] * noise["ubm"], level(cfg.ubm_steps)).mean(1))
+        if "ubm_velocity" in weighted:
+            clean = (clean_tokens[idx, t].float() - model.ubm_mean) / model.ubm_scale
+            terms["ubm"].append(velocity_loss(*up.ubm_flow, clean, cfg.source_noise[0] * noise["ubm"], level(cfg.ubm_steps)).mean(1))
         on = batch["supervised"][idx, t]
         if on.any():
             image = batch["image"][idx, t]
-            known = checked_targets(targets["dino"], image[on], allowed)
-            y = known.new_zeros((n, *known.shape[1:])).index_put((on,), known)  # updates without a target stay out of the loss
-            v = DINO_LOSSES[cfg.dino_loss](*up.dino_flow, y, cfg.source_noise[1] * noise["dino"], level(cfg.dino_steps))
-            terms["dino"].append(((v[:, 0] + v[:, 1:].mean(1)) / 2)[on])
+            if "dino_velocity" in weighted:
+                known = checked_targets(targets["dino"], image[on], allowed)
+                y = known.new_zeros((n, *known.shape[1:])).index_put((on,), known)  # updates without a target stay out of the loss
+                v = DINO_LOSSES[cfg.dino_loss](*up.dino_flow, y, cfg.source_noise[1] * noise["dino"], level(cfg.dino_steps))
+                terms["dino"].append(((v[:, 0] + v[:, 1:].mean(1)) / 2)[on])
             kept.append((image[on], batch["presentation"][idx, t][on], up.state.dino[on], up.state.ubm[on], up.pooled[on], up.l06[on]))
     image, presentation, dino, ubm, pooled, l06 = (torch.cat(v) for v in zip(*kept))
-    y = checked_targets(targets["dino"], image, allowed)
-    native = lambda v: v * model.dino_scale  # centered native units  # noqa: E731
-    cos_g = F.cosine_similarity(native(dino)[:, 0], native(y)[:, 0], -1)
-    cos_s = F.cosine_similarity(native(dino)[:, 1:].flatten(1), native(y)[:, 1:].flatten(1), -1)
-    one = first_of_each(image)
-    weighted = {k for k, w in cfg.loss_weights.items() if w}
-    losses = {
-        "ubm_velocity": torch.cat(terms["ubm"]).mean(), "ubm_repeat": memory.loss(ubm, image, presentation),
-        "dino_velocity": torch.cat(terms["dino"]).mean(), "dino_cosine": 1 - (cos_g.mean() + cos_s.mean()) / 2,
-        "dino_retrieval": contrastive(dino[one, 0], y[one, 0]),
-    }
+    one, losses = first_of_each(image), {f"{k}_velocity": torch.cat(v).mean() for k, v in terms.items() if v}
+    if "ubm_repeat" in weighted:
+        losses["ubm_repeat"] = memory.loss(ubm, image, presentation)
+    if weighted & {"dino_cosine", "dino_retrieval"}:
+        y = checked_targets(targets["dino"], image, allowed)
+        native = lambda v, sl: (v * model.dino_scale)[:, sl].flatten(1)  # centered native units  # noqa: E731
+        cos_g, cos_s = (F.cosine_similarity(native(dino, sl), native(y, sl), -1) for sl in (slice(0, 1), slice(1, None)))
+        losses |= {"dino_cosine": 1 - (cos_g.mean() + cos_s.mean()) / 2, "dino_retrieval": contrastive(dino[one, 0], y[one, 0])}
     if "clip" in weighted:
         clip, y_clip = model.head.clip_vith_proj(pooled).float(), checked_targets(targets["clip"], image, allowed)
         losses["clip"] = contrastive(clip[one], y_clip[one]) + 0.25 * (1 - F.cosine_similarity(clip, y_clip, -1)).mean()

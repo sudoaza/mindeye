@@ -127,7 +127,7 @@ class Cohort:
 
     def inside(self, age: int) -> np.ndarray:
         """Presentations whose window at `age` stays in one clean span, away from protected responses."""
-        out, end = np.zeros(len(self.row), bool), self.onset + age
+        out, end = np.zeros(len(self.row), bool), 5 * np.round((self.onset + age) / 5).astype(int)  # as cut by `windows`
         for i, spans in self.run.spans["every_recording"].items():
             for s in spans:
                 out |= (self.subject == i) & (self.rec == s.rec) & (end - WINDOW >= s.start) & (end <= s.stop)

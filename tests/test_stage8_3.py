@@ -58,7 +58,7 @@ def test_eeg_corruptions_use_real_neighbours_and_change_one_thing_each():
     assert torch.equal(dn.corrupt_eeg(wide, gen(), only="none"), clean)
     x = dn.corrupt_eeg(wide, gen(), only="shift")
     early, late = (x == wide[..., :100]).all((1, 2)), (x == wide[..., 4:]).all((1, 2))
-    assert (early | late).all() and early.any() and late.any()
+    assert (early | late).all() and int(early.sum()) == int(late.sum()) == 100
     x = dn.corrupt_eeg(wide, gen(), only="mask")
     assert ((x == 0).all(1).sum(1) == 20).float().mean() > 0.9 and torch.equal(x[x != 0], clean[x != 0])
     x = dn.corrupt_eeg(wide, gen(), only="dropout")

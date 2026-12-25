@@ -111,12 +111,14 @@ def collect(run: s80.Runtime, seqs: Sequence[Sequence8], mode: Mode, *, image: b
 
 
 @torch.no_grad()
-def render(run: s80.Runtime, dino: torch.Tensor, batch: int = 32) -> Iterator[tuple[torch.Tensor, torch.Tensor, torch.Tensor]]:
-    """RGB images of DINO states in native units, each on its own, with their global and spatial features. Equal noise for equal rows."""
+def render(run: s80.Runtime, dino: torch.Tensor, batch: int = 32, *, refine: bool = True) -> Iterator[tuple[torch.Tensor, torch.Tensor, torch.Tensor]]:
+    """RGB images of DINO states in native units, each on its own, with their global and spatial features. Equal noise for equal rows.
+
+    Without `refine` the composed latent is decoded directly, without the DiT."""
     m, generator = run.model, torch.Generator(run.dev).manual_seed(SEED)
     for v in dino.split(batch):
         z = run.image.compose(m.amplitude[0] * v[:, 0], m.amplitude[1] * v[:, 1:])
-        rgb = run.image.decode(run.image.refine(z, torch.randn(z.shape, device=run.dev, generator=generator)))
+        rgb = run.image.decode(run.image.refine(z, torch.randn(z.shape, device=run.dev, generator=generator)) if refine else z)
         yield rgb, *decompose_dino_patches(run.image.rae._encode_rgb(rgb).float().flatten(2).transpose(1, 2), run.image.position_mean)
 
 

@@ -35,8 +35,8 @@ from mindseye.stage7_targets import extract_ubm_intermediate_tokens
 from mindseye.stage8_stream import WINDOW, clean_spans, window_quality
 from mindseye.stage8_training import per_image
 from mindseye.stage8_validity import (
-    ElectrodePCA, against, centered_cosine, interval, lag_response, linear_cka, nearest, neighbour_scores, permutation_null, phase_randomized, retrieval,
-    similarity, simulated_decoder, standardizer, win_matrix,
+    ElectrodePCA, against, centered_cosine, conflicting, donors, interval, lag_response, linear_cka, nearest, neighbour_scores, permutation_null, phase_randomized, retrieval,
+    similarity, simulated_decoder, standardizer, win_matrix, within_strata,
 )
 
 SWEEP = range(-500, 1201, 10)  # window end after the onset, ms
@@ -83,20 +83,22 @@ def predict(args: Any, p: Predictor) -> None:
     ages, n = list(SWEEP), len(c.row)
     inside = np.stack([c.inside(a) for a in ages])
     for k in ("l12", "l06"):
-        out[k] = torch.zeros((len(ages), n, s80.DIM), dtype=torch.float16)
+        out[k] = torch.full((len(ages), n, s80.DIM), torch.nan, dtype=torch.float16)  # a missing prediction must never be scored
     for i, a in enumerate(ages):
         at = np.flatnonzero(inside[i])
         for k, v in p(c.windows("streaming", a, at), c.subject[at]).items():
             out[k][i, at] = v.half().cpu()
         if i % 20 == 0:
             s81._log(f"window end {a} ms: {len(at)} presentations")
-    x, generator = c.windows("streaming", PEAK), torch.Generator().manual_seed(s80.SEED)
+    at = np.flatnonzero(inside[ages.index(PEAK)])
+    x, generator = c.windows("streaming", PEAK, at), torch.Generator().manual_seed(s80.SEED)
     changed = {
         "zero EEG": torch.zeros_like(x), "time reversed": x.flip(-1), "phase randomized": phase_randomized(x, generator),
         "electrodes permuted": x.gather(1, torch.rand(x.shape[:2], generator=generator).argsort(1)[:, :, None].expand_as(x)),
     }
     for k, v in changed.items():
-        out[f"control/{k}"] = p(v, c.subject)["l12"].half().cpu()
+        out[f"control/{k}"] = torch.full((n, s80.DIM), torch.nan, dtype=torch.float16)
+        out[f"control/{k}"][at] = p(v, c.subject[at])["l12"].half().cpu()
 
     # Neighbours of every presentation, from the complete event list.
     row, held = torch.full((n, len(LAGS)), -1), torch.as_tensor(c.held)
@@ -188,7 +190,12 @@ def decoders(args: Any, p: Predictor) -> None:
     s81._log(f"decoders: {len(image)} training windows of {len(shown)} images, {len(at)} test presentations")
 
     def cut(age: int) -> torch.Tensor:
-        return torch.stack([torch.from_numpy(run.data[i].signals[int(r)][:, (a := round((o + age - WINDOW) / 5)) : a + WINDOW // 5]) for i, r, o in zip(who, rec, onset)]).float()
+        return torch.stack([torch.from_numpy(run.data[i].signals[int(r)][:, a : a + WINDOW // 5]) for i, r, a in zip(who, rec, start(age))]).float()
+
+    start = lambda age: np.round((onset + age - WINDOW) / 5).astype(int)  # first sample  # noqa: E731
+    # At several timings one window can belong to two images: 600 ms after one onset is 400 ms after the next one.
+    clean = ~conflicting(np.concatenate([(who * 1000 + rec) * 10**7 + start(a) for a in TRAIN_AGES]), np.tile(image, len(TRAIN_AGES)))
+    s81._log(f"decoders: {int((~clean).sum())} of {len(clean)} windows have two images and are left out of the common decoder")
 
     @torch.no_grad()
     def original(x: torch.Tensor, s: torch.Tensor) -> torch.Tensor:
@@ -200,7 +207,7 @@ def decoders(args: Any, p: Predictor) -> None:
         return torch.cat([run.encode(run.frozen, x[b].to(dev), s[b]).half() for b in _batches(len(x))])
 
     out: dict[str, Any] = {"schema": "stage8_2b_decoders_v1", "training_windows": len(image), "training_images": len(shown), "test_presentations": len(at),
-                           "train_ages": TRAIN_AGES, "test_ages": list(TEST_AGES), "features": {}}
+                           "windows_with_two_images": int((~clean).sum()), "windows_at_all_timings": len(clean), "train_ages": TRAIN_AGES, "test_ages": list(TEST_AGES), "features": {}}
     weight = 1 / np.bincount(image)[image]
     for name, encode in (("original UBM", original), ("UBM tuned in Stage 7", tuned), ("EEG without UBM", lambda x, s: x.to(dev).half())):
         fitted = {a: encode(cut(a), subject).cpu() for a in TRAIN_AGES}
@@ -210,11 +217,12 @@ def decoders(args: Any, p: Predictor) -> None:
             keep, m = torch.as_tensor(~val), len(ages)
             pca = ElectrodePCA([fitted[a][keep].to(dev) for a in ages], COMPONENTS)
             z, s = torch.cat([pca(fitted[a]) for a in ages]), subject.repeat(m)
-            fit, target = keep.repeat(m).to(dev), y.repeat(m, 1)
+            one = clean if m > 1 else np.ones(len(image), bool)
+            fit, tune, target = torch.as_tensor(np.tile(~val, m) & one, device=dev), torch.as_tensor(np.tile(val, m) & one, device=dev), y.repeat(m, 1)
             scale = standardizer(z[fit], s[fit])
             z = scale(z, s)
-            system = build_ridge_system(lambda q: z[fit][q], {"y": lambda q: target[fit][q]}, np.tile(weight[~val], m), device=dev)  # noqa: B023
-            probe, info = select_ridge(system, "y", lambda q: z[~fit][q], lambda q: target[~fit][q], np.tile(weight[val], m))  # noqa: B023
+            system = build_ridge_system(lambda q: z[fit][q], {"y": lambda q: target[fit][q]}, np.tile(weight, m)[fit.cpu().numpy()], device=dev)  # noqa: B023
+            probe, info = select_ridge(system, "y", lambda q: z[tune][q], lambda q: target[tune][q], np.tile(weight, m)[tune.cpu().numpy()])  # noqa: B023
             table[label] = {"relative_alpha": info["relative_alpha"], "at_grid_edge": info["at_grid_edge"],
                             "tested_at": {str(a): retrieval(probe(scale(pca(tested[a]), test_subject)), gallery, stim) for a in TEST_AGES}}
             s81._log(f"{name}, fitted at {label}: " + " ".join(f"{a}:{v['pairwise']['mean']:.3f}" for a, v in table[label]["tested_at"].items()))
@@ -256,6 +264,9 @@ def score(args: Any) -> None:
     d = {k: v.to(dev) for k, v in load_file(args.out_dir / "predictions.safetensors").items()}
     ages, ids = d["ages"].tolist(), torch.unique(d["image"])
     image, k = torch.searchsorted(ids, d["image"]), len(ids)
+    for m in ("l12", "l06"):  # files written before Stage 8.4 hold zeros where there is no window; a zero would score 50%
+        d[m][~d["inside"]] = torch.nan
+    peak_ok, held = d["inside"][ages.index(PEAK)], d["held"]
     gallery = {m: d[f"target/{m}"][ids] for m in ("l12", "l06")}
     at = lambda a, m="l12": d[m][ages.index(a)].float()  # noqa: E731
     neighbour = {lag: d["neighbour_image"][:, i] for i, lag in enumerate(LAGS)}
@@ -266,13 +277,13 @@ def score(args: Any) -> None:
     allowed = torch.as_tensor(~np.isin(d["role"].cpu().numpy(), [ROLE[r] for r in EVAL_ROLES if r != "dev_select"]), device=dev)
     usable = {lag: (v >= 0) & allowed[v.clamp(min=0)] for lag, v in neighbour.items()}
     matched = torch.stack([d["inside"][ages.index(a)] for a in MATCHED]).all(0)
-    out: dict[str, Any] = {"schema": "stage8_2b_v1", "zero_sealed_access": True, "subjects": args.subjects, "gallery": k, "presentations": len(image),
+    out: dict[str, Any] = {"schema": "stage8_2b_v2", "zero_sealed_access": True, "subjects": args.subjects, "gallery": k, "presentations": len(image),
                            "matched_presentations": int(matched.sum()), "presentations_per_age": {str(a): int(v) for a, v in zip(ages, d["inside"].sum(1).tolist())}}
 
     # 1. Headline measures, also on the held-out recordings and for a peak chosen on the other subject.
-    held = d["held"]
-    out["retrieval"] = {f"{name}, {a} ms, {m}": retrieval(at(a, m)[on], gallery[m], image[on])
-                        for name, on in (("all recordings", torch.ones_like(held)), ("held-out recordings", held)) for a in (500, PEAK) for m in ("l12", "l06")}
+    cohorts = {"all recordings": torch.ones_like(held), "held-out recordings": held}
+    out["retrieval"] = {f"{name}, {a} ms, {m}": retrieval(at(a, m)[on], gallery[m], image[on]) | {"presentations": int(on.sum())}
+                        for name, part in cohorts.items() for a in (500, PEAK) for on in [part & d["inside"][ages.index(a)]] for m in ("l12", "l06")}
     peak = {}
     for s in range(len(args.subjects)):
         curve = {a: float(per_image(win_matrix(similarity(at(a)[on], gallery["l12"])).gather(1, image[on, None])[:, 0], image[on], k).nanmean())
@@ -302,29 +313,35 @@ def score(args: Any) -> None:
         out["generalization"][m], out["lag_response"][m] = general, weights
         s81._log(f"{m}: " + " ".join(f"{a}:{general['0'][str(a)]['mean']:.3f}/{weights[str(a)]['0']['weight']:.4f}" for a in range(300, 901, 50)))
 
-    # 3. Negative controls.
-    wins = win_matrix(similarity(at(PEAK), gallery["l12"]))
-    place = d["subject"] * 1000 + d["rec"]
-    out["permutations"] = {name: permutation_null(wins, image, strata) for name, strata in (
-        ("any presentation", torch.zeros_like(image)), ("same recording", place), ("same recording and position in the sequence", place * 100 + d["position"].clamp(max=99)))}
-    out["manipulated_eeg"] = {n.removeprefix("control/"): retrieval(v.float(), gallery["l12"], image) for n, v in d.items() if n.startswith("control/")}
+    # 3. Negative controls. From here on only presentations with a prediction at the peak.
+    z, shown = at(PEAK)[peak_ok], image[peak_ok]
+    real = similarity(z, gallery["l12"])
+    wins, place = win_matrix(real), d["subject"] * 1000 + d["rec"]
+    strata = {"any presentation": torch.zeros_like(image), "same recording": place, "same recording and position in the sequence": place * 100 + d["position"].clamp(max=99)}
+    out["permutations"] = {name: permutation_null(wins, shown, s[peak_ok]) for name, s in strata.items()}
+    out["within_strata"] = {f"{name}, {cohort}": interval(within_strata(real[on], shown[on], s[peak_ok][on])) | {"presentations": int(on.sum())}
+                            for name, s in strata.items() for cohort, part in cohorts.items() for on in [part[peak_ok]]}
+    out["manipulated_eeg"] = {n.removeprefix("control/"): retrieval(v[peak_ok].float(), gallery["l12"], shown) for n, v in d.items() if n.startswith("control/")}
     out["manipulated_eeg"]["window before the onset"] = {str(a): out["generalization"]["l12"]["0"][str(a)] for a in (-200, -100, 0)}
     order = {}
     for lag in LAGS:
         ok = usable[lag]
         if lag:
-            z = d["target/l12"][neighbour[lag][ok]]
-            order[str(lag)] = {"identification": retrieval(z, gallery["l12"], image[ok])["pairwise"],
-                               "cosine": interval(per_image(F.cosine_similarity(z, gallery["l12"][image[ok]]), image[ok], k))}
+            near = d["target/l12"][neighbour[lag][ok]]
+            order[str(lag)] = {"identification": retrieval(near, gallery["l12"], image[ok])["pairwise"],
+                               "cosine": interval(per_image(F.cosine_similarity(near, gallery["l12"][image[ok]]), image[ok], k))}
     out["neighbour_as_predictor"] = order
     e = {n: d[f"events/{n}"] for n in ("subject", "rec", "position", "image", "role")}
-    onehot = lambda s, r, q: torch.cat([F.one_hot(s * 100 + r, 200), F.one_hot(q.clamp(max=39), 40)], 1).float()  # noqa: E731
-    fit = torch.isin(e["role"], torch.tensor([ROLE[r] for r in TRAINABLE], device=dev)).nonzero()[:, 0]
+    held_places = place[held].unique()  # not fitted: all their recording columns are zero, an unknown recording
+    known_places = place[~torch.isin(place, held_places)].unique()
+    onehot = lambda s, r, q: torch.cat([(s * 1000 + r)[:, None] == known_places, F.one_hot(q.clamp(max=39), 40)], 1).float()  # noqa: E731
+    fit = (torch.isin(e["role"], torch.tensor([ROLE[r] for r in TRAINABLE], device=dev)) & torch.isin(e["subject"] * 1000 + e["rec"], known_places)).nonzero()[:, 0]
     val = e["image"][fit] % 10 == 0
     x, y = onehot(e["subject"][fit], e["rec"][fit], e["position"][fit]), d["target/l12"][e["image"][fit]]
     system = build_ridge_system(lambda q: x[~val][q], {"y": lambda q: y[~val][q]}, np.ones(int((~val).sum())), device=dev)
     probe, _ = select_ridge(system, "y", lambda q: x[val][q], lambda q: y[val][q], np.ones(int(val.sum())))
-    out["recording_and_position_only"] = retrieval(probe(onehot(d["subject"], d["rec"], d["position"])), gallery["l12"], image)
+    guess = probe(onehot(d["subject"], d["rec"], d["position"]))
+    out["recording_and_position_only"] = {name: retrieval(guess[on], gallery["l12"], image[on]) for name, part in cohorts.items() for on in [part & peak_ok]}
 
     # 4. Harder distractors, against a decoder that knows the exact image equally weakly.
     attribute, explained, concepts, groups = _attribute_model(args, d, ids, dev)
@@ -337,19 +354,18 @@ def score(args: Any) -> None:
         "same color": nearest(column("saturation", "red_green", "blue_yellow"), RIVALS), "same edge energy": nearest(column("edge_energy"), RIVALS),
         "same low-level attributes": nearest(attribute, RIVALS), "same category": same(groups) & known[:, None], "same concept": same(concepts),
         "nearest in DINO layer 12": nearest(unit, RIVALS)}
-    z, total = at(PEAK), float(per_image(wins.gather(1, image[:, None])[:, 0], image, k).nanmean())
+    total = float(per_image(wins.gather(1, shown[:, None])[:, 0], shown, k).nanmean())
     generator = torch.Generator(dev).manual_seed(s80.SEED)
-    donor = torch.randperm(len(z), device=dev, generator=generator)
-    twin, gain = simulated_decoder(z, gallery["l12"], image, donor, total)
-    real, ideal = (similarity(v, gallery["l12"]) for v in (z, twin))
+    twin, gain = simulated_decoder(z, gallery["l12"], shown, donors(shown, d["subject"][peak_ok], generator), total)
+    ideal = similarity(twin, gallery["l12"])
     out["hard_distractors"] = {"simulated_gain": gain, "rivals": {}}
     for name, mask in rivals.items():
-        a, b = against(real, image, mask), against(ideal, image, mask)
+        a, b = against(real, shown, mask[shown]), against(ideal, shown, mask[shown])
         out["hard_distractors"]["rivals"][name] = {"decoder": interval(a), "equally_weak_identity_decoder": interval(b), "difference": interval(a - b)}
-    out["low_level_share"] = {name: {"target_part_from_these": retrieval(z, v, image)["pairwise"], "target_without_them": retrieval(z, gallery["l12"] - v, image)["pairwise"],
+    out["low_level_share"] = {name: {"target_part_from_these": retrieval(z, v, shown)["pairwise"], "target_without_them": retrieval(z, gallery["l12"] - v, shown)["pairwise"],
                                      "these_as_a_perfect_decoder": retrieval(v, gallery["l12"], torch.arange(k, device=dev))} for name, v in explained.items()}
     write_json(args.out_dir / "validity.json", s710._json_safe(out))
-    for n in ("retrieval", "peak_chosen_on_the_other_subject", "permutations", "manipulated_eeg", "neighbour_as_predictor", "recording_and_position_only", "hard_distractors", "low_level_share"):
+    for n in ("retrieval", "peak_chosen_on_the_other_subject", "permutations", "within_strata", "manipulated_eeg", "neighbour_as_predictor", "recording_and_position_only", "hard_distractors", "low_level_share"):
         s81._log(f"{n}: {json.dumps(s710._json_safe(out[n]))}")
 
 
