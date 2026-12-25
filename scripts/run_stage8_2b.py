@@ -288,7 +288,7 @@ def score(args: Any) -> None:
     for s in range(len(args.subjects)):
         curve = {a: float(per_image(win_matrix(similarity(at(a)[on], gallery["l12"])).gather(1, image[on, None])[:, 0], image[on], k).nanmean())
                  for on in [matched & (d["subject"] != s)] for a in MATCHED}
-        best, on = max(curve, key=curve.get), d["subject"] == s
+        best, on = max(curve, key=curve.get), matched & (d["subject"] == s)
         peak[args.subjects[s]] = {"peak_ms_on_the_other_subject": best, "score": retrieval(at(best)[on], gallery["l12"], image[on])["pairwise"]}
     out["peak_chosen_on_the_other_subject"] = peak
 
