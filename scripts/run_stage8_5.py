@@ -42,7 +42,7 @@ from mindseye.stage7_targets import decompose_dino_patches, enforce_zero_spatial
 from mindseye.stage8_inmortal import finite
 from mindseye.stage8_readout import CENTRE, UNSEEN, VARIED, GlobalReadout, presentation_schedule, timing_schedule
 from mindseye.stage8_spatial import (
-    RESOLUTIONS, WEIGHTS, CoarseHead, NativeHead, best_gain, bootstrap, by_image, composed, expanded, field_losses, hashed_order, nearest_event, nearest_tick,
+    DIM, RESOLUTIONS, WEIGHTS, CoarseHead, NativeHead, best_gain, bootstrap, by_image, composed, expanded, field_losses, hashed_order, nearest_event, nearest_tick,
     overlapping, pooled, recording_ticks, relative_error, shuffled_within_cells, spatial_scores, state_digest, train_head, window_union,
 )
 from mindseye.stage8_stream import WINDOW, window_quality
@@ -324,12 +324,17 @@ class Lab:
         squares = [self.context(t[s].flatten(0, 1))["coarse"].pow(2).mean((1, 2)) for s in _slices(len(t), 32)]
         s = {"digest": key, "center": center.cpu(), "energy": energy, "coarse_rms": float(torch.cat(squares).mean().sqrt())}
         torch.save(s, path)
+        del t, self.fit_tokens  # the renderer needs the memory
         _log(f"energy {energy}, RMS of the coarse field {s['coarse_rms']:.5f}")
         return s | {"center": center}
 
     @cached_property
     def fit_tokens(self) -> torch.Tensor:
-        return torch.stack([self.tokens(self.splits["fit"], a) for a in VARIED], 1)
+        rows = self.splits["fit"]
+        out = torch.empty((len(rows["image"]), len(VARIED), 63, DIM), dtype=torch.half, device=self.run.dev)  # 7 GB: filled in place
+        for k, a in enumerate(VARIED):
+            out[:, k] = self.tokens(rows, a)
+        return out
 
     # -- heads ----------------------------------------------------------------
 
@@ -405,7 +410,7 @@ class Lab:
     def noise(self, rows: Rows, end: np.ndarray, seed: int) -> torch.Tensor:
         """Depends on subject, recording, window end and rendering seed only."""
         keys = window_keys([self.run.names[i] for i in rows["subject"]], rows["rec"].tolist(), end[:, None], seed)[:, 0]
-        draw = lambda k: torch.randn((1, s80.DIM, 16, 16), device=self.run.dev, generator=torch.Generator(self.run.dev).manual_seed(int(k)))  # noqa: E731
+        draw = lambda k: torch.randn((1, DIM, 16, 16), device=self.run.dev, generator=torch.Generator(self.run.dev).manual_seed(int(k)))  # noqa: E731
         return torch.cat([draw(k) for k in keys])
 
 
@@ -744,7 +749,7 @@ def train(lab: Lab, seeds: Sequence[int] = (33,), arms: Sequence[str] = tuple(AR
         for arm in arms:
             out["runs"][f"{arm} seed {seed}"] = train_arm(lab, arm, seed)
             write_json(path, s710._json_safe(out))
-    lab.__dict__.pop("fit_tokens", None)  # 8 GB that the renderer needs
+    del lab.fit_tokens  # the renderer needs the memory
     if lab.checksum() != before:
         raise ValueError("a frozen part changed during training")
 
