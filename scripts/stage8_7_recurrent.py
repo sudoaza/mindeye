@@ -1,12 +1,13 @@
 """Stage 8.7, phase E — E1 learns how much of the last output to keep, E2 corrects UBM and DINO from the last state without noise. Imported by `run_stage8_7.py`.
 
-T and N stay frozen. A recurrent arm and its control without history get the same updates in the same order, the same disturbed EEG, the same dropout seeds and the same rates.
+T and N stay frozen. N identifies 96% of the images of its own fit runs and 55% of new ones, so on fit runs E reads copies of N that never saw the run (plan, 5.2). A recurrent arm and its control without history get the same updates in the same order, the same disturbed EEG, the same dropout seeds and the same rates.
 Training and evaluation go through one function, `unroll`.
 """
 
 from __future__ import annotations
 
 import copy
+import inspect
 import json
 import time
 from pathlib import Path
@@ -38,19 +39,21 @@ from mindseye.stage8_spatial import nearest_tick
 from mindseye.stage8_stream import WINDOW
 
 RATES = {"raw_confidence": "raw_and_confidence", "u": "residual", "d": "residual", "edges": "edges"}
+FOLDS = 3
 FULL, GALLERY, MISSING = Edges(), 128, 0.5  # an electrode has no token if half of its window is missing
 BLOCK, SAVE_EVERY = 16, 500
 _log = data._log
 
 
 class Stream:
-    """One data set behind its frozen direct model. `look` gives everything that does not depend on the state."""
+    """One data set behind its frozen direct models: the first one for new recordings, copy `k` for the fit recordings of fold `k`. `look` gives everything that does not depend on the state."""
 
-    def __init__(self, name: str, d: simple.Things | simple.Nod, model: sustained.Direct, inv: data.Inventory, args: Any, seed: int) -> None:
-        self.name, self.d, self.model, self.dev, self.table, self.inv = name, d, model, d.dev, d.table, inv
-        for p in [*model.student.parameters(), *model.ubm.parameters()]:
-            p.requires_grad_(False)
-        model.train(False)
+    def __init__(self, name: str, d: simple.Things | simple.Nod, models: Sequence[sustained.Direct], fold: np.ndarray, inv: data.Inventory, args: Any, seed: int) -> None:
+        self.name, self.d, self.models, self.fold, self.dev, self.table, self.inv = name, d, models, fold, d.dev, d.table, inv
+        for model in models:
+            for p in [*model.student.parameters(), *model.ubm.parameters()]:
+                p.requires_grad_(False)
+            model.train(False)
         t = self.table
         t["clock"] = t["recording"] * 100 + t["phase"]  # one recording at one phase
         self.fit = np.flatnonzero(t["fit"] if "fit" in t else ~t["role"])
@@ -97,16 +100,27 @@ class Stream:
         x, lost, off = (torch.from_numpy(np.stack([p[i] for p in parts])).to(self.dev) for i in range(3))
         return x.float(), lost, off
 
+    def ask(self, rows: np.ndarray, what: str, *given: torch.Tensor) -> tuple[torch.Tensor, ...]:
+        """`tokens` or `read` of the model that belongs to every row."""
+        kinds = np.unique(self.fold[rows])
+        call = lambda k, *v: (r if isinstance(r := getattr(self.models[k], what)(*v), tuple) else (r,))  # noqa: E731
+        if len(kinds) == 1:
+            return call(kinds[0], *given)
+        at = [torch.as_tensor(np.flatnonzero(self.fold[rows] == k), device=self.dev) for k in kinds]
+        parts, back = [call(k, *(v[i] for v in given)) for k, i in zip(kinds, at)], torch.cat(at).argsort()
+        return tuple(torch.cat(v)[back] for v in zip(*parts))
+
     @torch.no_grad()
     def look(self, space: Space, rows: np.ndarray, turn: int | None = None, make: Callable[..., Any] | None = None) -> dict[str, torch.Tensor]:
         x, lost, off = self.eeg(rows, turn, make)
-        present, who = lost.float().mean(2) < MISSING, self.d.person(self.model, rows)
-        tokens = torch.where(present[..., None], self.model.tokens(x, who), 0.0)
-        out = {"x": x, "lost": lost, "off": off, "present": present, "u": where_token(present, (tokens - space.u_mean) / space.u_scale), "direct": space.pack(*self.model.read(tokens))}
+        present, who = lost.float().mean(2) < MISSING, self.d.person(self.models[0], rows)
+        tokens = torch.where(present[..., None], self.ask(rows, "tokens", x, who)[0], 0.0)
+        out = {"x": x, "lost": lost, "off": off, "present": present, "u": where_token(present, (tokens - space.u_mean) / space.u_scale), "direct": space.pack(*self.ask(rows, "read", tokens))}
         if off.any():
             clean = out["u"].clone()
-            at = torch.as_tensor(np.flatnonzero(off.cpu().numpy()), device=self.dev)
-            clean[at] = (self.model.tokens(self.d.windows(rows[off.cpu().numpy()]), who[at]) - space.u_mean) / space.u_scale
+            on = np.flatnonzero(off.cpu().numpy())
+            at = torch.as_tensor(on, device=self.dev)
+            clean[at] = (self.ask(rows[on], "tokens", self.d.windows(rows[on]), who[at])[0] - space.u_mean) / space.u_scale
             out["clean"] = clean
         return out
 
@@ -197,7 +211,7 @@ def unroll(loop: Loop, s: Stream, rows: np.ndarray, state: State, mode: str, edg
             d, info = loop.fuse(seen["direct"][i], now, same[i], q[i])
             u, anchor = seen["u"][i], seen["direct"][i]
         else:
-            u, anchor, d, info = loop.correct(seen["u"][i], raw[i], seen["present"][i], now, same[i], q[i], edges, s.model.read, None if drop is None else drop[k])
+            u, anchor, d, info = loop.correct(seen["u"][i], raw[i], seen["present"][i], now, same[i], q[i], edges, lambda tokens, own=flat[at[t, lane]]: s.ask(own, "read", tokens), None if drop is None else drop[k])
         new = State(torch.ones(len(lane), dtype=torch.bool, device=dev), u, d, seen["direct"][i])
         state = new if len(lane) == rows.shape[1] else State(*(a.index_copy(0, k, b.to(a)) for a, b in ((getattr(state, n), getattr(new, n)) for n in ("valid", "u", "d", "direct"))))
         parts.append({"d": d, "anchor": anchor, "u": u} | info)
@@ -390,21 +404,55 @@ def train(path: Path, loop: Loop, streams: Mapping[str, Stream], chunks: Sequenc
     return load_snapshot(done, mine)
 
 
-def lineage(inv: data.Inventory, nod: simple.Nod, origin: Mapping[str, Mapping[str, str]], out: Path, seed: int) -> dict[str, Any]:
-    """Every window or interval that trained T, N or an ancestor. T and N are read as their schedules drew them."""
+def copies(lab: s85.Lab, nod: simple.Nod, out: Path, seed: int) -> tuple[list[sustained.Direct], np.ndarray, dict[str, Any], dict[str, sustained.Sustained]]:
+    """N again, by the same code and recipe, without a third of the fit runs each. No image is shown in two fit runs, so a copy knows neither the EEG nor the images of its fold.
+    Returns the models, the model of every update (0 is N), what they are, and their training data."""
+    s, t, people = nod.s, nod.s.table, range(len(nod.s.people))
+    sampler = json.loads((out / "sustained.json").read_text())["N"]["sampler"]
+    saved, tied, origin = sustained.parent(lab, out)
+    runs = np.unique(t["run"][t["role"] == 0])
+    fold = np.where(t["role"] == 0, 1 + np.searchsorted(runs, t["run"]) % FOLDS, 0)
+    models, info, views = [], {}, {}
+    for k in range(1, FOLDS + 1):
+        name, away = f"N_without_fold_{k}_s{seed}", fold == k
+        view = copy.copy(s)
+        view.table = t | {"role": np.where(away, 3, t["role"])}  # 3 is no role: these updates do not exist for the copy
+        held = np.unique(t["image"][away & (t["image"] >= 0)])
+        if np.isin(t["image"][(t["role"] == 0) & ~away], held).any():
+            raise ValueError("an image is shown in two folds")
+        view.pool = s.pool[~torch.isin(s.pool, torch.as_tensor(held, device=s.dev))]
+        path, key = out / "recurrent" / f"{name}.pt", sustained.recipe(view, origin, people, sampler, seed)
+        model = sustained.Direct(lab, saved, tied, len(people))
+        if path.is_file():
+            r = torch.load(path, weights_only=True, map_location="cpu")
+            if r["recipe"] != key:
+                raise ValueError(f"{path} belongs to another parent, split, configuration or recipe")
+        else:
+            sustained.match(model, view, people)
+            r = sustained.adapt(model, view, people, sampler, seed) | {"parent": origin["sha256"], "recipe": key}
+            torch.save(r, path.with_suffix(".partial"))
+            path.with_suffix(".partial").replace(path)
+        models.append(sustained.Direct(lab, r["best"], tied, len(people)))
+        info[name], views[name] = {"sha256": sha256_file(path), "runs left out": np.unique(t["run"][away]).tolist(), "used": r["used"]}, view
+    return models, fold, info, views
+
+
+def lineage(inv: data.Inventory, nod: simple.Nod, origin: Mapping[str, Mapping[str, str]], out: Path, seed: int, info: Mapping[str, Any], views: Mapping[str, sustained.Sustained]) -> dict[str, Any]:
+    """Every window or interval that trained T, N, a copy of N or an ancestor. T and N are read as their schedules drew them."""
     streams = inv.streams()
     arrays = {f"THINGS {inv.names[i]} {r:02d}": np.array(union(v["trained"]), np.int32).reshape(-1, 2) for (i, r), v in streams.items()}  # B, E86 and C
     for i in (0, 1):
         for stage, cover in inv.older(i).items():
             arrays |= {f"{stage} {inv.names[i]} {r:02d}": np.array(v, np.int32).reshape(-1, 2) for r, v in cover.items()}
     report = json.loads((out / "sustained.json").read_text())
-    used, t = report["arms"][origin["NOD"]["checkpoint"]]["used"]["epoch"], nod.s.table
-    steps = sustained.SAMPLERS[report["N"]["sampler"]](nod.s, range(len(nod.s.people)), max(b for _, b in inv.cfg["C"]["epochs"].values()), seed)[:used]
-    rows = np.unique(np.concatenate([r for e in steps for r, _ in e]))
-    arrays["NOD windows of N (person, run, end)"] = np.stack([t["person"][rows], t["run"][rows], t["end"][rows]], 1).astype(np.int32)
+    used, t = {"N": report["arms"][origin["NOD"]["checkpoint"]]["used"]["epoch"]} | {k: v["used"]["epoch"] for k, v in info.items()}, nod.s.table
+    for name, view in ({"N": nod.s} | dict(views)).items():
+        steps = sustained.SAMPLERS[report["N"]["sampler"]](view, range(len(nod.s.people)), max(b for _, b in inv.cfg["C"]["epochs"].values()), seed)[: used[name]]
+        rows = np.unique(np.concatenate([r for e in steps for r, _ in e]))
+        arrays[f"NOD windows of {name} (person, run, end)"] = np.stack([t["person"][rows], t["run"][rows], t["end"][rows]], 1).astype(np.int32)
     path = out / "recurrent" / f"parents_s{seed}.npz"
     np.savez_compressed(path, **arrays)
-    return {"T": dict(origin["THINGS"]), "N": dict(origin["NOD"]), "file": path.name, "digest": digest({k: digest(v.tolist()) for k, v in arrays.items()}), "windows of N": len(rows), "N was kept at epoch": used,
+    return {"T": dict(origin["THINGS"]), "N": dict(origin["NOD"]), "file": path.name, "digest": digest({k: digest(v.tolist()) for k, v in arrays.items()}), "kept at epoch": used, "copies of N": dict(info),
             "seconds of THINGS that trained T or its Stage 8 parents": int(sum(int((v[:, 1] - v[:, 0]).sum()) for k, v in arrays.items() if k.startswith("THINGS")) // 1000)}
 
 
@@ -579,7 +627,9 @@ def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
     for name, kind in (("NOD", simple.Nod), ("THINGS", simple.Things)):
         d = kind(lab, inv, out) if name == "NOD" else kind(lab, inv, out, cfg["stream"]["train_phases_ms"])
         model, origin[name] = d.model(lab, out, seed)
-        streams[name] = Stream(name, d, model, inv, args, seed)
+        if name == "NOD":
+            more, fold, info, views = copies(lab, d, out, seed)
+        streams[name] = Stream(name, d, [model, *more] if name == "NOD" else [model], fold if name == "NOD" else np.zeros(len(d.table["end"]), int), inv, args, seed)
         _log(f"{name}: {len(streams[name].fit)} fit updates on all clocks, {len(streams[name].inner)} inner ones, classes {streams[name].classes}")
     if smoke:
         for s in streams.values():  # nothing but fit recordings: the last one of every person is the validation
@@ -588,13 +638,13 @@ def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
             held = np.isin(t["recording"][s.fit], last)
             s.inner = s.fit[held & np.isin(t["phase"][s.fit], cfg["stream"]["inner_phases_ms"][:1])]
             s.fit, s.d.shown = s.fit[~held], s.d.pool
-    parents = lineage(inv, streams["NOD"].d, origin, out, seed)
+    parents = lineage(inv, streams["NOD"].d, origin, out, seed, info, views)
     unit = units(streams, lab.run.model.dino_scale.detach(), seed)
     torch.manual_seed(1000 * seed + 87)
     loop = Loop(unit, cfg["model"]).to(lab.run.dev)
     used = streams if not nod_only else {"NOD": streams["NOD"]}
     key = {"parents": parents["digest"], "T": origin["THINGS"]["sha256"], "N": origin["NOD"]["sha256"], "configuration": digest(cfg), "seed": seed, "units": digest({k: digest(v.flatten().tolist()) for k, v in unit.state_dict().items()}),
-           "code": [sha256_file(Path(f)) for f in (__file__, training.__file__, network.__file__, simple.__file__)]}
+           "code": [sha256_file(Path(f)) for f in (training.__file__, network.__file__)] + [digest(inspect.getsource(f)) for f in (Stream, units, unroll, objective, play, judged, guarded, validate, rank, plan, dropped, train, copies, simple.Things, simple.Nod, simple.scores, simple.reduced)]}  # a change of the report keeps the trainings
     limit, count = (12, 2) if smoke else (0, None)
     one, two = (plan(used, cfg, count or cfg["train"]["epochs"][k], a, seed, limit) for k, a in (("E1", 1), ("E2", 0)))
     _log(f"steps per epoch: E1 {[len(e) for e in one]}, E2 {[len(e) for e in two]}")

@@ -34,7 +34,8 @@ class Fake(r.Stream):
         self.name, self.dev, self.signal = "X", CPU, signal
         self.table = {"prior": np.where(np.arange(n) < 25, np.arange(n), np.arange(n) - 25), "end": 500 + 100 * np.arange(n), "person": np.zeros(n, int)}
         self.map = torch.randn(100, 768, generator=torch.Generator().manual_seed(5)) / 10
-        self.model = SimpleNamespace(tokens=lambda x, who: x @ self.map, read=read)
+        self.models = [SimpleNamespace(tokens=lambda x, who: x @ self.map, read=read), SimpleNamespace(tokens=lambda x, who: -x @ self.map, read=lambda t: tuple(2 * v for v in read(t)))]
+        self.fold = np.zeros(n, int)
         self.d = SimpleNamespace(windows=lambda rows: torch.stack([self.signal[:, (e - 500) // 5 : e // 5] for e in self.table["end"][rows]]), person=lambda m, rows: torch.zeros(len(rows), dtype=torch.long))
 
 
@@ -86,3 +87,16 @@ def test_a_play_returns_the_order_of_its_rows(net):
     s = Fake(signal())
     o = r.play(net, s, np.arange(40), "fusion", GATES, width=2)
     torch.testing.assert_close(o["d"].float(), run(net, s, np.arange(40), 40, "fusion", GATES), atol=5e-3, rtol=1e-2)
+
+
+def test_every_row_is_answered_by_its_own_model():
+    s = Fake(signal())
+    s.fold[::3] = 1
+    rows = np.array([4, 3, 9, 5, 0])
+    x = s.d.windows(rows)
+    for what, given in (("tokens", (x, torch.zeros(5))), ("read", (x @ s.map,))):
+        got = s.ask(rows, what, *given)
+        for i, r in enumerate(rows):
+            one = getattr(s.models[s.fold[r]], what)(*(v[i : i + 1] for v in given))
+            for a, b in zip(got, one if isinstance(one, tuple) else (one,)):
+                torch.testing.assert_close(a[i : i + 1], b, atol=1e-4, rtol=1e-4)
