@@ -27,14 +27,17 @@ def test_subsets_never_mix_images_or_the_two_kinds():
 
 
 def test_noise_correlation_ignores_what_the_image_causes():
-    rng, n, d, rho = np.random.default_rng(1), 400, 200, 0.7
-    signal = rng.normal(size=(n, 1, d))
-    e = rng.normal(size=(3, n, 2, d))
-    a, b = signal + e[0], signal + rho * e[0] + np.sqrt(1 - rho**2) * e[1]  # two windows of two presentations
-    dot = lambda x, y, i, j: (x[:, i] * y[:, j]).sum(1)  # noqa: E731
-    pairs = {"ab": (a, b), "aa": (a, a), "bb": (b, b)}
-    r = rp.noise_correlation({k: dot(x, y, 0, 0) for k, (x, y) in pairs.items()}, {k: dot(x, y, 0, 1) for k, (x, y) in pairs.items()})
-    assert abs(r["mean"] - rho) < 0.03 and r["low"] < rho < r["high"]
+    n, d, rho, covered = 400, 200, 0.7, 0
+    for seed in range(8):
+        rng = np.random.default_rng(seed)
+        signal, e = rng.normal(size=(n, 1, d)), rng.normal(size=(2, n, 2, d))
+        a, b = signal + e[0], signal + rho * e[0] + np.sqrt(1 - rho**2) * e[1]  # two windows of two presentations
+        pairs = {"ab": (a, b), "aa": (a, a), "bb": (b, b)}
+        same, repeat = ({k: (x[:, 0] * y[:, j]).sum(1) for k, (x, y) in pairs.items()} for j in (0, 1))
+        r = rp.noise_correlation(same, repeat)
+        assert abs(r["mean"] - rho) < 0.03
+        covered += r["low"] < rho < r["high"]
+    assert covered >= 5  # a 95% interval may miss now and then
 
 
 def test_independent_windows_between_one_and_all():
