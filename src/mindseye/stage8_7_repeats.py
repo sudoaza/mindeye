@@ -65,6 +65,11 @@ def longer_choice(gain: float, longer_minus_before: Mapping[str, Mapping[str, fl
     return gain >= LONGER and longer_minus_before["pairwise @ aligned"]["low"] > -0.01
 
 
+def accumulation_allowed(fused: Mapping[str, float], later: Mapping[str, float]) -> bool:
+    """Learning to accumulate (8.7D) needs a decoder: 55% with all updates of a presentation together, and later updates above chance."""
+    return fused["mean"] >= 0.55 and later["low"] > 0.5
+
+
 # ---------------------------------------------------------------------------
 # Two complementary blind forms
 # ---------------------------------------------------------------------------

@@ -526,6 +526,8 @@ SIMPLER = 0.05  # J within which the smaller model is preferred
 class Joint:
     """Training of the multi-query student on rows of the fit split. A state is everything that a later block continues."""
 
+    ages: Mapping[int, float] = VARIED  # trained timings and their shares
+
     def __init__(self, lab: s85.Lab, out: Path) -> None:
         self.lab, self.dir, dev = lab, out / "joint", lab.run.dev
         self.dir.mkdir(exist_ok=True)
@@ -613,7 +615,7 @@ class Joint:
     @cached_property
     def eeg(self) -> torch.Tensor:
         """`[row, timing, 63, 100]` windows of the fit rows."""
-        return torch.stack([s84.cut(self.lab.run, self.fit, a).half() for a in VARIED], 1).to(self.lab.run.dev)  # stored in half precision
+        return torch.stack([s84.cut(self.lab.run, self.fit, a).half() for a in self.ages], 1).to(self.lab.run.dev)  # stored in half precision
 
     @cached_property
     def validation_eeg(self) -> list[torch.Tensor]:
@@ -699,7 +701,7 @@ class Joint:
         path, m, schedule, epochs = self.dir / f"{name}.pt", state["student"], state["schedule"], EPOCHS[number]
         key = digest({"name": name, "seed": seed, "weights": dict(weights), "epochs": epochs, "rows": len(self.fit["image"]), "split": self.lab.split_report["digest"], "entry": state_digest(m), "peaks": PEAKS, "halved": halved, "taper": taper})
         order = presentation_schedule(self.fit["image"], self.fit["subject"], epochs, BATCH, 100 * seed + number)
-        when = timing_schedule(order.shape, VARIED, 100 * seed + number)
+        when = timing_schedule(order.shape, self.ages, 100 * seed + number)
         each, now_weights, audit = len(order) // epochs, dict(weights), Audit()
         generator = torch.Generator()
         saved = load_checkpoint(path, key, generator)

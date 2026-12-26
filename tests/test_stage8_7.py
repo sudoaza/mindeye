@@ -50,6 +50,8 @@ def test_rules():
     assert rp.query_choice({"pairwise @ off-center": d(-0.001), "4x4 @ off-center": d(0.001)}) == 8
     assert rp.longer_choice(0.2, {"pairwise @ aligned": d(-0.005)}) and not rp.longer_choice(0.05, {"pairwise @ aligned": d(0.0)}) and not rp.longer_choice(0.2, {"pairwise @ aligned": d(-0.02)})
 
+    assert rp.accumulation_allowed({"mean": 0.56}, d(0.501)) and not rp.accumulation_allowed({"mean": 0.56}, d(0.499)) and not rp.accumulation_allowed({"mean": 0.54}, d(0.51))
+
 
 def test_forms_are_complementary_and_balanced():
     ids = [(i % 2, i) for i in range(64)]
@@ -95,3 +97,11 @@ def test_a_constant_query_acts_on_the_direct_projection_too():
     torch.testing.assert_close(full, same)  # the untrained residual is zero
     assert not torch.allclose(full, m(t, constant=(0, h[:, 0].mean(0)))["global"])
     torch.testing.assert_close(full, m(t, without=0)["global"])  # the old ablation leaves the main path as it is
+
+
+def test_a_spatial_term_without_weight_is_not_computed():
+    from mindseye.stage8_6_model import student_losses
+
+    x = torch.randn(4, 768)
+    space = {"mean": torch.zeros(768), "scale": torch.ones(768)}
+    assert set(student_losses({"global": x}, {"global": x}, space, {"global": 1.0})) == {"global"}

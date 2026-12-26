@@ -121,8 +121,9 @@ def l06_loss(pred_global: torch.Tensor, pred_grid: torch.Tensor, target: torch.T
 
 def student_losses(out: Mapping[str, torch.Tensor], y: Mapping[str, torch.Tensor], space: Mapping[str, Any], weights: Mapping[str, float]) -> dict[str, torch.Tensor]:
     """Weighted terms. A term without weight is not computed. `y['teacher']` is NaN in rows that the teacher does not cover."""
-    terms = {"global": sum(readout_losses(out["global"], y["global"], space["mean"], space["scale"]).values()),
-             "spatial": field_losses({4: out["grid"]}, y["field"], space["center"], space["energy"], {4: 1.0})["4x4"]}
+    terms = {"global": sum(readout_losses(out["global"], y["global"], space["mean"], space["scale"]).values())}
+    if weights.get("spatial"):
+        terms["spatial"] = field_losses({4: out["grid"]}, y["field"], space["center"], space["energy"], {4: 1.0})["4x4"]
     if weights.get("teacher"):
         on = torch.isfinite(y["teacher"]).all(1)
         far = 1 - F.cosine_similarity((out["global"] - space["mean"]) * space["scale"], (torch.where(on[:, None], y["teacher"], 0.0) - space["mean"]) * space["scale"], dim=1)
