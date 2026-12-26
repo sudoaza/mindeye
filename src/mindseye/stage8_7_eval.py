@@ -1,4 +1,4 @@
-"""Stage 8.7 — paired evidence: what another look, another update or a denser clock adds to one prediction."""
+"""Stage 8.7 — paired evidence: what another look, another update or a denser clock adds to one prediction, and the simple ways to use earlier predictions."""
 
 from __future__ import annotations
 
@@ -7,6 +7,8 @@ from math import comb, prod
 from typing import Callable, Iterable
 
 import numpy as np
+import torch
+import torch.nn.functional as F
 
 KINDS = ("same run", "across runs", "different participants")
 
@@ -50,4 +52,40 @@ def combine(image: np.ndarray, person: np.ndarray, recording: np.ndarray, k: int
     return np.array(rows, dtype=int).reshape(-1, k), np.array(groups, dtype=int)
 
 
-__all__ = ["KINDS", "combine"]
+# ---------------------------------------------------------------------------
+# Simple history: rows are the updates of whole states in order, `prior` counts the updates since the reset
+# ---------------------------------------------------------------------------
+
+
+def history(prior: np.ndarray, taps: int, rows: np.ndarray | None = None) -> np.ndarray:
+    """`[N, taps]` rows of the current and the earlier updates of the same state, -1 where there is none. For all updates or for `rows`."""
+    k, rows = np.arange(taps), np.arange(len(prior)) if rows is None else rows
+    return np.where(prior[rows, None] >= k, rows[:, None] - k, -1)
+
+
+def mix(x: torch.Tensor, valid: torch.Tensor, weight: torch.Tensor) -> torch.Tensor:
+    """Weighted mean over the second axis of `x [N, K, ...]`. The weights of valid taps are scaled to a sum of one; without any the current update is used."""
+    w = valid * weight
+    total = w.sum(1, keepdim=True)
+    first = F.one_hot(torch.zeros(len(x), dtype=torch.long, device=x.device), x.shape[1]).to(w)
+    w = torch.where(total > 0, w / total.clamp(min=1e-12), first)
+    return (x * w.reshape(*w.shape, *[1] * (x.ndim - 2))).sum(1)
+
+
+def ema(x: torch.Tensor, prior: np.ndarray, w: float) -> torch.Tensor:
+    """`(1 - w) current + w previous output`, started with the first update of every state."""
+    out, order = x.clone(), np.argsort(prior, kind="stable")
+    for at in np.split(order, np.flatnonzero(np.diff(prior[order])) + 1):
+        if len(at) and prior[at[0]] > 0:
+            k = torch.as_tensor(at, device=x.device)
+            out[k] = (1 - w) * x[k] + w * out[k - 1]
+    return out
+
+
+def switch_errors(pred: torch.Tensor, now: torch.Tensor, before: torch.Tensor) -> torch.Tensor:
+    """1 where a prediction is closer to the previous image than to the current one, one half in a tie."""
+    a, b = F.cosine_similarity(pred, now), F.cosine_similarity(pred, before)
+    return (b > a).double() + 0.5 * (a == b).double()
+
+
+__all__ = ["KINDS", "combine", "ema", "history", "mix", "switch_errors"]

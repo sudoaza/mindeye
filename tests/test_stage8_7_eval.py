@@ -28,3 +28,24 @@ def test_small_groups_are_complete_and_missing_cells_are_empty():
     assert len(combine(image, person, run, 2, "same run")[0]) == 2 and len(combine(image, person, run, 2, "across runs")[0]) == 8
     assert combine(image, person, run, 2, "different participants")[0].shape == (0, 2)
     assert combine(image, person, run, 4, "across runs")[0].shape == (0, 4)
+
+
+def test_simple_history_never_crosses_a_reset_and_never_reads_ahead():
+    import torch
+
+    from mindseye.stage8_7_eval import ema, history, mix, switch_errors
+
+    prior = np.array([0, 1, 2, 0, 1, 0])
+    past = history(prior, 3)
+    assert past.tolist() == [[0, -1, -1], [1, 0, -1], [2, 1, 0], [3, -1, -1], [4, 3, -1], [5, -1, -1]]
+    x = torch.tensor([[1.0], [2.0], [4.0], [10.0], [20.0], [7.0]])
+    taps, valid = x[torch.as_tensor(np.maximum(past, 0))], torch.as_tensor(past >= 0)
+    assert mix(taps, valid, torch.full((3,), 1 / 3))[:, 0].tolist() == pytest.approx([1, 1.5, 7 / 3, 10, 15, 7])
+    assert mix(taps, valid, torch.tensor([0.0, 1.0, 0.0]))[:, 0].tolist() == [1, 1, 2, 10, 10, 7]  # the last one, or the current one at a cold start
+    out = ema(x, prior, 0.5)
+    assert out[:, 0].tolist() == [1, 1.5, 2.75, 10, 15, 7]
+    later = x.clone()
+    later[2:] += 100
+    assert torch.equal(ema(later, prior, 0.5)[:2], out[:2])
+    a, b = torch.tensor([[1.0, 0.0]]), torch.tensor([[0.0, 1.0]])
+    assert [float(switch_errors(p, a, b)) for p in (a, b, a + b)] == [0.0, 1.0, 0.5]

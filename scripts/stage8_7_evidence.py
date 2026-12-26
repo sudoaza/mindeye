@@ -85,16 +85,16 @@ def preflight(joint: s86.Joint, inv: data.Inventory, out: Path, second: Path) ->
 
 @torch.no_grad()
 def inherited(joint: s86.Joint, inv: data.Inventory, out: Path) -> dict[str, Any]:
-    """Selection of B on rows that no training window of the parent C touches, against all rows. Seed 33 of every arm.
+    """Selection of B on rows that no training window of the parent C touches, and that no earlier training touches, against all rows. Seed 33 of every arm.
 
     A sensitivity analysis: these images already took part in the choice of epochs and rates, so nothing is chosen here. First every reloaded arm has to repeat the scores of its training run."""
-    touched, count = inv.inherited()
+    touched, ever, count = inv.inherited()
     known, whole = inv.rows["selection"], joint.val
     keys = lambda r: list(zip(*(np.asarray(r[k]).tolist() for k in ("subject", "rec", "onset", "image"))))  # noqa: E731
-    seen = {k: t for k, t in zip(keys(known), touched) if k[0] in (0, 1)}
+    seen = {k: t for k, t in zip(keys(known), np.stack([touched, ever], 1)) if k[0] in (0, 1)}
     if sorted(seen) != sorted(keys(whole)):
         raise ValueError("B was selected on other rows")
-    touched = np.array([seen[k] for k in keys(whole)])
+    touched, ever = np.stack([seen[k] for k in keys(whole)], 1)
     b = json.loads((out / "direct.json").read_text())
     arms, recorded = {"R0": joint.start(1, 33), "E86": joint.load(8, 33, inv.cfg["parents"]["E86"]["file"].removesuffix(".pt"), rates=False)}, {"R0": b["R0"]}
     joint.dir = out / "direct"
@@ -104,7 +104,7 @@ def inherited(joint: s86.Joint, inv: data.Inventory, out: Path) -> dict[str, Any
         if name != "E86":
             arms[name] = joint.load(1 if name == "B2q1" else 8, 33, r["checkpoint"], rates=False)
             arms[name]["student"].tied = name == "B2t"  # not part of the state dictionary
-    parts, values, replay = {"all": np.ones(len(touched), bool), "untouched": ~touched, "touched": touched}, {}, {}
+    parts, values, replay = {"all": np.ones(len(touched), bool), "untouched by C": ~touched, "untouched by every earlier training": ~ever, "touched by C": touched}, {}, {}
     for part, at in parts.items():
         joint.val = s85._take(whole, np.flatnonzero(at))
         joint.val_at = joint.lab.selection_bank.at(joint.val["image"])
