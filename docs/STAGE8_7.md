@@ -217,6 +217,8 @@ Identification, mean of three seeds, 12,447 updates of 476 images. "Held" is the
 - The gain is resolved for sub-02, +1.96 [0.88, 3.05], and not for sub-01, +1.00 [-0.12, 2.10].
 - Late confusions with the previous image fall by 1.84 points [-3.31, -0.42].
 
+**The table below and its conclusion are superseded.** Each earlier window got EEG from a different place, so the changed past was not one possible recording. The code now changes one uninterrupted 900 ms piece and then cuts it into windows (`--phase D --interventions`); the results have not been repeated yet.
+
 Changed inputs, seed 33, late, against the unchanged input. They are not results of a real stream.
 
 | Change | Direct | Five taps |
