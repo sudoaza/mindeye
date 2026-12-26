@@ -326,7 +326,7 @@ def _sheets(lab: s85.Lab, out: Path, order: Sequence[Any], blind: int, chosen: M
 
 @torch.no_grad()
 def replay(joint: Joint, out: Path) -> None:
-    """Updates every 100 ms on the clock of the recording, at all 20 phases of 5 ms. Events are joined after the inference: no detection without a trigger."""
+    """Updates every 100 ms on the clock of the recording, at all 20 phases of 5 ms. Only updates near a held-out event are computed: known onsets select them, nothing detects events."""
     m, lab = _manifest(joint, out), joint.lab
     run, bank, dev, arms = lab.run, lab.held_bank, lab.run.dev, _arms(joint, m["finalist"])
     split, wanted = ("train", ("train_fit", "unused")) if TINY else ("development", ("dev_select",))
@@ -348,15 +348,18 @@ def replay(joint: Joint, out: Path) -> None:
                 count["refused by signal quality"] += int((~good).sum())
                 start = start[good]
                 count["updates"] += len(start)
-                x = torch.from_numpy(np.stack([data.signals[r][:, a : a + WINDOW // 5] for a in start // 5])).float().to(dev)
-                p = {a: arm(x, torch.full((len(x),), i, device=dev)) for a, arm in arms.items()}
                 near, far = nearest_tick(onset, start + WINDOW, CENTRE, 50), nearest_event(onset, start + WINDOW, CENTRE, 100)
                 count["events without a near update, summed over phases"] += int((known & (near < 0)).sum())
                 e, t = np.flatnonzero(known & (near >= 0)), np.flatnonzero((far >= 0) & known[np.maximum(far, 0)])
+                used = np.unique(np.concatenate([near[e], t]))  # the fields of all updates of a recording do not fit on the GPU
+                if not len(used):
+                    continue
+                x = torch.from_numpy(np.stack([data.signals[r][:, a : a + WINDOW // 5] for a in start[used] // 5])).float().to(dev)
+                p = {a: arm(x, torch.full((len(x),), i, device=dev)) for a, arm in arms.items()}
                 for name, (tick, event) in {"near 50 ms": (near[e], e), "within 100 ms": (t, far[t])}.items():
                     if not len(tick):
                         continue
-                    j, at, d = torch.as_tensor(tick, device=dev), bank.at(image[event]), acc[name]
+                    j, at, d = torch.as_tensor(np.searchsorted(used, tick), device=dev), bank.at(image[event]), acc[name]
                     for k, v in {"image": at, "presentation": torch.as_tensor(i * 1_000_000 + ev[event], device=dev), "phase": torch.full((len(at),), phase, device=dev)}.items():
                         d.setdefault(k, []).append(v)
                     for a, (g, f) in p.items():
