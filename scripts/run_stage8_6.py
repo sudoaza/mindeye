@@ -41,7 +41,7 @@ from mindseye.stage7_10_spatial import dct15_to_spatial, spatial_to_dct15
 from mindseye.stage8_6_data import appearance, auroc, concept_labels, eligible, explained, positive_weight
 from mindseye.stage8_6_model import AUXILIARY, WEIGHTS, Student, l06_loss, student_losses
 from mindseye.stage8_6_scoring import LEGACY_STRENGTH, STRENGTHS, Probe, Setting, nested, one_presentation, passes, ranked, references, repeated_within_subject, selected, settings, time_grid
-from mindseye.stage8_6_training import BLOCK, PEAKS, Audit, GroupSchedule, acceptable, improvement
+from mindseye.stage8_6_training import BLOCK, Audit, GroupSchedule, acceptable, improvement
 from mindseye.stage8_7_stream import merged
 from mindseye.stage8_inmortal import finite
 from mindseye.stage8_readout import CENTRE, UNSEEN, VARIED, GlobalReadout, presentation_schedule, readout_losses, timing_schedule
@@ -571,10 +571,10 @@ class Joint:
         run, m = self.lab.run, state["student"]
         ubm, own = copy.deepcopy(run.frozen), copy.deepcopy(run.stack.affine)
         set_ubm_lora_trainable(ubm, True)
-        groups = m.groups() | {"lora": [p for n, p in ubm.backbone.named_parameters() if "lora_" in n]}
+        groups = state["schedule"].groups | {"lora": [p for n, p in ubm.backbone.named_parameters() if "lora_" in n]}
         if affine:
             groups["affine"] = [p for i in run.affine.tolist() for p in (own.delta_gamma[i], own.beta_params[i])]
-        schedule = GroupSchedule(groups)
+        schedule = GroupSchedule(groups, state["schedule"].peaks)
         schedule.load_state_dict(state["schedule"].state_dict())
         return self.mode({"student": m, "ubm": ubm, "affine": own, "schedule": schedule}, False)
 
@@ -705,11 +705,15 @@ class Joint:
 
     # -- one block --------------------------------------------------------------
 
+    def plan(self, number: int, seed: int) -> tuple[np.ndarray, int]:
+        """`[steps, batch]` rows and the number of epochs they are divided into. -1 is an empty place."""
+        return presentation_schedule(self.fit["image"], self.fit["subject"], EPOCHS[number], BATCH, 100 * seed + number), EPOCHS[number]
+
     def block(self, name: str, state: dict[str, Any], number: int, seed: int, weights: Mapping[str, float], *, halved: bool = False, taper: bool = False) -> dict[str, Any]:
         """Up to `EPOCHS[number]` passes. The best acceptable epoch is kept, or the entry if none is better. Continues an interrupted run."""
-        path, m, schedule, epochs = self.dir / f"{name}.pt", state["student"], state["schedule"], EPOCHS[number]
-        key = digest({"name": name, "seed": seed, "weights": dict(weights), "epochs": epochs, "rows": len(self.fit["image"]), "split": self.lab.split_report["digest"], "entry": state_digest(m), "peaks": PEAKS, "halved": halved, "taper": taper})
-        order = presentation_schedule(self.fit["image"], self.fit["subject"], epochs, BATCH, 100 * seed + number)
+        path, m, schedule = self.dir / f"{name}.pt", state["student"], state["schedule"]
+        order, epochs = self.plan(number, seed)
+        key = digest({"name": name, "seed": seed, "weights": dict(weights), "epochs": epochs, "rows": len(self.fit["image"]), "split": self.lab.split_report["digest"], "entry": state_digest(m), "peaks": schedule.peaks, "order": digest(order.tolist()), "halved": halved, "taper": taper})
         when = timing_schedule(order.shape, self.ages, 100 * seed + number)
         each, now_weights, audit = len(order) // epochs, dict(weights), Audit()
         generator = torch.Generator()
@@ -735,7 +739,7 @@ class Joint:
             shared = [p for k in ("attention", "lora", "affine") for p in schedule.groups.get(k, ()) if p.requires_grad]
             fade = 1 - 0.8 * min(1.0, (e + 1) / 4) if taper else 1.0
             for k in range(e * each, (e + 1) * each):
-                rows, age = (torch.as_tensor(v[k], device=self.lab.run.dev) for v in (order, when))
+                rows, age = (torch.as_tensor(v[k][order[k] >= 0], device=self.lab.run.dev) for v in (order, when))
                 x, y = self.batch(state, rows, age)
                 used = {n: w * (fade if n in AUXILIARY else 1.0) for n, w in now_weights.items() if w}
                 terms = student_losses(m(x, auxiliary=any(n in used for n in AUXILIARY)), y, self.space, used)

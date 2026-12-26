@@ -33,9 +33,8 @@ TICKS = (310, 410, 510, 610, 710)  # updates of one presentation, 100 ms apart
 _log = data._log
 
 
-def laboratory(args: argparse.Namespace) -> s86.Joint:
-    lab = s85.Lab(argparse.Namespace(**vars(args) | {"subjects": ["sub-01", "sub-02"], "smoke": True, "out_dir": s86.PARENT_DIR}))  # `smoke` means two subjects to the shared loader
-    return s86.Joint(lab, HOME)
+def laboratory(args: argparse.Namespace) -> s85.Lab:
+    return s85.Lab(argparse.Namespace(**vars(args) | {"subjects": ["sub-01", "sub-02"], "smoke": True, "out_dir": s86.PARENT_DIR}))  # `smoke` means two subjects to the shared loader
 
 
 @torch.no_grad()

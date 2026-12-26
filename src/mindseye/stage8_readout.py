@@ -33,9 +33,9 @@ class GlobalReadout(nn.Module):
         return self.projection(self.pool(tokens).float()).float()
 
 
-def readout_losses(pred: torch.Tensor, target: torch.Tensor, mean: torch.Tensor, scale: torch.Tensor, image: torch.Tensor | None = None) -> dict[str, torch.Tensor]:
+def readout_losses(pred: torch.Tensor, target: torch.Tensor, mean: torch.Tensor, scale: torch.Tensor, image: torch.Tensor | None = None, negatives: torch.Tensor | None = None) -> dict[str, torch.Tensor]:
     """Weighted terms in the space in which identification is scored. Rows of one image share a column if `image` names them; without it
-    every row has to show a different image. A target that is not finite is an error: rows without a target have to be left out before."""
+    every row has to show a different image. `negatives` are targets of further images that nobody in the batch saw. A target that is not finite is an error: rows without a target have to be left out before."""
     if not len(pred):
         raise ValueError("a loss needs at least one row with a target")
     if not torch.isfinite(target).all():
@@ -45,6 +45,8 @@ def readout_losses(pred: torch.Tensor, target: torch.Tensor, mean: torch.Tensor,
     if image is not None:
         ids, own = image.unique(return_inverse=True)
         columns = y[torch.full_like(ids, len(y)).scatter_reduce(0, own, torch.arange(len(y), device=y.device), "amin")]
+    if negatives is not None and len(negatives):
+        columns = torch.cat([columns, F.normalize((negatives.float() - mean) * scale, dim=1)])
     sim = p @ columns.T
     return {"cosine": 1 - (p * y).sum(1).mean(), "retrieval": RETRIEVAL_WEIGHT * F.cross_entropy(sim / TEMPERATURE, own)}
 

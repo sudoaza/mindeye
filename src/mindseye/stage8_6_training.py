@@ -22,8 +22,9 @@ def base(group: str) -> str:
 class GroupSchedule:
     """5% warmup when a group is unlocked, then its peak rate; half of it on a plateau. The third plateau freezes the group."""
 
-    def __init__(self, groups: Mapping[str, Sequence[nn.Parameter]]) -> None:
-        if unknown := {base(k) for k in groups} - PEAKS.keys():
+    def __init__(self, groups: Mapping[str, Sequence[nn.Parameter]], peaks: Mapping[str, float] = PEAKS) -> None:
+        self.peaks = dict(peaks)
+        if unknown := {base(k) for k in groups} - self.peaks.keys():
             raise ValueError(f"groups without a learning rate: {unknown}")
         self.groups = {k: list(v) for k, v in groups.items()}
         ids = [id(p) for v in self.groups.values() for p in v]
@@ -56,7 +57,7 @@ class GroupSchedule:
 
     def rate(self, name: str) -> float:
         s = self.state[name]
-        return self.scale * PEAKS[name] * 0.5 ** s["halvings"] * min(1.0, (s["steps"] + 1) / s["warmup"]) if self.on(name) else 0.0
+        return self.scale * self.peaks[name] * 0.5 ** s["halvings"] * min(1.0, (s["steps"] + 1) / s["warmup"]) if self.on(name) else 0.0
 
     def step(self) -> dict[str, float]:
         for g in self.adam.param_groups:

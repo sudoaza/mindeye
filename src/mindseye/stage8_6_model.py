@@ -30,7 +30,7 @@ class Student(nn.Module):
     standardized global prediction and of the native coefficients: the unit of the residuals. Auxiliary heads only shape the training.
     """
 
-    def __init__(self, c: GlobalReadout, s0: CoarseHead, queries: int, rms: tuple[float, float], semantics: int, appearance: int) -> None:
+    def __init__(self, c: GlobalReadout, s0: CoarseHead, queries: int, rms: tuple[float, float], semantics: int, appearance: int, tied: bool = False) -> None:
         super().__init__()
         if queries not in (1, 4, 8):
             raise ValueError(f"1, 4 or 8 queries, not {queries}")
@@ -51,14 +51,17 @@ class Student(nn.Module):
         self.l06_global, self.l06_down, self.l06_up = nn.Linear(DIM, DIM), nn.Linear(DIM, 128), nn.Linear(128, 16 * DIM)
         self.semantics, self.appearance = _auxiliary_head(semantics), _auxiliary_head(appearance)
         self.register_buffer("rms", torch.tensor(rms))
-        self.queries = queries
+        self.queries, self.tied = queries, tied  # tied: every slot holds the read of query 1, so only the width of the residual grows
 
     def pooled(self, tokens: torch.Tensor) -> torch.Tensor:
         """`[B, Q, 768]`. Missing electrodes are zero tokens and are masked, as in the parent."""
         query = self.first[None] if self.others is None else torch.cat([self.first[None], self.others])
         padding = ~(tokens.abs().amax(2) > 0)
         padding = padding & ~padding.all(1, keepdim=True)
-        return self.attention(query.expand(len(tokens), -1, -1), tokens, tokens, key_padding_mask=padding, need_weights=False)[0].float()
+        if self.tied:
+            query = query[:1]
+        h = self.attention(query.expand(len(tokens), -1, -1), tokens, tokens, key_padding_mask=padding, need_weights=False)[0].float()
+        return h.expand(-1, self.queries, -1) if self.tied else h
 
     def _read(self, h: torch.Tensor, k: int) -> torch.Tensor:
         """Query `k` of the first four; with eight, its mean with the partner in the second four; with one, always that one."""
@@ -121,7 +124,7 @@ def l06_loss(pred_global: torch.Tensor, pred_grid: torch.Tensor, target: torch.T
 
 def student_losses(out: Mapping[str, torch.Tensor], y: Mapping[str, torch.Tensor], space: Mapping[str, Any], weights: Mapping[str, float]) -> dict[str, torch.Tensor]:
     """Weighted terms. A term without weight is not computed. `y['teacher']` is NaN in rows that the teacher does not cover."""
-    terms = {"global": sum(readout_losses(out["global"], y["global"], space["mean"], space["scale"]).values())}
+    terms = {"global": sum(readout_losses(out["global"], y["global"], space["mean"], space["scale"], y.get("image"), y.get("negatives")).values())}
     if weights.get("spatial"):
         terms["spatial"] = field_losses({4: out["grid"]}, y["field"], space["center"], space["energy"], {4: 1.0})["4x4"]
     if weights.get("teacher"):

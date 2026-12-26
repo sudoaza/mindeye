@@ -4,6 +4,7 @@
     python scripts/run_stage8_7.py --config configs/stage8_7.json --phase A --inventory-only
     python scripts/run_stage8_7.py --config configs/stage8_7.json --phase A --preflight --second-copy /path/to/eight_s33_b3_continued_b4.pt
     python scripts/run_stage8_7.py --config configs/stage8_7.json --phase A --repeats
+    python scripts/run_stage8_7.py --config configs/stage8_7.json --phase B
 """
 
 from __future__ import annotations
@@ -19,8 +20,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def options() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--config", type=Path, required=True)
-    p.add_argument("--phase", required=True, choices=["A"])  # grows with the phases that exist
-    part = p.add_mutually_exclusive_group(required=True)
+    p.add_argument("--phase", required=True, choices=["A", "B"])  # grows with the phases that exist
+    part = p.add_mutually_exclusive_group()
     part.add_argument("--inventory-only", action="store_true")
     part.add_argument("--preflight", action="store_true")
     part.add_argument("--repeats", action="store_true")
@@ -37,6 +38,8 @@ def main() -> None:
     cfg = json.loads(o.config.read_text())
     if cfg["plan_sha256"] != sha256_file(ROOT / "docs/STAGE8_7_PLAN.md"):
         raise ValueError("the configuration belongs to another version of the plan")
+    if (o.phase == "A") != (o.inventory_only or o.preflight or o.repeats):
+        raise ValueError("phase A needs one of its three parts, the other phases take none")
     if o.preflight and not o.second_copy:
         raise ValueError("the reload test needs --second-copy")
     sys.argv = [sys.argv[0], "--phases", "inventory", "--out-dir", str(o.out_dir), "--scratch", str(o.scratch)]  # the older runners read the command line themselves
@@ -53,7 +56,13 @@ def main() -> None:
         return
     import stage8_7_evidence as evidence
 
-    joint = evidence.laboratory(args)
+    if o.phase == "B":
+        import stage8_7_direct as direct
+
+        joint = direct.Direct(evidence.laboratory(args), inv, args.out_dir)
+        direct.direct(joint, args.out_dir)
+        return
+    joint = evidence.s86.Joint(evidence.laboratory(args), evidence.HOME)
     if o.preflight:
         evidence.preflight(joint, inv, args.out_dir, o.second_copy)
     else:
