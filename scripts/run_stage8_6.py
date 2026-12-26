@@ -616,6 +616,16 @@ class Joint:
             t = (state["ubm"] or run.frozen).forward_tokens(x.float(), run.position[subject])
             return (state["affine"] or run.stack.affine)(t.unflatten(1, (63, -1)), run.affine[subject]).flatten(1, 2).float()
 
+    def _validation(self, state: Mapping[str, Any], i: int) -> torch.Tensor:
+        who = torch.as_tensor(self.val["subject"], device=self.lab.run.dev)
+        return torch.cat([self.encode(state, self.validation_eeg[i][s], who[s]) for s in s85._slices(len(who))])
+
+    @cached_property
+    def validation_tokens(self) -> list[torch.Tensor]:
+        """Tokens of the frozen encoder in the same batches as those of a trained one: rounding must not separate the arms."""
+        with torch.no_grad():
+            return [self._validation({"ubm": None, "affine": None}, i) for i in range(len(s85.PRIMARY))]
+
     @cached_property
     def subject(self) -> torch.Tensor:
         return torch.as_tensor(self.fit["subject"], device=self.lab.run.dev)
@@ -633,9 +643,9 @@ class Joint:
     def scores(self, state: Mapping[str, Any]) -> tuple[dict[str, float], dict[str, torch.Tensor]]:
         """Means that decide, and one value per image and measure."""
         lab, m, bank = self.lab, state["student"].eval(), self.lab.selection_bank
-        who, acc, outs = torch.as_tensor(self.val["subject"], device=lab.run.dev), [], []
+        acc, outs = [], []
         for i in range(len(s85.PRIMARY)):
-            t = lab.validation_tokens[i] if state["ubm"] is None else torch.cat([self.encode(state, self.validation_eeg[i][s], who[s]) for s in s85._slices(len(who))])
+            t = self.validation_tokens[i] if state["ubm"] is None else self._validation(state, i)
             parts = [m(t[s].float(), auxiliary=True) for s in s85._slices(len(t))]
             o = {k: torch.cat([p[k] for p in parts]) for k in parts[0]}
             g = o["global"] * lab.run.model.dino_scale[0] + lab.run.model.dino_mean[0]
@@ -757,7 +767,7 @@ def parity(joint: Joint, queries: int) -> float:
 def _queries(joint: Joint, state: Mapping[str, Any]) -> dict[str, Any]:
     """How different the queries are, what each one adds, and the time for one window."""
     lab, m = joint.lab, state["student"].eval()
-    t = lab.validation_tokens[1].float()
+    t = joint.validation_tokens[1].float()
     h = torch.cat([m.pooled(t[s]) for s in s85._slices(len(t))])
     u = torch.nn.functional.normalize(h - h.mean(0), dim=2)
     e = torch.linalg.eigvalsh(torch.einsum("nqd,npd->qp", u, u).double()).clamp(min=0)
