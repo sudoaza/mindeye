@@ -126,8 +126,8 @@ def student_losses(out: Mapping[str, torch.Tensor], y: Mapping[str, torch.Tensor
         terms["spatial"] = field_losses({4: out["grid"]}, y["field"], space["center"], space["energy"], {4: 1.0})["4x4"]
     if weights.get("teacher"):
         on = torch.isfinite(y["teacher"]).all(1)
-        far = 1 - F.cosine_similarity((out["global"] - space["mean"]) * space["scale"], (torch.where(on[:, None], y["teacher"], 0.0) - space["mean"]) * space["scale"], dim=1)
-        terms["teacher"] = (far * on).sum() / on.sum().clamp(min=1)
+        far = 1 - F.cosine_similarity((out["global"][on] - space["mean"]) * space["scale"], (y["teacher"][on] - space["mean"]) * space["scale"], dim=1)
+        terms["teacher"] = far.sum() / on.sum().clamp(min=1)
     if weights.get("l06"):
         terms["l06"] = l06_loss(out["l06 global"], out["l06 grid"], y["l06"])
     if weights.get("semantics"):

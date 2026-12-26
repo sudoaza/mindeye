@@ -42,6 +42,7 @@ from mindseye.stage8_6_data import appearance, auroc, concept_labels, eligible, 
 from mindseye.stage8_6_model import AUXILIARY, WEIGHTS, Student, l06_loss, student_losses
 from mindseye.stage8_6_scoring import LEGACY_STRENGTH, STRENGTHS, Probe, Setting, nested, one_presentation, passes, ranked, references, repeated_within_subject, selected, settings, time_grid
 from mindseye.stage8_6_training import BLOCK, PEAKS, Audit, GroupSchedule, acceptable, improvement
+from mindseye.stage8_7_stream import merged
 from mindseye.stage8_inmortal import finite
 from mindseye.stage8_readout import CENTRE, UNSEEN, VARIED, GlobalReadout, presentation_schedule, readout_losses, timing_schedule
 from mindseye.stage8_spatial import CoarseHead, bootstrap, by_image, expanded, field_losses, pooled, spatial_scores, state_digest, train_head
@@ -549,7 +550,7 @@ class Joint:
 
     def widen(self, more: s85.Rows) -> None:
         """Rows of further participants join the training. Their tokens do not fit on the GPU: all windows are encoded when used."""
-        lab, both = self.lab, {k: np.concatenate([self.fit[k], more[k]]) for k in ("subject", "rec", "onset", "image")}
+        lab, both = self.lab, merged(self.fit, more)
         extra = torch.cat([s84.apply(lab.c, lab.tokens(s85._take(more, np.arange(len(more["image"]))[s]), CENTRE)).float() for s in s85._slices(len(more["image"]), 4096)])
         self.fit, self.cached, self.teacher, self.y_at = both, False, torch.cat([self.teacher, extra]), lab.fit_bank.at(both["image"])
         for k in ("eeg", "subject"):
@@ -591,6 +592,12 @@ class Joint:
             out |= {"lora": {n: p for n, p in state["ubm"].backbone.named_parameters() if "lora_" in n}, "affine": state["affine"].state_dict()}
         return {k: {n: v.detach().cpu().clone() for n, v in d.items()} for k, d in out.items()}
 
+    @staticmethod
+    def training(schedule: GroupSchedule, audit: Audit, weights: Mapping[str, float], epoch: int, generator: torch.Generator) -> dict[str, Any]:
+        """Everything besides the weights that decides the next update: moments, rates, counters, loss weights and random states."""
+        rng = {"torch": torch.get_rng_state(), "cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else [], "generator": generator.get_state()}
+        return copy.deepcopy({"schedule": schedule.state_dict(), "audit": audit.state_dict(), "weights": dict(weights), "epoch": epoch, "rng": rng})
+
     def restore(self, state: Mapping[str, Any], saved: Mapping[str, Any]) -> None:
         state["student"].load_state_dict(saved["student"])
         if state["ubm"] is not None and "lora" in saved:
@@ -601,12 +608,14 @@ class Joint:
             state["affine"].load_state_dict(saved["affine"])
 
     def load(self, queries: int, seed: int, name: str, rates: bool = True) -> dict[str, Any]:
-        """The best weights of a finished block, with its rates and moments if the training goes on."""
+        """The best weights of a finished block. If the training goes on, also the rates and moments of that same epoch."""
         saved, state = torch.load(self.dir / f"{name}.pt", weights_only=True, map_location="cpu"), self.start(queries, seed)
         if "lora" in saved["best"]:
             state = self.adapted(state, "affine" in saved["schedule"]["state"])
         if rates:
-            state["schedule"].load_state_dict(saved["schedule"])
+            if "best_training" not in saved:
+                raise ValueError(f"{name} holds the optimizer of its last epoch only: start with a new one")
+            state["schedule"].load_state_dict(saved["best_training"]["schedule"])
         self.restore(state, saved["best"])
         return self.mode(state, False)
 
@@ -712,7 +721,7 @@ class Joint:
             s = judged(self.scores(state)[0])
             schedule.scale = 0.5 if halved else 1.0
             schedule.unlock([k for k in schedule.state if BLOCK[k] <= number and (k not in AUXILIARY or weights.get(k))], len(order))
-            saved = {"epoch": 0, "best": self.weights(state), "checks": [{"epoch": 0, "acceptable": True, **s}], "history": [], "seconds": 0.0}
+            saved = {"epoch": 0, "best": self.weights(state), "best_training": self.training(schedule, audit, now_weights, 0, generator), "checks": [{"epoch": 0, "acceptable": True, **s}], "history": [], "seconds": 0.0}
         else:
             self.restore(state, saved["now"])
             schedule.load_state_dict(saved["schedule"])
@@ -739,9 +748,10 @@ class Joint:
             self.mode(state, False)
             s = judged(self.scores(state)[0])
             s |= {"epoch": e + 1, "acceptable": acceptable(s, self.reference)}
+            events = schedule.observe(s)
             if s["acceptable"] and s["J"] > max(c["J"] for c in saved["checks"] if c["acceptable"]):
                 saved["best"] = self.weights(state)
-            events = schedule.observe(s)
+                saved["best_training"] = self.training(schedule, audit, now_weights, e + 1, generator)
             saved["checks"].append(s | {"events": events})
             saved |= {"epoch": e + 1, "now": self.weights(state), "schedule": schedule.state_dict(), "audit": audit.state_dict(), "weights": now_weights, "seconds": saved["seconds"] + time.time() - t0}
             saved["memory_gb"] = torch.cuda.max_memory_allocated() / 2**30
@@ -749,6 +759,7 @@ class Joint:
             _log(f"{name}, epoch {e + 1}: J {s['J']:+.3f}, global {100 * s['global']:.2f} / {100 * s['global aligned']:.2f}, 4x4 {s['spatial']:.4f} / {s['spatial aligned']:.4f}, "
                  f"AUROC {s['semantics']:.3f}, R2 {s['appearance']:.3f}{'' if s['acceptable'] else ', aligned loss'} {events or ''}, {time.time() - t0:.0f} s")
         self.restore(state, saved["best"])
+        schedule.load_state_dict(saved["best_training"]["schedule"])  # the next block continues this epoch, not the last one
         used = max((c for c in saved["checks"] if c["acceptable"]), key=lambda c: c["J"])
         final, values = self.scores(state)
         heads = self.last_heads
@@ -867,6 +878,8 @@ def join(lab: s85.Lab, names: Sequence[str]) -> dict[str, dict[str, np.ndarray]]
     if set(names) - set(FURTHER):
         raise PermissionError(f"participants that may not be opened: {set(names) - set(FURTHER)}")
     run, args, ages = lab.run, lab.args, sorted({*VARIED, *UNSEEN})
+    if again := set(names) & set(run.names):
+        raise ValueError(f"participants that are already in the runtime: {sorted(again)}")
     roles, own = s712.image_roles(args), {}
     for name in names:
         i, at = len(run.names), run.stack.affine.index_for_subject(name)

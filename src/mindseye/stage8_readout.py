@@ -33,11 +33,20 @@ class GlobalReadout(nn.Module):
         return self.projection(self.pool(tokens).float()).float()
 
 
-def readout_losses(pred: torch.Tensor, target: torch.Tensor, mean: torch.Tensor, scale: torch.Tensor) -> dict[str, torch.Tensor]:
-    """Weighted terms in the space in which identification is scored. Every row has to show a different image."""
+def readout_losses(pred: torch.Tensor, target: torch.Tensor, mean: torch.Tensor, scale: torch.Tensor, image: torch.Tensor | None = None) -> dict[str, torch.Tensor]:
+    """Weighted terms in the space in which identification is scored. Rows of one image share a column if `image` names them; without it
+    every row has to show a different image. A target that is not finite is an error: rows without a target have to be left out before."""
+    if not len(pred):
+        raise ValueError("a loss needs at least one row with a target")
+    if not torch.isfinite(target).all():
+        raise FloatingPointError("a required target is not finite")
     p, y = (F.normalize((v.float() - mean) * scale, dim=1) for v in (pred, target))
-    sim = p @ y.T
-    return {"cosine": 1 - sim.diagonal().mean(), "retrieval": RETRIEVAL_WEIGHT * F.cross_entropy(sim / TEMPERATURE, torch.arange(len(p), device=p.device))}
+    own, columns = torch.arange(len(p), device=p.device), y
+    if image is not None:
+        ids, own = image.unique(return_inverse=True)
+        columns = y[torch.full_like(ids, len(y)).scatter_reduce(0, own, torch.arange(len(y), device=y.device), "amin")]
+    sim = p @ columns.T
+    return {"cosine": 1 - (p * y).sum(1).mean(), "retrieval": RETRIEVAL_WEIGHT * F.cross_entropy(sim / TEMPERATURE, own)}
 
 
 def presentation_schedule(image: np.ndarray, subject: np.ndarray, epochs: int, batch: int, seed: int) -> np.ndarray:

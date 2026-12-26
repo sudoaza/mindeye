@@ -215,7 +215,8 @@ def evaluate(joint: Joint, out: Path) -> None:
         values = {a: {f"{k} @ {p}": by_image(torch.stack([q[i][k] for i in idx])[:, on], at[on], n) for k in SHOWN for p, idx in panel.items()} for a, q in acc.items() if label == "all" or "," not in a}
         if label == "all":
             for a, d in hard.items():
-                values[a] |= {f"{k} @ {p}": torch.stack([v[i] for i in idx]).nanmean(0) for k, v in d.items() for p, idx in panel.items()}
+                rowwise = {f"{k} @ {p}": torch.stack([v[i] for i in idx]).nanmean(0) for k, v in d.items() for p, idx in panel.items()}  # as published in Stage 8.6: rows are the unit
+                values[a] |= rowwise | {f"{k}, by image": by_image(v, at, n) for k, v in rowwise.items()}
         report["results"][label] = {"rows": int(on.sum()), "images": len(at[on].unique())} | s85.compare(values, pairs)
     draw = np.random.default_rng(s80.SEED).integers(0, len(at), 5000), torch.as_tensor(np.random.default_rng(s80.SEED + 1).integers(1, n, 5000), device=dev)
     report["5,000 pairs"] = {}
@@ -260,7 +261,8 @@ def render(joint: Joint, out: Path) -> None:
     key, (order, sheet, chosen) = presentations, panel(rows)
     pictures: dict[str, dict[Any, torch.Tensor]] = {}
     acc: dict[str, dict[str, list[torch.Tensor]]] = {}
-    spread: dict[str, float] = {}
+    spread: dict[str, float] = {}  # one timing, one noise seed, as published
+    every: dict[str, list[float]] = {}
     for age in s85.PRIMARY:
         keep, x = np.array([chosen.get(k) == age for k in key(rows)]), None
         parts: dict[tuple[str, str, str], list[torch.Tensor]] = {}
@@ -281,9 +283,11 @@ def render(joint: Joint, out: Path) -> None:
                 pictures.setdefault(a, {}).update(zip([w for w, on in zip(key(rows), keep) if on], v[0]))
             elif k == "convnext" and s == STAGE and age == CENTRE:
                 spread[a] = s85.diversity(v[0][0])
+            if k == "convnext" and s == STAGE:
+                every.setdefault(a, []).extend(s85.diversity(t[0]) for t in v)
             if k in FEATURES:
                 acc.setdefault(a, {}).setdefault(f"{s}|{k}", []).append(torch.cat(v))
-    report: dict[str, Any] = {"schema": "stage8_6_render_v1", "zero_sealed_access": True, "rows": len(stim), "gallery": n, "gains": m["gains"], "seeds": s85.RENDER_SEEDS, "diversity": spread, "results": {}}
+    report: dict[str, Any] = {"schema": "stage8_6_render_v1", "zero_sealed_access": True, "rows": len(stim), "gallery": n, "gains": m["gains"], "seeds": s85.RENDER_SEEDS, "diversity": spread, "diversity, all timings and seeds": {a: {"mean": float(np.mean(v)), "each": v} for a, v in every.items()}, "results": {}}
     pairs = [(a, "R0") for a in m["arms"] if a != "R0"] + [("neural", CONTROL), ("neural", "neural, matched")]
     for label, on in s85.cohorts(lab, rows).items():
         on = torch.as_tensor(on)

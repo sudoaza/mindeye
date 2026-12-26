@@ -11,6 +11,7 @@ PEAKS = {"queries": 2e-4, "adapter": 1e-4, "semantics": 3e-4, "appearance": 3e-4
 BLOCK = {"queries": 1, "adapter": 1, "semantics": 1, "appearance": 1, "l06": 1, "attention": 2, "projection": 2, "ridge": 2, "lora": 3, "affine": 3}
 PLATEAU = {"projection": ("global", 0.002, 3), "ridge": ("spatial", 0.0005, 4), "semantics": ("semantics", 0.002, 3), "appearance": ("appearance", 0.002, 3), "l06": ("l06", 0.001, 3)} | {
     k: ("J", 0.01, 4) for k in ("queries", "attention", "adapter", "lora", "affine")}
+CLIP = {"lora": 0.25}  # every other group is clipped to a norm of 1
 PRIMARY_TERMS = ("global", "spatial", "teacher")
 
 
@@ -60,12 +61,16 @@ class GroupSchedule:
     def step(self) -> dict[str, float]:
         for g in self.adam.param_groups:
             g["lr"] = self.rate(base(g["name"]))
-        norm = float(nn.utils.clip_grad_norm_([p for ps in self.groups.values() for p in ps if p.grad is not None], 1.0, error_if_nonfinite=True))
+        norms = {}
+        for k in self.state:  # one large group must not shrink the steps of the others
+            own = [p for name, ps in self.groups.items() if base(name) == k for p in ps if p.grad is not None]
+            if own:
+                norms[k] = float(nn.utils.clip_grad_norm_(own, CLIP.get(k, 1.0), error_if_nonfinite=True))
         self.adam.step()
         self.adam.zero_grad(set_to_none=True)
         for k, s in self.state.items():
             s["steps"] += self.on(k)
-        return {"norm": norm}
+        return norms
 
     def observe(self, metrics: Mapping[str, float]) -> dict[str, str]:
         """After every validation. Returns what happened to which group."""

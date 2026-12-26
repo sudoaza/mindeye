@@ -340,10 +340,9 @@ class State:
                    z(DIM, 16, 16) if image else z(0), z(N_DINO, DIM), z(N_ELECTRODES, DIM), z(N_DINO, DIM))
 
     def reset(self, mask: torch.Tensor) -> "State":
-        """Forget selected sequences completely: values and validity."""
-        keep = ~mask
-        return State(self.valid & keep, *(
-            getattr(self, f.name) * keep.view(-1, *[1] * (getattr(self, f.name).ndim - 1)) for f in fields(self)[1:]))
+        """Forget selected sequences completely: values and validity. A NaN is forgotten too, which a product with zero would keep."""
+        clear = lambda v: v.masked_fill(mask.view(-1, *[1] * (v.ndim - 1)), 0.0)  # noqa: E731
+        return State(self.valid & ~mask, *(clear(getattr(self, f.name)) for f in fields(self)[1:]))
 
     def select(self, index: torch.Tensor) -> "State":
         return State(*(getattr(self, f.name)[index] for f in fields(self)))
