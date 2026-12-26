@@ -71,6 +71,8 @@ def training_presentations(run: s80.Runtime, ages: Sequence[int] = (PEAK,), marg
             inside |= (ev.rec == s.rec) & (start >= s.start) & (stop <= s.stop)
         for r in np.unique(ev.rec):
             at = np.flatnonzero(allowed & inside & (ev.rec == r))
+            if not len(at):
+                continue  # a held recording: its signal is not needed
             good = at[np.logical_and.reduce([window_quality(data.signals[int(r)], 5 * np.round((ev.onset[at] + a - WINDOW) / 5).astype(int)) for a in ages])]
             out += [(i, int(r), int(ev.onset[j]), int(ev.image[j]), int(ev.role[j])) for j in good]
     return dict(zip(("subject", "rec", "onset", "image", "role"), np.array(out).T))
