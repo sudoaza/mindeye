@@ -1,0 +1,235 @@
+{
+  "appearance": {
+    "blue-yellow": {
+      "mean": 10.078784942626953,
+      "sd": 12.901552200317383
+    },
+    "contrast": {
+      "mean": 21.121774673461914,
+      "sd": 5.829888820648193
+    },
+    "detail in the center": {
+      "mean": 0.07552935928106308,
+      "sd": 0.13361084461212158
+    },
+    "edge density": {
+      "mean": 0.2889917194843292,
+      "sd": 0.17665526270866394
+    },
+    "high frequencies": {
+      "mean": -2.573827028274536,
+      "sd": 0.35881611704826355
+    },
+    "horizontal change": {
+      "mean": -2.57724928855896,
+      "sd": 0.4015713930130005
+    },
+    "lightness": {
+      "mean": 52.963844299316406,
+      "sd": 13.287644386291504
+    },
+    "low frequencies": {
+      "mean": -1.5484505891799927,
+      "sd": 0.32568293809890747
+    },
+    "middle frequencies": {
+      "mean": -2.140552282333374,
+      "sd": 0.3052178919315338
+    },
+    "red-green": {
+      "mean": 3.6242659091949463,
+      "sd": 8.774771690368652
+    },
+    "saturation": {
+      "mean": 18.219520568847656,
+      "sd": 11.826574325561523
+    },
+    "symmetry": {
+      "mean": 0.26838430762290955,
+      "sd": 0.26818975806236267
+    },
+    "texture": {
+      "mean": -2.167222738265991,
+      "sd": 0.3177224397659302
+    },
+    "vertical change": {
+      "mean": -2.5224571228027344,
+      "sd": 0.3860085904598236
+    }
+  },
+  "fit": {
+    "animal": {
+      "no": 5535,
+      "unknown": 1976,
+      "yes": 724
+    },
+    "animate": {
+      "no": 6833,
+      "unknown": 525,
+      "yes": 877
+    },
+    "clothing": {
+      "no": 5132,
+      "unknown": 2526,
+      "yes": 577
+    },
+    "container": {
+      "no": 5290,
+      "unknown": 2526,
+      "yes": 419
+    },
+    "electronic device": {
+      "no": 5410,
+      "unknown": 2526,
+      "yes": 299
+    },
+    "food": {
+      "no": 5022,
+      "unknown": 1976,
+      "yes": 1237
+    },
+    "furniture": {
+      "no": 5592,
+      "unknown": 2526,
+      "yes": 117
+    },
+    "human_body": {
+      "no": 6106,
+      "unknown": 1976,
+      "yes": 153
+    },
+    "manufactured": {
+      "no": 1697,
+      "unknown": 210,
+      "yes": 6328
+    },
+    "musical instrument": {
+      "no": 5579,
+      "unknown": 2526,
+      "yes": 130
+    },
+    "natural": {
+      "no": 5340,
+      "unknown": 961,
+      "yes": 1934
+    },
+    "plant": {
+      "no": 6046,
+      "unknown": 1976,
+      "yes": 213
+    },
+    "sports equipment": {
+      "no": 5497,
+      "unknown": 2526,
+      "yes": 212
+    },
+    "tool": {
+      "no": 5822,
+      "unknown": 1976,
+      "yes": 437
+    },
+    "vehicle": {
+      "no": 6018,
+      "unknown": 1976,
+      "yes": 241
+    }
+  },
+  "meaning": "concept membership, not visible content; blank entries of the tables are unknown",
+  "schema": "stage8_6_labels_v1",
+  "source": {
+    "file": "things_concept_annotations.csv",
+    "sha256": "f74b3dcad380ba64d25a3bb0ba932291db3e689af2a6e28885ed8c2669de16d7"
+  },
+  "used": [
+    "animate",
+    "animal",
+    "human_body",
+    "natural",
+    "manufactured",
+    "food",
+    "tool",
+    "plant",
+    "clothing",
+    "electronic device",
+    "container"
+  ],
+  "validation": {
+    "animal": {
+      "no": 498,
+      "unknown": 177,
+      "yes": 39
+    },
+    "animate": {
+      "no": 608,
+      "unknown": 45,
+      "yes": 61
+    },
+    "clothing": {
+      "no": 449,
+      "unknown": 214,
+      "yes": 51
+    },
+    "container": {
+      "no": 462,
+      "unknown": 214,
+      "yes": 38
+    },
+    "electronic device": {
+      "no": 471,
+      "unknown": 214,
+      "yes": 29
+    },
+    "food": {
+      "no": 438,
+      "unknown": 177,
+      "yes": 99
+    },
+    "furniture": {
+      "no": 481,
+      "unknown": 214,
+      "yes": 19
+    },
+    "human_body": {
+      "no": 515,
+      "unknown": 177,
+      "yes": 22
+    },
+    "manufactured": {
+      "no": 138,
+      "unknown": 21,
+      "yes": 555
+    },
+    "musical instrument": {
+      "no": 487,
+      "unknown": 214,
+      "yes": 13
+    },
+    "natural": {
+      "no": 490,
+      "unknown": 66,
+      "yes": 158
+    },
+    "plant": {
+      "no": 511,
+      "unknown": 177,
+      "yes": 26
+    },
+    "sports equipment": {
+      "no": 485,
+      "unknown": 214,
+      "yes": 15
+    },
+    "tool": {
+      "no": 498,
+      "unknown": 177,
+      "yes": 39
+    },
+    "vehicle": {
+      "no": 522,
+      "unknown": 177,
+      "yes": 15
+    }
+  },
+  "visible_content": "not annotated: no local annotator is stored, and no human audit exists",
+  "zero_sealed_access": true
+}

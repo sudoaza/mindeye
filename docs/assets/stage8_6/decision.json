@@ -1,0 +1,57 @@
+{
+  "decision": "R0 for images, neural model as research checkpoint",
+  "image gate": {
+    "S1": {
+      "checks": {
+        "aligned ConvNeXt": false,
+        "both participants": true,
+        "diversity": true,
+        "layout": true,
+        "off-center ConvNeXt": false,
+        "top 10": true
+      },
+      "passed": false
+    },
+    "neural": {
+      "checks": {
+        "aligned ConvNeXt": false,
+        "both participants": true,
+        "diversity": true,
+        "layout": false,
+        "off-center ConvNeXt": true,
+        "top 10": true
+      },
+      "passed": false
+    },
+    "neural, matched": {
+      "checks": {
+        "aligned ConvNeXt": true,
+        "both participants": true,
+        "diversity": true,
+        "layout": false,
+        "off-center ConvNeXt": true,
+        "top 10": true
+      },
+      "passed": false
+    }
+  },
+  "neural gate": {
+    "gains": {
+      "global": false,
+      "spatial": true
+    },
+    "guards": {
+      "aligned global": true,
+      "aligned spatial": true
+    },
+    "p after Holm": {
+      "global": 0.0007998400319936012,
+      "spatial": 0.0007998400319936012
+    },
+    "passed": true
+  },
+  "recognition": "pending: no human answers",
+  "renderer": "R0 is kept",
+  "schema": "stage8_6_result_v1",
+  "zero_sealed_access": true
+}

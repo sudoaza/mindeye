@@ -1,0 +1,88 @@
+{
+  "RMS on calibration images": {
+    "R0": [
+      0.26359203457832336,
+      0.02186068892478943
+    ],
+    "S1": [
+      0.26359203457832336,
+      0.02226107195019722
+    ],
+    "neural": [
+      0.250506192445755,
+      0.02179877832531929
+    ]
+  },
+  "arms": [
+    "R0",
+    "S1",
+    "neural",
+    "neural, matched"
+  ],
+  "finalist": {
+    "auxiliary": [],
+    "checkpoint": "eight_s33_b3_continued_b4",
+    "participants": "eight participants",
+    "queries": 8,
+    "seed": 33
+  },
+  "frozen": "9ef55858e8b123d9fe903a1dc4bc50435bf1ccc0479d6c06a71e2b4c26ceccd2",
+  "gains": {
+    "R0": [
+      1.194129467010498,
+      17.191665649414062
+    ],
+    "S1": [
+      1.194129467010498,
+      16.882459914851463
+    ],
+    "neural": [
+      1.194129467010498,
+      17.191665649414062
+    ],
+    "neural, matched": [
+      1.2565079237607482,
+      17.24049161160155
+    ]
+  },
+  "gallery": "all scoreable dev_select images",
+  "primary contrasts": {
+    "image": "neural - R0, ConvNeXt pairwise after DiT and RAE, off-center",
+    "neural": "neural - R0, pairwise and 4x4 cosine, off-center"
+  },
+  "render_seeds": [
+    20261222,
+    20261223,
+    20261224
+  ],
+  "renderer": {
+    "R1": {
+      "g": 1.194129467010498,
+      "s": 17.191665649414062,
+      "strength": 0.2
+    },
+    "note": "the calibration kept R0, so one renderer is compared"
+  },
+  "schema": "stage8_6_decision_v1",
+  "split": "967a78180a0884224d212127fb532bf4bbc04057b2e916e6ef936c8f70639ca3",
+  "stress_ms": [
+    435,
+    585
+  ],
+  "thresholds": {
+    "image": "gain of 1 point with the lower bound above 0, positive in both participants, lower bounds of aligned ConvNeXt, DINO top 10 and layout above -0.01, diversity above 0.9 of R0",
+    "neural": "2 points of identification or 0.005 of cosine, Holm over both, aligned identification lower bound above -1 point, aligned cosine loss at most 0.002"
+  },
+  "timings_ms": [
+    510,
+    470,
+    495,
+    525,
+    550
+  ],
+  "weights": {
+    "eight_s33_b3_continued_b4": "66d5ccf51ee46665b1d3daa740855c9b5e3b38bcbacbfb1a1d95d06be1f1dcd8"
+  },
+  "written": "2026-12-26T05:06:23Z",
+  "zero_sealed_access": true
+}

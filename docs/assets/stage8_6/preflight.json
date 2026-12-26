@@ -1,0 +1,100 @@
+{
+  "counts": {
+    "calibration images": 225,
+    "fit images": 8235,
+    "fit rows": 15635,
+    "held images": 261,
+    "held rows": 303,
+    "validation images": 714
+  },
+  "frozen": "9ef55858e8b123d9fe903a1dc4bc50435bf1ccc0479d6c06a71e2b4c26ceccd2",
+  "noise_levels": {
+    "0.1": [
+      0.43496447801589966,
+      0.3596910834312439,
+      0.26720720529556274,
+      0.15084856748580933,
+      0.0
+    ],
+    "0.2": [
+      0.633974552154541,
+      0.5500813722610474,
+      0.43496447801589966,
+      0.26720720529556274,
+      0.0
+    ],
+    "0.35": [
+      0.788608968257904,
+      0.7114804983139038,
+      0.5950791835784912,
+      0.39916419982910156,
+      0.0
+    ],
+    "0.5": [
+      0.8738679885864258,
+      0.8060858845710754,
+      0.6978304982185364,
+      0.49742257595062256,
+      0.0
+    ]
+  },
+  "parent": {
+    "gains": {
+      "global": 1.194129467010498,
+      "spatial": 17.191665649414062
+    },
+    "readout": "C x10 seed 33",
+    "sha256": "49803a989a51c73b537371c9f3356ea37077931b96299c3d274d3c996e24380d"
+  },
+  "schema": "stage8_6_preflight_v1",
+  "split": {
+    "calibration": {
+      "by_role": {
+        "train_fit": 0,
+        "unused": 369
+      },
+      "by_subject": [
+        144,
+        225
+      ],
+      "images": 225,
+      "rows": 369
+    },
+    "calibration_images": 256,
+    "calibration_rows_overlapping_validation": 90,
+    "digest": "967a78180a0884224d212127fb532bf4bbc04057b2e916e6ef936c8f70639ca3",
+    "fit": {
+      "by_role": {
+        "train_fit": 14737,
+        "unused": 898
+      },
+      "by_subject": [
+        9129,
+        6506
+      ],
+      "images": 8235,
+      "rows": 15635
+    },
+    "fit_rows_overlapping_after": 0,
+    "fit_rows_overlapping_before": 2595,
+    "validation": {
+      "by_role": {
+        "train_fit": 0,
+        "unused": 1258
+      },
+      "by_subject": [
+        509,
+        749
+      ],
+      "images": 714,
+      "rows": 1258
+    },
+    "validation_images": 714,
+    "validation_rows_with_fit_windows_in_their_60_s_scaling_history": 1249
+  },
+  "subjects": [
+    "sub-01",
+    "sub-02"
+  ],
+  "zero_sealed_access": true
+}
