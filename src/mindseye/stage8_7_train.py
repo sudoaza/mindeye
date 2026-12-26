@@ -88,9 +88,10 @@ def gallery(own: torch.Tensor, pool: torch.Tensor, size: int, seed: Sequence[int
     return torch.cat([ids, rest[torch.as_tensor(np.sort(pick), device=rest.device)]])
 
 
-def task_loss(glob: torch.Tensor, grid: torch.Tensor, at: torch.Tensor, columns: torch.Tensor, targets: Mapping[str, torch.Tensor], energy: float, weight: torch.Tensor) -> dict[str, torch.Tensor]:
+def task_loss(glob: torch.Tensor, grid: torch.Tensor, at: torch.Tensor, columns: torch.Tensor, targets: Mapping[str, torch.Tensor], energy: float, weight: torch.Tensor, total: float | None = None) -> dict[str, torch.Tensor]:
     """`G` and `0.35 S` of the plan, 6.1, as weighted means over the rows. `glob [B, 768]` and `grid [B, 16, 768]` have the fit means removed, as have
-    `targets["glob"]` and `targets["grid"]`; `at` and `columns` are rows of the targets, and every image of the batch is one of the columns."""
+    `targets["glob"]` and `targets["grid"]`; `at` and `columns` are rows of the targets, and every image of the batch is one of the columns.
+    `total` is the weight that a step holds on average: with it a presentation counts the same in a full and in a sparse step. Without it the step is a mean."""
     y, s = targets["glob"][at].float(), targets["grid"][at].float()
     if not (torch.isfinite(y).all() and torch.isfinite(s).all()):
         raise FloatingPointError("a required target is not finite")
@@ -98,7 +99,7 @@ def task_loss(glob: torch.Tensor, grid: torch.Tensor, at: torch.Tensor, columns:
     own = torch.searchsorted(order, at)
     if not len(at) or len(order.unique()) != len(order) or not torch.equal(order[own.clamp(max=len(order) - 1)], at):
         raise ValueError("the loss needs rows, and a gallery of different images that contains all of theirs")
-    w, glob, grid = weight.float() / weight.float().sum(), glob.float(), grid.float()
+    w, glob, grid = weight.float() / (weight.float().sum() if total is None else total), glob.float(), grid.float()
     sim = F.normalize(glob, dim=1, eps=1e-6) @ F.normalize(targets["glob"][order].float(), dim=1, eps=1e-6).T
     g = 1 - F.cosine_similarity(glob, y, dim=1, eps=1e-6) + 0.25 * F.cross_entropy(sim / 0.07, own, reduction="none")
     f = 1 - F.cosine_similarity(grid.flatten(1), s.flatten(1), dim=1, eps=1e-6) + 0.10 * (grid - s).square().mean((1, 2)) / max(energy, 1e-6)

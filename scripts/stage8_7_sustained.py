@@ -360,10 +360,11 @@ def adapt(model: Direct, s: Sustained, people: Sequence[int], sampler: str, seed
             continue  # a later pass may unlock another group
         model.train(True)
         total: dict[str, float] = {}
+        expected = sum(float(w.sum()) for _, w in steps) / len(steps)  # presentations per optimizer step
         for k, (rows, weight) in enumerate(steps):
             at = torch.as_tensor(s.table["image"][rows], device=s.dev)
             glob, grid = model.read(model.tokens(s.windows(rows), torch.as_tensor(s.table["person"][rows], device=s.dev)))
-            terms = task_loss(glob, grid, at, gallery(at, s.pool, BATCH, (seed, e, k)), s.bank, s.energy, torch.as_tensor(weight, device=s.dev))
+            terms = task_loss(glob, grid, at, gallery(at, s.pool, BATCH, (seed, e, k)), s.bank, s.energy, torch.as_tensor(weight, device=s.dev), expected)
             loss = sum(terms.values())
             if not torch.isfinite(loss):
                 raise FloatingPointError(f"epoch {e}, step {k}: {terms}")
@@ -374,7 +375,7 @@ def adapt(model: Direct, s: Sustained, people: Sequence[int], sampler: str, seed
         now, _ = check(model, s, inner)
         now |= {"epoch": e, "J": (now["global"] - base["global"]) / 0.02 + (now["spatial"] - base["spatial"]) / 0.005,
                 "acceptable": now["pairwise, early"] >= base["pairwise, early"] - cfg["C"]["max_early_loss"] and now["spatial"] >= base["spatial"] - cfg["B"]["J"]["aligned_spatial_loss"]}
-        now |= {"events": schedule.observe(now), "loss": total, "updates": len(steps)}
+        now |= {"events": schedule.observe(now), "loss": total, "updates": len(steps), "presentations per step": expected, "images per step": float(np.mean([len(np.unique(s.table["image"][r])) for r, _ in steps]))}
         rank = lambda c: (round(c["global"], 4), round(c["spatial"], 5), -c["epoch"])  # noqa: E731
         if now["acceptable"] and rank(now) > max(rank(c) for c in checks if c["acceptable"]):
             best = model.weights()

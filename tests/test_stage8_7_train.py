@@ -84,3 +84,14 @@ def test_the_task_loss_is_the_formula_of_the_plan_and_equals_the_old_loss():
     y["glob"][9] = torch.nan
     with np.testing.assert_raises(FloatingPointError):
         task_loss(g, s, at, columns, y, 2.0, one)
+
+
+def test_a_presentation_counts_the_same_in_sparse_and_full_steps():
+    torch.manual_seed(1)
+    y, one = {"glob": torch.randn(40, 768), "grid": torch.randn(40, 16, 768)}, torch.ones(6)
+    g, s, at, columns = torch.randn(6, 768), torch.randn(6, 16, 768), torch.arange(6), torch.arange(40)
+    whole = task_loss(g, s, at, columns, y, 1.0, one, 3.0)
+    parts = [task_loss(g[k], s[k], at[k], columns, y, 1.0, one[k], 3.0) for k in (slice(0, 1), slice(1, 6))]
+    for n in whole:
+        torch.testing.assert_close(parts[0][n] + parts[1][n], whole[n])
+        torch.testing.assert_close(whole[n], 2 * task_loss(g, s, at, columns, y, 1.0, one)[n])
