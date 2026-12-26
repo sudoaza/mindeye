@@ -340,3 +340,13 @@ def test_scoring_switches_every_dropout_off():
     for on in (True, False):
         s86.Joint.mode(state, on)
         assert all(m.training == on for k in ("student", "ubm") for m in state[k].modules())
+
+
+def test_a_block_that_stopped_early_is_not_trained_again(tmp_path, monkeypatch):
+    monkeypatch.setitem(s86.EPOCHS, 1, 3)
+    monkeypatch.setattr(GroupSchedule, "observe", lambda self, s: [self.freeze(k) for k in self.state] and {})
+    histories = []
+    for _ in range(2):
+        joint = SmallJoint(tmp_path)
+        histories.append([c["epoch"] for c in joint.block("b", joint.start(1, 33), 1, 33, s86._loss_weights(()))["checks"]])
+    assert histories == [[0, 1], [0, 1]]

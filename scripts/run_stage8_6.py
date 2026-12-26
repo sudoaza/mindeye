@@ -700,6 +700,8 @@ class Joint:
             audit.load_state_dict(saved["audit"])
             now_weights = saved["weights"]
         for e in range(saved["epoch"], epochs):
+            if not any(schedule.on(k) for k in schedule.state if k not in AUXILIARY):
+                break  # everything is frozen; also true when a finished block is read again
             t0 = time.time()
             self.mode(state, True)
             shared = [p for k in ("attention", "lora", "affine") for p in schedule.groups.get(k, ()) if p.requires_grad]
@@ -727,8 +729,6 @@ class Joint:
             save_checkpoint(path, key, generator, {k: v for k, v in saved.items() if k not in ("run_digest", "rng")})
             _log(f"{name}, epoch {e + 1}: J {s['J']:+.3f}, global {100 * s['global']:.2f} / {100 * s['global aligned']:.2f}, 4x4 {s['spatial']:.4f} / {s['spatial aligned']:.4f}, "
                  f"AUROC {s['semantics']:.3f}, R2 {s['appearance']:.3f}{'' if s['acceptable'] else ', aligned loss'} {events or ''}, {time.time() - t0:.0f} s")
-            if not any(schedule.on(k) for k in schedule.state if k not in AUXILIARY):
-                break
         self.restore(state, saved["best"])
         used = max((c for c in saved["checks"] if c["acceptable"]), key=lambda c: c["J"])
         final, values = self.scores(state)
