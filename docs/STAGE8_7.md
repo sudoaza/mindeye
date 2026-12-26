@@ -1,6 +1,16 @@
 # Stage 8.7: can a live EEG stream improve its own reconstruction?
 
-Status: phases A to C are done, D is running, E to H are open. R0 stays the default. The plan is `docs/STAGE8_7_PLAN.md`, the history of the work is `docs/assets/stage8_7/ledger.jsonl`. All values below come from inner images; nothing outer or sealed was read.
+Status: phases A to D are done, E to H have not started. R0 stays the default. The plan is `docs/STAGE8_7_PLAN.md`, the history of the work is `docs/assets/stage8_7/ledger.jsonl`. All values below come from inner images; nothing outer or sealed was read.
+
+## Summary so far
+
+The main question, whether a learned recurrent state helps, is not answered yet. It is the subject of E.
+
+- **Direct model:** T is the best THINGS model. Its gain over R0 holds on images whose EEG no earlier training touched. Its small gain in identification over E86 does not.
+- **Clock:** updating every 100 ms instead of every 500 ms gives +14.8 points when the onset is unknown.
+- **Longer viewing:** after training on NOD, EEG after 625 ms can be read above chance.
+- **Simple averaging on NOD:** +1.48 points [0.72, 2.26] over the direct late prediction, from EEG outside the current window. Against holding the 510 ms prediction the gain is not resolved: +1.05 [-0.81, 2.92].
+- **Simple averaging on THINGS:** no gain. Images change too fast.
 
 ## Phase A
 
@@ -72,7 +82,28 @@ C, the parent of R0 and of every arm in B, was trained on sub-01 and 02 in Stage
 - R0 and all arms share this parent, so differences between them are less exposed than absolute scores. That is an expectation, not a result.
 - E86 was also trained in Stage 8.6 on 6,848 rows of sub-04 to 09 that share samples with inner windows. Models that continue E86, T among them, inherit this.
 
-`--phase A --inherited` runs after C. It scores all arms on the 234 rows untouched by C and on 203 rows (189 images) untouched by every training before B. It stops if a reloaded arm does not repeat its recorded scores. These images already took part in the choice of epochs and rates, so this is a sensitivity analysis: **T stays fixed whatever it shows.**
+### Scores on untouched rows
+
+`--phase A --inherited`, seed 33 (`inherited.json`). Every reloaded arm repeats its recorded scores to within 1.9e-7. These images already took part in the choice of epochs and rates, so this is a sensitivity analysis and **T stays fixed**.
+
+| J minus R0 | All, 714 images | Untouched by C, 219 | Untouched by every training before B, 189 |
+|---|---|---|---|
+| E86 | +2.69 [2.12, 3.25] | +3.08 [1.95, 4.20] | +2.96 [1.84, 4.17] |
+| B1a | +2.87 | +3.03 | +2.96 |
+| B1b | +2.89 | +3.13 | +3.10 |
+| **T** | **+3.04 [2.49, 3.60]** | **+3.27 [2.14, 4.40]** | **+3.25 [2.14, 4.46]** |
+| B2q1 | +2.32 | +2.64 | +2.56 |
+| B2q8 | +2.65 | +2.89 | +2.81 |
+
+| Off-center, T minus E86 | All | Untouched by C | Untouched by every training before B |
+|---|---|---|---|
+| Identification, points | +0.29 [0.09, 0.49] | -0.14 [-0.51, 0.22] | -0.04 [-0.43, 0.34] |
+| 4x4 cosine | +0.0010 [0.0007, 0.0013] | +0.0013 [0.0006, 0.0019] | +0.0015 [0.0008, 0.0023] |
+| J | +0.34 [0.21, 0.47] | +0.19 [-0.07, 0.44] | +0.29 [0.01, 0.57] |
+
+- The gains over R0 do not depend on the shared samples: T identifies +1.76 [0.67, 2.85] and +2.08 [0.92, 3.24] points better on the two untouched subsets.
+- What T adds to E86 on untouched rows is a small gain in the spatial field, not in identification. The subsets are small, so a gain of the size seen on all rows cannot be excluded.
+- T has the highest J in every subset.
 
 ### Trainings before Stage 8
 
@@ -160,6 +191,63 @@ Inner runs of NOD, 472 images in the paired panel, 2,360 pairs. Identification; 
 - The number of steps matters more than the sampler: equal steps minus one pass is +5.4 points late [2.8, 8.0]. With equal steps the stream is 2.5 points worse late [-4.0, -1.0]; it sees about 10 images per step instead of 127.
 - N was best at epoch 15 or 16 of 16, so the limit of 16 epochs may have ended the training early.
 
+## Phase D
+
+Fixed rules that combine the last predictions of N (NOD) and T (THINGS), without a new network (`history.json`). The taps are five learned weights.
+
+### NOD
+
+Identification, mean of three seeds, 12,447 updates of 476 images. "Held" is the direct 510 ms prediction, kept until 810 ms.
+
+| Rule | Early | Late | Late minus direct | 810 ms minus held |
+|---|---|---|---|---|
+| Direct | 55.35% | 55.09% | | -0.82 [-3.04, 1.50] |
+| Last | 53.69% | 55.67% | +0.58 [-0.22, 1.40] | -0.30 [-2.35, 1.71] |
+| Mean of 2 | 55.05% | 56.12% | +1.03 [0.55, 1.49] | +0.17 [-1.97, 2.35] |
+| Mean of 3 | 54.27% | 56.67% | +1.58 [0.73, 2.42] | +1.14 [-0.77, 3.06] |
+| Mean of 5 | 52.67% | 56.36% | +1.26 [-0.05, 2.61] | +1.19 [-0.14, 2.47] |
+| EMA 0.25 | 55.31% | 55.84% | +0.75 [0.46, 1.03] | -0.01 [-2.14, 2.25] |
+| EMA 0.5 | 54.73% | 56.38% | +1.29 [0.63, 1.97] | +0.78 [-1.13, 2.75] |
+| EMA 0.75 | 53.43% | 55.93% | +0.84 [-0.42, 2.14] | +0.57 [-1.04, 2.17] |
+| **Five taps** | 54.47% | 56.57% | **+1.48 [0.72, 2.26]** | +1.05 [-0.81, 2.92] |
+
+- **Chosen: five taps**, the same on all three seeds. A rule may lose at most 1 point early; on seed 33 this excluded the means of 3 and 5.
+- Averaging beats the direct late prediction. No rule is resolved against holding 510 ms, and the plan does not accept a win over late direct alone as accumulation.
+- The price is early: five taps lose 0.88 points [-1.76, -0.00].
+- The gain is resolved for sub-02, +1.96 [0.88, 3.05], and not for sub-01, +1.00 [-0.12, 2.10].
+- Late confusions with the previous image fall by 1.84 points [-3.31, -0.42].
+
+Changed inputs, seed 33, late, against the unchanged input. They are not results of a real stream.
+
+| Change | Direct | Five taps |
+|---|---|---|
+| Newest 100 ms from another time | -2.13 [-3.68, -0.56] | -0.86 [-1.78, 0.07] |
+| Newest 100 ms frozen | -1.47 [-2.90, -0.03] | -0.58 [-1.39, 0.25] |
+| History only from samples of the current window | | -1.36 [-2.56, -0.14] |
+
+Without earlier EEG the taps keep +0.25 [-0.83, 1.37] over direct. The gain therefore comes from EEG outside the current window, not from smoothing the same samples.
+
+### THINGS
+
+6,000 updates of 587 images, update nearest to 510 ms. Direct: 72.36%.
+
+| Rule | Minus direct |
+|---|---|
+| Five taps | -0.11 [-0.27, 0.06] |
+| EMA 0.25 | -0.34 [-0.71, 0.02] |
+| Mean of 2 | -2.73 [-3.53, -1.97] |
+| Mean of 3 | -5.58 [-6.82, -4.44] |
+| Last | -10.92 [-12.32, -9.54] |
+
+**Chosen: direct.** Holding a prediction raises confusions with the previous image by 14.4 points [12.2, 16.6].
+
+### What E has to beat
+
+| Data | Comparator |
+|---|---|
+| NOD | five taps, and the held 510 ms prediction |
+| THINGS | direct |
+
 ## What each data set is for
 
 | | THINGS | NOD |
@@ -169,3 +257,10 @@ Inner runs of NOD, 472 images in the paired panel, 2,360 pairs. Identification; 
 | Not used for | claims about long recurrence | |
 
 Long recurrence is therefore selected and judged on NOD, and NOD carries the main recurrence experiment. Its held runs are whole: every one gives a span of more than 16 updates.
+
+## Open
+
+- E to H: learned gates and recurrence, image feedback, joint adaptation, latency, lock and evaluation. The outer runs of NOD stay closed until the lock.
+- The stream sampler of C was weaker late than single windows. E trains on streams and may inherit this handicap.
+- Seed 33 of T, of N and of the other main models is on the volume. Seeds 34 and 35 and the NOD target file are only on the disk of the stopped pod `871gmownj004fg`; it must not be terminated before they are copied.
+- The full test suite has to run again after the last code change of the stage.
