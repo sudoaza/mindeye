@@ -59,14 +59,17 @@ def common(a: Sequence[Interval], b: Sequence[Interval]) -> int:
     return length(a) - length(minus(a, b))
 
 
-def divide(length: int, valid_from: int, forbidden: Iterable[Interval], inner: Iterable[Interval], trained: Iterable[Interval] = ()) -> dict[str, list[Interval]]:
-    """Whole intervals of one recording for `inner` and `fit`. Forbidden samples belong to nobody, and the inner context wins over fit.
-    `trained` are windows on which a direct model was trained: an inner state must not hold any of their samples, also not as history."""
-    legal = minus([(valid_from, length // DECIMATION * DECIMATION)], union(forbidden))
-    fit = minus(legal, union(inner))
-    seen = union(trained)
-    parts = {"fit": fit, "inner": minus(minus(legal, fit), seen)}
-    if common(parts["fit"], parts["inner"]) or common(parts["inner"], seen) or any(common(v, union(forbidden)) for v in parts.values()):
+def divide(length: int, valid_from: int, forbidden: Iterable[Interval], held: Mapping[str, Iterable[Interval]], trained: Iterable[Interval] = ()) -> dict[str, list[Interval]]:
+    """Whole intervals of one recording for every role in `held`, and the rest as `fit`. Forbidden samples belong to nobody; an earlier role wins over a later one,
+    and all of them over fit. `trained` are windows on which a parent was trained: no held state may contain any of their samples, also not as history."""
+    outside, seen = union(forbidden), union(trained)
+    left, parts = minus([(valid_from, length // DECIMATION * DECIMATION)], outside), {}
+    for name, wanted in held.items():
+        rest = minus(left, union(wanted))
+        parts[name], left = minus(minus(left, rest), seen), rest
+    parts["fit"] = left
+    names = list(parts)
+    if any(common(parts[a], parts[b]) for k, a in enumerate(names) for b in names[k + 1 :]) or any(common(v, outside) for v in parts.values()) or any(common(parts[k], seen) for k in held):
         raise ValueError("roles share samples of a recording")
     return parts
 

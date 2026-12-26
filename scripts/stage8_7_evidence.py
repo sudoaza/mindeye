@@ -84,6 +84,35 @@ def preflight(joint: s86.Joint, inv: data.Inventory, out: Path, second: Path) ->
 
 
 @torch.no_grad()
+def inherited(joint: s86.Joint, inv: data.Inventory, out: Path) -> dict[str, Any]:
+    """Selection of B on rows that no training window of the parent C touches, against all rows. Seed 33 of every arm."""
+    touched, count = inv.inherited()
+    rows = s85._take(inv.rows["selection"], np.flatnonzero(np.isin(inv.rows["selection"]["subject"], (0, 1))))
+    touched = touched[np.isin(inv.rows["selection"]["subject"], (0, 1))]
+    b = json.loads((out / "direct.json").read_text())
+    arms = {"R0": joint.start(1, 33), "E86": joint.load(8, 33, inv.cfg["parents"]["E86"]["file"].removesuffix(".pt"), rates=False)}
+    joint.dir = out / "direct"
+    for name in b["mean J"]:
+        if name != "E86":
+            arms[name] = joint.load(1 if name == "B2q1" else 8, 33, b["arms"][f"{name}, seed 33"]["checkpoint"], rates=False)
+    parts, values = {"all": np.ones(len(touched), bool), "untouched": ~touched, "touched": touched}, {k: {} for k in ("all", "untouched", "touched")}
+    for name, state in arms.items():
+        for part, at in parts.items():
+            joint.val = s85._take(rows, np.flatnonzero(at))
+            joint.val_at = joint.lab.selection_bank.at(joint.val["image"])
+            for k in ("validation_eeg", "validation_tokens"):
+                joint.__dict__.pop(k, None)
+            values[part][name] = joint.scores(state)[1]
+    pick = ("pairwise @ off-center", "pairwise @ aligned", "4x4 @ off-center", "4x4 @ aligned")
+    j = lambda v, r: float((v[pick[0]] - r[pick[0]]).nanmean() / 0.02 + (v[pick[2]] - r[pick[2]]).nanmean() / 0.005)  # noqa: E731
+    report = {"schema": "stage8_7_inherited_v1", "zero_sealed_access": True, "counts": count, "J, seed 33": {p: {n: j(v, d["R0"]) for n, v in d.items() if n != "R0"} for p, d in values.items()},
+              "scores": {p: {n: {k: bootstrap(v[k]) for k in pick} for n, v in d.items()} for p, d in values.items()}}
+    write_json(out / "inherited.json", s710._json_safe(report))
+    _log(f"inherited {count}; J {report['J, seed 33']}")
+    return report
+
+
+@torch.no_grad()
 def pixels(joint: s86.Joint, inv: data.Inventory, out: Path) -> dict[str, Any]:
     """What rounding does to a picture. One presentation of every inner image at 510 ms, one noise seed; E86 shows the size of a real difference."""
     lab, bank, dev, m = joint.lab, joint.lab.selection_bank, joint.lab.run.dev, joint.lab.run.model

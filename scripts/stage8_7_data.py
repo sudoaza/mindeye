@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 from functools import cached_property
@@ -23,6 +24,7 @@ from mindseye.cache import digest, write_json
 from mindseye.stage7_12_retention import EVAL_ROLES, ROLE
 from mindseye.stage8_7_stream import KEYS, common, divide, label, lengths, partition, quality, row_digest, ticks, union
 from mindseye.stage8_nod import UNCONFIRMED
+from mindseye.stage8_readout import presentation_schedule, timing_schedule
 from mindseye.stage8_spatial import hashed_order, nearest_tick, overlapping, window_union
 from mindseye.stage8_stream import WINDOW, Recordings, clean_spans, eval_recordings
 
@@ -92,9 +94,41 @@ class Inventory:
             raise ValueError("an image is in two roles")
         return out
 
+    @cached_property
+    def parent_windows(self) -> dict[tuple[int, int], list[tuple[int, int]]]:
+        """Every window that trained C, the parent of all arms, up to the epoch that was kept. Stage 8.4 drew them with a fixed seed, so they can be repeated.
+
+        That stage kept images for selection, but not the samples around them: fit windows could reach into windows of those images."""
+        run, folder = self.things, s80.W / "stage8_4"
+        report, saved = json.loads((folder / "train.json").read_text()), torch.load(folder / "readouts.pt", weights_only=True, map_location="cpu")["selection"]
+        p, kept = s84.split(argparse.Namespace(data={i: run.data[i] for i in (0, 1)}, spans={"train": {i: run.spans["train"][i] for i in (0, 1)}}))
+        fit, used = {k: v[~kept] for k, v in p.items()}, report["runs"][s85.PARENT]
+        order = presentation_schedule(fit["image"], fit["subject"], report["epochs"], report["batch"], used["seed"])
+        same = lambda a, b: sorted(zip(*(np.asarray(a[k]).tolist() for k in KEYS))) == sorted(zip(*(np.asarray(b[k]).tolist() for k in KEYS)))  # noqa: E731
+        if len(fit["image"]) != report["fit"]["presentations"] or len(order) != used["steps"] or not same({k: v[kept] for k, v in p.items()}, saved):
+            raise ValueError("the training of the parent C cannot be repeated from its seed")
+        age = np.array(list(s84.VARIED))[timing_schedule(order.shape, s84.VARIED, used["seed"])]
+        stop = len(order) // report["epochs"] * used["used"]["epoch"]
+        rows, age, out = order[:stop].ravel(), age[:stop].ravel(), {}
+        for i, r, a in {(int(fit["subject"][k]), int(fit["rec"][k]), 5 * round((int(fit["onset"][k]) + int(a) - WINDOW) / 5)) for k, a in zip(rows, age)}:
+            out.setdefault((i, r), []).append((a, a + WINDOW))
+        return out
+
+    def inherited(self) -> tuple[np.ndarray, dict[str, Any]]:
+        """Which selection rows of the first two participants share samples with a training window of C, at any scored timing."""
+        rows, seen = self.rows["selection"], self.parent_windows
+        mine = np.isin(rows["subject"], (0, 1))
+        cover = {k: union(v) for k, v in seen.items()}
+        shared = np.array([[common([(a, a + WINDOW)], cover.get((int(i), int(r)), [])) for age in s85.PRIMARY for a in [5 * round((int(o) + age - WINDOW) / 5)]] if m else [0] * len(s85.PRIMARY)
+                           for i, r, o, m in zip(rows["subject"], rows["rec"], rows["onset"], mine)])
+        touched = (shared > 0).any(1)
+        images = lambda m: set(rows["image"][m].tolist())  # noqa: E731
+        return touched, {"different windows that trained C": sum(map(len, seen.values())), "selection rows of these participants": int(mine.sum()), "of these that share samples": int(touched.sum()),
+                         "mean share of a touched window": float(shared[touched].mean() / WINDOW) if touched.any() else 0.0, "images": len(images(mine)), "images with an untouched row": len(images(mine & ~touched))}
+
     def streams(self) -> dict[tuple[int, int], dict[str, Any]]:
-        """Intervals of every open recording. An inner presentation takes its own context out of the fit intervals."""
-        run, out, every, fit = self.things, {}, np.concatenate(list(self.inner.values())), self.rows["fit"]
+        """Intervals of every open recording. A held presentation takes its own context out of the fit intervals; selection comes before calibration."""
+        run, out, every, fit, order = self.things, {}, np.concatenate(list(self.inner.values())), self.rows["fit"], ("selection", "calibration")
         ages = [int(a) for a in self.cfg["things"]["train_ages_ms"]]
         lo, hi = s85.CENTRE - WINDOW - 50 - HISTORY, s85.CENTRE + 50
         for i, d in run.data.items():
@@ -103,11 +137,10 @@ class Inventory:
                 at = d.rows[r]
                 on, role, image = ev.onset[at], ev.role[at], ev.image[at]
                 reserved = on[np.isin(role, [ROLE[k] for k in EVAL_ROLES])]
-                mine = on[np.isin(image, every)]
                 direct = fit["onset"][(fit["subject"] == i) & (fit["rec"] == r)]  # phase B reads these windows
-                trained = [(o + min(ages) - WINDOW - 5, o + max(ages) + 5) for o in direct]
-                out[i, r] = {"trained": trained, "signal": signal, "onset": on, "image": image, "parts": divide(signal.shape[1] * 5, s80.HISTORY_MS, [(o, o + RESPONSE["things"]) for o in reserved], [(o + lo, o + hi) for o in mine], trained),
-                             "wanted": {"fit": np.isin(role, [ROLE[k] for k in ("train_fit", "unused")]) & ~np.isin(image, every), "inner": np.isin(image, every)}}
+                trained = [(o + min(ages) - WINDOW - 5, o + max(ages) + 5) for o in direct] + self.parent_windows.get((i, r), [])  # and the parent C read these
+                out[i, r] = {"trained": trained, "signal": signal, "onset": on, "image": image, "parts": divide(signal.shape[1] * 5, s80.HISTORY_MS, [(o, o + RESPONSE["things"]) for o in reserved], {k: [(o + lo, o + hi) for o in on[np.isin(image, self.inner[k])]] for k in order}, trained),
+                             "wanted": {"fit": np.isin(role, [ROLE[k] for k in ("train_fit", "unused")]) & ~np.isin(image, every), **{k: np.isin(image, self.inner[k]) for k in order}}}
         return out
 
     # -- NOD --------------------------------------------------------------------
@@ -129,7 +162,7 @@ class Inventory:
             entry = {"role": role[r], "onset": onset, "image": images, "own": own}
             if role[r] != "outer":
                 signal = load_file(str(s80.W / f"stage8_1/nod/causal/{s}_{r:02d}.safetensors"))["x"].numpy()
-                entry |= {"signal": signal, "parts": divide(signal.shape[1] * 5, s80.HISTORY_MS, [(o, o + RESPONSE["nod"]) for o in onset[~own]], [])["fit"]}
+                entry |= {"signal": signal, "parts": divide(signal.shape[1] * 5, s80.HISTORY_MS, [(o, o + RESPONSE["nod"]) for o in onset[~own]], {})["fit"]}
             out[s, r] = entry
         return out
 
@@ -158,21 +191,21 @@ def inventory(inv: Inventory, out: Path) -> dict[str, Any]:
         "rows": {k: {"rows": len(v["image"]), "images": len(np.unique(v["image"])), "digest": row_digest(v), "by participant": people(v)} for k, v in rows.items()}, "lost": inv.lost,
         "pool of Stage 8.6": {"images": len(inv.old_images), "rows": int(np.isin(fit["image"], inv.old_images).sum()), "rows of the six further participants that shared samples with inner windows": inv.unpurged},
         "new images": len(new), "new rows": int(np.isin(fit["image"], new).sum()), "groups with at least": again, "held recordings, not read": {inv.names[k]: v for k, v in inv.things.held.items()}}
-    spans: dict[str, dict[str, Any]] = {"fit": {}, "inner": {}}
+    spans: dict[str, dict[str, Any]] = {"fit": {}, "selection": {}, "calibration": {}}
     streams, leak, seen = inv.streams(), 0, 0
     check = lambda v: {p: quality(v["signal"], p) for p in phases} if "signal" in v else {}  # noqa: E731
     with ThreadPoolExecutor(24) as pool:
         good, good_nod = (dict(zip(d, pool.map(check, d.values()))) for d in (streams, inv.nod_runs))
     for (i, r), s in streams.items():
-        leak += common(s["parts"]["fit"], s["parts"]["inner"])
-        seen += common(s["parts"]["inner"], union(s["trained"]))
+        leak += sum(common(s["parts"][a], s["parts"][b]) for a, b in (("fit", "selection"), ("fit", "calibration"), ("selection", "calibration")))
+        seen += sum(common(s["parts"][k], union(s["trained"])) for k in ("selection", "calibration"))
         for role in spans:
             total = spans[role].setdefault(inv.names[i], {})
             for phase in phases:
                 t, n = _count(s["parts"][role], good[i, r][phase], phase)
                 k = label(t, s["onset"], s["wanted"][role], cfg["things"]["stream_age_ms"], cfg["things"]["stream_tolerance_ms"])
                 _add(total, (n if phase == 0 else {}) | {"labelled ticks, all phases": int((k >= 0).sum()), "of these with three before": int(((k >= 0) & (t.prior >= 3)).sum())})
-    things |= {"streams": spans, "samples shared by fit and inner intervals": leak, "samples shared by training windows of the direct model and inner intervals": seen}
+    things |= {"streams": spans, "samples shared by two roles": leak, "samples shared by training windows of B or C and held intervals": seen, "selection rows that share samples with training windows of the parent C": inv.inherited()[1]}
     table: dict[str, dict[str, Any]] = {}
     for (s, r), e in inv.nod_runs.items():
         total = table.setdefault(s, {}).setdefault(e["role"], {})

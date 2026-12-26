@@ -27,6 +27,7 @@ def options() -> argparse.Namespace:
     part.add_argument("--preflight", action="store_true")
     part.add_argument("--repeats", action="store_true")
     part.add_argument("--pixels", action="store_true")
+    part.add_argument("--inherited", action="store_true", help="needs the report of B in the same --out-dir")
     p.add_argument("--second-copy", type=Path, help="another durable copy of E86, for the reload test")
     p.add_argument("--out-dir", type=Path, default=Path("/workspace/things-eeg2/stage8_7"))
     p.add_argument("--scratch", type=Path, default=Path("/workspace/things-eeg2/stage8_0"))
@@ -38,8 +39,8 @@ def main() -> None:
 
     o = options()
     cfg = load(o.config, ROOT / "docs/STAGE8_7_PLAN.md")
-    if (o.phase == "A") != (o.inventory_only or o.preflight or o.repeats or o.pixels):
-        raise ValueError("phase A needs one of its four parts, the other phases take none")
+    if (o.phase == "A") != (o.inventory_only or o.preflight or o.repeats or o.pixels or o.inherited):
+        raise ValueError("phase A needs one of its five parts, the other phases take none")
     if o.preflight and not o.second_copy:
         raise ValueError("the reload test needs --second-copy")
     sys.argv = [sys.argv[0], "--phases", "inventory", "--out-dir", str(o.out_dir), "--scratch", str(o.scratch)]  # the older runners read the command line themselves
@@ -70,6 +71,8 @@ def main() -> None:
     joint = evidence.s86.Joint(evidence.laboratory(args), evidence.HOME)
     if o.preflight:
         evidence.preflight(joint, inv, args.out_dir, o.second_copy)
+    elif o.inherited:
+        evidence.inherited(joint, inv, args.out_dir)
     elif o.pixels:
         evidence.pixels(joint, inv, args.out_dir)
     else:

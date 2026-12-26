@@ -17,9 +17,9 @@ def test_intervals_agree_with_a_mask_of_samples():
 
 
 def test_roles_never_share_a_sample_and_reserved_samples_belong_to_nobody():
-    parts = divide(20_000, 1_000, [(5_003, 5_503)], [(4_000, 6_000), (9_000, 9_900)])
-    assert parts["inner"] == [(4_000, 5_000), (5_505, 6_000), (9_000, 9_900)]
-    assert parts["fit"] == [(1_000, 4_000), (6_000, 9_000), (9_900, 20_000)]
+    parts = divide(20_000, 1_000, [(5_003, 5_503)], {"selection": [(4_000, 6_000), (9_000, 9_900)], "calibration": [(5_900, 6_400)]})
+    assert parts["selection"] == [(4_000, 5_000), (5_505, 6_000), (9_000, 9_900)] and parts["calibration"] == [(6_000, 6_400)]
+    assert parts["fit"] == [(1_000, 4_000), (6_400, 9_000), (9_900, 20_000)]
 
 
 @pytest.mark.parametrize("phase", [0, 35, 95])
@@ -65,6 +65,6 @@ def test_an_image_gets_its_highest_role_in_all_participants():
 
 def test_an_inner_state_holds_no_sample_of_a_training_window():
     trained = [(1000, 1600), (2503, 2797)]
-    plain, cut = (divide(6000, 0, [(4000, 4500)], [(1400, 3000)], t) for t in ((), trained))
-    assert common(plain["inner"], union(trained)) > 0 == common(cut["inner"], union(trained))
-    assert cut["fit"] == plain["fit"] and cut["inner"] == [(1600, 2500), (2800, 3000)]
+    plain, cut = (divide(6000, 0, [(4000, 4500)], {"selection": [(1400, 3000)]}, t) for t in ((), trained))
+    assert common(plain["selection"], union(trained)) > 0 == common(cut["selection"], union(trained))
+    assert cut["fit"] == plain["fit"] and cut["selection"] == [(1600, 2500), (2800, 3000)]
