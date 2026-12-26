@@ -688,6 +688,7 @@ def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
             s.fit, s.d.shown = s.fit[~held], s.d.pool
     parents = lineage(inv, streams["NOD"].d, origin, out, seed, info, views)
     unit = units(streams, lab.run.model.dino_scale.detach(), seed)
+    torch.cuda.empty_cache()  # 16 GB for a moment, a third of it later
     torch.manual_seed(1000 * seed + 87)
     loop = Loop(unit, cfg["model"]).to(lab.run.dev)
     used = streams if not nod_only else {"NOD": streams["NOD"]}

@@ -1,6 +1,6 @@
 # Stage 8.7: can a live EEG stream improve its own reconstruction?
 
-Status: phases A to D are done, E to H have not started. R0 stays the default. The plan is `docs/STAGE8_7_PLAN.md`, the history of the work is `docs/assets/stage8_7/ledger.jsonl`. All values below come from inner images; nothing outer or sealed was read.
+Status: phases A to D are done, E is running, F to H have not started. R0 stays the default. The plan is `docs/STAGE8_7_PLAN.md`, the history of the work is `docs/assets/stage8_7/ledger.jsonl`. All values below come from inner images; nothing outer or sealed was read.
 
 ## Summary so far
 
@@ -217,17 +217,31 @@ Identification, mean of three seeds, 12,447 updates of 476 images. "Held" is the
 - The gain is resolved for sub-02, +1.96 [0.88, 3.05], and not for sub-01, +1.00 [-0.12, 2.10].
 - Late confusions with the previous image fall by 1.84 points [-3.31, -0.42].
 
-**The table below and its conclusion are superseded.** Each earlier window got EEG from a different place, so the changed past was not one possible recording. The code now changes one uninterrupted 900 ms piece and then cuts it into windows (`--phase D --interventions`); the results have not been repeated yet.
+### Changed inputs
 
-Changed inputs, seed 33, late, against the unchanged input. They are not results of a real stream.
+One uninterrupted 900 ms piece of EEG is changed and then cut into the five windows, so all taps see the same possible recording (`interventions.json`; seed 33, 12,425 updates, 472 images). This replaces a first version in which every earlier window got EEG from a different place. The recordings are changed after the fact; these are not results of a real stream.
 
-| Change | Direct | Five taps |
+| Change against the unchanged input, points | Direct, late | Direct, 810 ms | Five taps, late | Five taps, 810 ms |
+|---|---|---|---|---|
+| Newest 300 ms from another time | -4.27 [-6.32, -2.13] | -4.76 [-7.12, -2.35] | -3.66 [-5.62, -1.64] | -4.51 [-6.69, -2.30] |
+| Newest 100 ms from another time | -1.53 [-3.10, 0.10] | | -0.45 [-1.36, 0.49] | |
+| Newest 100 ms frozen | -1.45 [-2.91, 0.03] | | -0.57 [-1.42, 0.27] | |
+| History only from samples of the current window | | | -1.37 [-2.55, -0.16] | |
+
+- **Fresh EEG carries information:** both rules lose when the newest 300 ms are replaced. For the newest 100 ms alone this is not resolved late.
+- **The gain of averaging depends on EEG outside the current window.** Without it the taps keep +0.24 [-0.82, 1.32] over direct.
+
+| Five taps against, points | Late | 810 ms |
 |---|---|---|
-| Newest 100 ms from another time | -2.13 [-3.68, -0.56] | -0.86 [-1.78, 0.07] |
-| Newest 100 ms frozen | -1.47 [-2.90, -0.03] | -0.58 [-1.39, 0.25] |
-| History only from samples of the current window | | -1.36 [-2.56, -0.14] |
+| Direct | +1.61 [0.81, 2.36] | +2.02 [1.00, 3.01] |
+| Direct, held from 510 ms | | +0.78 [-1.07, 2.65] |
+| Direct, held from 710 ms | | +1.25 [0.29, 2.19] |
+| **The five taps themselves, held from 100 ms before** | **+0.17 [-0.56, 0.90]** | **-0.03 [-1.00, 0.93]** |
 
-Without earlier EEG the taps keep +0.25 [-0.83, 1.37] over direct. The gain therefore comes from EEG outside the current window, not from smoothing the same samples.
+- **Late on NOD no rule is resolved above its own previous output.** The taps beat a direct prediction held from 710 ms, but the newest update adds nothing measurable to them. This is the comparison that E has to win.
+- The gain over the held 710 ms prediction comes from sub-02, +2.16 [0.88, 3.48]; sub-01 has +0.35 [-1.00, 1.76].
+- Early the newest update matters: +1.93 [1.14, 2.72] over the output before.
+- On THINGS only 85 images have four earlier updates; these interventions decide nothing there.
 
 ### THINGS
 
@@ -247,7 +261,7 @@ Without earlier EEG the taps keep +0.25 [-0.83, 1.37] over direct. The gain ther
 
 | Data | Comparator |
 |---|---|
-| NOD | five taps, and the held 510 ms prediction |
+| NOD | five taps, the held 510 and 710 ms predictions, and its own output held from the update before |
 | THINGS | direct |
 
 ## What each data set is for
@@ -264,5 +278,5 @@ Long recurrence is therefore selected and judged on NOD, and NOD carries the mai
 
 - E to H: learned gates and recurrence, image feedback, joint adaptation, latency, lock and evaluation. The outer runs of NOD stay closed until the lock.
 - The stream sampler of C was weaker late than single windows. E trains on streams and may inherit this handicap.
-- Seed 33 of T, of N and of the other main models is on the volume. Seeds 34 and 35 and the NOD target file are only on the disk of the stopped pod `871gmownj004fg`; it must not be terminated before they are copied.
+- All three seeds of T and N and the NOD target file are on the volume and match their recorded digests (`SHA256SUMS`, 16 files). An earlier version of this report said that they were not. Only on the disk of the stopped pod `871gmownj004fg`: seeds 34 and 35 of the two other arms of C, and possibly further seeds of B with their logs. It must not be terminated before they are copied.
 - The full test suite has to run again after the last code change of the stage.
