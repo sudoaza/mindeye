@@ -181,7 +181,9 @@ Updates every 100 ms on the clock of the recording. The known onset is used for 
 
 ## Limits
 
-- The plan was longer than what I still had: after a context reset I worked from a detailed digest of it, not from its original text. Details may be missing.
+- I wrote this report from a digest of the plan and said that the original was lost. It was not: it is `INMORTAL-Stage-8.6.md`. **Checked against it on 26 December, two points were not met:**
+  - Checkpoints held the best weights but the optimizer state of the last epoch, so a following block continued with moments and rates that did not belong to its weights. All arms are affected alike. Repaired in Stage 8.7.
+  - Sample overlap between training and validation windows was removed for sub-01 and sub-02 only. 6,848 training rows of sub-04 to sub-09 shared samples with windows of validation images. No validation image was a target, and the scores of sub-01 and sub-02 and the held-out recordings are not affected. The validation gains of the six added participants may be too high.
 - Labels come from the THINGS metadata and from measurements on the pixels. There was no human check and no local annotation model, so the annotation part is exploratory. Four of 15 concept labels had too few validation images.
 - The held-out scores of the auxiliary heads were not computed, because the chosen model has none.
 - The optional gain that depends on confidence was not tried. Drift of the queries was not logged.

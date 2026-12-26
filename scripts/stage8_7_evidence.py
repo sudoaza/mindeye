@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 import run_stage8_5 as s85  # first: it reads `--smoke` before the other runners are imported
 import run_stage7_10 as s710
@@ -141,7 +141,12 @@ def repeats(joint: s86.Joint, inv: data.Inventory, out: Path) -> dict[str, Any]:
         to, p = bank.at(wide["image"]), row(wide["subject"])
         seen = {a: ask(s84.cut(lab.run, wide, a), p) for a in TICKS}
         alone = {a: scores(*q, to) for a, q in seen.items()}
-        fuse = lambda ages: scores(torch.stack([seen[a][0] for a in ages]).mean(0), torch.stack([seen[a][1].float() for a in ages]).mean(0), to)  # noqa: B023, E731
+
+        def fuse(ages: Sequence[int], seen: Mapping[int, Any] = seen, to: torch.Tensor = to) -> dict[str, torch.Tensor]:
+            mean = lambda n, s: sum(seen[a][n][s].float() for a in ages) / len(ages)  # noqa: E731
+            parts = [scores(mean(0, s), mean(1, s), to[s]) for s in s85._slices(len(to), 1024)]
+            return {k: torch.cat([q[k] for q in parts]) for k in MEASURES}
+
         ticks: dict[str, Any] = {"presentations": len(to), "images": len(to.unique()), "single": {f"{a} ms": bootstrap(by_image(alone[a]["pairwise"], to, n)) for a in TICKS}, "mean": {}, "the newest tick added": {}, "lags": {}}
         for ages in ((410, 510), (510, 610), (410, 510, 610, 710)):
             z = fuse(ages)["pairwise"]
