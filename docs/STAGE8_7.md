@@ -1,6 +1,6 @@
 # Stage 8.7: can a live EEG stream improve its own reconstruction?
 
-Status: phases A and B are done, C is training, D is written and queued behind it, E to H are open. R0 stays the default. The plan is `docs/STAGE8_7_PLAN.md`, the history of the work is `docs/assets/stage8_7/ledger.jsonl`. All values below come from inner images; nothing outer or sealed was read.
+Status: phases A to C are done, D is running, E to H are open. R0 stays the default. The plan is `docs/STAGE8_7_PLAN.md`, the history of the work is `docs/assets/stage8_7/ledger.jsonl`. All values below come from inner images; nothing outer or sealed was read.
 
 ## Phase A
 
@@ -135,6 +135,30 @@ Mean of three seeds on the inner selection of sub-01 and 02, which shares sample
 - More images add nothing to identification: B1b minus B1a is -0.03 [-0.11, 0.05].
 - All gains over E86 are small. At the aligned timing none is resolved.
 - The control with tied queries (B2t) was not needed and did not run.
+
+## Phase C
+
+Inner runs of NOD, 472 images in the paired panel, 2,360 pairs. Identification; chance is 50%.
+
+| Mean of three seeds | Early | Late | 510 ms | 810 ms | Mean of both |
+|---|---|---|---|---|---|
+| T unchanged | 50.7% | 48.6% | 51.9% | 48.8% | 50.4% |
+| Single windows | 51.9% | 49.7% | 53.0% | 49.9% | 51.9% |
+| **Single windows, steps of the stream: N** | **55.4%** | **55.1%** | 55.7% | 54.9% | 56.6% |
+| Stream | 53.4% | 52.6% | 54.1% | 52.8% | 54.3% |
+
+| N, points | Seed 33 | Seed 34 | Seed 35 |
+|---|---|---|---|
+| 810 ms minus 510 ms | -1.22 [-3.51, 1.18] | -0.29 [-2.55, 2.04] | -1.00 [-3.28, 1.39] |
+| Mean of both minus the held 510 ms | +0.66 [-0.61, 1.93] | +1.31 [0.10, 2.55] | +0.66 [-0.61, 1.96] |
+| Mean of both minus 810 ms | +1.87 [0.56, 3.21] | +1.60 [0.28, 2.91] | +1.65 [0.34, 2.93] |
+
+- Later EEG carries information: N reads the late window 4.3 to 4.8 points above shuffled EEG, with every lower bound above 2.
+- That it adds to the held 510 ms prediction is not resolved. All seeds are positive, one of three excludes zero.
+- T does not transfer without training. It is not above shuffled EEG in the early bin and below it in the late one.
+- N is weak for sub-01: 53.3% [50.3, 56.3] at 510 ms, against 58.1% [55.0, 61.1] for sub-02 (seed 33).
+- The number of steps matters more than the sampler: equal steps minus one pass is +5.4 points late [2.8, 8.0]. With equal steps the stream is 2.5 points worse late [-4.0, -1.0]; it sees about 10 images per step instead of 127.
+- N was best at epoch 15 or 16 of 16, so the limit of 16 epochs may have ended the training early.
 
 ## What each data set is for
 
