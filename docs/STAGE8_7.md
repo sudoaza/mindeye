@@ -43,7 +43,7 @@ Made while B was training and before C started. No outer data had been opened.
 
 | Point | Finding | Correction |
 |---|---|---|
-| Training windows of B in inner history | 11,666 of 57,663 fit rows shared samples with inner stream intervals, 21% of the inner time. The windows on which B is selected were not affected | The windows are cut out of the inner intervals, and the inventory proves that nothing is shared. Labelled updates at phase 0: 7,195 to 6,821; with three updates before: 4,772 to 3,393 |
+| Training windows of B in inner history | 11,666 of 57,663 fit rows shared samples with inner stream intervals, 21% of the inner time. The windows on which B is selected were not affected | The windows are cut out of the inner intervals, and the inventory proves that nothing is shared. Inner updates with a label over five phases: 35,985 to 33,580; with three updates before: 23,863 to 16,777; spans of at least 4 updates: 4,403 to 3,116, of at least 16: 9 to 6 |
 | Negatives of B1a | The last batch of a pass was filled from the expanded pool | B1a is trained again with negatives from the old images only. The first result is kept in `direct_first.json` |
 | Dropout of frozen modules in C | LoRA dropout was active before LoRA was trained | Only modules with trained parameters leave evaluation mode |
 | Spatial center of NOD | Scores used the THINGS center in the smoothing step | NOD center; the 4x4 cosine without smoothing is reported separately |
