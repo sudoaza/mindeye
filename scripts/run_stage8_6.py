@@ -325,6 +325,9 @@ def _sources(lab: s85.Lab, rows: s85.Rows, age: int | np.ndarray) -> dict[str, C
     run, dev = lab.run, lab.run.dev
     x, who = s84.cut(run, rows, age), torch.as_tensor(rows["subject"], device=dev)
     backbone = run.frozen.backbone
+    stacks = [m for m in backbone.modules() if isinstance(getattr(m, "layers", None), torch.nn.ModuleList) and len(m.layers) == 12 and hasattr(m, "norm")]
+    if len(stacks) != 1:
+        raise ValueError(f"{len(stacks)} stacks of 12 layers in the encoder")
 
     def encoded(layer: int | None, lora: bool, affine: bool) -> torch.Tensor:
         """Output of a layer, or the final tokens. Without `lora` the released encoder is read."""
@@ -332,17 +335,18 @@ def _sources(lab: s85.Lab, rows: s85.Rows, age: int | np.ndarray) -> dict[str, C
         with torch.no_grad() if lora else backbone.disable_adapter():
             for s in s85._slices(len(x), 256):
                 seen: list[torch.Tensor] = []
-                hook = backbone.get_base_model().encoder.layers[(layer or 12) - 1].register_forward_hook(lambda m, a, o: seen.append(o[0] if isinstance(o, tuple) else o))  # noqa: B023
+                hook = stacks[0].layers[(layer or 12) - 1].register_forward_hook(lambda m, a, o: seen.append(o[0] if isinstance(o, tuple) else o))  # noqa: B023
                 try:
                     with torch.no_grad(), torch.autocast(dev.type, dtype=torch.bfloat16):
                         t = run.frozen.forward_tokens(x[s].to(dev), run.position[who[s]])
-                        last = backbone.get_base_model().encoder.norm(seen[0][:, -63:]) if layer == 12 else None
+                        hidden = torch.cat(seen)[:, -63:]  # the encoder may split a batch
+                        last = stacks[0].norm(hidden) if layer == 12 else None
                         final = run.stack.affine(t.unflatten(1, (63, -1)), run.affine[who[s]]).flatten(1, 2) if affine else t
                 finally:
                     hook.remove()
                 if last is not None and torch.nn.functional.cosine_similarity(last.float().flatten(1), t.float().flatten(1)).min() < 0.99:
                     raise ValueError("the hooked layer does not hold the electrode tokens in its last 63 places")
-                out.append((final if layer is None else seen[0][:, -63:]).flatten(1).half())
+                out.append((final if layer is None else hidden).flatten(1).half())
         return finite("probe features", torch.cat(out))
 
     tokens = lambda: encoded(None, True, True).unflatten(1, (63, -1))  # noqa: E731
