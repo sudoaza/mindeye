@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 import run_stage8_5 as s85  # first: it reads `--smoke` before the other runners are imported
+import run_stage7_10 as s710
 import run_stage7_12 as s712
 import run_stage8_0 as s80
 import run_stage8_1_nod as nod
@@ -126,6 +127,33 @@ class Inventory:
         return touched, {"different windows that trained C": sum(map(len, seen.values())), "selection rows of these participants": int(mine.sum()), "of these that share samples": int(touched.sum()),
                          "mean share of a touched window": float(shared[touched].mean() / WINDOW) if touched.any() else 0.0, "images": len(images(mine)), "images with an untouched row": len(images(mine & ~touched))}
 
+    def ancestors(self) -> dict[str, Any]:
+        """Which scored rows of sub-01 and 02 share samples with a trial that was available to a training before Stage 8.
+
+        An upper bound: every cached trial of a training image counts as read. The windows of those stages start at the onset and last 500 ms. Onsets only; the EEG of held recordings is not read."""
+        train, wide = set(s710.reconstruct_canonical_stage71_splits(self.args.sub01_s5_neuro_cache_json, split_seed=self.args.split_seed)["train_fit_ids"]), {}
+        chosen, roles = self.rows["selection"], s712.image_roles(self.args)
+        for i, name in enumerate(self.names[:2]):
+            ev, info = s712.load_events(self.args, name, roles)
+            place = {tuple(map(str, k)): r for r, k in enumerate(info["recordings"])}
+            now = json.loads((self.args.neuro_cache_dir / f"{name}{self.args.cache_tag}.json").read_text())["train_rows"]
+            caches = {"Stage 6.7 and 7": now} | ({"Stage 6.1 and 6.6": json.loads(Path(self.args.sub01_s5_neuro_cache_json).read_text())["train_rows"]} if i == 0 else {})
+            cover: dict[str, dict[int, list[tuple[int, int]]]] = {}
+            for stage, trials in caches.items():
+                parts: dict[int, list[tuple[int, int]]] = {}
+                for t in trials:
+                    if t["image_id"] in train:
+                        parts.setdefault(place[tuple(map(str, t["recording_id"][2:]))], []).append((int(t["onset_sample"]), int(t["onset_sample"]) + WINDOW))
+                cover[stage] = {r: union(v) for r, v in parts.items()}
+            held = np.isin(ev.rec, self.things.held[i]) & (ev.role == ROLE["dev_select"])
+            mine = chosen["subject"] == i
+            for label, (rec, onset, image, ages) in {"development images in held recordings": (ev.rec[held], ev.onset[held], ev.image[held], s84.TESTED), "inner selection": (chosen["rec"][mine], chosen["onset"][mine], chosen["image"][mine], s85.PRIMARY)}.items():
+                res = wide.setdefault(label, {}).setdefault(name, {"rows": len(rec), "images": len(np.unique(image))})
+                for stage, c in cover.items():
+                    share = np.array([max(common([(a, a + WINDOW)], c.get(int(r), [])) for a in (5 * round((int(o) + age - WINDOW) / 5) for age in ages)) for r, o in zip(rec, onset)]) / WINDOW
+                    res[stage] = {"rows that share samples": int((share > 0).sum()), "mean share of these": float(share[share > 0].mean()) if (share > 0).any() else 0.0, "images with an untouched row": len(np.unique(image[share == 0])), "trained seconds in these recordings": int(sum(b - a for r in np.unique(rec) for a, b in c.get(int(r), [])) // 1000)}
+        return wide
+
     def streams(self) -> dict[tuple[int, int], dict[str, Any]]:
         """Intervals of every open recording. A held presentation takes its own context out of the fit intervals; selection comes before calibration."""
         run, out, every, fit, order = self.things, {}, np.concatenate(list(self.inner.values())), self.rows["fit"], ("selection", "calibration")
@@ -205,7 +233,7 @@ def inventory(inv: Inventory, out: Path) -> dict[str, Any]:
                 t, n = _count(s["parts"][role], good[i, r][phase], phase)
                 k = label(t, s["onset"], s["wanted"][role], cfg["things"]["stream_age_ms"], cfg["things"]["stream_tolerance_ms"])
                 _add(total, (n if phase == 0 else {}) | {"labelled ticks, all phases": int((k >= 0).sum()), "of these with three before": int(((k >= 0) & (t.prior >= 3)).sum())})
-    things |= {"streams": spans, "samples shared by two roles": leak, "samples shared by training windows of B or C and held intervals": seen, "selection rows that share samples with training windows of the parent C": inv.inherited()[1]}
+    things |= {"streams": spans, "samples shared by two roles": leak, "samples shared by training windows of B or C and held intervals": seen, "selection rows that share samples with training windows of the parent C": inv.inherited()[1], "rows that share samples with trainings before Stage 8": inv.ancestors()}
     table: dict[str, dict[str, Any]] = {}
     for (s, r), e in inv.nod_runs.items():
         total = table.setdefault(s, {}).setdefault(e["role"], {})
