@@ -322,7 +322,7 @@ def replay(joint: Joint, out: Path) -> None:
     split, wanted = ("train", ("train_fit", "unused")) if TINY else ("development", ("dev_select",))
     ids, phases = bank.ids.tolist(), range(0, 100, 50 if TINY else 5)
     acc: dict[str, dict[str, list[torch.Tensor]]] = {"near 50 ms": {}, "within 100 ms": {}}
-    count = {"updates": 0, "refused by signal quality": 0, "events": 0, "events without a near update": 0}
+    count = {"updates": 0, "refused by signal quality": 0, "events": 0, "events without a near update, summed over phases": 0}
     for i in range(len(lab.args.subjects)):
         data, by_rec = run.data[i], {}
         for s in run.spans[split][i]:
@@ -341,7 +341,7 @@ def replay(joint: Joint, out: Path) -> None:
                 x = torch.from_numpy(np.stack([data.signals[r][:, a : a + WINDOW // 5] for a in start // 5])).float().to(dev)
                 p = {a: arm(x, torch.full((len(x),), i, device=dev)) for a, arm in arms.items()}
                 near, far = nearest_tick(onset, start + WINDOW, CENTRE, 50), nearest_event(onset, start + WINDOW, CENTRE, 100)
-                count["events without a near update"] += int((known & (near < 0)).sum())
+                count["events without a near update, summed over phases"] += int((known & (near < 0)).sum())
                 e, t = np.flatnonzero(known & (near >= 0)), np.flatnonzero((far >= 0) & known[np.maximum(far, 0)])
                 for name, (tick, event) in {"near 50 ms": (near[e], e), "within 100 ms": (t, far[t])}.items():
                     if not len(tick):
@@ -417,7 +417,9 @@ def report(joint: Joint | None, out: Path) -> None:
     fig, ax = plt.subplots(1, 4, figsize=(24, 5.4), constrained_layout=True)
     sc, pr = read("scaling")["results"], read("probes")["results"]["scores"]
     bars = lambda a, q, labels, factor=1.0: a.errorbar([factor * v["mean"] for v in q], range(len(q))[::-1], xerr=[[factor * (v["mean"] - v["low"]) for v in q], [factor * (v["high"] - v["mean"]) for v in q]], fmt="o", capsize=3) and a.set_yticks(range(len(q))[::-1], labels)  # noqa: E731
-    d = sc["global, equal updates"]["scores"]
+    ordered = lambda d, first: {k: d[k] for k in (*(k for k in first if k in d), *(k for k in d if k not in first))}  # noqa: E731
+    d = ordered(sc["global, equal updates"]["scores"], ("untrained", "D25", "D50", "D100", "D100-all"))
+    pr = ordered(pr, ("raw EEG", "layer 3", "layer 6", "layer 9", "layer 12", "tokens", "tokens without affine", "tokens without LoRA", "released encoder", "pool A", "pool C"))
     bars(ax[0], [v["pairwise @ off-center"] for v in d.values()], list(d), 100)
     ax[0].set(title="Images and repetitions (validation, global head)", xlabel="Pairwise identification, off-center (%)")
     bars(ax[1], [v["pairwise @ off-center"] for v in pr.values()], list(pr), 100)
