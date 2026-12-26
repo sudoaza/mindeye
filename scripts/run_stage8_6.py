@@ -4,7 +4,8 @@
     python scripts/run_stage8_6.py --phases preflight renderer noise scaling --scratch /workspace/things-eeg2/stage8_0 --out-dir /workspace/things-eeg2/stage8_6
 
 `preflight` reproduces the splits and the baseline. `renderer` screens gains and DiT strength on calibration images. `noise` asks whether
-the EEG or the noise seed decides the picture. `scaling` separates the number of images from the number of repetitions. These phases read
+the EEG or the noise seed decides the picture. `scaling` separates the number of images from the number of repetitions, `probes` measures what
+is linearly readable at each depth, and `timing` tries window ends every 5 ms. These phases read
 training images only, and so do `labels` (concepts and appearance of training images), `capacity` (1, 4 or 8 queries), `auxiliary`
 (which extra losses help), `adapt` (frozen encoder, LoRA, subject affines) and `consolidate`. `--smoke` runs them on a few images in a directory of its own.
 """
@@ -30,13 +31,14 @@ import torch
 from mindseye.cache import digest, sha256_file, write_json
 from mindseye.stage6_2_rae import set_ubm_lora_trainable
 from mindseye.stage7_10_annotations import concept_id_from_folder
+from mindseye.stage7_10_spatial import dct15_to_spatial, spatial_to_dct15
 from mindseye.stage8_6_data import appearance, auroc, concept_labels, eligible, explained, positive_weight
 from mindseye.stage8_6_model import AUXILIARY, WEIGHTS, Student, l06_loss, student_losses
-from mindseye.stage8_6_scoring import LEGACY_STRENGTH, STRENGTHS, Setting, nested, one_presentation, passes, ranked, references, repeated_within_subject, selected, settings, time_grid
+from mindseye.stage8_6_scoring import LEGACY_STRENGTH, STRENGTHS, Probe, Setting, nested, one_presentation, passes, ranked, references, repeated_within_subject, selected, settings, time_grid
 from mindseye.stage8_6_training import BLOCK, PEAKS, Audit, GroupSchedule, acceptable, improvement
 from mindseye.stage8_inmortal import finite
 from mindseye.stage8_readout import CENTRE, UNSEEN, VARIED, GlobalReadout, presentation_schedule, readout_losses, timing_schedule
-from mindseye.stage8_spatial import CoarseHead, bootstrap, by_image, expanded, field_losses, spatial_scores, state_digest, train_head
+from mindseye.stage8_spatial import CoarseHead, bootstrap, by_image, expanded, field_losses, pooled, spatial_scores, state_digest, train_head
 from mindseye.stage8_training import PhasedOptimizer, load_checkpoint, save_checkpoint
 from mindseye.stage8_validity import donors, retrieval_scores
 
@@ -215,8 +217,8 @@ def data_sets(rows: s85.Rows) -> dict[str, np.ndarray]:
     shared = everything[np.isin(image, both)]
     single = [one_presentation(rows, shared[subject[shared] == s]) for s in np.unique(subject)]
     first = s85.hashed_order(both, "86/half/")[: len(both) // 2]  # the same images and row count, half of them from each subject
-    pooled = np.concatenate([single[0][np.isin(image[single[0]], first)], single[1][~np.isin(image[single[1]], first)]])
-    return out | {f"Dsub-{s}": v for s, v in enumerate(single)} | {"Dsub-pooled": pooled}
+    mixed = np.concatenate([single[0][np.isin(image[single[0]], first)], single[1][~np.isin(image[single[1]], first)]])
+    return out | {f"Dsub-{s}": v for s, v in enumerate(single)} | {"Dsub-pooled": mixed}
 
 
 class Task:
@@ -240,9 +242,9 @@ class Task:
                                {"pool": rates["pool"], "pool bias": rates["pool"], "ridge": rates["ridge"], "ridge bias": rates["ridge"]}, clip=1.0, warmup_fraction=0.05, floor=0.1,
                                undecayed=("pool bias", "ridge bias"))
 
-    def losses(self, m: torch.nn.Module, batch: tuple[torch.Tensor, torch.Tensor]) -> dict[str, torch.Tensor]:
+    def losses(self, m: torch.nn.Module, batch: tuple[torch.Tensor, torch.Tensor], tokens: torch.Tensor | None = None) -> dict[str, torch.Tensor]:
         rows, age = batch
-        lab, x = self.lab, self.lab.fit_tokens[rows, age].float()
+        lab, x = self.lab, self.lab.fit_tokens[rows, age].float() if tokens is None else tokens
         if self.kind == "spatial":
             return field_losses({4: m.grid(x)}, self.bank.y(self.y_at[rows]), lab.stats["center"], lab.stats["energy"], {4: 1.0})
         model = lab.run.model
@@ -264,14 +266,14 @@ class Task:
         return {f"{k} @ {p}": by_image(torch.stack([acc[i][k] for i in at]), self.val_at, len(bank.ids)) for k in keep for p, at in s85.panels(s85.PRIMARY).items()}
 
 
-def _batches(lab: s85.Lab, rows: np.ndarray, steps: int, seed: int) -> list[list[tuple[torch.Tensor, torch.Tensor]]]:
+def _batches(lab: s85.Lab, rows: np.ndarray, steps: int, seed: int, ages: Mapping[int, float] = VARIED) -> list[list[tuple[torch.Tensor, torch.Tensor]]]:
     fit, dev = lab.splits["fit"], lab.run.dev
     image, subject = fit["image"][rows], fit["subject"][rows]
     each = len(np.unique(image)) // BATCH
     if not each:
         raise ValueError(f"{len(np.unique(image))} images do not fill a batch")
     order = rows[presentation_schedule(image, subject, -(-steps // each), BATCH, seed)[:steps]]
-    when = timing_schedule(order.shape, VARIED, seed)
+    when = timing_schedule(order.shape, ages, seed)
     parts = np.array_split(np.arange(steps), min(CHECKS, steps))
     return [[(torch.as_tensor(order[k], device=dev), torch.as_tensor(when[k], device=dev)) for k in p] for p in parts]
 
@@ -310,6 +312,158 @@ def scaling(lab: s85.Lab, out: Path) -> None:
                 values[name] = {k: torch.stack([v[k] for v in per_seed]).mean(0) for k in start}
             report["results"][f"{kind}, {schedule}"] = s85.compare(values, [*pairs, *((n, "untrained") for n in sets)])
             write_json(path, s710._json_safe(report))
+
+
+DEPTHS = (3, 6, 9, 12)  # of 12 encoder layers
+OTHER = tuple(a for a in range(460, 561, 5) if a not in UNSEEN and a != CENTRE)
+DENSE = {CENTRE: 0.40} | {a: 0.60 / len(OTHER) for a in OTHER}
+
+
+@torch.no_grad()
+def _sources(lab: s85.Lab, rows: s85.Rows, age: int | np.ndarray) -> dict[str, Callable[[], torch.Tensor]]:
+    """Representations of the same windows, flattened. Computed when asked for: each may take 1.5 GB."""
+    run, dev = lab.run, lab.run.dev
+    x, who = s84.cut(run, rows, age), torch.as_tensor(rows["subject"], device=dev)
+    backbone = run.frozen.backbone
+
+    def encoded(layer: int | None, lora: bool, affine: bool) -> torch.Tensor:
+        """Output of a layer, or the final tokens. Without `lora` the released encoder is read."""
+        out = []
+        with torch.no_grad() if lora else backbone.disable_adapter():
+            for s in s85._slices(len(x), 256):
+                seen: list[torch.Tensor] = []
+                hook = backbone.get_base_model().encoder.layers[(layer or 12) - 1].register_forward_hook(lambda m, a, o: seen.append(o[0] if isinstance(o, tuple) else o))  # noqa: B023
+                try:
+                    with torch.no_grad(), torch.autocast(dev.type, dtype=torch.bfloat16):
+                        t = run.frozen.forward_tokens(x[s].to(dev), run.position[who[s]])
+                        last = backbone.get_base_model().encoder.norm(seen[0][:, -63:]) if layer == 12 else None
+                        final = run.stack.affine(t.unflatten(1, (63, -1)), run.affine[who[s]]).flatten(1, 2) if affine else t
+                finally:
+                    hook.remove()
+                if last is not None and torch.nn.functional.cosine_similarity(last.float().flatten(1), t.float().flatten(1)).min() < 0.99:
+                    raise ValueError("the hooked layer does not hold the electrode tokens in its last 63 places")
+                out.append((final if layer is None else seen[0][:, -63:]).flatten(1).half())
+        return finite("probe features", torch.cat(out))
+
+    tokens = lambda: encoded(None, True, True).unflatten(1, (63, -1))  # noqa: E731
+    read = lambda pool: (lambda: (lambda t: torch.cat([pool(t[s].float()) for s in s85._slices(len(t))]).half())(tokens()))  # noqa: E731
+    return {"raw EEG": lambda: x.flatten(1).to(dev)} | {f"layer {d}": (lambda d=d: encoded(d, True, False)) for d in DEPTHS} | {
+        "tokens": lambda: encoded(None, True, True), "tokens without affine": lambda: encoded(None, True, False), "tokens without LoRA": lambda: encoded(None, False, True),
+        "released encoder": lambda: encoded(None, False, False), "pool A": read(lab.a.pool), "pool C": read(lab.c.pool), "global prediction": lambda: lab.global_native(tokens())}
+
+
+@torch.no_grad()
+def probes(lab: s85.Lab, out: Path) -> None:
+    """What a linear readout finds at every place between the EEG and the two pools, for the global offset and the 4x4 field."""
+    split, dev, m = lab.splits, lab.run.dev, lab.run.model
+    fit, cal, val, stats = split["fit"], split["calibration"], split["validation"], lab.stats
+    ages = np.array(list(VARIED))[timing_schedule((len(fit["image"]),), VARIED, 33)]
+    timings = _timings(cal)["off-center"]
+    places = {"fit": _sources(lab, fit, ages), "cal": _sources(lab, cal, timings)} | {a: _sources(lab, val, a) for a in s85.PRIMARY}
+    y_at, sel = lab.fit_bank.at(fit["image"]), lab.selection_bank
+    at = {k: sel.at(v["image"]) for k, v in (("cal", cal), ("val", val))}
+    coefficients = lambda bank, rows: torch.cat([spatial_to_dct15(pooled(bank.y(rows[s]), 4)).flatten(1) for s in s85._slices(len(rows), 512)])  # noqa: E731
+    y = {"global": ((lab.fit_bank.glob - m.dino_mean[0]) / m.dino_scale[0])[y_at], "spatial": coefficients(lab.fit_bank, y_at)}
+
+    def score(kind: str, pred: torch.Tensor, where: str) -> dict[str, torch.Tensor]:
+        if kind == "global":
+            q = retrieval_scores(pred * m.dino_scale[0] + m.dino_mean[0] - lab.global_mean, sel.glob - lab.global_mean, at[where])
+            return {k: q[k] for k in ("pairwise", "top10", "cosine")}
+        grid = dct15_to_spatial(pred.unflatten(1, (15, -1)))
+        parts = [spatial_scores(expanded(grid[s]), sel.y(at[where][s]), stats["center"]) for s in s85._slices(len(grid))]
+        return {"4x4": torch.cat([p["4x4"] for p in parts])}
+
+    values: dict[str, dict[str, torch.Tensor]] = {}
+    info: dict[str, Any] = {}
+    kept: dict[str, dict[Any, torch.Tensor]] = {}
+    for name in places["fit"]:
+        t0, x = time.time(), places["fit"][name]()
+        p = Probe(x)
+        train = p.scores(x)
+        del x
+        seen = {k: p.scores(places[k][name]()) for k in ("cal", *s85.PRIMARY)}
+        kept[name] = {"fit": train} | seen if name in ("tokens", "global prediction") else {}
+        info[name], values[name] = {"components": len(p.values)}, {}
+        for kind, key in (("global", "pairwise"), ("spatial", "4x4")):
+            w = p.fit(train, y[kind])
+            inner = {a: float(score(kind, seen["cal"] @ b + c, "cal")[key].nanmean()) for a, (b, c) in w.items()}
+            a = max(inner, key=inner.get)
+            each = [score(kind, seen[k] @ w[a][0] + w[a][1], "val") for k in s85.PRIMARY]
+            values[name] |= {f"{k} @ {q}": by_image(torch.stack([each[i][k] for i in idx]), at["val"], len(sel.ids)) for k in each[0] for q, idx in s85.panels(s85.PRIMARY).items()}
+            info[name][kind] = {"penalty": a, "calibration": inner}
+        _log(f"probe {name}: " + ", ".join(f"{k} {float(v.nanmean()):.4f}" for k, v in values[name].items() if k.startswith(("pairwise", "4x4"))) + f", {time.time() - t0:.0f} s")
+        del p, seen
+        torch.cuda.empty_cache()
+    result = s85.compare(values, [(n, "tokens") for n in values] + [("tokens", "released encoder"), ("tokens without affine", "released encoder"), ("tokens without LoRA", "released encoder")])
+
+    # Do the tokens hold something about the layout that the global prediction does not?
+    fold = torch.as_tensor(np.array([i % 5 for i in np.unique(fit["image"], return_inverse=True)[1]]), device=dev)
+    small = lambda x, t, z, a: (z - z.mean(0)) @ torch.linalg.solve(torch.cov(x.T) * (len(x) - 1) + a * x.square().sum() / x.shape[1] * torch.eye(x.shape[1], device=dev), x.T @ (t - t.mean(0))) + t.mean(0)  # noqa: E731
+    a, b = kept["global prediction"], kept["tokens"]
+    rest = torch.empty_like(y["spatial"])
+    for f in range(5):
+        rest[fold == f] = y["spatial"][fold == f] - small(a["fit"][fold != f], y["spatial"][fold != f], a["fit"][fold == f], 0.1)
+    y_val, gain = coefficients(sel, at["val"]), {}
+    for q, idx in s85.panels(s85.PRIMARY).items():
+        row = []
+        for i in idx:
+            first = small(a["fit"], y["spatial"], a[s85.PRIMARY[i]], 0.1)
+            second = small(b["fit"], rest, b[s85.PRIMARY[i]], 1.0)
+            row.append((y_val - first).square().sum(1) - (y_val - first - second).square().sum(1))
+        gain[q] = bootstrap(by_image(torch.stack(row), at["val"], len(sel.ids)) / (y_val - y["spatial"].mean(0)).square().sum(1).mean())
+    _log(f"field variance that the tokens add to the global prediction: {gain}")
+
+    # Averages of several presentations of an image
+    shown = {j: np.flatnonzero(val["image"] == j) for j in np.unique(val["image"])}
+    z, repeated = lab.global_native(lab.validation_tokens[0]), {}
+    for k in (2, 4):
+        some = {j: v[:k] for j, v in shown.items() if len(v) >= k}
+        if len(some) >= 20:
+            ids = sel.at(np.array(list(some)))
+            one, mean = (torch.stack([z[torch.as_tensor(v[:n], device=dev)].mean(0) for v in some.values()]) - lab.global_mean for n in (1, k))
+            q = {n: retrieval_scores(v, sel.glob - lab.global_mean, ids)["pairwise"] for n, v in (("one", one), ("mean", mean))}
+            repeated[k] = {"images": len(some)} | {n: bootstrap(v) for n, v in q.items()} | {"gain": bootstrap(q["mean"] - q["one"])}
+    write_json(out / "probes.json", s710._json_safe({"schema": "stage8_6_probes_v1", "zero_sealed_access": True, "layers": DEPTHS, "of": 12, "probes": info, "results": result, "added_by_tokens": gain, "repetitions": repeated}))
+
+
+def timing(lab: s85.Lab, out: Path) -> None:
+    """Five trained window ends against 40% at 510 ms and the rest spread over all other steps of 5 ms."""
+    fit, dev, run = lab.splits["fit"], lab.run.dev, lab.run
+    start = np.round((fit["onset"] + 460 - 500) / 5).astype(int)
+    signal = torch.from_numpy(np.stack([run.data[int(i)].signals[int(r)][:, a : a + 120] for i, r, a in zip(fit["subject"], fit["rec"], start)])).float().to(dev)
+    who, spread = torch.as_tensor(fit["subject"], device=dev), torch.arange(100, device=dev)
+    values: dict[str, dict[str, torch.Tensor]] = {}
+    runs: dict[str, Any] = {}
+    (out / "scaling").mkdir(exist_ok=True)
+    for kind in ("global", "spatial"):
+        task = Task(lab, kind)
+        for arm, ages in (("five ages", VARIED), ("every 5 ms", DENSE)):
+            places, per_seed = torch.tensor([(a - 460) // 5 for a in ages], device=dev), []
+            for seed in SEEDS:
+                m = task.new()
+                torch.manual_seed(seed)
+                batches = _batches(lab, np.arange(len(start)), STEPS, seed, ages)
+
+                def losses(b: tuple[torch.Tensor, torch.Tensor], m: torch.nn.Module = m, places: torch.Tensor = places) -> dict[str, torch.Tensor]:
+                    at = places[b[1]][:, None] + spread
+                    x = signal[b[0]].gather(2, at[:, None].expand(-1, 63, -1))
+                    return task.losses(m, b, run.encode(run.frozen, x, who[b[0]]))  # noqa: B023
+
+                name = "pairwise" if kind == "global" else "4x4"
+                score = lambda m=m, name=name: {"score": float(task.values(m)[f"{name} @ off-center"].nanmean())}  # noqa: B023, E731
+                label = f"timing, {kind}, {arm}, seed {seed}"
+                best, r = train_head(m, task.optimizer(m), batches, losses, score, lambda q: True, out / "scaling" / f"{digest(label)[:16]}.pt",
+                                     digest({"label": label, "steps": STEPS, "ages": {str(k): v for k, v in ages.items()}, "split": lab.split_report["digest"]}))
+                m.load_state_dict(best)
+                per_seed.append(task.values(m.eval()))
+                runs[label] = [c["score"] for c in r["checks"]]
+                _log(f"{label}: {r['checks'][0]['score']:.4f} -> {r['used']['score']:.4f}")
+            values.setdefault(arm, {}).update({k: torch.stack([v[k] for v in per_seed]).mean(0) for k in per_seed[0]})
+    result = s85.compare(values, [("every 5 ms", "five ages")])
+    d = {k: v["mean"] for k, v in result["differences"]["every 5 ms - five ages"].items()}
+    adopted = d["pairwise @ off-center"] >= 0.005 and d["pairwise @ aligned"] >= -0.01
+    write_json(out / "timing.json", s710._json_safe({"schema": "stage8_6_timing_v1", "zero_sealed_access": True, "steps": STEPS, "seeds": SEEDS, "runs": runs, "results": result, "adopted": adopted}))
+    _log(f"window ends every 5 ms: {d}; {'adopted' if adopted else 'five ages are kept'}")
 
 
 # ---------------------------------------------------------------------------
@@ -602,7 +756,7 @@ def consolidate(joint: Joint, out: Path) -> None:
     _report(joint, out, "consolidate", results, c | {"block 4": best, "checkpoint": f"{c['checkpoint']}_{best}_b4"})
 
 
-PHASES: dict[str, Callable[[s85.Lab, Path], None]] = {"preflight": preflight, "renderer": renderer, "noise": noise, "scaling": scaling, "labels": labels}
+PHASES: dict[str, Callable[[s85.Lab, Path], None]] = {"preflight": preflight, "renderer": renderer, "noise": noise, "scaling": scaling, "probes": probes, "timing": timing, "labels": labels}
 JOINT: dict[str, Callable[[Joint, Path], None]] = {"capacity": capacity, "auxiliary": auxiliary, "adapt": adapt, "consolidate": consolidate}
 
 

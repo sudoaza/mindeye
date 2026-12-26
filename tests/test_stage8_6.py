@@ -150,7 +150,7 @@ def test_unknown_labels_do_not_matter():
     masked_bce(logits, y, torch.ones(3)).backward()
     assert logits.grad.abs().sum() == 0
     y[0, 0] = 1.0
-    assert masked_bce(logits, y, torch.ones(3)) == pytest.approx(float(torch.nn.functional.softplus(-logits[0, 0])))
+    assert masked_bce(logits, y, torch.ones(3)).item() == pytest.approx(float(torch.nn.functional.softplus(-logits[0, 0])))
 
 
 # -- schedule ---------------------------------------------------------------
@@ -208,3 +208,20 @@ def test_appearance_of_simple_pictures():
     a = appearance(torch.stack([white, stripes]))
     assert a["lightness"][0] == pytest.approx(100, abs=0.1) and a["saturation"][0] < 0.1 and a["edge density"].tolist() == [0, 1]
     assert a["horizontal change"][1] > a["vertical change"][1] and all(torch.isfinite(v).all() for v in a.values())
+
+
+# -- probes -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("d", (20, 300))
+def test_probe_equals_ridge_on_standardized_features(d):
+    torch.manual_seed(0)
+    x, y = torch.randn(100, d) * 3 + 1, torch.randn(100, 2)
+    p = sc.Probe(x)
+    z = (x - x.mean(0)) / x.std(0, correction=0)
+    w, mean = p.fit(p.scores(x), y)[1.0]
+    values = torch.linalg.eigvalsh(z @ z.T if d > 100 else z.T @ z)
+    penalty = values[values > values[-1] * 1e-6].mean()
+    k = z @ z.T
+    expected = k @ torch.linalg.solve(k + penalty * torch.eye(100), y - y.mean(0)) + y.mean(0)
+    torch.testing.assert_close(p.scores(x) @ w + mean, expected, atol=2e-3, rtol=2e-3)

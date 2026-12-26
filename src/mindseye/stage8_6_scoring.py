@@ -101,3 +101,45 @@ def repeated_within_subject(rows: Mapping[str, np.ndarray]) -> np.ndarray:
         if c > 1 and c > chosen.get(image, (0, 0))[0]:
             chosen[image] = (c, subject)
     return np.flatnonzero([chosen.get(i, (0, -1))[1] == s for i, s in zip(rows["image"].tolist(), rows["subject"].tolist())])
+
+
+# ---------------------------------------------------------------------------
+# Linear probes
+# ---------------------------------------------------------------------------
+
+LAMBDAS = (0.001, 0.01, 0.1, 1.0, 10.0)
+
+
+class Probe:
+    """Ridge on at most 768 principal components. Scaling, components and weights come from the training rows only."""
+
+    def __init__(self, x: torch.Tensor, limit: int = 768) -> None:
+        parts = [x[i : i + 1024].float() for i in range(0, len(x), 1024)]
+        self.mean = sum(p.sum(0) for p in parts) / len(x)
+        self.scale = (sum((p - self.mean).square().sum(0) for p in parts) / len(x)).sqrt()
+        self.scale = torch.where(self.scale > 1e-8, self.scale, torch.inf)  # a constant feature has no influence
+        wide = x.shape[1] > len(x)
+        if wide:
+            gram = x.new_zeros((len(x), len(x)), dtype=torch.float32)
+            for k in range(0, x.shape[1], 4096):
+                z = (x[:, k : k + 4096].float() - self.mean[k : k + 4096]) / self.scale[k : k + 4096]
+                gram += z @ z.T
+        else:
+            gram = sum(self._z(p).T @ self._z(p) for p in parts)
+        values, vectors = torch.linalg.eigh(gram)
+        keep = values > values[-1] * 1e-6
+        keep[:-limit] = False
+        self.values, vectors = values[keep], vectors[:, keep]
+        self.directions = vectors if not wide else sum(self._z(x[i : i + 1024].float()).T @ vectors[i : i + 1024] for i in range(0, len(x), 1024)) / self.values.sqrt()
+
+    def _z(self, x: torch.Tensor) -> torch.Tensor:
+        return (x - self.mean) / self.scale
+
+    def scores(self, x: torch.Tensor) -> torch.Tensor:
+        return torch.cat([self._z(x[i : i + 1024].float()) @ self.directions for i in range(0, len(x), 1024)])
+
+    def fit(self, train: torch.Tensor, y: torch.Tensor) -> dict[float, tuple[torch.Tensor, torch.Tensor]]:
+        """Weights and mean for every penalty, relative to the mean eigenvalue. `train` are the scores of the training rows."""
+        mean = y.mean(0)
+        xy = train.T @ (y - mean)
+        return {a: (xy / (self.values + a * self.values.mean())[:, None], mean) for a in LAMBDAS}
