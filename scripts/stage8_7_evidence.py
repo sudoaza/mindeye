@@ -85,31 +85,47 @@ def preflight(joint: s86.Joint, inv: data.Inventory, out: Path, second: Path) ->
 
 @torch.no_grad()
 def inherited(joint: s86.Joint, inv: data.Inventory, out: Path) -> dict[str, Any]:
-    """Selection of B on rows that no training window of the parent C touches, against all rows. Seed 33 of every arm."""
+    """Selection of B on rows that no training window of the parent C touches, against all rows. Seed 33 of every arm.
+
+    A sensitivity analysis: these images already took part in the choice of epochs and rates, so nothing is chosen here. First every reloaded arm has to repeat the scores of its training run."""
     touched, count = inv.inherited()
-    rows = s85._take(inv.rows["selection"], np.flatnonzero(np.isin(inv.rows["selection"]["subject"], (0, 1))))
-    touched = touched[np.isin(inv.rows["selection"]["subject"], (0, 1))]
+    known, whole = inv.rows["selection"], joint.val
+    keys = lambda r: list(zip(*(np.asarray(r[k]).tolist() for k in ("subject", "rec", "onset", "image"))))  # noqa: E731
+    seen = {k: t for k, t in zip(keys(known), touched) if k[0] in (0, 1)}
+    if sorted(seen) != sorted(keys(whole)):
+        raise ValueError("B was selected on other rows")
+    touched = np.array([seen[k] for k in keys(whole)])
     b = json.loads((out / "direct.json").read_text())
-    arms = {"R0": joint.start(1, 33), "E86": joint.load(8, 33, inv.cfg["parents"]["E86"]["file"].removesuffix(".pt"), rates=False)}
+    arms, recorded = {"R0": joint.start(1, 33), "E86": joint.load(8, 33, inv.cfg["parents"]["E86"]["file"].removesuffix(".pt"), rates=False)}, {"R0": b["R0"]}
     joint.dir = out / "direct"
     for name in b["mean J"]:
+        r = b["arms"][f"{name}, seed 33"]
+        recorded[name] = r["used"]
         if name != "E86":
-            arms[name] = joint.load(1 if name == "B2q1" else 8, 33, b["arms"][f"{name}, seed 33"]["checkpoint"], rates=False)
-    parts, values = {"all": np.ones(len(touched), bool), "untouched": ~touched, "touched": touched}, {k: {} for k in ("all", "untouched", "touched")}
-    for name, state in arms.items():
-        for part, at in parts.items():
-            joint.val = s85._take(rows, np.flatnonzero(at))
-            joint.val_at = joint.lab.selection_bank.at(joint.val["image"])
-            for k in ("validation_eeg", "validation_tokens"):
-                joint.__dict__.pop(k, None)
-            values[part][name] = joint.scores(state)[1]
+            arms[name] = joint.load(1 if name == "B2q1" else 8, 33, r["checkpoint"], rates=False)
+            arms[name]["student"].tied = name == "B2t"  # not part of the state dictionary
+    parts, values, replay = {"all": np.ones(len(touched), bool), "untouched": ~touched, "touched": touched}, {}, {}
+    for part, at in parts.items():
+        joint.val = s85._take(whole, np.flatnonzero(at))
+        joint.val_at = joint.lab.selection_bank.at(joint.val["image"])
+        for k in ("validation_eeg", "validation_tokens"):
+            joint.__dict__.pop(k, None)
+        values[part] = {}
+        for name, state in arms.items():
+            got, values[part][name] = joint.scores(state)
+            if part == "all":
+                replay[name] = max(abs(got[k] - recorded[name][k]) for k in ("global", "global aligned", "spatial", "spatial aligned"))
+        if part == "all":
+            _log(f"largest difference from the recorded scores: {replay}")
+            if max(replay.values()) > 1e-5:
+                raise ValueError("a reloaded arm does not repeat its recorded scores")
     pick = ("pairwise @ off-center", "pairwise @ aligned", "4x4 @ off-center", "4x4 @ aligned")
     j = lambda v, r: bootstrap((v[pick[0]] - r[pick[0]]) / 0.02 + (v[pick[2]] - r[pick[2]]) / 0.005)  # noqa: E731
-    report = {"schema": "stage8_7_inherited_v1", "zero_sealed_access": True, "counts": count, "J, seed 33": {p: {n: j(v, d["R0"]) for n, v in d.items() if n != "R0"} for p, d in values.items()},
-              "J minus E86, seed 33": {p: {n: j(v, d["E86"]) for n, v in d.items() if n not in ("R0", "E86")} for p, d in values.items()},
-              "scores": {p: {n: {k: bootstrap(v[k]) for k in pick} for n, v in d.items()} for p, d in values.items()}}
+    against = lambda ref: {p: {n: {"J": j(v, d[ref])} | {k: bootstrap(v[k] - d[ref][k]) for k in pick} for n, v in d.items() if n != ref} for p, d in values.items()}  # noqa: E731
+    report = {"schema": "stage8_7_inherited_v2", "zero_sealed_access": True, "use": "sensitivity only, T stays fixed", "counts": count, "largest difference from the recorded scores": replay,
+              "minus R0, seed 33": against("R0"), "minus E86, seed 33": against("E86"), "scores": {p: {n: {k: bootstrap(v[k]) for k in pick} for n, v in d.items()} for p, d in values.items()}}
     write_json(out / "inherited.json", s710._json_safe(report))
-    _log(f"inherited {count}; J {report['J, seed 33']}")
+    _log(f"inherited: {({p: {n: round(v['J']['mean'], 2) for n, v in d.items()} for p, d in report['minus R0, seed 33'].items()})}")
     return report
 
 
