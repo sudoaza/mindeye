@@ -103,9 +103,9 @@ def quality(signal: np.ndarray, phase: int, clamp: float = 20.0) -> np.ndarray:
     return (roll(np.isfinite(x).all(2)).all(2) & moving & clipped).all(0)
 
 
-def ticks(parts: Sequence[Interval], signal: np.ndarray, phase: int) -> Ticks:
-    """Updates every 100 ms of recording time. The state restarts at a new interval and after a rejected window, never at an image."""
-    good, end, span, prior, rejected = quality(signal, phase), [], [], [], 0
+def ticks(parts: Sequence[Interval], good: np.ndarray, phase: int) -> Ticks:
+    """Updates every 100 ms of recording time; `good` is the `quality` of this phase. The state restarts at a new interval and after a rejected window, never at an image."""
+    end, span, prior, rejected = [], [], [], 0
     for k, (a, b) in enumerate(parts):
         start = recording_ticks([Span(0, a, b)], phase, TICK)
         ok = good[(start - phase) // TICK]

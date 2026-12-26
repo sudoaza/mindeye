@@ -34,7 +34,7 @@ def test_quality_of_blocks_equals_the_check_of_single_windows(phase):
 def test_clock_follows_the_recording_and_restarts_only_at_gaps_and_bad_windows():
     x = np.random.default_rng(2).normal(size=(63, 2_000)).astype(np.float32)
     x[0, 1_000] = np.nan  # at 5000 ms
-    t = ticks([(1_010, 3_000), (4_000, 7_000)], x, 20)
+    t = ticks([(1_010, 3_000), (4_000, 7_000)], quality(x, 20), 20)
     assert (t.end % 100 == 20).all() and t.end[0] == 1_520
     assert t.rejected == 5 and not ((t.end > 5_000) & (t.end - 500 <= 5_000)).any()
     np.testing.assert_array_equal(t.end[t.prior == 0], [1_520, 4_520, 5_520])
@@ -43,7 +43,7 @@ def test_clock_follows_the_recording_and_restarts_only_at_gaps_and_bad_windows()
 
 
 def test_label_takes_the_earlier_event_in_a_tie_and_only_wanted_events():
-    t = ticks([(0, 3_000)], np.random.default_rng(3).normal(size=(63, 600)), 0)
+    t = ticks([(0, 3_000)], quality(np.random.default_rng(3).normal(size=(63, 600)), 0), 0)
     onset = np.array([140, 240, 1_000])
     k = label(t, onset, np.array([True, True, False]), 510, 50)
     assert dict(zip(t.end.tolist(), k.tolist()))[700] == 0  # 140 + 510 and 240 + 510 are both 50 ms away

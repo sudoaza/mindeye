@@ -21,7 +21,7 @@ from safetensors.torch import load_file
 
 from mindseye.cache import digest, write_json
 from mindseye.stage7_12_retention import EVAL_ROLES, ROLE
-from mindseye.stage8_7_stream import KEYS, common, divide, label, lengths, partition, row_digest, ticks
+from mindseye.stage8_7_stream import KEYS, common, divide, label, lengths, partition, quality, row_digest, ticks
 from mindseye.stage8_nod import UNCONFIRMED
 from mindseye.stage8_spatial import hashed_order, nearest_tick, overlapping, window_union
 from mindseye.stage8_stream import WINDOW, Recordings, clean_spans, eval_recordings
@@ -131,8 +131,8 @@ class Inventory:
         return out
 
 
-def _count(parts: Any, signal: np.ndarray, phase: int) -> tuple[Any, dict[str, int]]:
-    t = ticks(parts, signal, phase)
+def _count(parts: Any, good: np.ndarray, phase: int) -> tuple[Any, dict[str, int]]:
+    t = ticks(parts, good, phase)
     n = lengths(t)
     return t, {"ticks": len(t), "rejected": t.rejected, "with three before": int((t.prior >= 3).sum())} | {f"spans of at least {k}": int((n >= k).sum()) for k in LEAST}
 
@@ -157,12 +157,15 @@ def inventory(inv: Inventory, out: Path) -> dict[str, Any]:
         "new images": len(new), "new rows": int(np.isin(fit["image"], new).sum()), "groups with at least": again, "held recordings, not read": {inv.names[k]: v for k, v in inv.things.held.items()}}
     spans: dict[str, dict[str, Any]] = {"fit": {}, "inner": {}}
     streams, leak = inv.streams(), 0
-    for (i, _), s in streams.items():
+    check = lambda v: {p: quality(v["signal"], p) for p in phases} if "signal" in v else {}  # noqa: E731
+    with ThreadPoolExecutor(24) as pool:
+        good, good_nod = (dict(zip(d, pool.map(check, d.values()))) for d in (streams, inv.nod_runs))
+    for (i, r), s in streams.items():
         leak += common(s["parts"]["fit"], s["parts"]["inner"])
         for role in spans:
             total = spans[role].setdefault(inv.names[i], {})
             for phase in phases:
-                t, n = _count(s["parts"][role], s["signal"], phase)
+                t, n = _count(s["parts"][role], good[i, r][phase], phase)
                 k = label(t, s["onset"], s["wanted"][role], cfg["things"]["stream_age_ms"], cfg["things"]["stream_tolerance_ms"])
                 _add(total, (n if phase == 0 else {}) | {"labelled ticks, all phases": int((k >= 0).sum()), "of these with three before": int(((k >= 0) & (t.prior >= 3)).sum())})
     things |= {"streams": spans, "samples shared by fit and inner intervals": leak}
@@ -173,7 +176,7 @@ def inventory(inv: Inventory, out: Path) -> dict[str, Any]:
         if e["role"] == "outer":
             continue
         for phase in phases:
-            t, n = _count(e["parts"], e["signal"], phase)
+            t, n = _count(e["parts"], good_nod[s, r][phase], phase)
             own = e["onset"][e["own"]]
             pair = [nearest_tick(own, t.end, a, cfg["nod"]["pair_tolerance_ms"]) for a in cfg["nod"]["pair_ms"]]
             both = (pair[0] >= 0) & (pair[1] >= 0)
