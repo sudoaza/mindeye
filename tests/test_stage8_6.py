@@ -7,6 +7,9 @@ import torch
 
 import mindseye.stage8_6_scoring as sc
 from mindseye.stage7_05_dit import build_partial_refinement_t_grid
+from mindseye.stage8_6_data import FLAGS, appearance, auroc, concept_labels
+from mindseye.stage8_6_model import Student, masked_bce
+from mindseye.stage8_6_training import PEAKS, Audit, GroupSchedule
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import run_stage8_6 as s86  # noqa: E402
@@ -87,3 +90,121 @@ def test_subject_sets_match_in_images_and_rows():
     a, b, both = (d[f"Dsub-{k}"] for k in ("0", "1", "pooled"))
     assert set(r["image"][a]) == set(r["image"][b]) == set(r["image"][both]) and len(a) == len(b) == len(both)
     assert abs(int((r["subject"][both] == 0).sum()) - len(both) / 2) <= 1
+
+
+# -- multi-query model ------------------------------------------------------
+
+
+def parts():
+    from mindseye.stage5_ubm import AttentivePool
+    from mindseye.stage8_readout import GlobalReadout
+    from mindseye.stage8_spatial import CoarseHead
+
+    class Head(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.pool, self.reg_proj = AttentivePool(768, 8), torch.nn.Linear(768, 768)
+
+    torch.manual_seed(0)
+    return GlobalReadout(Head()), CoarseHead(AttentivePool(768, 8), torch.nn.Linear(768, 15 * 768))
+
+
+def tokens(n=6):
+    x = torch.randn(n, 63, 768)
+    x[0, 5:9] = 0  # missing electrodes
+    return x
+
+
+@pytest.mark.parametrize("q", (1, 4, 8))
+def test_untrained_student_is_the_parent(q):
+    c, s0 = parts()
+    m, x = Student(c, s0, q, (1.0, 0.1), 5, 4).eval(), tokens()
+    out = m(x, auxiliary=True)
+    torch.testing.assert_close(out["global"], c(x), atol=1e-5, rtol=1e-5)
+    torch.testing.assert_close(out["grid"], s0.grid(x), atol=1e-5, rtol=1e-5)
+    assert out["l06 grid"].shape == (6, 16, 768) and out["semantics"].shape == (6, 5) and out["appearance"].shape == (6, 4)
+
+
+def test_groups_hold_every_trainable_parameter_once_and_never_the_a_pool():
+    m = Student(*parts(), 4, (1.0, 0.1), 5, 4)
+    mine = [id(p) for v in m.groups().values() for p in v]
+    assert len(mine) == len(set(mine)) and set(mine) == {id(p) for n, p in m.named_parameters() if not n.startswith("a_pool")}
+    assert not any(p.requires_grad for p in m.a_pool.parameters())
+
+
+def test_gradients_reach_the_zero_layers_first_and_the_rest_after_one_step():
+    m, x = Student(*parts(), 4, (1.0, 0.1), 5, 4).eval(), tokens()
+    s = GroupSchedule(m.groups())
+    s.unlock(["queries", "adapter"], 20)
+    for step in range(2):
+        out = m(x)
+        (out["global"].square().mean() + out["grid"].square().mean()).backward()
+        assert m.up_global.weight.grad.abs().sum() > 0 and m.attention.in_proj_weight.grad is None
+        assert (m.down.weight.grad.abs().sum() > 0) == (m.others.grad.abs().sum() > 0) == (step == 1)
+        s.step()
+
+
+def test_unknown_labels_do_not_matter():
+    logits = torch.randn(4, 3, requires_grad=True)
+    y = torch.full((4, 3), float("nan"))
+    masked_bce(logits, y, torch.ones(3)).backward()
+    assert logits.grad.abs().sum() == 0
+    y[0, 0] = 1.0
+    assert masked_bce(logits, y, torch.ones(3)) == pytest.approx(float(torch.nn.functional.softplus(-logits[0, 0])))
+
+
+# -- schedule ---------------------------------------------------------------
+
+
+def schedule():
+    s = GroupSchedule({"ridge": [torch.nn.Parameter(torch.ones(2, 2))], "ridge plain": [torch.nn.Parameter(torch.ones(2))], "lora": [torch.nn.Parameter(torch.ones(2, 2))]})
+    s.unlock(["ridge"], 100)
+    return s
+
+
+def test_plateaus_halve_twice_then_freeze():
+    s = schedule()
+    events = [s.observe({"spatial": 0.1}).get("ridge") for _ in range(13)]
+    assert [k for k, e in enumerate(events) if e == "halved"] == [4, 8] and events[12] == "frozen" and s.rate("ridge") == 0
+    assert not s.groups["ridge plain"][0].requires_grad
+
+
+def test_warmup_locked_groups_and_restart():
+    s = schedule()
+    assert s.rate("lora") == 0 and s.rate("ridge") == pytest.approx(PEAKS["ridge"] / 5)
+    for _ in range(5):
+        sum(p.sum() for v in s.groups.values() for p in v if p.requires_grad).backward()
+        s.step()
+    assert s.rate("ridge") == pytest.approx(PEAKS["ridge"]) and torch.equal(s.groups["lora"][0], torch.ones(2, 2))
+    again = schedule()
+    again.load_state_dict(s.state_dict())
+    assert again.rate("ridge") == s.rate("ridge") and len(again.adam.state) == 2
+
+
+def test_audit_halves_a_conflicting_loss_and_then_drops_it():
+    p, audit, w = torch.nn.Parameter(torch.ones(3)), Audit(), {"semantics": 0.15}
+    for k in range(9):
+        audit(k, {"global": p.sum(), "semantics": -p.sum()}, [p], w)
+    assert audit.cuts["semantics"] == 3 and w["semantics"] == 0
+
+
+# -- labels -----------------------------------------------------------------
+
+
+def test_unknown_concepts_stay_unknown():
+    row = {k: 0 for k in FLAGS} | {"animal": 1, "food": "", "supercategory": ""}
+    names, y = concept_labels(["x"], {"x": row})
+    assert y[0, names.index("animal")] == 1 and y[0, names.index("food")].isnan() and y[0, names.index("clothing")].isnan() and y[0, names.index("tool")] == 0
+
+
+def test_auroc_counts_ties_as_half():
+    assert auroc(torch.tensor([1.0, 1.0, 1.0, 1.0]), torch.tensor([1.0, 0.0, 1.0, 0.0])) == 0.5
+    assert auroc(torch.tensor([3.0, 2.0, 0.0, 9.0]), torch.tensor([1.0, 1.0, 0.0, float("nan")])) == 1.0
+
+
+def test_appearance_of_simple_pictures():
+    white, stripes = torch.ones(3, 64, 64), torch.zeros(3, 64, 64)
+    stripes[:, :, ::2] = 1
+    a = appearance(torch.stack([white, stripes]))
+    assert a["lightness"][0] == pytest.approx(100, abs=0.1) and a["saturation"][0] < 0.1 and a["edge density"].tolist() == [0, 1]
+    assert a["horizontal change"][1] > a["vertical change"][1] and all(torch.isfinite(v).all() for v in a.values())

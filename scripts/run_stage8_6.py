@@ -5,14 +5,18 @@
 
 `preflight` reproduces the splits and the baseline. `renderer` screens gains and DiT strength on calibration images. `noise` asks whether
 the EEG or the noise seed decides the picture. `scaling` separates the number of images from the number of repetitions. These phases read
-training images only. `--smoke` runs them on a few images in a directory of its own.
+training images only, and so do `labels` (concepts and appearance of training images), `capacity` (1, 4 or 8 queries), `auxiliary`
+(which extra losses help), `adapt` (frozen encoder, LoRA, subject affines) and `consolidate`. `--smoke` runs them on a few images in a directory of its own.
 """
 
 from __future__ import annotations
 
 import argparse
+import copy
+import csv
 import json
 import time
+from functools import cached_property
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
@@ -23,11 +27,17 @@ import run_stage8_4 as s84
 import numpy as np
 import torch
 
-from mindseye.cache import digest, write_json
+from mindseye.cache import digest, sha256_file, write_json
+from mindseye.stage6_2_rae import set_ubm_lora_trainable
+from mindseye.stage7_10_annotations import concept_id_from_folder
+from mindseye.stage8_6_data import appearance, auroc, concept_labels, eligible, explained, positive_weight
+from mindseye.stage8_6_model import AUXILIARY, WEIGHTS, Student, l06_loss, student_losses
 from mindseye.stage8_6_scoring import LEGACY_STRENGTH, STRENGTHS, Setting, nested, one_presentation, passes, ranked, references, repeated_within_subject, selected, settings, time_grid
+from mindseye.stage8_6_training import BLOCK, PEAKS, Audit, GroupSchedule, acceptable, improvement
+from mindseye.stage8_inmortal import finite
 from mindseye.stage8_readout import CENTRE, UNSEEN, VARIED, GlobalReadout, presentation_schedule, readout_losses, timing_schedule
-from mindseye.stage8_spatial import CoarseHead, bootstrap, by_image, field_losses, spatial_scores, train_head
-from mindseye.stage8_training import PhasedOptimizer
+from mindseye.stage8_spatial import CoarseHead, bootstrap, by_image, expanded, field_losses, spatial_scores, state_digest, train_head
+from mindseye.stage8_training import PhasedOptimizer, load_checkpoint, save_checkpoint
 from mindseye.stage8_validity import donors, retrieval_scores
 
 TINY = s80.TINY
@@ -302,18 +312,314 @@ def scaling(lab: s85.Lab, out: Path) -> None:
             write_json(path, s710._json_safe(report))
 
 
-PHASES: dict[str, Callable[[s85.Lab, Path], None]] = {"preflight": preflight, "renderer": renderer, "noise": noise, "scaling": scaling}
+# ---------------------------------------------------------------------------
+# D. Labels of training images
+# ---------------------------------------------------------------------------
+
+
+def labels(lab: s85.Lab, out: Path) -> None:
+    """Concept membership from the verified tables and appearance from pixels, for fit and selection images only."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    root = Path(__file__).resolve().parents[1] / "docs/assets/stage7_10"
+    source = root / "things_concept_annotations.csv"
+    with source.open(newline="") as f:
+        table = {row["concept_id"]: row for row in csv.DictReader(f)}
+    fit, sel = lab.fit_bank, lab.selection_bank
+    name = lambda i: f"stim-train{i + 1:05d}"  # noqa: E731
+    concept = lambda ids: [concept_id_from_folder(Path(lab.run.paths[name(i)]).parent.name) for i in ids.tolist()]  # noqa: E731
+    names, y_fit = concept_labels(concept(fit.ids), table)
+    _, y_sel = concept_labels(concept(sel.ids), table)
+    val = torch.isin(sel.ids, torch.as_tensor(np.unique(lab.splits["validation"]["image"]), device=lab.run.dev)).cpu()
+    ok = torch.ones(len(names), dtype=torch.bool) if TINY else eligible(y_fit, y_sel[val])
+    parts = [fit.ids[k].tolist() for k in s85._slices(len(fit.ids), 64)]
+    with ThreadPoolExecutor(16) as pool:
+        measured = [appearance(x.to(lab.run.dev)) for x in pool.map(lambda ids: s710.s71.load_gt_rgb_256(lab.run.paths, [name(i) for i in ids]), parts)]
+    a_fit = torch.stack([torch.cat([m[k] for m in measured]) for k in measured[0]], 1)
+    chosen = [appearance(sel.rgb[k].to(lab.run.dev).float() / 255) for k in s85._slices(len(sel.ids), 64)]
+    a_sel = torch.stack([torch.cat([m[k] for m in chosen]) for k in measured[0]], 1)
+    mean, scale = a_fit.mean(0), a_fit.std(0)
+    if not (scale > 1e-6).all():
+        raise ValueError(f"constant appearance measures: {scale.tolist()}")
+    torch.save({"split": lab.split_report["digest"], "semantics": [n for n, k in zip(names, ok) if k], "appearance": list(measured[0]), "semantics fit": y_fit[:, ok], "semantics selection": y_sel[:, ok],
+                "appearance fit": ((a_fit - mean) / scale).cpu(), "appearance selection": ((a_sel - mean) / scale).cpu()}, out / "labels.pt")
+    count = lambda y: {n: {"yes": int((y[:, k] == 1).sum()), "no": int((y[:, k] == 0).sum()), "unknown": int(y[:, k].isnan().sum())} for k, n in enumerate(names)}  # noqa: E731
+    write_json(out / "labels.json", s710._json_safe({
+        "schema": "stage8_6_labels_v1", "zero_sealed_access": True, "meaning": "concept membership, not visible content; blank entries of the tables are unknown", "source": {"file": source.name, "sha256": sha256_file(source)},
+        "visible_content": "not annotated: no local annotator is stored, and no human audit exists", "fit": count(y_fit), "validation": count(y_sel[val]), "used": [n for n, k in zip(names, ok) if k],
+        "appearance": {k: {"mean": float(m), "sd": float(v)} for k, m, v in zip(measured[0], mean, scale)}}))
+    _log(f"{int(ok.sum())} of {len(names)} concept labels have enough images: {[n for n, k in zip(names, ok) if k]}; {a_fit.shape[1]} appearance measures")
+
+
+# ---------------------------------------------------------------------------
+# E, F. Joint training
+# ---------------------------------------------------------------------------
+
+EPOCHS = {1: 4, 2: 8, 3: 12, 4: 8} if not TINY else {1: 1, 2: 1, 3: 1, 4: 1}
+SIMPLER = 0.05  # J within which the smaller model is preferred
+
+
+class Joint:
+    """Training of the multi-query student on rows of the fit split. A state is everything that a later block continues."""
+
+    def __init__(self, lab: s85.Lab, out: Path) -> None:
+        self.lab, self.dir, dev = lab, out / "joint", lab.run.dev
+        self.dir.mkdir(exist_ok=True)
+        stats, self.fit, self.val = lab.stats, lab.splits["fit"], lab.splits["validation"]
+        self.y_at, self.val_at = lab.fit_bank.at(self.fit["image"]), lab.selection_bank.at(self.val["image"])
+        bank = torch.load(out / "labels.pt", weights_only=True)
+        if bank["split"] != lab.split_report["digest"]:
+            raise ValueError("the labels belong to another split")
+        self.labels = {k: v.to(dev).float() for k, v in bank.items() if torch.is_tensor(v)}
+        self.names = {k: bank[k] for k in ("semantics", "appearance")}
+        m, aligned = lab.run.model, list(VARIED).index(CENTRE)
+        self.teacher = s84.apply(lab.c, lab.fit_tokens[:, aligned]).float()
+        coarse = torch.cat([lab.s0.ridge(lab.s0.pool(lab.fit_tokens[s, aligned].float()).float()).float() for s in s85._slices(len(self.teacher), 512)])
+        rms = lambda v: float(v.square().mean().sqrt())  # noqa: E731
+        self.rms, self.aligned = (rms(self.teacher), rms(coarse)), aligned
+        self.space = {"mean": lab.run.train_mean[0], "scale": m.dino_scale[0], "center": stats["center"], "energy": stats["energy"], "positive_weight": positive_weight(self.labels["semantics fit"])}
+        self.reference = self.scores(self.start(1, 33))[0]
+        _log(f"R0 on the validation images: {self.reference}")
+
+    # -- states ---------------------------------------------------------------
+
+    def start(self, queries: int, seed: int) -> dict[str, Any]:
+        torch.manual_seed(seed)
+        lab = self.lab
+        m = Student(lab.c, lab.s0, queries, self.rms, len(self.names["semantics"]), len(self.names["appearance"])).to(lab.run.dev)
+        return {"student": m, "ubm": None, "affine": None, "schedule": GroupSchedule(m.groups())}
+
+    def adapted(self, state: dict[str, Any], affine: bool) -> dict[str, Any]:
+        """Own copies of the encoder and the subject affine join the state. Rates and moments of the readout stay."""
+        run, m = self.lab.run, state["student"]
+        ubm, own = copy.deepcopy(run.frozen), copy.deepcopy(run.stack.affine)
+        set_ubm_lora_trainable(ubm, True)
+        groups = m.groups() | {"lora": [p for n, p in ubm.backbone.named_parameters() if "lora_" in n]}
+        if affine:
+            groups["affine"] = [p for i in run.affine.tolist() for p in (own.delta_gamma[i], own.beta_params[i])]
+        schedule = GroupSchedule(groups)
+        schedule.load_state_dict(state["schedule"].state_dict())
+        return {"student": m, "ubm": ubm, "affine": own, "schedule": schedule}
+
+    def weights(self, state: Mapping[str, Any]) -> dict[str, Any]:
+        out = {"student": state["student"].state_dict()}
+        if state["ubm"] is not None:
+            out |= {"lora": {n: p for n, p in state["ubm"].backbone.named_parameters() if "lora_" in n}, "affine": state["affine"].state_dict()}
+        return {k: {n: v.detach().cpu().clone() for n, v in d.items()} for k, d in out.items()}
+
+    def restore(self, state: Mapping[str, Any], saved: Mapping[str, Any]) -> None:
+        state["student"].load_state_dict(saved["student"])
+        if state["ubm"] is not None and "lora" in saved:
+            with torch.no_grad():
+                for n, p in state["ubm"].backbone.named_parameters():
+                    if "lora_" in n:
+                        p.copy_(saved["lora"][n])
+            state["affine"].load_state_dict(saved["affine"])
+
+    def load(self, queries: int, seed: int, name: str) -> dict[str, Any]:
+        """The best weights of a finished block with its rates and moments."""
+        saved, state = torch.load(self.dir / f"{name}.pt", weights_only=True, map_location="cpu"), self.start(queries, seed)
+        if "lora" in saved["best"]:
+            state = self.adapted(state, "affine" in saved["schedule"]["state"])
+        state["schedule"].load_state_dict(saved["schedule"])
+        self.restore(state, saved["best"])
+        return state
+
+    # -- data -----------------------------------------------------------------
+
+    @cached_property
+    def eeg(self) -> torch.Tensor:
+        """`[row, timing, 63, 100]` windows of the fit rows."""
+        return torch.stack([s84.cut(self.lab.run, self.fit, a) for a in VARIED], 1).to(self.lab.run.dev)
+
+    @cached_property
+    def validation_eeg(self) -> list[torch.Tensor]:
+        return [s84.cut(self.lab.run, self.val, a).to(self.lab.run.dev) for a in s85.PRIMARY]
+
+    def encode(self, state: Mapping[str, Any], x: torch.Tensor, subject: torch.Tensor) -> torch.Tensor:
+        run = self.lab.run
+        with torch.autocast(run.dev.type, dtype=torch.bfloat16):
+            t = state["ubm"].forward_tokens(x, run.position[subject])
+            return state["affine"](t.unflatten(1, (63, -1)), run.affine[subject]).flatten(1, 2).float()
+
+    @cached_property
+    def subject(self) -> torch.Tensor:
+        return torch.as_tensor(self.fit["subject"], device=self.lab.run.dev)
+
+    def batch(self, state: Mapping[str, Any], rows: torch.Tensor, age: torch.Tensor) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
+        lab, at = self.lab, self.y_at[rows]
+        m = lab.run.model
+        x = lab.fit_tokens[rows, age].float() if state["ubm"] is None else self.encode(state, self.eeg[rows, age], self.subject[rows])
+        return x, {"global": (lab.fit_bank.glob[at] - m.dino_mean[0]) / m.dino_scale[0], "field": lab.fit_bank.y(at), "teacher": torch.where((age == self.aligned)[:, None], self.teacher[rows], torch.nan),
+                   "l06": lab.run.targets["l06"][lab.fit_bank.ids[at]], "semantics": self.labels["semantics fit"][at], "appearance": self.labels["appearance fit"][at]}
+
+    # -- validation -----------------------------------------------------------
+
+    @torch.no_grad()
+    def scores(self, state: Mapping[str, Any]) -> tuple[dict[str, float], dict[str, torch.Tensor]]:
+        """Means that decide, and one value per image and measure."""
+        lab, m, bank = self.lab, state["student"].eval(), self.lab.selection_bank
+        who, acc, outs = torch.as_tensor(self.val["subject"], device=lab.run.dev), [], []
+        for i in range(len(s85.PRIMARY)):
+            t = lab.validation_tokens[i] if state["ubm"] is None else torch.cat([self.encode(state, self.validation_eeg[i][s], who[s]) for s in s85._slices(len(who))])
+            parts = [m(t[s].float(), auxiliary=True) for s in s85._slices(len(t))]
+            o = {k: torch.cat([p[k] for p in parts]) for k in parts[0]}
+            g = o["global"] * lab.run.model.dino_scale[0] + lab.run.model.dino_mean[0]
+            v = {k: r for k, r in retrieval_scores(g - lab.global_mean, bank.glob - lab.global_mean, self.val_at).items() if k in ("pairwise", "top10", "cosine", "rank")}
+            f = [spatial_scores(expanded(o["grid"][s]), bank.y(self.val_at[s]), lab.stats["center"]) for s in s85._slices(len(t))]
+            acc.append(v | {k: torch.cat([q[k] for q in f]) for k in ("4x4", "16x16")})
+            outs.append(o)
+        values = {f"{k} @ {p}": by_image(torch.stack([acc[i][k] for i in at]), self.val_at, len(bank.ids)) for k in acc[0] for p, at in s85.panels(s85.PRIMARY).items()}
+        off = s85.panels(s85.PRIMARY)["off-center"]
+        ids = self.val_at.unique()
+        mean = lambda k: torch.stack([torch.stack([outs[i][k].float() for i in off]).mean(0)[self.val_at == j].mean(0) for j in ids])  # noqa: E731
+        semantics, looks = mean("semantics"), mean("appearance")
+        auc = [auroc(semantics[:, k], self.labels["semantics selection"][ids, k]) for k in range(semantics.shape[1])]
+        r2 = explained(looks, self.labels["appearance selection"][ids])
+        l06 = float(np.mean([float(l06_loss(outs[i]["l06 global"], outs[i]["l06 grid"], lab.run.targets["l06"][bank.ids[self.val_at]])) for i in off]))
+        at = lambda k: float(values[k].nanmean())  # noqa: E731
+        s = {"global": at("pairwise @ off-center"), "global aligned": at("pairwise @ aligned"), "spatial": at("4x4 @ off-center"), "spatial aligned": at("4x4 @ aligned"),
+             "semantics": float(np.nanmean(auc)), "appearance": float(r2.mean()), "l06": -l06}
+        self.last_heads = {"AUROC": dict(zip(self.names["semantics"], auc)), "R2": dict(zip(self.names["appearance"], r2.tolist()))}
+        return s, values
+
+    # -- one block --------------------------------------------------------------
+
+    def block(self, name: str, state: dict[str, Any], number: int, seed: int, weights: Mapping[str, float], *, halved: bool = False, taper: bool = False) -> dict[str, Any]:
+        """Up to `EPOCHS[number]` passes. The best acceptable epoch is kept, or the entry if none is better. Continues an interrupted run."""
+        path, m, schedule, epochs = self.dir / f"{name}.pt", state["student"], state["schedule"], EPOCHS[number]
+        key = digest({"name": name, "seed": seed, "weights": dict(weights), "epochs": epochs, "split": self.lab.split_report["digest"], "entry": state_digest(m), "peaks": PEAKS, "halved": halved, "taper": taper})
+        order = presentation_schedule(self.fit["image"], self.fit["subject"], epochs, BATCH, 100 * seed + number)
+        when = timing_schedule(order.shape, VARIED, 100 * seed + number)
+        each, now_weights, audit = len(order) // epochs, dict(weights), Audit()
+        generator = torch.Generator()
+        saved = load_checkpoint(path, key, generator)
+        judged = lambda s: s | {"J": improvement(s, self.reference)}  # noqa: E731
+        if saved is None:
+            s = judged(self.scores(state)[0])
+            schedule.scale = 0.5 if halved else 1.0
+            schedule.unlock([k for k in schedule.state if BLOCK[k] <= number and (k not in AUXILIARY or weights.get(k))], len(order))
+            saved = {"epoch": 0, "best": self.weights(state), "checks": [{"epoch": 0, "acceptable": True, **s}], "history": [], "seconds": 0.0}
+        else:
+            self.restore(state, saved["now"])
+            schedule.load_state_dict(saved["schedule"])
+            audit.load_state_dict(saved["audit"])
+            now_weights = saved["weights"]
+        for e in range(saved["epoch"], epochs):
+            t0 = time.time()
+            m.train()
+            shared = [p for k in ("attention", "lora", "affine") for p in schedule.groups.get(k, ()) if p.requires_grad]
+            fade = 1 - 0.8 * min(1.0, (e + 1) / 4) if taper else 1.0
+            for k in range(e * each, (e + 1) * each):
+                rows, age = (torch.as_tensor(v[k], device=self.lab.run.dev) for v in (order, when))
+                x, y = self.batch(state, rows, age)
+                used = {n: w * (fade if n in AUXILIARY else 1.0) for n, w in now_weights.items() if w}
+                terms = student_losses(m(x, auxiliary=any(n in used for n in AUXILIARY)), y, self.space, used)
+                finite("loss", torch.stack(list(terms.values())))
+                if k % 100 == 0:
+                    audit(k, terms, shared, now_weights)
+                    saved["history"].append({"step": k, **{n: float(v.detach()) for n, v in terms.items()}, "rates": {g: schedule.rate(g) for g in schedule.state}})
+                sum(terms.values()).backward()
+                schedule.step()
+            s = judged(self.scores(state)[0])
+            s |= {"epoch": e + 1, "acceptable": acceptable(s, self.reference)}
+            if s["acceptable"] and s["J"] > max(c["J"] for c in saved["checks"] if c["acceptable"]):
+                saved["best"] = self.weights(state)
+            events = schedule.observe(s)
+            saved["checks"].append(s | {"events": events})
+            saved |= {"epoch": e + 1, "now": self.weights(state), "schedule": schedule.state_dict(), "audit": audit.state_dict(), "weights": now_weights, "seconds": saved["seconds"] + time.time() - t0}
+            saved["memory_gb"] = torch.cuda.max_memory_allocated() / 2**30
+            save_checkpoint(path, key, generator, {k: v for k, v in saved.items() if k not in ("run_digest", "rng")})
+            _log(f"{name}, epoch {e + 1}: J {s['J']:+.3f}, global {100 * s['global']:.2f} / {100 * s['global aligned']:.2f}, 4x4 {s['spatial']:.4f} / {s['spatial aligned']:.4f}, "
+                 f"AUROC {s['semantics']:.3f}, R2 {s['appearance']:.3f}{'' if s['acceptable'] else ', aligned loss'} {events or ''}, {time.time() - t0:.0f} s")
+            if not any(schedule.on(k) for k in schedule.state if k not in AUXILIARY):
+                break
+        self.restore(state, saved["best"])
+        used = max((c for c in saved["checks"] if c["acceptable"]), key=lambda c: c["J"])
+        final, values = self.scores(state)
+        heads = self.last_heads
+        return {"used": used, "checks": saved["checks"], "history": saved["history"], "audit": saved.get("audit"), "seconds": saved["seconds"], "memory_gb": saved.get("memory_gb"), "scores": final, "heads": heads, "values": values}
+
+
+def _loss_weights(auxiliary: Sequence[str]) -> dict[str, float]:
+    return {k: v for k, v in WEIGHTS.items() if k not in AUXILIARY or k in auxiliary}
+
+
+def _chosen(results: Mapping[str, Mapping[str, Any]], simplest_first: Sequence[str]) -> str:
+    """The simplest arm within 0.05 J of the best."""
+    best = max(results[k]["used"]["J"] for k in simplest_first)
+    return next(k for k in simplest_first if results[k]["used"]["J"] >= best - SIMPLER)
+
+
+def _report(joint: Joint, out: Path, phase: str, results: Mapping[str, dict[str, Any]], choice: Mapping[str, Any]) -> None:
+    base = joint.scores(joint.start(1, 33))[1]
+    values = {"R0": base} | {k: r["values"] for k, r in results.items()}
+    write_json(out / f"{phase}.json", s710._json_safe({
+        "schema": f"stage8_6_{phase}_v1", "zero_sealed_access": True, "R0": joint.reference, "choice": choice, "arms": {k: {n: v for n, v in r.items() if n != "values"} for k, r in results.items()},
+        "comparison": s85.compare(values, [(k, "R0") for k in results] + [(a, b) for a in results for b in results if a != b])}))
+    _log(f"{phase}: " + ", ".join(f"{k} J {r['used']['J']:+.3f}" for k, r in results.items()) + f"; chosen {choice}")
+
+
+def _readout(joint: Joint, name: str, queries: int, auxiliary: Sequence[str], seed: int) -> dict[str, Any]:
+    state, w = joint.start(queries, seed), _loss_weights(auxiliary)
+    first = joint.block(f"{name}_b1", state, 1, seed, w)
+    second = joint.block(f"{name}_b2", state, 2, seed, w)
+    return second | {"block 1": {k: first[k] for k in ("used", "checks", "seconds")}, "parameters": sum(p.numel() for g in state["schedule"].groups.values() for p in g)}
+
+
+def capacity(joint: Joint, out: Path) -> None:
+    results = {f"Q{q}": _readout(joint, f"Q{q}_s33", q, (), 33) for q in (1, 4, 8)}
+    _report(joint, out, "capacity", results, {"queries": int(_chosen(results, ("Q1", "Q4", "Q8"))[1:])})
+
+
+def auxiliary(joint: Joint, out: Path) -> None:
+    q = _read(out / "capacity.json")["choice"]["queries"]
+    arms = {"none": ()} | {k: (k,) for k in AUXILIARY} | {"all": AUXILIARY}
+    results = {k: _readout(joint, f"Q{q}_s33" if not v else f"Q{q}_{k}_s33", q, v, 33) for k, v in arms.items()}
+    best = _chosen(results, tuple(arms))
+    _report(joint, out, "auxiliary", results, {"queries": q, "auxiliary": list(arms[best]), "checkpoint": f"Q{q}_s33_b2" if best == "none" else f"Q{q}_{best}_s33_b2"})
+
+
+def adapt(joint: Joint, out: Path) -> None:
+    """The same start and schedule for a frozen encoder, LoRA, and LoRA with the subject affines."""
+    c, results = _read(out / "auxiliary.json")["choice"], {}
+    for name in ("frozen", "LoRA", "LoRA and affine"):
+        state = joint.load(c["queries"], 33, c["checkpoint"])
+        state = state if name == "frozen" else joint.adapted(state, name != "LoRA")
+        results[name] = joint.block(f"{c['checkpoint']}_{name.replace(' ', '_')}_b3", state, 3, 33, _loss_weights(c["auxiliary"]))
+        del state
+        torch.cuda.empty_cache()
+    best = _chosen(results, tuple(results))
+    _report(joint, out, "adapt", results, c | {"encoder": best, "checkpoint": f"{c['checkpoint']}_{best.replace(' ', '_')}_b3"})
+
+
+def consolidate(joint: Joint, out: Path) -> None:
+    c, results = _read(out / "adapt.json")["choice"], {}
+    for name, how in (("continued", {}), ("consolidated", {"halved": True, "taper": True})):
+        results[name] = joint.block(f"{c['checkpoint']}_{name}_b4", joint.load(c["queries"], 33, c["checkpoint"]), 4, 33, _loss_weights(c["auxiliary"]), **how)
+        torch.cuda.empty_cache()
+    best = _chosen(results, tuple(results))
+    _report(joint, out, "consolidate", results, c | {"block 4": best, "checkpoint": f"{c['checkpoint']}_{best}_b4"})
+
+
+PHASES: dict[str, Callable[[s85.Lab, Path], None]] = {"preflight": preflight, "renderer": renderer, "noise": noise, "scaling": scaling, "labels": labels}
+JOINT: dict[str, Callable[[Joint, Path], None]] = {"capacity": capacity, "auxiliary": auxiliary, "adapt": adapt, "consolidate": consolidate}
 
 
 def main() -> None:
-    args = s710.parse_args(PHASES, s80.W / "stage8_6", s80.W / "stage8_0", __doc__)
+    args = s710.parse_args([*PHASES, *JOINT], s80.W / "stage8_6", s80.W / "stage8_0", __doc__)
     args.subjects, args.smoke = list(s710.STAGE7_1_TRAIN_SUBJECTS)[:2], True  # the shared loader reads `smoke` as "two subjects"
     out = args.out_dir if not TINY or "smoke" in args.out_dir.name else args.out_dir.with_name(args.out_dir.name + "_smoke")
     out.mkdir(parents=True, exist_ok=True)
     lab = s85.Lab(argparse.Namespace(**vars(args) | {"out_dir": PARENT_DIR}))  # native targets and statistics of Stage 8.5 are reused
+    joint = None
     for name in args.phases:
         t0 = time.time()
-        PHASES[name](lab, out)
+        if name in JOINT:
+            joint = joint or Joint(lab, out)
+            JOINT[name](joint, out)
+        else:
+            PHASES[name](lab, out)
         torch.cuda.empty_cache()
         _log(f"{name} finished in {time.time() - t0:.0f} s")
 
