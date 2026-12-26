@@ -61,3 +61,10 @@ def test_an_image_gets_its_highest_role_in_all_participants():
     shown = {("sub-01", 1): ["a", "b"], ("sub-01", 7): ["c"], ("sub-02", 6): ["a"], ("sub-02", 7): ["b"]}
     got = partition(shown, {1: "fit", 6: "inner", 7: "outer"}, ("outer", "inner", "calibration", "fit"))
     assert got == {"a": "inner", "b": "outer", "c": "outer"}
+
+
+def test_an_inner_state_holds_no_sample_of_a_training_window():
+    trained = [(1000, 1600), (2503, 2797)]
+    plain, cut = (divide(6000, 0, [(4000, 4500)], [(1400, 3000)], t) for t in ((), trained))
+    assert common(plain["inner"], union(trained)) > 0 == common(cut["inner"], union(trained))
+    assert cut["fit"] == plain["fit"] and cut["inner"] == [(1600, 2500), (2800, 3000)]

@@ -21,7 +21,7 @@ from safetensors.torch import load_file
 
 from mindseye.cache import digest, write_json
 from mindseye.stage7_12_retention import EVAL_ROLES, ROLE
-from mindseye.stage8_7_stream import KEYS, common, divide, label, lengths, partition, quality, row_digest, ticks
+from mindseye.stage8_7_stream import KEYS, common, divide, label, lengths, partition, quality, row_digest, ticks, union
 from mindseye.stage8_nod import UNCONFIRMED
 from mindseye.stage8_spatial import hashed_order, nearest_tick, overlapping, window_union
 from mindseye.stage8_stream import WINDOW, Recordings, clean_spans, eval_recordings
@@ -94,7 +94,8 @@ class Inventory:
 
     def streams(self) -> dict[tuple[int, int], dict[str, Any]]:
         """Intervals of every open recording. An inner presentation takes its own context out of the fit intervals."""
-        run, out, every = self.things, {}, np.concatenate(list(self.inner.values()))
+        run, out, every, fit = self.things, {}, np.concatenate(list(self.inner.values())), self.rows["fit"]
+        ages = [int(a) for a in self.cfg["things"]["train_ages_ms"]]
         lo, hi = s85.CENTRE - WINDOW - 50 - HISTORY, s85.CENTRE + 50
         for i, d in run.data.items():
             ev = d.events
@@ -103,7 +104,9 @@ class Inventory:
                 on, role, image = ev.onset[at], ev.role[at], ev.image[at]
                 reserved = on[np.isin(role, [ROLE[k] for k in EVAL_ROLES])]
                 mine = on[np.isin(image, every)]
-                out[i, r] = {"signal": signal, "onset": on, "image": image, "parts": divide(signal.shape[1] * 5, s80.HISTORY_MS, [(o, o + RESPONSE["things"]) for o in reserved], [(o + lo, o + hi) for o in mine]),
+                direct = fit["onset"][(fit["subject"] == i) & (fit["rec"] == r)]  # phase B reads these windows
+                trained = [(o + min(ages) - WINDOW - 5, o + max(ages) + 5) for o in direct]
+                out[i, r] = {"trained": trained, "signal": signal, "onset": on, "image": image, "parts": divide(signal.shape[1] * 5, s80.HISTORY_MS, [(o, o + RESPONSE["things"]) for o in reserved], [(o + lo, o + hi) for o in mine], trained),
                              "wanted": {"fit": np.isin(role, [ROLE[k] for k in ("train_fit", "unused")]) & ~np.isin(image, every), "inner": np.isin(image, every)}}
         return out
 
@@ -156,19 +159,20 @@ def inventory(inv: Inventory, out: Path) -> dict[str, Any]:
         "pool of Stage 8.6": {"images": len(inv.old_images), "rows": int(np.isin(fit["image"], inv.old_images).sum()), "rows of the six further participants that shared samples with inner windows": inv.unpurged},
         "new images": len(new), "new rows": int(np.isin(fit["image"], new).sum()), "groups with at least": again, "held recordings, not read": {inv.names[k]: v for k, v in inv.things.held.items()}}
     spans: dict[str, dict[str, Any]] = {"fit": {}, "inner": {}}
-    streams, leak = inv.streams(), 0
+    streams, leak, seen = inv.streams(), 0, 0
     check = lambda v: {p: quality(v["signal"], p) for p in phases} if "signal" in v else {}  # noqa: E731
     with ThreadPoolExecutor(24) as pool:
         good, good_nod = (dict(zip(d, pool.map(check, d.values()))) for d in (streams, inv.nod_runs))
     for (i, r), s in streams.items():
         leak += common(s["parts"]["fit"], s["parts"]["inner"])
+        seen += common(s["parts"]["inner"], union(s["trained"]))
         for role in spans:
             total = spans[role].setdefault(inv.names[i], {})
             for phase in phases:
                 t, n = _count(s["parts"][role], good[i, r][phase], phase)
                 k = label(t, s["onset"], s["wanted"][role], cfg["things"]["stream_age_ms"], cfg["things"]["stream_tolerance_ms"])
                 _add(total, (n if phase == 0 else {}) | {"labelled ticks, all phases": int((k >= 0).sum()), "of these with three before": int(((k >= 0) & (t.prior >= 3)).sum())})
-    things |= {"streams": spans, "samples shared by fit and inner intervals": leak}
+    things |= {"streams": spans, "samples shared by fit and inner intervals": leak, "samples shared by training windows of the direct model and inner intervals": seen}
     table: dict[str, dict[str, Any]] = {}
     for (s, r), e in inv.nod_runs.items():
         total = table.setdefault(s, {}).setdefault(e["role"], {})

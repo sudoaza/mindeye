@@ -19,6 +19,8 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
+import mindseye.stage8_6_training as schedules
+import mindseye.stage8_7_train as task
 from mindseye.cache import digest, sha256_file, write_json
 from mindseye.stage6_2_rae import set_ubm_lora_trainable
 from mindseye.stage7_10_spatial import spatial_to_dct15
@@ -34,7 +36,7 @@ from mindseye.stage8_validity import retrieval_scores
 UNLOCK = {1: ("projection", "ridge", "adapter"), 5: ("queries", "attention"), 11: ("lora",)}  # first epoch of each group
 PEAKS = {"extra_queries": "queries", "adapter": "adapter", "projection": "projection", "ridge": "ridge", "lora": "lora"}
 BATCH, BINS = 128, ("early", "late")
-MEASURES = ("pairwise", "top10", "cosine", "4x4")
+MEASURES = ("pairwise", "top10", "cosine", "4x4", "4x4 direct")
 _log = data._log
 
 
@@ -103,8 +105,9 @@ class Sustained:
             t = ticks(v["parts"], ok, p)
             e = np.searchsorted(v["onset"], t.end - lo, "right") - 1
             age = np.where(e >= 0, t.end - v["onset"][e], 10**6)
+            follows = np.append(v["onset"], 10**9)[e + 1]  # the image after the labelled one
             known = (e >= 0) & v["own"][e]
-            table.append({"person": np.full(len(t), self.people.index(k[0])), "run": np.full(len(t), k[1]), "phase": np.full(len(t), p), "end": t.end, "prior": t.prior, "age": age, "fresh": t.fresh,
+            table.append({"person": np.full(len(t), self.people.index(k[0])), "run": np.full(len(t), k[1]), "phase": np.full(len(t), p), "end": t.end, "prior": t.prior, "age": age, "fresh": t.fresh, "past": t.end - follows,
                           "active": known & (age <= hi), "presentation": np.where(known, self.start[k][1] + e, -1), "image": np.array([row[v["image"][j]] if own else -1 for j, own in zip(e, known)], dtype=int),
                           "at": self.start[k][0] + (t.end - WINDOW) // 5, "role": np.full(len(t), ("fit", "calibration", "inner").index(v["role"]))})
         self.table = {k: np.concatenate([t[k] for t in table]) for k in table[0]}
@@ -155,7 +158,15 @@ class Direct:
         self.affine.n_subjects = len(self.affine.delta_gamma)
 
     def train(self, on: bool) -> None:
-        self.student.train(on), self.ubm.train(on)
+        """Dropout only where something is trained. Frozen modules stay in evaluation mode, also those of the encoder around LoRA."""
+        m = self.student.eval()
+        for part in (m.attention, m.projection, m.ridge, m.norms, m.down, m.up_global, m.up_spatial):
+            part.train(on and any(p.requires_grad for p in part.parameters()))
+        m.drop.train(on and m.down.weight.requires_grad)
+        self.ubm.eval()
+        for name, part in self.ubm.named_modules():
+            if "lora_" in name:
+                part.train(on and next(iter(self.lora.values())).requires_grad)
 
     def tokens(self, x: torch.Tensor, person: torch.Tensor) -> torch.Tensor:
         """After the affine of NOD participant `person`."""
@@ -206,8 +217,9 @@ def scored(s: Sustained, glob: torch.Tensor, grid: torch.Tensor, image: np.ndarr
     if not torch.equal(s.shown[at.clamp(max=len(s.shown) - 1)], torch.as_tensor(image, device=s.dev)):
         raise KeyError("a scored image is not in the gallery")
     r = retrieval_scores(glob, s.bank["glob"][s.shown], at)
-    seen = pooled(expanded(grid + pooled(s.lab.stats["center"][None], 4)), 4) - pooled(s.lab.stats["center"][None], 4)  # as the renderer sees it, like all earlier scores
-    return {k: r[k].double() for k in ("pairwise", "top10", "cosine")} | {"4x4": F.cosine_similarity(seen.flatten(1), s.bank["grid"][s.shown[at]].flatten(1)).double(), "at": at}
+    want, native = s.bank["grid"][s.shown[at]].flatten(1), grid + s.center["grid"]  # in the native space of NOD
+    seen = torch.cat([pooled(expanded(native[k]), 4) for k in s85._slices(len(native), 512)]) - s.center["grid"]  # as the renderer sees it, like all earlier scores
+    return {k: r[k].double() for k in ("pairwise", "top10", "cosine")} | {"4x4": F.cosine_similarity(seen.flatten(1), want).double(), "4x4 direct": F.cosine_similarity(grid.flatten(1), want).double(), "at": at}
 
 
 def per_image(s: Sustained, v: torch.Tensor, at: torch.Tensor, presentation: np.ndarray) -> torch.Tensor:
@@ -233,9 +245,17 @@ def curves(model: Direct, s: Sustained, people: Sequence[int]) -> tuple[dict[str
     every, t, cfg = s.rows("inner", people, active=False), s.table, s.cfg
     every = every[t["image"][every] >= 0]
     g, f = predict(model, s, every)
+    past = t["past"][every]
+    gone = np.flatnonzero(past >= 0)  # the next image is on the screen: what is left of the old one is carryover, not decoding
+    if t["active"][every[gone]].any():
+        raise ValueError("an active update lies after the next onset")
+    old = scored(s, g[torch.as_tensor(gone, device=s.dev)], f[torch.as_tensor(gone, device=s.dev)], t["image"][every[gone]])
+    carry = {f"{a}": bootstrap(per_image(s, old["pairwise"][at], old["at"][at], t["presentation"][every[gone[at]]])) for a in range(0, cfg["active_ms"][0], 75) if len(at := np.flatnonzero((past[gone] >= a) & (past[gone] < a + 75)))}
+    on = np.flatnonzero(past < 0)
+    every, g, f = every[on], g[torch.as_tensor(on, device=s.dev)], f[torch.as_tensor(on, device=s.dev)]
     v, age, image, shown = scored(s, g, f, t["image"][every]), t["age"][every], t["image"][every], t["presentation"][every]
     one = lambda x, at: per_image(s, x[at], v["at"][at], shown[at])  # noqa: E731
-    by_age = {f"{a}": bootstrap(one(v["pairwise"], np.flatnonzero((age >= a) & (age < a + 50)))) for a in range(cfg["active_ms"][0], 1375, 50)}
+    by_age = {f"{a}": bootstrap(one(v["pairwise"], np.flatnonzero((age >= a) & (age < a + 50)))) for a in range(cfg["active_ms"][0], int(age.max()) + 1, 50)}
     active = np.flatnonzero(t["active"][every])
     parts = {b: active[at] for b, at in bins(s, every[active]).items()}
     values = {f"{k}, {b}": one(v[k], at) for b, at in parts.items() for k in MEASURES}
@@ -268,7 +288,7 @@ def curves(model: Direct, s: Sustained, people: Sequence[int]) -> tuple[dict[str
     values["pairwise, 710 ms"] = one(v["pairwise"], middle_at)
     size = {"pairs": len(pair), "presentations in pairs": len(np.unique(shown[late])), "pairs with three updates before 510 ms": float((t["prior"][every[e]] >= 3).mean())}
     diff = {"late minus early": ("810 ms", "510 ms"), "both minus the held 510 ms": ("mean of both", "510 ms"), "both minus 810 ms": ("mean of both", "810 ms")}
-    report = {"by age": by_age, "scores": {k: bootstrap(x) for k, x in values.items()}, "pair": size | {f"{k}, {n}": bootstrap(values[f"{k}, pair, {a}"] - values[f"{k}, pair, {b}"]) for k in MEASURES for n, (a, b) in diff.items()},
+    report = {"by age, before the next onset": by_age, "previous image after the next onset": carry, "scores": {k: bootstrap(x) for k, x in values.items()}, "pair": size | {f"{k}, {n}": bootstrap(values[f"{k}, pair, {a}"] - values[f"{k}, pair, {b}"]) for k in MEASURES for n, (a, b) in diff.items()},
               "above shuffled": {b: bootstrap(values[f"pairwise, {b}"] - values[f"pairwise, {b}, shuffled EEG"]) for b in BINS}, "updates": len(every)}
     return report, values
 
@@ -278,8 +298,8 @@ def curves(model: Direct, s: Sustained, people: Sequence[int]) -> tuple[dict[str
 # ---------------------------------------------------------------------------
 
 
-def single(s: Sustained, people: Sequence[int], epochs: int, seed: int) -> list[list[tuple[np.ndarray, np.ndarray]]]:
-    """One update per presentation and pass, half of them early and half late, at any phase."""
+def single(s: Sustained, people: Sequence[int], epochs: int, seed: int, steps: Sequence[int] = ()) -> list[list[tuple[np.ndarray, np.ndarray]]]:
+    """One window per presentation and pass, half of them early and half late, at any phase. `steps` are the optimizer steps of every epoch; without it an epoch is one pass."""
     rows, t, rng = s.rows("fit", people), s.table, np.random.default_rng([seed, 87])
     rows = rows[np.lexsort((rows, t["age"][rows] >= s.cfg["late_ms"][0], t["presentation"][rows]))]
     late = t["age"][rows] >= s.cfg["late_ms"][0]
@@ -287,13 +307,14 @@ def single(s: Sustained, people: Sequence[int], epochs: int, seed: int) -> list[
     early = np.add.reduceat(~late, first)
     image, person = t["image"][rows[first]], t["person"][rows[first]]
     each = -(-len(np.unique(image)) // BATCH)
-    order, out = identity_schedule(image, person, epochs * each, BATCH, seed), []
+    steps = list(steps) or [each] * epochs
+    order, out, ends = identity_schedule(image, person, sum(steps), BATCH, seed), [], np.cumsum([0, *steps])
     for step in order:
         k = step[step >= 0]
         use_late = np.where(early[k] == 0, True, np.where(early[k] == n[k], False, rng.random(len(k)) < 0.5))
         lo, size = np.where(use_late, early[k], 0), np.where(use_late, n[k] - early[k], early[k])
         out.append((rows[first[k] + lo + (rng.random(len(k)) * size).astype(int)], np.ones(len(k))))
-    return [out[e * each : (e + 1) * each] for e in range(epochs)]
+    return [out[a:b] for a, b in zip(ends, ends[1:])]
 
 
 def streamed(s: Sustained, people: Sequence[int], epochs: int, seed: int) -> list[list[tuple[np.ndarray, np.ndarray]]]:
@@ -312,7 +333,12 @@ def streamed(s: Sustained, people: Sequence[int], epochs: int, seed: int) -> lis
     return out
 
 
-SAMPLERS = {"single": single, "stream": streamed}
+def equal(s: Sustained, people: Sequence[int], epochs: int, seed: int) -> list[list[tuple[np.ndarray, np.ndarray]]]:
+    """Single windows with as many optimizer steps in every epoch as the stream has: separates the sampler from the length of the training."""
+    return single(s, people, epochs, seed, [len(e) for e in streamed(s, people, epochs, seed)])
+
+
+SAMPLERS = {"single": single, "single, equal steps": equal, "stream": streamed}
 
 
 def adapt(model: Direct, s: Sustained, people: Sequence[int], sampler: str, seed: int) -> dict[str, Any]:
@@ -365,6 +391,16 @@ def parent(lab: s85.Lab, out: Path) -> tuple[dict[str, Any], bool, dict[str, Any
     return torch.load(path, weights_only=True, map_location="cpu")["best"], r["family"] == "B2t", r | {"sha256": sha256_file(path)}
 
 
+def file(label: str, sampler: str, seed: int) -> str:
+    return f"N_{label}_{sampler.replace(',', '').replace(' ', '_')}_s{seed}"
+
+
+def recipe(s: Sustained, origin: Mapping[str, Any], people: Sequence[int], sampler: str, seed: int) -> str:
+    """Everything that decides the result of a training. A checkpoint with another digest is not used."""
+    return digest({"parent": origin["sha256"], "configuration": digest(s.inv.cfg), "split": digest(sorted(s.inv.nod_role.items())), "updates": digest([digest(s.table[k].astype(int).tolist()) for k in sorted(s.table)]),
+                   "targets": sha256_file(s.dir / "targets.pt"), "code": [sha256_file(Path(f)) for f in (__file__, task.__file__, schedules.__file__)], "people": list(people), "sampler": sampler, "seed": seed})
+
+
 def sustained(lab: s85.Lab, inv: data.Inventory, out: Path) -> dict[str, Any]:
     """T unchanged on NOD, then a copy trained with sub-01, then another copy with both. The last one becomes N."""
     s = Sustained(lab, inv, out)
@@ -383,36 +419,36 @@ def sustained(lab: s85.Lab, inv: data.Inventory, out: Path) -> dict[str, Any]:
     for label, people, seeds in ((s.people[0], [0], inv.cfg["seeds"][:1]), ("both", [*range(count)], inv.cfg["seeds"])):
         for sampler in SAMPLERS:
             for seed in seeds:
-                name = f"N_{label}_{sampler}_s{seed}"
-                path = s.dir / f"{name}.pt"
+                name = file(label, sampler, seed)
+                path, key = s.dir / f"{name}.pt", recipe(s, origin, people, sampler, seed)
                 if path.is_file():
                     r = torch.load(path, weights_only=True)
-                    if r["parent"] != origin["sha256"]:
-                        raise ValueError(f"{path} has another parent")
+                    if r["recipe"] != key:
+                        raise ValueError(f"{path} belongs to another parent, split, configuration or recipe")
                 else:
                     model, _ = fresh(people)
-                    r = adapt(model, s, people, sampler, seed) | {"parent": origin["sha256"]}
+                    r = adapt(model, s, people, sampler, seed) | {"parent": origin["sha256"], "recipe": key}
                     del model
                     torch.save(r, path.with_suffix(".partial"))
                     path.with_suffix(".partial").replace(path)
                 model = Direct(lab, r["best"], tied, count)
                 report, values[name] = curves(model, s, people)
-                arms[name] = report | {"used": r["used"], "checks": r["checks"], "seconds": r["seconds"], "sha256": sha256_file(path)} | ({"people": {s.people[i]: curves(model, s, [i])[0]["scores"] for i in people}} if len(people) > 1 else {})
+                arms[name] = report | {"used": r["used"], "optimizer steps": sum(c.get("updates", 0) for c in r["checks"]), "checks": r["checks"], "seconds": r["seconds"], "sha256": sha256_file(path)} | ({"people": {s.people[i]: curves(model, s, [i])[0]["scores"] for i in people}} if len(people) > 1 else {})
                 write_json(out / "sustained.partial.json", s710._json_safe(arms))
                 del model
                 torch.cuda.empty_cache()
     seeds = inv.cfg["seeds"]
     for sampler in SAMPLERS:
-        names = [f"N_both_{sampler}_s{x}" for x in seeds]
+        names = [file("both", sampler, x) for x in seeds]
         values[f"both, {sampler}, mean of seeds"] = {k: torch.stack([values[n][k] for n in names]).mean(0) for k in values[names[0]]}
     at = lambda sampler, b: float(values[f"both, {sampler}, mean of seeds"][f"pairwise, {b}"].nanmean())  # noqa: E731
     usable = [k for k in SAMPLERS if at(k, "early") >= max(at(q, "early") for q in SAMPLERS) - inv.cfg["C"]["max_early_loss"]]
     chosen = max(usable, key=lambda k: at(k, "late"))
-    pairs = [(f"both, {k}, mean of seeds", "T, zero-shot") for k in SAMPLERS] + [("both, stream, mean of seeds", "both, single, mean of seeds")]
+    pairs = [(f"both, {k}, mean of seeds", "T, zero-shot") for k in SAMPLERS] + [(f"both, {a}, mean of seeds", f"both, {b}, mean of seeds") for a, b in (("stream", "single"), ("stream", "single, equal steps"), ("single, equal steps", "single"))]
     report = {"schema": "stage8_7_sustained_v1", "zero_sealed_access": True, "outer_runs_read": False, "T": origin, "targets against the stored ones": s.agreement, "affine": affine,
               "images": {k: int((s.role == k).sum()) for k in ("fit", "inner", "calibration")}, "gallery": digest([s.names[k] for k in s.shown.tolist()]), "T by participant": {k: v["scores"] for k, v in alone.items()}, "arms": arms, "mean of seeds": s85.compare(values, pairs),
               "not measured": ["residual correlation between lags after removing the image mean: no NOD image is shown twice"],
-              "N": {"sampler": chosen, "checkpoint": f"N_both_{chosen}_s{inv.cfg['deploy_seed']}"}, "written": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+              "N": {"sampler": chosen, "checkpoint": file("both", chosen, inv.cfg["deploy_seed"])}, "written": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     write_json(out / "sustained.json", s710._json_safe(report))
     n = arms[report["N"]["checkpoint"]]
     _log(f"N is {report['N']}; pair {({k: round(100 * v['mean'], 2) for k, v in n['pair'].items() if k.startswith('pairwise')})}")

@@ -84,6 +84,49 @@ def preflight(joint: s86.Joint, inv: data.Inventory, out: Path, second: Path) ->
 
 
 @torch.no_grad()
+def pixels(joint: s86.Joint, inv: data.Inventory, out: Path) -> dict[str, Any]:
+    """What rounding does to a picture. One presentation of every inner image at 510 ms, one noise seed; E86 shows the size of a real difference."""
+    lab, bank, dev, m = joint.lab, joint.lab.selection_bank, joint.lab.run.dev, joint.lab.run.model
+    val, gains, image = lab.splits["validation"], lab.parent["gains"], lab.run.image
+    rows = s85._take(val, np.unique(val["image"], return_index=True)[1])
+    x, who, at = s84.cut(lab.run, rows, CENTRE), torch.as_tensor(rows["subject"], device=dev), bank.at(rows["image"])
+    states = {"eight untrained queries": joint.start(8, 33), "E86": joint.load(8, 33, inv.cfg["parents"]["E86"]["file"].removesuffix(".pt"), rates=False)}
+    acc: dict[str, dict[str, list[torch.Tensor]]] = {}
+    for s in s85._slices(len(at), 64):
+        t = joint.encode({"ubm": None, "affine": None}, x[s].to(dev), who[s])
+        g, f = lab.c(t).float() * m.dino_scale[0] + m.dino_mean[0], lab.s0(t)
+        jitter = torch.randn(g.shape, device=dev, generator=torch.Generator(dev).manual_seed(s.start))
+        inputs = {"R0": (g, f), "R0 again": (g, f), "R0 with 1e-6 of noise": (g + 1e-6 * jitter, f)}
+        for name, state in states.items():
+            o = joint.mode(state, False)["student"](joint.encode(state, x[s].to(dev), who[s]))
+            inputs[name] = (o["global"] * m.dino_scale[0] + m.dino_mean[0], held.expanded(o["grid"]))
+        noise, base = lab.noise(s85._take(rows, s), rows["onset"][s] + CENTRE, s80.SEED), None
+        for name, (a, b) in inputs.items():
+            z = composed(lab.run.position_mean, a, b, gains["global"], gains["spatial"])
+            refined = image.refine(z, noise)
+            rgb = image.decode(refined)
+            now = {"latent": z, "after the DiT": refined, "pixels without the DiT": image.decode(z), "pixels": rgb, "ConvNeXt": lab.convnext.encode_rgb_tensors(rgb).to(dev).float(),
+                   "DINO": s85.decompose_dino_patches(image.rae._encode_rgb(rgb).float().flatten(2).transpose(1, 2), lab.run.position_mean)[0]}
+            base = base or now
+            off = {k: (now[k] - base[k]).abs().flatten(1) for k in ("latent", "after the DiT", "pixels without the DiT", "pixels")}
+            values = {f"mean difference, {k}": v.mean(1) for k, v in off.items()} | {f"largest difference, {k}": v.amax(1) for k, v in off.items()} | {
+                "share of pixel values off by more than 1/255": (off["pixels"] > 1 / 255).float().mean(1), "ConvNeXt": now["ConvNeXt"], "DINO": now["DINO"]} | {
+                f"cosine with R0, {k}": torch.nn.functional.cosine_similarity(now[k], base[k]) for k in ("ConvNeXt", "DINO")}
+            for k, v in values.items():
+                acc.setdefault(name, {}).setdefault(k, []).append(v.float())
+    gallery, scores, res = {"ConvNeXt": (bank.convnext.to(dev).float(), 0), "DINO": (bank.glob - lab.global_mean, lab.global_mean)}, {}, {}
+    for name, d in acc.items():
+        v = {k: torch.cat(q) for k, q in d.items()}
+        scores[name] = {k: by_image(s85.pairwise_identification(v[k] - middle, y, at), at, len(bank.ids)) for k, (y, middle) in gallery.items()}
+        res[name] = {k: {"mean": float(q.mean()), "smallest": float(q.min()), "largest": float(q.max())} for k, q in v.items() if k not in gallery} | {
+            f"identification, {k}": bootstrap(q) for k, q in scores[name].items()} | {f"identification minus R0, {k}": bootstrap(q - scores["R0"][k]) for k, q in scores[name].items()}
+    report = {"schema": "stage8_7_pixels_v1", "zero_sealed_access": True, "images": len(at), "gallery": len(bank.ids), "arms": res}
+    write_json(out / "pixels.json", s710._json_safe(report))
+    _log("pixels " + "; ".join(f"{n}: mean {v['mean difference, pixels']['mean']:.2e}, ConvNeXt cosine {v['cosine with R0, ConvNeXt']['mean']:.5f}, identification {100 * v['identification minus R0, ConvNeXt']['mean']:+.2f}" for n, v in res.items()))
+    return report
+
+
+@torch.no_grad()
 def repeats(joint: s86.Joint, inv: data.Inventory, out: Path) -> dict[str, Any]:
     """C and E86 on inner images of eight participants. A presentation counts once, at 510 ms."""
     lab, cfg, bank, dev = joint.lab, inv.cfg["repeats"], joint.lab.selection_bank, joint.lab.run.dev

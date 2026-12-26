@@ -85,7 +85,8 @@ class Direct(s86.Joint):
         lab, at = self.lab, self.y_at[rows]
         y["image"] = at
         if len(rows) < BATCH:  # the end of a pass: as many other images to choose from as everywhere else
-            m, free = lab.run.model, torch.ones(len(lab.fit_bank.ids), dtype=torch.bool, device=at.device)
+            m, free = lab.run.model, torch.zeros(len(lab.fit_bank.ids), dtype=torch.bool, device=at.device)
+            free[self.y_at[torch.as_tensor(self.pools[self.pool], device=at.device)]] = True  # an arm on the old images never sees a new one
             free[at] = False
             other = free.nonzero()[:, 0]
             pick = np.random.default_rng(rows.tolist()).choice(len(other), BATCH - len(rows), replace=False)
@@ -153,9 +154,9 @@ def direct(joint: Direct, out: Path) -> dict[str, Any]:
         state = joint.fork(name, evidence.HOME / "joint", 8, seed)
         s, v = joint.scores(state)
         finish(f"E86, seed {seed}", {"used": s | {"J": improvement(s, joint.reference), "epoch": 0, "acceptable": acceptable(s, joint.reference)}, "checks": [], "seconds": 0, "memory_gb": None, "values": v}, state, name)
-        for label, pool in (("B1a", "old"), ("B1b", "expanded")):
+        for label, pool, file in (("B1a", "old", "B1a_old_negatives"), ("B1b", "expanded", "B1b")):
             joint.pool, state = pool, joint.fork(name, evidence.HOME / "joint", 8, seed)
-            finish(f"{label}, seed {seed}", joint.block(f"{label}_s{seed}", state, 5, seed, LOSSES), state, f"{label}_s{seed}")
+            finish(f"{label}, seed {seed}", joint.block(f"{file}_s{seed}", state, 5, seed, LOSSES), state, f"{file}_s{seed}")
         finish(f"B1b longer, seed {seed}", joint.block(f"B1b_s{seed}_longer", state, 6, seed, LOSSES), state, f"B1b_s{seed}_longer")
         del state
         torch.cuda.empty_cache()
