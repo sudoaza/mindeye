@@ -88,6 +88,9 @@ def preflight(joint: s86.Joint, inv: data.Inventory, out: Path, second: Path) ->
 def repeats(joint: s86.Joint, inv: data.Inventory, out: Path) -> dict[str, Any]:
     """C and E86 on inner images of eight participants. A presentation counts once, at 510 ms."""
     lab, cfg, bank, dev = joint.lab, inv.cfg["repeats"], joint.lab.selection_bank, joint.lab.run.dev
+    for k in ("fit_tokens", "fit_bank", "validation_tokens"):  # 10 GB that only training needs
+        lab.__dict__.pop(k, None)
+    torch.cuda.empty_cache()
     s86.join(lab, s86.FURTHER)
     if lab.run.names[: len(inv.names)] != inv.names:
         raise ValueError("the order of the participants differs from the inventory")

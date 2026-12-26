@@ -1,0 +1,475 @@
+{
+  "nod": {
+    "digest": "368567fe69a780757e9eb91517f7199c0124ee116e43ebb6222ea6217f17034a",
+    "images by role": {
+      "calibration": 250,
+      "fit": 3625,
+      "inner": 500,
+      "outer": 1000
+    },
+    "participants": {
+      "sub-01": {
+        "calibration": {
+          "of these with three before 510 ms": 590,
+          "pairs 510 and 810 ms, all phases": 590,
+          "presentations": 125,
+          "presentations of an image with a higher role": 0,
+          "rejected": 0,
+          "runs": 1,
+          "spans of at least 1": 1,
+          "spans of at least 16": 1,
+          "spans of at least 4": 1,
+          "spans of at least 8": 1,
+          "ticks": 1781,
+          "with three before": 1778
+        },
+        "fit": {
+          "of these with three before 510 ms": 8850,
+          "pairs 510 and 810 ms, all phases": 8855,
+          "presentations": 1875,
+          "presentations of an image with a higher role": 0,
+          "rejected": 0,
+          "runs": 15,
+          "spans of at least 1": 15,
+          "spans of at least 16": 15,
+          "spans of at least 4": 15,
+          "spans of at least 8": 15,
+          "ticks": 27065,
+          "with three before": 27020
+        },
+        "inner": {
+          "of these with three before 510 ms": 1180,
+          "pairs 510 and 810 ms, all phases": 1180,
+          "presentations": 250,
+          "presentations of an image with a higher role": 0,
+          "rejected": 0,
+          "runs": 2,
+          "spans of at least 1": 2,
+          "spans of at least 16": 2,
+          "spans of at least 4": 2,
+          "spans of at least 8": 2,
+          "ticks": 3614,
+          "with three before": 3608
+        },
+        "outer": {
+          "presentations": 500,
+          "presentations of an image with a higher role": 0,
+          "runs": 4
+        }
+      },
+      "sub-02": {
+        "calibration": {
+          "of these with three before 510 ms": 590,
+          "pairs 510 and 810 ms, all phases": 595,
+          "presentations": 125,
+          "presentations of an image with a higher role": 0,
+          "rejected": 0,
+          "runs": 1,
+          "spans of at least 1": 1,
+          "spans of at least 16": 1,
+          "spans of at least 4": 1,
+          "spans of at least 8": 1,
+          "ticks": 1801,
+          "with three before": 1798
+        },
+        "fit": {
+          "of these with three before 510 ms": 8260,
+          "pairs 510 and 810 ms, all phases": 8263,
+          "presentations": 1750,
+          "presentations of an image with a higher role": 0,
+          "rejected": 0,
+          "runs": 14,
+          "spans of at least 1": 14,
+          "spans of at least 16": 14,
+          "spans of at least 4": 14,
+          "spans of at least 8": 14,
+          "ticks": 25218,
+          "with three before": 25176
+        },
+        "inner": {
+          "of these with three before 510 ms": 1180,
+          "pairs 510 and 810 ms, all phases": 1180,
+          "presentations": 250,
+          "presentations of an image with a higher role": 0,
+          "rejected": 0,
+          "runs": 2,
+          "spans of at least 1": 2,
+          "spans of at least 16": 2,
+          "spans of at least 4": 2,
+          "spans of at least 8": 2,
+          "ticks": 3615,
+          "with three before": 3609
+        },
+        "outer": {
+          "presentations": 500,
+          "presentations of an image with a higher role": 0,
+          "runs": 4
+        }
+      }
+    }
+  },
+  "schema": "stage8_7_inventory_v1",
+  "things": {
+    "groups with at least": {
+      "any participant": {
+        "1": 10273,
+        "2": 10119,
+        "4": 8564
+      },
+      "same participant": {
+        "1": 43815,
+        "2": 12071,
+        "4": 105
+      }
+    },
+    "held recordings, not read": {
+      "sub-01": [
+        7,
+        17
+      ],
+      "sub-02": [
+        7,
+        17
+      ],
+      "sub-04": [
+        7,
+        17
+      ],
+      "sub-05": [
+        7,
+        17
+      ],
+      "sub-06": [
+        7,
+        17
+      ],
+      "sub-07": [
+        7,
+        17
+      ],
+      "sub-08": [
+        7,
+        17
+      ],
+      "sub-09": [
+        7,
+        17
+      ]
+    },
+    "lost": {
+      "candidate images": 10294,
+      "candidate rows": 68919,
+      "rows that share samples with inner windows": 11256
+    },
+    "new images": 2047,
+    "new rows": 8554,
+    "pool of Stage 8.6": {
+      "images": 8226,
+      "rows": 49109,
+      "rows of the six further participants that shared samples with inner windows": 6848
+    },
+    "rows": {
+      "calibration": {
+        "by participant": {
+          "sub-01": {
+            "images": 120,
+            "rows": 144
+          },
+          "sub-02": {
+            "images": 167,
+            "rows": 225
+          },
+          "sub-04": {
+            "images": 154,
+            "rows": 196
+          },
+          "sub-05": {
+            "images": 120,
+            "rows": 160
+          },
+          "sub-06": {
+            "images": 127,
+            "rows": 171
+          },
+          "sub-07": {
+            "images": 148,
+            "rows": 192
+          },
+          "sub-08": {
+            "images": 138,
+            "rows": 192
+          },
+          "sub-09": {
+            "images": 146,
+            "rows": 194
+          }
+        },
+        "digest": "65bfd5933f27d52fcbe67eaab88969c0760e4fa93d9db563218f639db50ec22c",
+        "images": 256,
+        "rows": 1474
+      },
+      "fit": {
+        "by participant": {
+          "sub-01": {
+            "images": 6401,
+            "rows": 9119
+          },
+          "sub-02": {
+            "images": 5059,
+            "rows": 6481
+          },
+          "sub-04": {
+            "images": 5310,
+            "rows": 6921
+          },
+          "sub-05": {
+            "images": 5519,
+            "rows": 7218
+          },
+          "sub-06": {
+            "images": 5335,
+            "rows": 6903
+          },
+          "sub-07": {
+            "images": 5340,
+            "rows": 6923
+          },
+          "sub-08": {
+            "images": 5373,
+            "rows": 6902
+          },
+          "sub-09": {
+            "images": 5478,
+            "rows": 7196
+          }
+        },
+        "digest": "a26b209de14c293363b80c6b886bd84de182cec0de33e96acc1dfad36f002428",
+        "images": 10273,
+        "rows": 57663
+      },
+      "selection": {
+        "by participant": {
+          "sub-01": {
+            "images": 412,
+            "rows": 509
+          },
+          "sub-02": {
+            "images": 542,
+            "rows": 749
+          },
+          "sub-04": {
+            "images": 435,
+            "rows": 606
+          },
+          "sub-05": {
+            "images": 415,
+            "rows": 559
+          },
+          "sub-06": {
+            "images": 433,
+            "rows": 596
+          },
+          "sub-07": {
+            "images": 436,
+            "rows": 587
+          },
+          "sub-08": {
+            "images": 414,
+            "rows": 553
+          },
+          "sub-09": {
+            "images": 415,
+            "rows": 564
+          }
+        },
+        "digest": "1d887c5161e9fb3f6d1261ee32dfeb9bd0e6ae15050bd5958fb6aa5c88ac42e0",
+        "images": 714,
+        "rows": 4723
+      }
+    },
+    "samples shared by fit and inner intervals": 0,
+    "streams": {
+      "fit": {
+        "sub-01": {
+          "labelled ticks, all phases": 49651,
+          "of these with three before": 35646,
+          "rejected": 677,
+          "spans of at least 1": 4358,
+          "spans of at least 16": 2208,
+          "spans of at least 4": 3855,
+          "spans of at least 8": 3324,
+          "ticks": 76527,
+          "with three before": 63966
+        },
+        "sub-02": {
+          "labelled ticks, all phases": 30035,
+          "of these with three before": 18447,
+          "rejected": 1902,
+          "spans of at least 1": 4384,
+          "spans of at least 16": 2349,
+          "spans of at least 4": 3819,
+          "spans of at least 8": 3324,
+          "ticks": 87900,
+          "with three before": 75344
+        },
+        "sub-04": {
+          "labelled ticks, all phases": 31649,
+          "of these with three before": 19561,
+          "rejected": 5428,
+          "spans of at least 1": 4640,
+          "spans of at least 16": 1638,
+          "spans of at least 4": 3979,
+          "spans of at least 8": 3214,
+          "ticks": 102015,
+          "with three before": 88792
+        },
+        "sub-05": {
+          "labelled ticks, all phases": 33009,
+          "of these with three before": 20630,
+          "rejected": 867,
+          "spans of at least 1": 4312,
+          "spans of at least 16": 1880,
+          "spans of at least 4": 3756,
+          "spans of at least 8": 3248,
+          "ticks": 86453,
+          "with three before": 74109
+        },
+        "sub-06": {
+          "labelled ticks, all phases": 31401,
+          "of these with three before": 19641,
+          "rejected": 1241,
+          "spans of at least 1": 4225,
+          "spans of at least 16": 1984,
+          "spans of at least 4": 3679,
+          "spans of at least 8": 3239,
+          "ticks": 81766,
+          "with three before": 69697
+        },
+        "sub-07": {
+          "labelled ticks, all phases": 32010,
+          "of these with three before": 19538,
+          "rejected": 1349,
+          "spans of at least 1": 4313,
+          "spans of at least 16": 2109,
+          "spans of at least 4": 3719,
+          "spans of at least 8": 3220,
+          "ticks": 76810,
+          "with three before": 64504
+        },
+        "sub-08": {
+          "labelled ticks, all phases": 31387,
+          "of these with three before": 19233,
+          "rejected": 217,
+          "spans of at least 1": 4245,
+          "spans of at least 16": 2898,
+          "spans of at least 4": 3690,
+          "spans of at least 8": 3261,
+          "ticks": 98154,
+          "with three before": 86035
+        },
+        "sub-09": {
+          "labelled ticks, all phases": 33303,
+          "of these with three before": 20688,
+          "rejected": 835,
+          "spans of at least 1": 4297,
+          "spans of at least 16": 1577,
+          "spans of at least 4": 3691,
+          "spans of at least 8": 3191,
+          "ticks": 63761,
+          "with three before": 51522
+        }
+      },
+      "inner": {
+        "sub-01": {
+          "labelled ticks, all phases": 3717,
+          "of these with three before": 1949,
+          "rejected": 26,
+          "spans of at least 1": 891,
+          "spans of at least 16": 1,
+          "spans of at least 4": 374,
+          "spans of at least 8": 30,
+          "ticks": 2810,
+          "with three before": 725
+        },
+        "sub-02": {
+          "labelled ticks, all phases": 5543,
+          "of these with three before": 3758,
+          "rejected": 0,
+          "spans of at least 1": 1294,
+          "spans of at least 16": 0,
+          "spans of at least 4": 669,
+          "spans of at least 8": 77,
+          "ticks": 4551,
+          "with three before": 1344
+        },
+        "sub-04": {
+          "labelled ticks, all phases": 4591,
+          "of these with three before": 3076,
+          "rejected": 25,
+          "spans of at least 1": 1160,
+          "spans of at least 16": 0,
+          "spans of at least 4": 577,
+          "spans of at least 8": 55,
+          "ticks": 3900,
+          "with three before": 1067
+        },
+        "sub-05": {
+          "labelled ticks, all phases": 4271,
+          "of these with three before": 2900,
+          "rejected": 0,
+          "spans of at least 1": 1130,
+          "spans of at least 16": 1,
+          "spans of at least 4": 536,
+          "spans of at least 8": 51,
+          "ticks": 3728,
+          "with three before": 997
+        },
+        "sub-06": {
+          "labelled ticks, all phases": 4437,
+          "of these with three before": 3132,
+          "rejected": 0,
+          "spans of at least 1": 1121,
+          "spans of at least 16": 3,
+          "spans of at least 4": 573,
+          "spans of at least 8": 55,
+          "ticks": 3803,
+          "with three before": 1063
+        },
+        "sub-07": {
+          "labelled ticks, all phases": 4594,
+          "of these with three before": 3195,
+          "rejected": 5,
+          "spans of at least 1": 1124,
+          "spans of at least 16": 2,
+          "spans of at least 4": 580,
+          "spans of at least 8": 69,
+          "ticks": 3937,
+          "with three before": 1168
+        },
+        "sub-08": {
+          "labelled ticks, all phases": 4438,
+          "of these with three before": 2901,
+          "rejected": 0,
+          "spans of at least 1": 1127,
+          "spans of at least 16": 1,
+          "spans of at least 4": 539,
+          "spans of at least 8": 57,
+          "ticks": 3765,
+          "with three before": 1023
+        },
+        "sub-09": {
+          "labelled ticks, all phases": 4394,
+          "of these with three before": 2952,
+          "rejected": 6,
+          "spans of at least 1": 1086,
+          "spans of at least 16": 1,
+          "spans of at least 4": 555,
+          "spans of at least 8": 58,
+          "ticks": 3681,
+          "with three before": 1050
+        }
+      }
+    }
+  },
+  "zero_sealed_access": true
+}
