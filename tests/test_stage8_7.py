@@ -8,7 +8,7 @@ import torch
 import mindseye.stage8_7_repeats as rp
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import run_stage8_7 as s87  # noqa: E402
+import stage8_7_preplan as s87  # noqa: E402
 from mindseye.stage8_6_training import GroupSchedule  # noqa: E402
 
 

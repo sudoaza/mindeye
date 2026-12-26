@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stage 8.7, phases A and B — repeated looks at an image, one against eight queries, and longer training.
 
-    python scripts/run_stage8_7.py --phases reliability queries sheets --scratch /workspace/things-eeg2/stage8_0 --out-dir /workspace/things-eeg2/stage8_7
+    python scripts/stage8_7_preplan.py --phases reliability queries sheets --scratch /workspace/things-eeg2/stage8_0 --out-dir /workspace/things-eeg2/stage8_7
 
 `reliability` separates three kinds of repetition that Stage 8.6 mixed: another presentation to the same participant, a presentation to another one, and
 another window of the same presentation. `queries` trains the eight-participant recipe with one query, which Stage 8.6 lacks, and trains both models longer.
