@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""Stage 8.6 — joint EEG representation learning and image reconstruction.
+
+    python scripts/run_stage8_6.py --phases preflight renderer noise scaling --scratch /workspace/things-eeg2/stage8_0 --out-dir /workspace/things-eeg2/stage8_6
+
+`preflight` reproduces the splits and the baseline. `renderer` screens gains and DiT strength on calibration images. `noise` asks whether
+the EEG or the noise seed decides the picture. `scaling` separates the number of images from the number of repetitions. These phases read
+training images only. `--smoke` runs them on a few images in a directory of its own.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from pathlib import Path
+from typing import Any, Callable, Mapping, Sequence
+
+import run_stage8_5 as s85  # first: it reads `--smoke` before the other runners are imported
+import run_stage7_10 as s710
+import run_stage8_0 as s80
+import run_stage8_4 as s84
+import numpy as np
+import torch
+
+from mindseye.cache import digest, write_json
+from mindseye.stage8_6_scoring import LEGACY_STRENGTH, STRENGTHS, Setting, nested, one_presentation, passes, ranked, references, repeated_within_subject, selected, settings, time_grid
+from mindseye.stage8_readout import CENTRE, UNSEEN, VARIED, GlobalReadout, presentation_schedule, readout_losses, timing_schedule
+from mindseye.stage8_spatial import CoarseHead, bootstrap, by_image, field_losses, spatial_scores, train_head
+from mindseye.stage8_training import PhasedOptimizer
+from mindseye.stage8_validity import donors, retrieval_scores
+
+TINY = s80.TINY
+PARENT_DIR = s80.W / ("stage8_5_smoke" if TINY else "stage8_5")
+SCREEN = 16 if TINY else 64
+EXPECTED = {"fit rows": 15_635, "fit images": 8_235, "calibration images": 225, "validation images": 714, "held rows": 303, "held images": 261}
+SEEDS = (33,) if TINY else (33, 34, 35)
+STEPS, BATCH, CHECKS = (8, 32, 2) if TINY else (780, 128, 12)
+RATES = {"global": {"pool": 1e-4, "projection": 3e-4}, "spatial": {"pool": 1e-4, "ridge": 1e-5}}
+MEASURES = {"ConvNeXt": "ConvNeXt pairwise", "DINO": "DINO pairwise", "layout": "luminance layout", "edges": "edge layout", "SSIM": "SSIM", "pixel correlation": "pixel correlation"}
+
+
+def _log(msg: str) -> None:
+    print(f"[Stage8.6 {time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+def _read(path: Path) -> Any:
+    return json.loads(path.read_text())
+
+
+# ---------------------------------------------------------------------------
+# A. Baseline
+# ---------------------------------------------------------------------------
+
+
+def preflight(lab: s85.Lab, out: Path) -> None:
+    split = lab.splits
+    counts = {"fit rows": len(split["fit"]["image"])} | {f"{k} images": len(np.unique(v["image"])) for k, v in split.items()}
+    if not TINY:
+        held = lab.held["rows"]  # identities only, nothing is scored here
+        counts |= {"held rows": len(held["image"]), "held images": len(np.unique(held["image"]))}
+        if counts != EXPECTED:
+            raise ValueError(f"the cohort of Stage 8.5 is not reproduced: {counts} instead of {EXPECTED}")
+    legacy, same = lab.run.image.grid, time_grid(LEGACY_STRENGTH, lab.run.dev)
+    torch.testing.assert_close(same, legacy, atol=1e-7, rtol=1e-6)
+    write_json(out / "preflight.json", s710._json_safe({
+        "schema": "stage8_6_preflight_v1", "zero_sealed_access": True, "subjects": lab.args.subjects, "counts": counts, "split": lab.split_report, "frozen": lab.checksum(),
+        "parent": {"readout": s85.PARENT, "sha256": lab.parent["sha256"], "gains": lab.parent["gains"]},
+        "noise_levels": {str(t): time_grid(t).tolist() for t in STRENGTHS if t}}))
+    _log(f"counts {counts}; legacy time grid {[round(v, 4) for v in legacy.tolist()]}")
+
+
+# ---------------------------------------------------------------------------
+# B. Gains and strength
+# ---------------------------------------------------------------------------
+
+
+def _timings(rows: s85.Rows) -> dict[str, np.ndarray]:
+    mixed = np.empty(len(rows["image"]), int)
+    for i in np.unique(rows["subject"]):
+        at = np.flatnonzero(rows["subject"] == i)
+        mixed[at] = np.resize(UNSEEN, len(at))
+    return {"aligned": np.full(len(mixed), CENTRE), "off-center": mixed}
+
+
+def _render(lab: s85.Lab, rows: s85.Rows, wanted: Sequence[Setting], seeds: Sequence[int]) -> dict[Setting, dict[str, torch.Tensor]]:
+    """One value per image, measure and timing for every setting. All settings get the same latents and the same noise."""
+    bank, image = lab.selection_bank, lab.run.image
+    stim, legacy, out = bank.at(rows["image"]), image.grid, {k: {} for k in wanted}
+    strengths = sorted({k.strength for k in wanted}, key=lambda t: t not in (0.0, LEGACY_STRENGTH))
+    try:
+        for p, age in _timings(rows).items():
+            t = lab.tokens(rows, age)
+            g, f = lab.global_native(t), lab.context(t)["coarse"]
+            for strength in strengths:
+                if strength == 0:
+                    continue  # comes with the legacy strength: decoding the composed latent directly
+                image.grid = time_grid(strength, lab.run.dev)
+                both = strength == LEGACY_STRENGTH
+                here = {k for k in wanted if k.strength == strength or (both and k.strength == 0)}
+                inputs = {f"{a}|{b}": (g, f, a, b) for a, b in sorted({(k.g, k.s) for k in here})}
+                got = s85.identified(lab, s85.render_rows(lab, rows, rows["onset"] + age, inputs, bank, seeds=seeds, direct=both), stim, bank)
+                for k in here:
+                    q = got[f"{k.g}|{k.s}"]["RAE only" if k.strength == 0 else "DiT and RAE"]
+                    out[k] |= {f"{p} {n}": by_image(q[m], stim.cpu(), len(bank.ids)) for n, m in MEASURES.items()}
+                _log(f"{p}, strength {strength}: {len(here)} settings")
+    finally:
+        image.grid = legacy
+    return out
+
+
+def renderer(lab: s85.Lab, out: Path) -> None:
+    """Screening of all settings on one part of the calibration images, confirmation of a few on the other part."""
+    gains = lab.parent["gains"]
+    grid, fixed = settings(gains["global"], gains["spatial"]), references(gains["global"], gains["spatial"])
+    r0 = fixed["R0"]
+    every = s85.one_per_image(lab.splits["calibration"], s85.CALIBRATION)
+    first = s85.one_per_image(every, SCREEN)
+    second = {k: v[~np.isin(every["image"], first["image"])] for k, v in every.items()}
+    means = lambda d: {k: {n: float(v.nanmean()) for n, v in q.items()} for k, q in d.items()}  # noqa: E731
+
+    screen = means(_render(lab, first, grid, s85.RENDER_SEEDS[:1]))
+    order = ranked(screen, r0)
+    finalists = list(dict.fromkeys((*order[:3], *fixed.values())))
+    _log(f"{len(order)} of {len(grid)} settings pass the guards; finalists {[k.name for k in finalists]}")
+    values = _render(lab, second, finalists, s85.RENDER_SEEDS)
+    confirm = means(values)
+    r1 = selected(confirm, r0)
+    write_json(out / "renderer.json", s710._json_safe({
+        "schema": "stage8_6_renderer_v1", "zero_sealed_access": True, "images": {"screening": len(first["image"]), "confirmation": len(second["image"])}, "gallery": len(lab.selection_bank.ids),
+        "seeds": {"screening": 1, "confirmation": len(s85.RENDER_SEEDS)}, "screening": {k.name: v for k, v in screen.items()}, "order": [k.name for k in order],
+        "references": {n: k.name for n, k in fixed.items()},
+        "confirmation": {k.name: {"scores": {n: bootstrap(v) for n, v in q.items()}, "minus R0": {n: bootstrap(v - values[r0][n]) for n, v in q.items()}, "within guards": passes(confirm[k], confirm[r0])}
+                         for k, q in values.items()},
+        "R0": vars(r0), "R1": vars(r1), "changed": r1 != r0}))
+    for k in finalists:
+        _log(f"confirmation {k.name}: " + ", ".join(f"{n} {100 * v:.1f}" for n, v in confirm[k].items() if "ConvNeXt" in n or "layout" in n))
+    _log(f"renderer for unchanged weights: {r1.name}{'' if r1 != r0 else ' (R0 is kept)'}")
+
+
+def noise(lab: s85.Lab, out: Path) -> None:
+    """Does another EEG window change the picture more than another noise seed? Noise is shared by all conditions of a column."""
+    from PIL import Image
+
+    bank, dev, cal = lab.selection_bank, lab.run.dev, lab.splits["calibration"]
+    seen: dict[tuple[int, int], list[int]] = {}
+    for k, who in enumerate(zip(cal["image"].tolist(), cal["subject"].tolist())):
+        seen.setdefault(who, []).append(k)
+    pairs = {i: (v + v)[:2] for (i, _), v in seen.items() if len(v) > 1 or TINY}  # both presentations are of one subject; the smoke run has no second ones
+    if len(pairs) < 3:
+        raise ValueError(f"only {len(pairs)} calibration images have a second presentation in one subject")
+    images = s85.hashed_order(pairs)
+    rows, again = (s85._take(cal, np.array([pairs[i][k] for i in images])) for k in (0, 1))
+    stim, end = bank.at(rows["image"]), rows["onset"] + CENTRE
+    own = lab.tokens(rows, CENTRE)
+    x = s84.cut(lab.run, rows, CENTRE)
+    g = torch.Generator().manual_seed(s80.SEED)
+    mixed = torch.stack([v[torch.randperm(v.shape[0], generator=g)][:, torch.randperm(v.shape[1], generator=g)] for v in x])
+    donor = donors(stim, torch.as_tensor(rows["subject"], device=dev), torch.Generator(dev).manual_seed(s80.SEED))
+    tokens = {"presentation": own, "same image again": lab.tokens(again, CENTRE), "another image": own[donor],
+              "shuffled EEG": s84.encode(lab.run, mixed, rows["subject"]), "no EEG": s84.encode(lab.run, torch.zeros_like(x), rows["subject"])}
+    k = lab.parent["gains"]
+    inputs = {n: (lab.global_native(t), lab.context(t)["coarse"], k["global"], k["spatial"]) for n, t in tokens.items()}
+    seeds = tuple(s80.SEED + j for j in range(4))
+    shown = np.arange(len(images)) < 6
+    got = [s85.render_rows(lab, rows, end, inputs, bank, seeds=(s,), direct=False, keep=shown) for s in seeds]
+    similar: dict[str, Any] = {}
+    for label, key, middle in (("ConvNeXt", "convnext", None), ("DINO", "global", lab.global_mean.cpu())):
+        z = {n: torch.stack([q[n]["DiT and RAE"][key][0].float() for q in got]) for n in tokens}  # [seed, image, D]
+        z = {n: torch.nn.functional.normalize(v if middle is None else v - middle, dim=2) for n, v in z.items()}
+        a, off = z["presentation"], [(i, j) for i in range(len(seeds)) for j in range(i)]
+        rowwise = {"same EEG, another seed": torch.stack([(a[i] * a[j]).sum(1) for i, j in off]).mean(0)} | {
+            f"{n}, same seed": (a * v).sum(2).mean(0) for n, v in z.items() if n != "presentation"}
+        base = rowwise["same EEG, another seed"]
+        similar[label] = {"similarity": {n: bootstrap(v) for n, v in rowwise.items()}, "minus another seed": {n: bootstrap(v - base) for n, v in rowwise.items() if v is not base}}
+        _log(f"{label} similarity to the picture of a presentation: " + ", ".join(f"{n} {float(v.mean()):.3f}" for n, v in rowwise.items()))
+    tile, n = 128, int(shown.sum())
+    sheet = Image.new("RGB", ((1 + len(tokens) * len(seeds)) * tile, n * tile), "white")
+    put = lambda v, c, r: sheet.paste(Image.fromarray(v.permute(1, 2, 0).numpy()).resize((tile, tile)), (c * tile, r * tile))  # noqa: E731
+    for r in range(n):
+        put(bank.rgb[int(stim[r])], 0, r)
+        for c, (name, j) in enumerate((name, j) for name in tokens for j in range(len(seeds))):
+            put(got[j][name]["DiT and RAE"]["rgb"][r], 1 + c, r)
+    sheet.save(out / "noise.jpg", quality=88)
+    write_json(out / "noise.json", s710._json_safe({"schema": "stage8_6_noise_v1", "zero_sealed_access": True, "images": len(images), "seeds": seeds, "columns": ["shown image", *tokens], "results": similar}))
+
+
+# ---------------------------------------------------------------------------
+# C. Images, repetitions and optimization
+# ---------------------------------------------------------------------------
+
+
+def data_sets(rows: s85.Rows) -> dict[str, np.ndarray]:
+    """Row numbers of every training set."""
+    image, subject = rows["image"], rows["subject"]
+    seen: dict[int, set[int]] = {}
+    for i, s in zip(image.tolist(), subject.tolist()):
+        seen.setdefault(i, set()).add(s)
+    everything = np.arange(len(image))
+    fixed = one_presentation(rows, everything)
+    out = {f"D{round(100 * q)}": fixed[np.isin(image[fixed], ids)] for q, ids in nested(image, seen, (0.25, 0.5, 1.0)).items()}
+    again = repeated_within_subject(rows)
+    out |= {"D100-all": everything, "Drep-1": one_presentation(rows, again), "Drep-all": again}
+    both = np.array([i for i, s in seen.items() if len(s) == len(np.unique(subject))])
+    shared = everything[np.isin(image, both)]
+    single = [one_presentation(rows, shared[subject[shared] == s]) for s in np.unique(subject)]
+    first = s85.hashed_order(both, "86/half/")[: len(both) // 2]  # the same images and row count, half of them from each subject
+    pooled = np.concatenate([single[0][np.isin(image[single[0]], first)], single[1][~np.isin(image[single[1]], first)]])
+    return out | {f"Dsub-{s}": v for s, v in enumerate(single)} | {"Dsub-pooled": pooled}
+
+
+class Task:
+    """The Stage 8.4 or Stage 8.5 training of one small head, on any set of rows."""
+
+    def __init__(self, lab: s85.Lab, kind: str) -> None:
+        self.lab, self.kind, self.bank = lab, kind, lab.fit_bank
+        self.y_at = self.bank.at(lab.splits["fit"]["image"])
+        self.val_at = lab.selection_bank.at(lab.splits["validation"]["image"])
+
+    def new(self) -> torch.nn.Module:
+        head, ridge = self.lab.run.pretrained
+        return (GlobalReadout(head) if self.kind == "global" else CoarseHead(head.pool, ridge)).to(self.lab.run.dev).requires_grad_(True)
+
+    def optimizer(self, m: torch.nn.Module) -> PhasedOptimizer:
+        rates = RATES[self.kind]
+        if self.kind == "global":
+            return PhasedOptimizer({"pool": m.pool.parameters(), "projection": m.projection.parameters()}, rates, clip=1.0, warmup_fraction=0.05, floor=0.1)
+        plain = [p for p in m.pool.parameters() if p.ndim < 2]
+        return PhasedOptimizer({"pool": [p for p in m.pool.parameters() if p.ndim > 1], "pool bias": plain, "ridge": [m.ridge.weight], "ridge bias": [m.ridge.bias]},
+                               {"pool": rates["pool"], "pool bias": rates["pool"], "ridge": rates["ridge"], "ridge bias": rates["ridge"]}, clip=1.0, warmup_fraction=0.05, floor=0.1,
+                               undecayed=("pool bias", "ridge bias"))
+
+    def losses(self, m: torch.nn.Module, batch: tuple[torch.Tensor, torch.Tensor]) -> dict[str, torch.Tensor]:
+        rows, age = batch
+        lab, x = self.lab, self.lab.fit_tokens[rows, age].float()
+        if self.kind == "spatial":
+            return field_losses({4: m.grid(x)}, self.bank.y(self.y_at[rows]), lab.stats["center"], lab.stats["energy"], {4: 1.0})
+        model = lab.run.model
+        with torch.autocast(lab.run.dev.type, dtype=torch.bfloat16):
+            z = m(x)
+        return readout_losses(z, (self.bank.glob[self.y_at[rows]] - model.dino_mean[0]) / model.dino_scale[0], lab.run.train_mean[0], model.dino_scale[0])
+
+    @torch.no_grad()
+    def values(self, m: torch.nn.Module) -> dict[str, torch.Tensor]:
+        """One value per validation image, at 510 ms and for the mean of the timings that are never trained."""
+        lab, bank, acc = self.lab, self.lab.selection_bank, []
+        for t in lab.validation_tokens:
+            if self.kind == "global":
+                acc.append(retrieval_scores(lab.global_native(t, m) - lab.global_mean, bank.glob - lab.global_mean, self.val_at))
+            else:
+                parts = [spatial_scores(m(t[s].float()), bank.y(self.val_at[s]), lab.stats["center"]) for s in s85._slices(len(t))]
+                acc.append({k: torch.cat([p[k] for p in parts]) for k in ("4x4", "16x16")})
+        keep = ("pairwise", "top10", "cosine", "rank") if self.kind == "global" else ("4x4", "16x16")
+        return {f"{k} @ {p}": by_image(torch.stack([acc[i][k] for i in at]), self.val_at, len(bank.ids)) for k in keep for p, at in s85.panels(s85.PRIMARY).items()}
+
+
+def _batches(lab: s85.Lab, rows: np.ndarray, steps: int, seed: int) -> list[list[tuple[torch.Tensor, torch.Tensor]]]:
+    fit, dev = lab.splits["fit"], lab.run.dev
+    image, subject = fit["image"][rows], fit["subject"][rows]
+    each = len(np.unique(image)) // BATCH
+    if not each:
+        raise ValueError(f"{len(np.unique(image))} images do not fill a batch")
+    order = rows[presentation_schedule(image, subject, -(-steps // each), BATCH, seed)[:steps]]
+    when = timing_schedule(order.shape, VARIED, seed)
+    parts = np.array_split(np.arange(steps), min(CHECKS, steps))
+    return [[(torch.as_tensor(order[k], device=dev), torch.as_tensor(when[k], device=dev)) for k in p] for p in parts]
+
+
+def scaling(lab: s85.Lab, out: Path) -> None:
+    """Both heads on every data set: with the same number of updates, and with 12 passes over the images."""
+    fit, sets, path = lab.splits["fit"], data_sets(lab.splits["fit"]), out / "scaling.json"
+    if TINY:  # too few repeated images for a batch
+        sets = {n: v for n, v in sets.items() if len(np.unique(fit["image"][v])) >= BATCH}
+    size = {n: {"rows": len(v), "images": len(np.unique(fit["image"][v])), "by_subject": np.bincount(fit["subject"][v], minlength=2).tolist()} for n, v in sets.items()}
+    _log(f"data sets: {json.dumps(size)}")
+    (out / "scaling").mkdir(exist_ok=True)
+    report: dict[str, Any] = {"schema": "stage8_6_scaling_v1", "zero_sealed_access": True, "sets": size, "steps": STEPS, "batch": BATCH, "seeds": SEEDS, "rates": RATES, "runs": {}, "results": {}}
+    pairs = (("D50", "D25"), ("D100", "D50"), ("D100", "D25"), ("D100-all", "D100"), ("Drep-all", "Drep-1"), ("Dsub-pooled", "Dsub-0"), ("Dsub-pooled", "Dsub-1"))
+    for kind in ("global", "spatial"):
+        task = Task(lab, kind)
+        start = task.values(task.new().eval())
+        for schedule in ("equal updates", "equal passes"):
+            values = {"untrained": start}
+            for name, rows in sets.items():
+                passes_ = max(1, size[name]["images"] // BATCH) * (1 if TINY else 12)
+                steps = STEPS if schedule == "equal updates" else passes_
+                per_seed = []
+                for seed in SEEDS:
+                    label, t0 = f"{kind}, {schedule}, {name}, seed {seed}", time.time()
+                    m = task.new()
+                    torch.manual_seed(seed)
+                    score: Callable[[], dict[str, float]] = lambda m=m: {"score": float(task.values(m)[f"{'pairwise' if kind == 'global' else '4x4'} @ off-center"].nanmean())}
+                    best, r = train_head(m, task.optimizer(m), _batches(lab, rows, steps, seed), lambda b, m=m: task.losses(m, b), score, lambda q: True,
+                                         out / "scaling" / f"{digest(label)[:16]}.pt", digest({"label": label, "rows": rows.tolist(), "steps": steps, "rates": RATES[kind], "split": lab.split_report["digest"]}))
+                    last = task.values(m.eval())
+                    m.load_state_dict(best)
+                    per_seed.append(task.values(m.eval()))
+                    report["runs"][label] = {"steps": steps, "best_check": r["used"]["epoch"], "scores": [c["score"] for c in r["checks"]], "last": {k: float(v.nanmean()) for k, v in last.items()}}
+                    _log(f"{label}: {steps} steps, {r['checks'][0]['score']:.4f} -> {r['used']['score']:.4f}, last {r['checks'][-1]['score']:.4f}, {time.time() - t0:.0f} s")
+                values[name] = {k: torch.stack([v[k] for v in per_seed]).mean(0) for k in start}
+            report["results"][f"{kind}, {schedule}"] = s85.compare(values, [*pairs, *((n, "untrained") for n in sets)])
+            write_json(path, s710._json_safe(report))
+
+
+PHASES: dict[str, Callable[[s85.Lab, Path], None]] = {"preflight": preflight, "renderer": renderer, "noise": noise, "scaling": scaling}
+
+
+def main() -> None:
+    args = s710.parse_args(PHASES, s80.W / "stage8_6", s80.W / "stage8_0", __doc__)
+    args.subjects, args.smoke = list(s710.STAGE7_1_TRAIN_SUBJECTS)[:2], True  # the shared loader reads `smoke` as "two subjects"
+    out = args.out_dir if not TINY or "smoke" in args.out_dir.name else args.out_dir.with_name(args.out_dir.name + "_smoke")
+    out.mkdir(parents=True, exist_ok=True)
+    lab = s85.Lab(argparse.Namespace(**vars(args) | {"out_dir": PARENT_DIR}))  # native targets and statistics of Stage 8.5 are reused
+    for name in args.phases:
+        t0 = time.time()
+        PHASES[name](lab, out)
+        torch.cuda.empty_cache()
+        _log(f"{name} finished in {time.time() - t0:.0f} s")
+
+
+if __name__ == "__main__":
+    main()
