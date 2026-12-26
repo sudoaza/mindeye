@@ -5,6 +5,7 @@
     python scripts/run_stage8_7.py --config configs/stage8_7.json --phase A --preflight --second-copy /path/to/eight_s33_b3_continued_b4.pt
     python scripts/run_stage8_7.py --config configs/stage8_7.json --phase A --repeats
     python scripts/run_stage8_7.py --config configs/stage8_7.json --phase B
+    python scripts/run_stage8_7.py --config configs/stage8_7.json --phase C
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def options() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--config", type=Path, required=True)
-    p.add_argument("--phase", required=True, choices=["A", "B"])  # grows with the phases that exist
+    p.add_argument("--phase", required=True, choices=["A", "B", "C"])  # grows with the phases that exist
     part = p.add_mutually_exclusive_group()
     part.add_argument("--inventory-only", action="store_true")
     part.add_argument("--preflight", action="store_true")
@@ -61,6 +62,11 @@ def main() -> None:
 
         joint = direct.Direct(evidence.laboratory(args), inv, args.out_dir)
         direct.direct(joint, args.out_dir)
+        return
+    if o.phase == "C":
+        import stage8_7_sustained as sustained
+
+        sustained.sustained(evidence.laboratory(args), inv, args.out_dir)
         return
     joint = evidence.s86.Joint(evidence.laboratory(args), evidence.HOME)
     if o.preflight:

@@ -3,7 +3,7 @@
 import numpy as np
 import torch
 
-from mindseye.stage8_7_train import exposure, family, identity_schedule, needs_tied
+from mindseye.stage8_7_train import exposure, family, gallery, identity_schedule, lanes, needs_tied, presentation_weights, task_loss
 from mindseye.stage8_readout import readout_losses
 
 RNG = np.random.default_rng(0)
@@ -42,3 +42,45 @@ def test_choice_prefers_the_simple_arm_and_needs_a_margin_over_the_parent():
     assert family({"one": 2.9, "eight": 3.0}, order, "parent", 2.7) == "eight"
     assert family({"one": 2.72, "eight": 2.73}, order, "parent", 2.7) == "parent"
     assert needs_tied({"global": 0.006, "spatial": 0.0}, 1.05) and not needs_tied({"global": 0.006, "spatial": 0.0}, 1.3) and not needs_tied({"global": 0.004, "spatial": 0.001}, 1.0)
+
+
+def test_lanes_keep_every_recording_whole_and_in_order():
+    recordings, first = [], 0
+    for n in (40, 7, 33, 16, 5):
+        recordings.append(np.arange(first, first + n))
+        first += n
+    out = lanes(recordings, 3, 16, np.random.default_rng(1))
+    assert out.shape[1:] == (16, 3)
+    rows = out.reshape(-1, 3)
+    np.testing.assert_array_equal(np.sort(rows[rows >= 0]), np.arange(first))
+    for r in recordings:
+        lane = [rows[:, j][rows[:, j] >= 0] for j in range(3)]
+        assert any("".join(f",{v}" for v in r) + "," in "".join(f",{v}" for v in one) + "," for one in lane)
+
+
+def test_a_presentation_counts_once():
+    p = np.array([3, 3, 3, -1, 5, -1, 8, 8])
+    w = presentation_weights(p)
+    assert w[p == 3].sum() == w[p == 5].sum() == w[p == 8].sum() == 1 and not w[p < 0].any()
+
+
+def test_the_task_loss_is_the_formula_of_the_plan_and_equals_the_old_loss():
+    torch.manual_seed(0)
+    y = {"glob": torch.randn(300, 768), "grid": torch.randn(300, 16, 768)}
+    at, pool = torch.tensor([4, 9, 4, 120]), torch.arange(300)
+    columns = gallery(at, pool, 128, (33, 1))
+    assert len(columns.unique()) == 128 and torch.isin(at, columns).all() and torch.equal(columns, gallery(at, pool, 128, (33, 1)))
+    g, s, one = torch.randn(4, 768), torch.randn(4, 16, 768), torch.ones(4)
+    now = task_loss(g, s, at, columns, y, 2.0, one)
+    other = columns[~torch.isin(columns, at)]
+    old = readout_losses(g, y["glob"][at], torch.zeros(768), torch.ones(768), at, y["glob"][other])
+    torch.testing.assert_close(now["global"], sum(old.values()))
+    want = 1 - torch.nn.functional.cosine_similarity(s.flatten(1), y["grid"][at].flatten(1)) + 0.1 * (s - y["grid"][at]).square().mean((1, 2)) / 2
+    torch.testing.assert_close(now["spatial"], 0.35 * want.mean())
+    half = task_loss(g, s, at, columns, y, 2.0, torch.tensor([1.0, 0.0, 0.0, 0.0]))
+    torch.testing.assert_close(half["global"], task_loss(g[:1], s[:1], at[:1], columns, y, 2.0, one[:1])["global"])
+    with np.testing.assert_raises(ValueError):
+        task_loss(g, s, at, other, y, 2.0, one)
+    y["glob"][9] = torch.nan
+    with np.testing.assert_raises(FloatingPointError):
+        task_loss(g, s, at, columns, y, 2.0, one)
