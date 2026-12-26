@@ -688,6 +688,7 @@ class Joint:
         generator = torch.Generator()
         saved = load_checkpoint(path, key, generator)
         judged = lambda s: s | {"J": improvement(s, self.reference)}  # noqa: E731
+        self.mode(state, False)
         if saved is None:
             torch.manual_seed(1000 * seed + number)  # dropout does not depend on what ran before
             s = judged(self.scores(state)[0])
