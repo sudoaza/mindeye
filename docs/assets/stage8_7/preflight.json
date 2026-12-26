@@ -1,0 +1,84 @@
+{
+ "checks": {
+  "8.6 split": true,
+  "E86 digests": true,
+  "frozen modules": true
+ },
+ "copies": {
+  "/tmp/out/local_copy.pt": "66d5ccf51ee46665b1d3daa740855c9b5e3b38bcbacbfb1a1d95d06be1f1dcd8",
+  "/workspace/things-eeg2/stage8_6/joint/eight_s33_b3_continued_b4.pt": "66d5ccf51ee46665b1d3daa740855c9b5e3b38bcbacbfb1a1d95d06be1f1dcd8"
+ },
+ "gpu": "NVIDIA GeForce RTX 4090",
+ "largest difference": {
+  "E86: first against second copy": {
+   "field": 0.0,
+   "global": 0.0,
+   "latent": 0.0
+  },
+  "E86: twice the same call": {
+   "field": 0.0,
+   "global": 0.0,
+   "latent": 0.0
+  },
+  "R0 with eight queries": {
+   "field": 0.0,
+   "global": 2.682209014892578e-07,
+   "latent": 9.5367431640625e-07
+  },
+  "R0: C and S0 against the untrained student": {
+   "field": 0.0,
+   "global": 0.0,
+   "latent": 0.0
+  }
+ },
+ "largest pixel difference": {
+  "E86: first against second copy": 0.0,
+  "E86: twice the same call": 0.0,
+  "R0 with eight queries": 0.3090630769729614,
+  "R0: C and S0 against the untrained student": 0.0
+ },
+ "rows": "55e33b4a59cded08c5a473204f960d5f9a55e1540d24f6e78b9d5d0a8c5943f1",
+ "schema": "stage8_7_preflight_v1",
+ "tolerance": 1e-05,
+ "torch": "2.10.0+cu128",
+ "validation": {
+  "E86": {
+   "global": {
+    "now": 0.7026125251095463,
+    "published": 0.7026125251095463
+   },
+   "global aligned": {
+    "now": 0.7468454297141742,
+    "published": 0.7468454297141742
+   },
+   "spatial": {
+    "now": 0.03716626634960101,
+    "published": 0.03716626625322596
+   },
+   "spatial aligned": {
+    "now": 0.047954585080548846,
+    "published": 0.0479545850471055
+   }
+  },
+  "J of E86": 2.6949379022498077,
+  "R0": {
+   "global": {
+    "now": 0.6865364802637473,
+    "published": 0.6865364802637473
+   },
+   "global aligned": {
+    "now": 0.7405374587646005,
+    "published": 0.7405374587646005
+   },
+   "spatial": {
+    "now": 0.027710588049801737,
+    "published": 0.027710588049801737
+   },
+   "spatial aligned": {
+    "now": 0.04743735459686051,
+    "published": 0.04743735459686051
+   }
+  }
+ },
+ "zero_sealed_access": true
+}
