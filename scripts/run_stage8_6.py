@@ -51,7 +51,7 @@ from mindseye.stage8_training import PhasedOptimizer, load_checkpoint, save_chec
 from mindseye.stage8_validity import donors, retrieval_scores
 
 TINY = s80.TINY
-PARENT_DIR = s80.W / ("stage8_5_smoke" if TINY else "stage8_5")
+PARENT_DIR = s80.W / ("stage8_5_tiny2" if TINY else "stage8_5")
 SCREEN = 16 if TINY else 64
 EXPECTED = {"fit rows": 15_635, "fit images": 8_235, "calibration images": 225, "validation images": 714, "held rows": 303, "held images": 261}
 SEEDS = (33,) if TINY else (33, 34, 35)
