@@ -16,6 +16,7 @@ on encoder-unseen stimuli keeps that from biasing regularization.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
@@ -60,8 +61,10 @@ PREREGISTRATION: dict[str, Any] = {
 # ---------------------------------------------------------------------------
 
 
+@lru_cache(maxsize=None)
+@torch.inference_mode(False)
 def _non_dc_basis(device: torch.device, dtype: torch.dtype) -> torch.Tensor:
-    """`[15, 16]` orthonormal rows; row m is the flattened 4x4 basis image of non-DC mode m."""
+    """`[15, 16]` orthonormal rows; row m is the flattened 4x4 basis image of non-DC mode m. Made once per device: a copy from the CPU waits, and a CUDA graph cannot hold it."""
     c = make_orthonormal_dct2_matrix(4)
     basis = np.stack([np.outer(c[u], c[v]).reshape(16) for u, v in NON_DC_MODES_15])
     return torch.as_tensor(basis, device=device, dtype=dtype)

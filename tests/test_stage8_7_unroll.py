@@ -100,3 +100,43 @@ def test_every_row_is_answered_by_its_own_model():
             one = getattr(s.models[s.fold[r]], what)(*(v[i : i + 1] for v in given))
             for a, b in zip(got, one if isinstance(one, tuple) else (one,)):
                 torch.testing.assert_close(a[i : i + 1], b, atol=1e-4, rtol=1e-4)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA graphs need a GPU")
+@pytest.mark.parametrize("edges", [Edges(), NONE])
+def test_graphs_compute_what_the_eager_ticks_compute(edges):
+    """Values and gradients, with two direct models in one chunk, a lane that ends, closed edges, and weights that changed after the capture."""
+    dev = torch.device("cuda")
+    torch.manual_seed(1)
+    loop = opened(Loop(space(), CFG["model"])).to(dev)
+    for m in loop.modules():
+        if isinstance(m, torch.nn.Dropout):
+            m.p = 0.0
+    s = Fake(signal().to(dev))
+    s.dev, s.map, s.fit, s.fold = dev, s.map.to(dev), np.arange(40), np.arange(40) % 2
+    s.d.person = lambda m, rows: torch.zeros(len(rows), dtype=torch.long, device=dev)
+    weight = torch.randn(17, 63, device=dev) / 8
+    for k, model in enumerate(s.models):
+        model.tokens = lambda x, who, k=k: (1 - 2 * k) * x @ s.map
+        model.read = lambda t, k=k: ((1 + k) * (weight[0] @ t), (1 + k) * (weight[1:] @ t - (weight[1:] @ t).mean(1, keepdim=True)))
+    rows = np.array([[0, 25, 0], [1, 26, 1], [2, 27, 2], [3, -1, 3]])
+    drop = torch.zeros(3, 4, dtype=torch.bool, device=dev)
+    drop[2] = True
+
+    def once(graphs):
+        o, state = r.unroll(loop, s, rows, State.empty(3, dev), "deterministic", edges, drop=drop, graphs=graphs)
+        (o["d"].square().mean() + o["anchor"].square().mean() + o["keep"].mean()).backward()
+        g = torch.cat([p.grad.flatten() for p in loop.parameters() if p.grad is not None])
+        loop.zero_grad(set_to_none=True)
+        return o["d"].detach().clone(), g.clone(), state.detach()
+
+    loop.train()
+    graphs = r.Graphs(loop, s, edges, 3, 4)
+    for _ in range(2):
+        a, b, c = once(None), once(graphs), once(None)
+        for x, y, z in zip(a[:2], b[:2], c[:2]):
+            assert x.shape == y.shape and (x - y).norm() <= 3 * (x - z).norm() + 0.005 * x.norm()
+        torch.testing.assert_close(a[2].u, b[2].u, atol=0.05, rtol=0.05)
+        with torch.no_grad():
+            for p in loop.parameters():
+                p.mul_(1.05)

@@ -230,9 +230,12 @@ class Gradients:
             self.groups.setdefault(schedules.base(k), []).extend(v)
         self.start = {k: [p.detach().clone() for p in v] for k, v in self.groups.items()}
 
+    def due(self, step: int) -> bool:
+        return step % self.every == 0
+
     def measure(self, step: int, terms: Mapping[str, torch.Tensor]) -> None:
         """Before the backward pass, which may still use the graph."""
-        if step % self.every:
+        if not self.due(step):
             return
         row: dict[str, Any] = {"step": step, "losses": {k: float(v.detach()) for k, v in terms.items()}, "norm": {}, "cosine": {}}
         used = {k: [p for p in v if p.requires_grad] for k, v in self.groups.items()}

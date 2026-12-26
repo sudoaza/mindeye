@@ -229,7 +229,8 @@ class State:
         return State(self.valid & ~mask, *(where(~mask, getattr(self, f.name), 0.0) for f in fields(self)[1:]))
 
     def detach(self) -> "State":
-        return State(*(getattr(self, f.name).detach() for f in fields(self)))
+        """With memory of its own: the outputs of a CUDA graph are overwritten by its next run."""
+        return State(*(getattr(self, f.name).detach().clone() for f in fields(self)))
 
     def take(self, index: torch.Tensor) -> "State":
         return State(*(getattr(self, f.name)[index] for f in fields(self)))
@@ -304,7 +305,7 @@ class Loop(nn.Module):
         use = {k: state.valid & getattr(edges, k) for k in EDGES}
         if drop is not None:
             use = {k: v & ~drop[:, i] for i, (k, v) in enumerate(use.items())}
-        if use["i_to_d"].any():
+        if edges.i_to_d:
             raise NotImplementedError("the generated image is not part of E")
         same = same if edges.any else torch.full_like(same, 0.5)  # without history the score has nothing to say and stays constant
         note, full = torch.stack([q, same], 1), lambda m, k: m[:, None].expand(n, k)  # noqa: E731
