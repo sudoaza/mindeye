@@ -104,8 +104,9 @@ def inherited(joint: s86.Joint, inv: data.Inventory, out: Path) -> dict[str, Any
                 joint.__dict__.pop(k, None)
             values[part][name] = joint.scores(state)[1]
     pick = ("pairwise @ off-center", "pairwise @ aligned", "4x4 @ off-center", "4x4 @ aligned")
-    j = lambda v, r: float((v[pick[0]] - r[pick[0]]).nanmean() / 0.02 + (v[pick[2]] - r[pick[2]]).nanmean() / 0.005)  # noqa: E731
+    j = lambda v, r: bootstrap((v[pick[0]] - r[pick[0]]) / 0.02 + (v[pick[2]] - r[pick[2]]) / 0.005)  # noqa: E731
     report = {"schema": "stage8_7_inherited_v1", "zero_sealed_access": True, "counts": count, "J, seed 33": {p: {n: j(v, d["R0"]) for n, v in d.items() if n != "R0"} for p, d in values.items()},
+              "J minus E86, seed 33": {p: {n: j(v, d["E86"]) for n, v in d.items() if n not in ("R0", "E86")} for p, d in values.items()},
               "scores": {p: {n: {k: bootstrap(v[k]) for k in pick} for n, v in d.items()} for p, d in values.items()}}
     write_json(out / "inherited.json", s710._json_safe(report))
     _log(f"inherited {count}; J {report['J, seed 33']}")
