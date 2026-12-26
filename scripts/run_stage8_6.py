@@ -670,6 +670,7 @@ class Joint:
         saved = load_checkpoint(path, key, generator)
         judged = lambda s: s | {"J": improvement(s, self.reference)}  # noqa: E731
         if saved is None:
+            torch.manual_seed(1000 * seed + number)  # dropout does not depend on what ran before
             s = judged(self.scores(state)[0])
             schedule.scale = 0.5 if halved else 1.0
             schedule.unlock([k for k in schedule.state if BLOCK[k] <= number and (k not in AUXILIARY or weights.get(k))], len(order))
@@ -741,8 +742,43 @@ def _readout(joint: Joint, name: str, queries: int, auxiliary: Sequence[str], se
     return second | {"block 1": {k: first[k] for k in ("used", "checks", "seconds")}, "parameters": sum(p.numel() for g in state["schedule"].groups.values() for p in g)}
 
 
+@torch.no_grad()
+def parity(joint: Joint, queries: int) -> float:
+    """Largest difference between an untrained student and C with S0 on 32 fit rows in full precision."""
+    lab, m = joint.lab, joint.start(queries, 33)["student"].eval()
+    t = lab.fit_tokens[:32, joint.aligned].float()
+    out = m(t)
+    for name, got, want in (("global", out["global"], lab.c(t).float()), ("spatial", expanded(out["grid"]), lab.s0(t))):
+        torch.testing.assert_close(got, want, atol=1e-5, rtol=1e-5, msg=lambda text: f"{queries} queries, {name}: {text}")  # noqa: B023
+    return float((out["global"] - lab.c(t).float()).abs().max())
+
+
+@torch.no_grad()
+def _queries(joint: Joint, state: Mapping[str, Any]) -> dict[str, Any]:
+    """How different the queries are, what each one adds, and the time for one window."""
+    lab, m = joint.lab, state["student"].eval()
+    t = lab.validation_tokens[1].float()
+    h = torch.cat([m.pooled(t[s]) for s in s85._slices(len(t))])
+    u = torch.nn.functional.normalize(h - h.mean(0), dim=2)
+    e = torch.linalg.eigvalsh(torch.einsum("nqd,npd->qp", u, u).double()).clamp(min=0)
+    want = lab.selection_bank.glob[joint.val_at] - lab.global_mean
+    space = lab.run.model
+    score = lambda **o: float(torch.nn.functional.cosine_similarity(torch.cat([m(t[s], **o)["global"] for s in s85._slices(len(t))]) * space.dino_scale[0] + space.dino_mean[0] - lab.global_mean, want).mean())  # noqa: E731
+    times = []
+    for k in range(60):
+        torch.cuda.synchronize() if lab.run.dev.type == "cuda" else None
+        t0 = time.perf_counter()
+        m(t[k % len(t)][None])["grid"].cpu()
+        times.append(1000 * (time.perf_counter() - t0))
+    return {"similarity of the pooled vectors": torch.einsum("nqd,npd->qp", u, u).div(len(u)).tolist(), "effective number of queries": float(e.sum() ** 2 / e.square().sum()), "cosine": score(),
+            "cosine without query": [score(without=k) for k in range(m.queries)], "latency p50 ms": float(np.median(times[10:])), "latency p95 ms": float(np.quantile(times[10:], 0.95))}
+
+
 def capacity(joint: Joint, out: Path) -> None:
-    results = {f"Q{q}": _readout(joint, f"Q{q}_s33", q, (), 33) for q in (1, 4, 8)}
+    results = {}
+    for q in (1, 4, 8):
+        gap, name = parity(joint, q), f"Q{q}_s33"
+        results[f"Q{q}"] = _readout(joint, name, q, (), 33) | {"parity": gap, "queries": _queries(joint, joint.load(q, 33, f"{name}_b2"))}
     _report(joint, out, "capacity", results, {"queries": int(_chosen(results, ("Q1", "Q4", "Q8"))[1:])})
 
 

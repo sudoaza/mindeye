@@ -254,3 +254,81 @@ def test_neural_gate_corrects_for_two_tests():
     assert sc.neural_gate(d | {"pairwise @ off-center": difference(0.03, 0.01, 0.01)})["passed"]
     assert not sc.neural_gate(d | {"pairwise @ off-center": difference(0.03, 0.01, 0.01), "4x4 @ aligned": difference(-0.003, 0.0)})["passed"]
     assert sc.decision(False, True).startswith("R0") and sc.decision(True, False) == "R0"
+
+
+# -- one block of the joint training ----------------------------------------
+
+
+class Interrupted(Exception):
+    pass
+
+
+class SmallJoint(s86.Joint):
+    """The real training loop on random tokens; validation is a plain function of the weights."""
+
+    def __init__(self, path, stop_at=None):
+        from types import SimpleNamespace
+
+        rng = torch.Generator().manual_seed(1)
+        n = 256
+        self.dir, self.stop_at, self.calls, self.last_heads = path, stop_at, 0, {}
+        self.fit = {"image": np.arange(n), "subject": np.arange(n) % 2}
+        self.lab = SimpleNamespace(run=SimpleNamespace(dev=torch.device("cpu")), split_report={"digest": "x"})
+        self.reference = dict.fromkeys(("global", "global aligned", "spatial", "spatial aligned"), 0.0)
+        self.parts, self.x = parts(), torch.randn(n, 63, 768, generator=rng)
+        self.goal = torch.randn(n, 768, generator=rng)
+        self.space = {"mean": torch.zeros(768), "scale": torch.ones(768), "center": torch.zeros(256, 768), "energy": {k: 1.0 for k in (4, 8, 16)}, "positive_weight": torch.ones(5)}
+
+    def start(self, queries, seed):
+        torch.manual_seed(seed)
+        m = Student(*self.parts, queries, (1.0, 0.1), 5, 4)
+        return {"student": m, "ubm": None, "affine": None, "schedule": GroupSchedule(m.groups())}
+
+    def batch(self, state, rows, age):
+        y = self.goal[rows]
+        return self.x[rows], {"global": y, "field": y[:, None].expand(-1, 256, -1) * torch.linspace(-1, 1, 256)[None, :, None], "teacher": torch.where((age == 2)[:, None], y, torch.nan)}
+
+    def scores(self, state):
+        self.calls += 1
+        if self.calls == self.stop_at:
+            raise Interrupted
+        v = float(state["student"].up_global.weight.detach().abs().sum())
+        return {"global": 1e-3 * v, "global aligned": 0.0, "spatial": 0.0, "spatial aligned": 0.0, "semantics": 0.5, "appearance": 0.0, "l06": 0.0}, {}
+
+
+def test_an_interrupted_block_ends_like_an_uninterrupted_one(tmp_path, monkeypatch):
+    monkeypatch.setitem(s86.EPOCHS, 1, 3)
+    weights, results = s86._loss_weights(()), []
+    for name, stop in (("whole", None), ("cut", 3)):
+        (tmp_path / name).mkdir()
+        joint = SmallJoint(tmp_path / name, stop)
+        state = joint.start(4, 33)
+        torch.manual_seed(7 if stop else 8)  # what the caller did before has no influence
+        if stop:
+            with pytest.raises(Interrupted):
+                joint.block("b", state, 1, 33, weights)
+            joint = SmallJoint(tmp_path / name)
+            state = joint.start(4, 33)
+        joint.block("b", state, 1, 33, weights)
+        results.append(state["student"].state_dict())
+    for k, v in results[0].items():
+        torch.testing.assert_close(v, results[1][k], atol=1e-6, rtol=1e-5, msg=k)
+
+
+def test_held_out_rows_need_the_frozen_decision(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        s86.held._manifest(None, tmp_path)
+
+
+def test_blind_sheet_holds_no_answers(tmp_path):
+    import json
+    from types import SimpleNamespace
+
+    n = 50
+    bank = SimpleNamespace(glob=torch.randn(n, 768), rgb=torch.randint(0, 255, (n, 3, 256, 256), dtype=torch.uint8), at=lambda i: torch.as_tensor(i))
+    order = [(0, 1, k) for k in range(12)]
+    pictures = {a: {k: bank.rgb[k[2]] for k in order} for a in ("R0", "neural")}
+    s86.held._sheets(SimpleNamespace(global_mean=torch.zeros(768)), tmp_path, order, 8, {k: 485 for k in order}, pictures, bank, {k: k[2] for k in order})
+    key = json.loads((tmp_path / "blind_key.json").read_text())
+    assert len(key) == 16 and {v["answer"] for v in key.values()} == {"a", "b"} and {tuple(v["presentation"]) for v in key.values()} == set(order[:8])
+    assert (tmp_path / "blind_sheet.jpg").is_file() and (tmp_path / "review_grid.jpg").is_file()
