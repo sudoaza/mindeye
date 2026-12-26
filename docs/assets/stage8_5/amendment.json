@@ -1,0 +1,23 @@
+{
+  "after_first_held_out_scores": true,
+  "changes": [
+    "16x16 against 8x8: the trained S2-8 is the comparison; the 8x8 cut smooths twice and is a diagnostic, next to an exact projection",
+    "layout: the centered target is mirrored, no preference counts as half",
+    "layout guard: lower bound of luminance layout minus S0 above the margin",
+    "promotion of S2 needs the 16x16 gate",
+    "per-image render scores, features and latents are stored after every timing and seed",
+    "the review grid shows other images than the blind sheet"
+  ],
+  "layout_lower_bound": -0.01,
+  "manifest_sha256": "55965e528566e15cbf98386e888dce517387ce89061f19045dfe38096d031db3",
+  "rendered": [
+    "S0",
+    "S1",
+    "S2-4",
+    "S2",
+    "S2, correction cut to 8x8",
+    "S2-8"
+  ],
+  "retrained": false,
+  "schema": "stage8_5_scoring_v2"
+}

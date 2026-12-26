@@ -1,0 +1,204 @@
+{
+  "digest": "b6f036eae6af46a9b34c36b59ab33ca5c65155f5b011bdfcfa7e119c1d51b1fc",
+  "pieces": {
+    "470_20261222": {
+      "bytes": 60877304,
+      "noise_seed": 20261222,
+      "rows": 303,
+      "sha256": "ef7c32ddd37ac4913afe0316af1f818325fa537409ab3c41654bf2006082e558",
+      "timing_ms": 470
+    },
+    "470_20261222_latents": {
+      "bytes": 717660208,
+      "noise_seed": 20261222,
+      "sha256": "e4ad7df249e342bacb6e1826ed74992417936582bcc45da6993390ca05dfe0f0",
+      "timing_ms": 470
+    },
+    "470_20261223": {
+      "bytes": 19239000,
+      "noise_seed": 20261223,
+      "rows": 303,
+      "sha256": "76549af64e0418ea38691db3da5117d5f16fad0d0d4158c858543aefd2cf8acd",
+      "timing_ms": 470
+    },
+    "470_20261223_latents": {
+      "bytes": 717660208,
+      "noise_seed": 20261223,
+      "sha256": "7ac3e3911845a0d4c6e8e481d471e85cbe5648e77c762b6a34c56e846caa5356",
+      "timing_ms": 470
+    },
+    "470_20261224": {
+      "bytes": 19239000,
+      "noise_seed": 20261224,
+      "rows": 303,
+      "sha256": "b971ac39b7107a6d1fcf5fb8310586003c16519b39d461a2dbe6f7cbb5849f95",
+      "timing_ms": 470
+    },
+    "470_20261224_latents": {
+      "bytes": 717660208,
+      "noise_seed": 20261224,
+      "sha256": "7f2e1edde288daee4b5737832d5729cc22d7ed7f1fd3f650d3030c07fd884a75",
+      "timing_ms": 470
+    },
+    "495_20261222": {
+      "bytes": 60877304,
+      "noise_seed": 20261222,
+      "rows": 303,
+      "sha256": "42702313eb234d8b771b15507dfa0021652f694a5a73019d5b155c280737ef9b",
+      "timing_ms": 495
+    },
+    "495_20261222_latents": {
+      "bytes": 717660208,
+      "noise_seed": 20261222,
+      "sha256": "3417ff2a7ffe8d56938f6a91f4cf28aebf2ae0fc920834c56536473c895b235b",
+      "timing_ms": 495
+    },
+    "495_20261223": {
+      "bytes": 19239000,
+      "noise_seed": 20261223,
+      "rows": 303,
+      "sha256": "b5a022d4fa3e556ebc2c1f80ec0f73cc1e5a30d0091e7a37e6e95f60f9182d89",
+      "timing_ms": 495
+    },
+    "495_20261223_latents": {
+      "bytes": 717660208,
+      "noise_seed": 20261223,
+      "sha256": "7cc6e6aa5d6e505b94a062c1e870a8468766e5fea32b6cc40485a73e675a9852",
+      "timing_ms": 495
+    },
+    "495_20261224": {
+      "bytes": 19239000,
+      "noise_seed": 20261224,
+      "rows": 303,
+      "sha256": "d83d9c0ce52b5fc451082d78152c4dfa57bc18dee4d37d403cd31c57c68e7239",
+      "timing_ms": 495
+    },
+    "495_20261224_latents": {
+      "bytes": 717660208,
+      "noise_seed": 20261224,
+      "sha256": "3c0bed5d948442444c810b9c03cc08113cbaaed248a62e02cb0f0623c15767f6",
+      "timing_ms": 495
+    },
+    "510_20261222": {
+      "bytes": 38463400,
+      "noise_seed": 20261222,
+      "rows": 303,
+      "sha256": "8201dfdc18c9d8e2dd3ef0128c1a55f3deacad16b08899c3a4f73879a31c3b75",
+      "timing_ms": 510
+    },
+    "510_20261222_latents": {
+      "bytes": 717660208,
+      "noise_seed": 20261222,
+      "sha256": "afbb38954538ed470edfeffe442854626f5817798855f3df4cbb1186edbbcbeb",
+      "timing_ms": 510
+    },
+    "510_20261223": {
+      "bytes": 19239000,
+      "noise_seed": 20261223,
+      "rows": 303,
+      "sha256": "c6a83269158fbc318041984bcbd793f513e8bf7a4801c9b8df1a0b0ca406fe49",
+      "timing_ms": 510
+    },
+    "510_20261223_latents": {
+      "bytes": 717660208,
+      "noise_seed": 20261223,
+      "sha256": "c509d3c98f78bb6eb5c40cf524c081e15e3931343ba6c1bc1a19b7f875f1761e",
+      "timing_ms": 510
+    },
+    "510_20261224": {
+      "bytes": 19239000,
+      "noise_seed": 20261224,
+      "rows": 303,
+      "sha256": "2f6a558f15cac946d68a9dc9866c2f7ba0795ca761a0741a0f612b9be5759c92",
+      "timing_ms": 510
+    },
+    "510_20261224_latents": {
+      "bytes": 717660208,
+      "noise_seed": 20261224,
+      "sha256": "36dbab61f8795dcf4eaea6c2a8d341e1cefc3cc0dba06adc13f25e1d18d99b7c",
+      "timing_ms": 510
+    },
+    "525_20261222": {
+      "bytes": 60877304,
+      "noise_seed": 20261222,
+      "rows": 303,
+      "sha256": "8f6e5cc1eaea62daa181f8b96c92ed66ff12f327bfcfb5adb1f5eb1a09263fc3",
+      "timing_ms": 525
+    },
+    "525_20261222_latents": {
+      "bytes": 717660208,
+      "noise_seed": 20261222,
+      "sha256": "e8cc35eff0ffe64429d8adc52442a0a9a8efd8041d23ab40fb634d6e5e62e9fd",
+      "timing_ms": 525
+    },
+    "525_20261223": {
+      "bytes": 19239000,
+      "noise_seed": 20261223,
+      "rows": 303,
+      "sha256": "eacf12b083b9660d0fdc3b0b356d11a66d1c46a48e4cd3465630ea8b68991829",
+      "timing_ms": 525
+    },
+    "525_20261223_latents": {
+      "bytes": 717660208,
+      "noise_seed": 20261223,
+      "sha256": "4df632f302c966f975fa464dd558bfe1d6d0f576c372cbd174a23f98097b067d",
+      "timing_ms": 525
+    },
+    "525_20261224": {
+      "bytes": 19239000,
+      "noise_seed": 20261224,
+      "rows": 303,
+      "sha256": "32646c4ff679a21bda9306c7b3f972c5b2156fa3d962e643f17d37695082213d",
+      "timing_ms": 525
+    },
+    "525_20261224_latents": {
+      "bytes": 717660208,
+      "noise_seed": 20261224,
+      "sha256": "a1931948db29ca9f4c59b35601ce554913002ff46b97c3f76420f696f3a2d84e",
+      "timing_ms": 525
+    },
+    "550_20261222": {
+      "bytes": 60877304,
+      "noise_seed": 20261222,
+      "rows": 303,
+      "sha256": "6bd359b4c4d7abad12cf83c444f057a2c8fc186b56d2f628fb04638b72eccb40",
+      "timing_ms": 550
+    },
+    "550_20261222_latents": {
+      "bytes": 717660208,
+      "noise_seed": 20261222,
+      "sha256": "f6ad0182797b678c13a67af1f09e59e6eb669306ba236a9c1aec7c7218c77932",
+      "timing_ms": 550
+    },
+    "550_20261223": {
+      "bytes": 19239000,
+      "noise_seed": 20261223,
+      "rows": 303,
+      "sha256": "45b0ec26196411e86284cb288bb43536e1bc0071b19d93dfed55fd603b1a744b",
+      "timing_ms": 550
+    },
+    "550_20261223_latents": {
+      "bytes": 717660208,
+      "noise_seed": 20261223,
+      "sha256": "6f719a07d84907680e7ce5ecd2085d343c0a3c3e384d36de873fc27d44574774",
+      "timing_ms": 550
+    },
+    "550_20261224": {
+      "bytes": 19239000,
+      "noise_seed": 20261224,
+      "rows": 303,
+      "sha256": "cb6449407b72c4c561fb9acdd8d6ee04355857edea191d0be3bf2ee99ab31c63",
+      "timing_ms": 550
+    },
+    "550_20261224_latents": {
+      "bytes": 717660208,
+      "noise_seed": 20261224,
+      "sha256": "fe83483287afcbf6e4bfac8a239f99bb016c9ccb4c0a81413ea994722ff8f508",
+      "timing_ms": 550
+    },
+    "own_center": {
+      "bytes": 75664,
+      "sha256": "2c933594e0505e17f06b226b1349ece37256e65f4c6412904574631d2744b8b8"
+    }
+  }
+}

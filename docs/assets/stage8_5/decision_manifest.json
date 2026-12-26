@@ -1,0 +1,105 @@
+{
+  "S2_minus_S2-4": {
+    "16x16": 0.00042499357811065855,
+    "fine": 0.00019418318732050514,
+    "mid": 0.0006598552330437275
+  },
+  "aligned_guard": {
+    "S0": true,
+    "S0C": true,
+    "S1": true,
+    "S1a": true,
+    "S2": true,
+    "S2 state only": true,
+    "S2-4": true,
+    "S2-8": true
+  },
+  "bootstrap_draws": 5000,
+  "coarse_reference": "S1",
+  "field_rms": {
+    "S0": 0.022102119401097298,
+    "S0C": 0.02071969583630562,
+    "S1": 0.022355884313583374,
+    "S1a": 0.021514052525162697,
+    "S2": 0.024309471249580383,
+    "S2 state only": 0.02430916763842106,
+    "S2-4": 0.023901619017124176,
+    "S2-8": 0.024210486561059952
+  },
+  "frozen": "9ef55858e8b123d9fe903a1dc4bc50435bf1ccc0479d6c06a71e2b4c26ceccd2",
+  "gallery": "all scoreable dev_select images",
+  "global_gain": 1.194129467010498,
+  "heads": {
+    "S1_33.pt": "a6f6a02483e3314358f9115145049aeac724d3615c50e38ca34146d7fc5c5107",
+    "S1_34.pt": "83ad07d71abb409203dd2d237626062f527eedd8e240dd67f5278474175d298d",
+    "S1_35.pt": "0e0b55ca8a99364d2edf8767694591f4ed62c7e4867a62f14515b8e33ef11251",
+    "S1a_33.pt": "95e505f036df083a10903bac142c48ab0d607582104b08bc348661b8fb18831e",
+    "S2-4_33.pt": "54feb4cd16177901b9fa029995c33dbf908d47789f0c1b22807e3b805dd8a5f4",
+    "S2-4_34.pt": "5d7d54f0e9fb735f6c5492ce91ae8dd57d9e3d4ea0bc7469a9be5ff8302f12b1",
+    "S2-4_35.pt": "1c600daa21e356086def958d47ec44a84016ad4a531abc356ea037799ee9e259",
+    "S2-8_33.pt": "e5e340cc535b53bffe4749792a0e243c9b2944ab352a7893c95461518f37756c",
+    "S2_33.pt": "c1f04d170d97a71dee4761ef08948a6c8d4cdbbe39f1cd08d857d93564909568",
+    "S2_34.pt": "f1c15533228f52468a12d0850a1f720e8f5c21f2e5dc11e89d7bf6065edad04a",
+    "S2_35.pt": "e2385aa3af4af76e57598270f74a6e04ab0d21bd0f5b0dc3b2001b444c3cc4c2",
+    "S2_state_only_33.pt": "255cf323d7118c890604929fb6abcea2ed25fead5d11d5cae9f8c472c609ac04"
+  },
+  "more_seeds": true,
+  "parent": "49803a989a51c73b537371c9f3356ea37077931b96299c3d274d3c996e24380d",
+  "primary_contrast": "S2 - S0, ConvNeXt pairwise after DiT and RAE, off-center",
+  "primary_timings_ms": [
+    510,
+    470,
+    495,
+    525,
+    550
+  ],
+  "render_seeds": [
+    20261222,
+    20261223,
+    20261224
+  ],
+  "rendered": [
+    "S0",
+    "S1",
+    "S2-4",
+    "S2",
+    "S2, correction cut to 8x8"
+  ],
+  "schema": "stage8_5_decision_v1",
+  "spatial_gain": {
+    "S0": 17.191665649414062,
+    "S0C": 18.33869811067857,
+    "S1": 16.996520538273785,
+    "S1a": 17.661584048039273,
+    "S2": 15.630625733731309,
+    "S2 state only": 15.630820953595295,
+    "S2-4": 15.897343465095968,
+    "S2-8": 15.694531620782803
+  },
+  "split": "967a78180a0884224d212127fb532bf4bbc04057b2e916e6ef936c8f70639ca3",
+  "statistical_gain": {
+    "S0": 1.1213404350494547,
+    "S0C": 1.1709556814107378,
+    "S1": 1.0718211465708907,
+    "S1a": 1.1675531693977956,
+    "S2": 1.037724937436694,
+    "S2 state only": 1.025098286780123,
+    "S2, correction cut to 8x8": 1.0466138711565915,
+    "S2-4": 1.045530854128146,
+    "S2-8": 1.0398459713062822
+  },
+  "stress_timings_ms": [
+    435,
+    585
+  ],
+  "thresholds": {
+    "S2 against the coarse reference": "lower bound above zero",
+    "aligned_4x4_cosine_loss": 0.002,
+    "aligned_convnext_lower_bound": -0.01,
+    "convnext_gain": 0.01,
+    "layout": "the 95% interval of the luminance layout, minus S0, reaches zero",
+    "top10_lower_bound": -0.01
+  },
+  "written": "2026-12-25T22:44:57Z",
+  "zero_sealed_access": true
+}
