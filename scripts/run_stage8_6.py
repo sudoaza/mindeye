@@ -676,6 +676,22 @@ class Joint:
         self.last_heads = {"AUROC": dict(zip(self.names["semantics"], auc)), "R2": dict(zip(self.names["appearance"], r2.tolist()))}
         return s, values
 
+    @torch.no_grad()
+    def by_person(self, state: Mapping[str, Any], validation: s85.Rows) -> dict[str, dict[str, torch.Tensor]]:
+        """Off-center scores on validation images for every participant in the rows."""
+        lab, res, m, bank = self.lab, {}, state["student"].eval(), self.lab.selection_bank
+        for i in np.unique(validation["subject"]):
+            rows = s85._take(validation, np.flatnonzero(validation["subject"] == i))
+            at, who, acc = bank.at(rows["image"]), torch.as_tensor(rows["subject"], device=lab.run.dev), []
+            for a in UNSEEN:
+                x = s84.cut(lab.run, rows, a).to(lab.run.dev)
+                parts = [m(self.encode(state, x[s], who[s])) for s in s85._slices(len(x))]
+                g = torch.cat([p["global"] for p in parts]) * lab.run.model.dino_scale[0] + lab.run.model.dino_mean[0]
+                f = torch.cat([spatial_scores(expanded(p["grid"]), bank.y(at[s]), lab.stats["center"])["4x4"] for p, s in zip(parts, s85._slices(len(x)))])
+                acc.append({"pairwise": retrieval_scores(g - lab.global_mean, bank.glob - lab.global_mean, at)["pairwise"], "4x4": f})
+            res[lab.run.names[i]] = {k: by_image(torch.stack([v[k] for v in acc]), at, len(bank.ids)) for k in acc[0]}
+        return res
+
     # -- one block --------------------------------------------------------------
 
     def block(self, name: str, state: dict[str, Any], number: int, seed: int, weights: Mapping[str, float], *, halved: bool = False, taper: bool = False) -> dict[str, Any]:
@@ -778,7 +794,7 @@ def parity(joint: Joint, queries: int) -> float:
 def _queries(joint: Joint, state: Mapping[str, Any]) -> dict[str, Any]:
     """How different the queries are, what each one adds, and the time for one window."""
     lab, m = joint.lab, state["student"].eval()
-    t = joint.validation_tokens[1].float()
+    t = (joint.validation_tokens[1] if state["ubm"] is None else joint._validation(state, 1)).float()
     h = torch.cat([m.pooled(t[s]) for s in s85._slices(len(t))])
     u = torch.nn.functional.normalize(h - h.mean(0), dim=2)
     e = torch.linalg.eigvalsh(torch.einsum("nqd,npd->qp", u, u).double()).clamp(min=0)
@@ -792,7 +808,8 @@ def _queries(joint: Joint, state: Mapping[str, Any]) -> dict[str, Any]:
         m(t[k % len(t)][None])["grid"].cpu()
         times.append(1000 * (time.perf_counter() - t0))
     return {"similarity of the pooled vectors": torch.einsum("nqd,npd->qp", u, u).div(len(u)).tolist(), "effective number of queries": float(e.sum() ** 2 / e.square().sum()), "cosine": score(),
-            "cosine without query": [score(without=k) for k in range(m.queries)], "latency p50 ms": float(np.median(times[10:])), "latency p95 ms": float(np.quantile(times[10:], 0.95))}
+            "cosine without query": [score(without=k) for k in range(m.queries)],
+            "cosine with a constant query": [score(constant=(k, h[:, k].mean(0))) for k in range(m.queries)], "latency p50 ms": float(np.median(times[10:])), "latency p95 ms": float(np.quantile(times[10:], 0.95))}
 
 
 def capacity(joint: Joint, out: Path) -> None:
@@ -871,26 +888,10 @@ def multisubject(joint: Joint, out: Path) -> None:
     count = {lab.run.names[i]: {k: int((v["subject"] == i).sum()) for k, v in more.items()} for i in np.unique(more["fit"]["subject"])}
     _log(f"further rows: {count}")
 
-    @torch.no_grad()
-    def by_person(state: Mapping[str, Any]) -> dict[str, dict[str, torch.Tensor]]:
-        """Off-center scores on the validation images for each of the further participants."""
-        res, m, bank = {}, state["student"].eval(), lab.selection_bank
-        for i in np.unique(more["validation"]["subject"]):
-            rows = s85._take(more["validation"], np.flatnonzero(more["validation"]["subject"] == i))
-            at, who, acc = bank.at(rows["image"]), torch.as_tensor(rows["subject"], device=lab.run.dev), []
-            for a in UNSEEN:
-                x = s84.cut(lab.run, rows, a).to(lab.run.dev)
-                parts = [m(joint.encode(state, x[s], who[s])) for s in s85._slices(len(x))]
-                g = torch.cat([p["global"] for p in parts]) * lab.run.model.dino_scale[0] + lab.run.model.dino_mean[0]
-                f = torch.cat([spatial_scores(expanded(p["grid"]), bank.y(at[s]), lab.stats["center"])["4x4"] for p, s in zip(parts, s85._slices(len(x)))])
-                acc.append({"pairwise": retrieval_scores(g - lab.global_mean, bank.glob - lab.global_mean, at)["pairwise"], "4x4": f})
-            res[lab.run.names[i]] = {k: by_image(torch.stack([v[k] for v in acc]), at, len(bank.ids)) for k in acc[0]}
-        return res
-
     two = joint.load(c["queries"], 33, c["checkpoint"])
     s, values = joint.scores(two)
     results = {"two participants": {"used": s | {"J": improvement(s, joint.reference)}, "values": values}}
-    people = {"R0": by_person(joint.start(1, 33)), "two participants": by_person(two)}
+    people = {"R0": joint.by_person(joint.start(1, 33), more["validation"]), "two participants": joint.by_person(two, more["validation"])}
     del two
     joint.widen(more["fit"])
     state, w = joint.start(c["queries"], 33), _loss_weights(c["auxiliary"])
@@ -899,7 +900,7 @@ def multisubject(joint: Joint, out: Path) -> None:
     if c["encoder"] != "frozen":
         state = joint.adapted(state, c["encoder"] != "LoRA")
         last = joint.block("eight_s33_b3", state, 3, 33, w)
-    results["eight participants"], people["eight participants"] = last, by_person(state)
+    results["eight participants"], people["eight participants"] = last, joint.by_person(state, more["validation"])
     names = list(people["R0"])
     each = {n: s85.compare({k: v[n] for k, v in people.items()}, [("eight participants", "two participants"), ("eight participants", "R0"), ("two participants", "R0")]) for n in names}
     gain = [each[n]["differences"]["eight participants - two participants"]["pairwise"]["mean"] for n in names]

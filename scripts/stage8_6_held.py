@@ -240,17 +240,24 @@ def evaluate(joint: Joint, out: Path) -> None:
     _log(f"neural gate: {report['neural gate']}")
 
 
+def presentations(rows: s85.Rows) -> list[tuple[int, int, int]]:
+    return list(zip(*(rows[k].tolist() for k in ("subject", "rec", "onset"))))
+
+
+def panel(rows: s85.Rows) -> tuple[list[tuple[int, int, int]], int, dict[tuple[int, int, int], int]]:
+    """Presentations whose pictures are shown, how many of them are for the blind sheet, and the timing of each."""
+    sheet, extra = (8, 4) if TINY else (64, 12)
+    order = sorted(presentations(s85.one_per_image(rows, sheet + extra)), key=lambda k: hashlib.sha256(f"86/sheet/{k}".encode()).hexdigest())
+    return order, sheet, {k: UNSEEN[i % 4] for i, k in enumerate(order)}
+
+
 def render(joint: Joint, out: Path) -> None:
     """Every arm at five timings with three noise seeds. Finished pieces are kept over an interruption."""
     m, lab = _manifest(joint, out), joint.lab
     bank, rows, arms = lab.held_bank, lab.held["rows"], _arms(joint, m["finalist"])
     stim, n = bank.at(rows["image"]), len(bank.ids)
     store = s85.Pieces(out / "render", digest({"manifest": sha256_file(out / "decision_manifest.json"), "rows": {k: rows[k].tolist() for k in ("subject", "rec", "onset", "image")}, "gallery": bank.ids.tolist()}))
-    key = lambda p: list(zip(*(p[k].tolist() for k in ("subject", "rec", "onset"))))  # noqa: E731
-    sheet, extra = (8, 4) if TINY else (64, 12)
-    picked = key(s85.one_per_image(rows, sheet + extra))
-    order = sorted(picked, key=lambda k: hashlib.sha256(f"86/sheet/{k}".encode()).hexdigest())
-    chosen = {k: UNSEEN[i % 4] for i, k in enumerate(order)}
+    key, (order, sheet, chosen) = presentations, panel(rows)
     pictures: dict[str, dict[Any, torch.Tensor]] = {}
     acc: dict[str, dict[str, list[torch.Tensor]]] = {}
     spread: dict[str, float] = {}

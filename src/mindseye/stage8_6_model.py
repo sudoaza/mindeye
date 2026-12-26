@@ -64,10 +64,13 @@ class Student(nn.Module):
         """Query `k` of the first four; with eight, its mean with the partner in the second four; with one, always that one."""
         return h[:, 0] if self.queries == 1 else h[:, k] if self.queries == 4 else (h[:, k] + h[:, k + 4]) / 2
 
-    def forward(self, tokens: torch.Tensor, auxiliary: bool = False, without: int | None = None) -> dict[str, torch.Tensor]:
-        """`global` in standardized units, `grid` as native 4x4 field. `without` removes one query from the residual."""
+    def forward(self, tokens: torch.Tensor, auxiliary: bool = False, without: int | None = None, constant: tuple[int, torch.Tensor] | None = None) -> dict[str, torch.Tensor]:
+        """`global` in standardized units, `grid` as native 4x4 field. `without` removes one query from the residual only; `constant` replaces the vector
+        of one query by a fixed one everywhere, also in the direct projection."""
         tokens = tokens.float()
         h = self.pooled(tokens)
+        if constant is not None:
+            h = torch.where(torch.arange(self.queries, device=h.device)[:, None] == constant[0], constant[1], h)
         parts = [n(h[:, k]) * (k != without) for k, n in enumerate(self.norms)]
         r = self.drop(F.gelu(self.down(torch.cat(parts, 1)))).float()
         coefficients = self.ridge(self.a_pool(tokens).float()).float() + self.rms[1] * self.up_spatial(r).float()
