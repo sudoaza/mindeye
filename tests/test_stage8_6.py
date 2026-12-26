@@ -225,3 +225,9 @@ def test_probe_equals_ridge_on_standardized_features(d):
     k = z @ z.T
     expected = k @ torch.linalg.solve(k + penalty * torch.eye(100), y - y.mean(0)) + y.mean(0)
     torch.testing.assert_close(p.scores(x) @ w + mean, expected, atol=2e-3, rtol=2e-3)
+
+
+def test_reserved_participants_are_refused():
+    with pytest.raises(PermissionError):
+        s86.join(None, ("sub-04", "sub-03"))
+    assert not {"sub-01", "sub-02", "sub-03", "sub-10"} & set(s86.FURTHER)
