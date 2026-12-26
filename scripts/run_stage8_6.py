@@ -8,7 +8,8 @@ the EEG or the noise seed decides the picture. `scaling` separates the number of
 is linearly readable at each depth, and `timing` tries window ends every 5 ms. These phases read
 training images only, and so do `labels` (concepts and appearance of training images), `capacity` (1, 4 or 8 queries), `auxiliary`
 (which extra losses help), `adapt` (frozen encoder, LoRA, subject affines),
-`consolidate` and `multisubject` (eight participants instead of two). `--smoke` runs them on a few images in a directory of its own.
+`consolidate` and `multisubject` (eight participants instead of two). `replicate` trains the finalist with other seeds, `lock` freezes the decision,
+and only then `evaluate`, `render` and `replay` read the held-out recordings; `report` needs no model. `--smoke` runs them on a few images in a directory of its own.
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ import run_stage7_12 as s712
 import run_stage8_0 as s80
 import run_stage8_3 as s83
 import run_stage8_4 as s84
+import stage8_6_held as held
 import numpy as np
 import torch
 from safetensors.torch import load_file
@@ -765,9 +767,12 @@ def adapt(joint: Joint, out: Path) -> None:
     _report(joint, out, "adapt", results, c | {"encoder": best, "checkpoint": f"{c['checkpoint']}_{best.replace(' ', '_')}_b3"})
 
 
+BLOCK_4: dict[str, dict[str, bool]] = {"continued": {}, "consolidated": {"halved": True, "taper": True}}
+
+
 def consolidate(joint: Joint, out: Path) -> None:
     c, results = _read(out / "adapt.json")["choice"], {}
-    for name, how in (("continued", {}), ("consolidated", {"halved": True, "taper": True})):
+    for name, how in BLOCK_4.items():
         results[name] = joint.block(f"{c['checkpoint']}_{name}_b4", joint.load(c["queries"], 33, c["checkpoint"]), 4, 33, _loss_weights(c["auxiliary"]), **how)
         torch.cuda.empty_cache()
     best = _chosen(results, tuple(results))
@@ -846,11 +851,11 @@ def multisubject(joint: Joint, out: Path) -> None:
 
 
 PHASES: dict[str, Callable[[s85.Lab, Path], None]] = {"preflight": preflight, "renderer": renderer, "noise": noise, "scaling": scaling, "probes": probes, "timing": timing, "labels": labels}
-JOINT: dict[str, Callable[[Joint, Path], None]] = {"capacity": capacity, "auxiliary": auxiliary, "adapt": adapt, "consolidate": consolidate, "multisubject": multisubject}
+JOINT: dict[str, Callable[[Joint, Path], None]] = {"capacity": capacity, "auxiliary": auxiliary, "adapt": adapt, "consolidate": consolidate, "multisubject": multisubject} | held.PHASES
 
 
 def main() -> None:
-    args = s710.parse_args([*PHASES, *JOINT], s80.W / "stage8_6", s80.W / "stage8_0", __doc__)
+    args = s710.parse_args([*PHASES, *JOINT, "report"], s80.W / "stage8_6", s80.W / "stage8_0", __doc__)
     args.subjects, args.smoke = list(s710.STAGE7_1_TRAIN_SUBJECTS)[:2], True  # the shared loader reads `smoke` as "two subjects"
     out = args.out_dir if not TINY or "smoke" in args.out_dir.name else args.out_dir.with_name(args.out_dir.name + "_smoke")
     out.mkdir(parents=True, exist_ok=True)
@@ -858,7 +863,9 @@ def main() -> None:
     joint = None
     for name in args.phases:
         t0 = time.time()
-        if name in JOINT:
+        if name == "report":
+            held.report(None, out)
+        elif name in JOINT:
             joint = joint or Joint(lab, out)
             JOINT[name](joint, out)
         else:

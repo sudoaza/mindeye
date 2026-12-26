@@ -143,3 +143,31 @@ class Probe:
         mean = y.mean(0)
         xy = train.T @ (y - mean)
         return {a: (xy / (self.values + a * self.values.mean())[:, None], mean) for a in LAMBDAS}
+
+
+# ---------------------------------------------------------------------------
+# Decision
+# ---------------------------------------------------------------------------
+
+
+def image_gate(d: Mapping[str, Mapping[str, float]], per_subject: Sequence[float], diversity: float) -> dict[str, Any]:
+    """`d` holds the differences to R0 on held-out images with 95% intervals; `diversity` is the ratio to R0."""
+    checks = {"off-center ConvNeXt": d["off-center ConvNeXt"]["mean"] >= 0.01 and d["off-center ConvNeXt"]["low"] > 0, "both participants": min(per_subject) > 0,
+              "aligned ConvNeXt": d["aligned ConvNeXt"]["low"] > -0.01, "top 10": d["off-center DINO top10"]["low"] > -0.01, "layout": d["off-center layout"]["low"] > -0.01, "diversity": diversity > 0.9}
+    return {"passed": all(checks.values()), "checks": checks}
+
+
+def neural_gate(d: Mapping[str, Mapping[str, float]]) -> dict[str, Any]:
+    """Global identification or the spatial cosine has to improve off-center, with Holm's correction over the two, and neither may fall at 510 ms."""
+    a, b = d["pairwise @ off-center"], d["4x4 @ off-center"]
+    first, second = sorted((a["p"], b["p"]))
+    holm = {"first": min(1.0, 2 * first), "second": max(min(1.0, 2 * first), second)}
+    p = {"global": holm["first"] if a["p"] <= b["p"] else holm["second"], "spatial": holm["second"] if a["p"] <= b["p"] else holm["first"]}
+    gain = {"global": a["mean"] >= 0.02 and a["low"] > 0 and p["global"] < 0.05, "spatial": b["mean"] >= 0.005 and b["low"] > 0 and p["spatial"] < 0.05}
+    guards = {"aligned global": d["pairwise @ aligned"]["low"] > -0.01, "aligned spatial": d["4x4 @ aligned"]["mean"] >= -0.002}
+    return {"passed": any(gain.values()) and all(guards.values()), "gains": gain, "p after Holm": p, "guards": guards}
+
+
+def decision(image: bool, neural: bool) -> str:
+    """One renderer is left after calibration, so an image gain can only come from the neural model."""
+    return "neural model for images" if image and neural else "R0 for images, neural model as research checkpoint" if neural else "R0"

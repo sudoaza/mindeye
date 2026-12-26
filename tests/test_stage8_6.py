@@ -231,3 +231,26 @@ def test_reserved_participants_are_refused():
     with pytest.raises(PermissionError):
         s86.join(None, ("sub-04", "sub-03"))
     assert not {"sub-01", "sub-02", "sub-03", "sub-10"} & set(s86.FURTHER)
+
+
+# -- gates ------------------------------------------------------------------
+
+
+def difference(mean, half, p=0.001):
+    return {"mean": mean, "low": mean - half, "high": mean + half, "p": p}
+
+
+def test_image_gate_needs_every_condition():
+    d = {"off-center ConvNeXt": difference(0.015, 0.01), "aligned ConvNeXt": difference(0.0, 0.005), "off-center DINO top10": difference(0.0, 0.005), "off-center layout": difference(0.0, 0.005)}
+    assert sc.image_gate(d, (0.01, 0.02), 1.0)["passed"]
+    assert not sc.image_gate(d, (0.01, -0.001), 1.0)["passed"] and not sc.image_gate(d, (0.01, 0.02), 0.5)["passed"]
+    assert not sc.image_gate(d | {"off-center ConvNeXt": difference(0.015, 0.02)}, (0.01, 0.02), 1.0)["passed"]
+
+
+def test_neural_gate_corrects_for_two_tests():
+    d = {"pairwise @ off-center": difference(0.03, 0.01, 0.03), "4x4 @ off-center": difference(0.0, 0.01, 0.5), "pairwise @ aligned": difference(0.0, 0.005), "4x4 @ aligned": difference(0.0, 0.01)}
+    r = sc.neural_gate(d)
+    assert r["p after Holm"] == {"global": 0.06, "spatial": 0.5} and not r["passed"]
+    assert sc.neural_gate(d | {"pairwise @ off-center": difference(0.03, 0.01, 0.01)})["passed"]
+    assert not sc.neural_gate(d | {"pairwise @ off-center": difference(0.03, 0.01, 0.01), "4x4 @ aligned": difference(-0.003, 0.0)})["passed"]
+    assert sc.decision(False, True).startswith("R0") and sc.decision(True, False) == "R0"
