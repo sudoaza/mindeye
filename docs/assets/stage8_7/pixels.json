@@ -1,0 +1,433 @@
+{
+  "arms": {
+    "E86": {
+      "cosine with R0, ConvNeXt": {
+        "largest": 0.9931892156600952,
+        "mean": 0.7906579971313477,
+        "smallest": 0.35204702615737915
+      },
+      "cosine with R0, DINO": {
+        "largest": 0.9776266813278198,
+        "mean": 0.7911980748176575,
+        "smallest": 0.46980857849121094
+      },
+      "identification minus R0, ConvNeXt": {
+        "high": 0.012330603772769117,
+        "images": 714,
+        "low": -0.012790265641793483,
+        "mean": -0.00014035533122321804,
+        "p": 0.9838032393521295
+      },
+      "identification minus R0, DINO": {
+        "high": 0.012405596293655044,
+        "images": 714,
+        "low": -0.010843217028539721,
+        "mean": 0.0007824021227219526,
+        "p": 0.8954209158168366
+      },
+      "identification, ConvNeXt": {
+        "high": 0.5916859179547354,
+        "images": 714,
+        "low": 0.5473767384218903,
+        "mean": 0.5693725143827978,
+        "p": 0.0003999200159968006
+      },
+      "identification, DINO": {
+        "high": 0.6326413327259343,
+        "images": 714,
+        "low": 0.591162015938041,
+        "mean": 0.6120492886094486,
+        "p": 0.0003999200159968006
+      },
+      "largest difference, after the DiT": {
+        "largest": 2.959596633911133,
+        "mean": 1.56889808177948,
+        "smallest": 0.6344552040100098
+      },
+      "largest difference, latent": {
+        "largest": 2.277916431427002,
+        "mean": 0.9511638879776001,
+        "smallest": 0.46219706535339355
+      },
+      "largest difference, pixels": {
+        "largest": 1.0,
+        "mean": 0.7329906821250916,
+        "smallest": 0.033440470695495605
+      },
+      "largest difference, pixels without the DiT": {
+        "largest": 1.0,
+        "mean": 0.3235637843608856,
+        "smallest": 0.021558701992034912
+      },
+      "mean difference, after the DiT": {
+        "largest": 0.24950294196605682,
+        "mean": 0.1255451738834381,
+        "smallest": 0.07658930867910385
+      },
+      "mean difference, latent": {
+        "largest": 0.23062823712825775,
+        "mean": 0.12697182595729828,
+        "smallest": 0.08314955234527588
+      },
+      "mean difference, pixels": {
+        "largest": 0.24177157878875732,
+        "mean": 0.08128342777490616,
+        "smallest": 0.005864161066710949
+      },
+      "mean difference, pixels without the DiT": {
+        "largest": 0.1958472728729248,
+        "mean": 0.053213052451610565,
+        "smallest": 0.005515953525900841
+      },
+      "share of pixel values off by more than 1/255": {
+        "largest": 1.0,
+        "mean": 0.950702428817749,
+        "smallest": 0.4738922119140625
+      }
+    },
+    "R0": {
+      "cosine with R0, ConvNeXt": {
+        "largest": 1.000000238418579,
+        "mean": 1.0,
+        "smallest": 0.9999998211860657
+      },
+      "cosine with R0, DINO": {
+        "largest": 1.000000238418579,
+        "mean": 1.0,
+        "smallest": 0.9999998211860657
+      },
+      "identification minus R0, ConvNeXt": {
+        "high": 0.0,
+        "images": 714,
+        "low": 0.0,
+        "mean": 0.0,
+        "p": 1.0
+      },
+      "identification minus R0, DINO": {
+        "high": 0.0,
+        "images": 714,
+        "low": 0.0,
+        "mean": 0.0,
+        "p": 1.0
+      },
+      "identification, ConvNeXt": {
+        "high": 0.5913533978748555,
+        "images": 714,
+        "low": 0.5480999390263351,
+        "mean": 0.569512869714021,
+        "p": 0.0003999200159968006
+      },
+      "identification, DINO": {
+        "high": 0.6321223942255105,
+        "images": 714,
+        "low": 0.589996251572414,
+        "mean": 0.6112668864867267,
+        "p": 0.0003999200159968006
+      },
+      "largest difference, after the DiT": {
+        "largest": 0.0,
+        "mean": 0.0,
+        "smallest": 0.0
+      },
+      "largest difference, latent": {
+        "largest": 0.0,
+        "mean": 0.0,
+        "smallest": 0.0
+      },
+      "largest difference, pixels": {
+        "largest": 0.0,
+        "mean": 0.0,
+        "smallest": 0.0
+      },
+      "largest difference, pixels without the DiT": {
+        "largest": 0.0,
+        "mean": 0.0,
+        "smallest": 0.0
+      },
+      "mean difference, after the DiT": {
+        "largest": 0.0,
+        "mean": 0.0,
+        "smallest": 0.0
+      },
+      "mean difference, latent": {
+        "largest": 0.0,
+        "mean": 0.0,
+        "smallest": 0.0
+      },
+      "mean difference, pixels": {
+        "largest": 0.0,
+        "mean": 0.0,
+        "smallest": 0.0
+      },
+      "mean difference, pixels without the DiT": {
+        "largest": 0.0,
+        "mean": 0.0,
+        "smallest": 0.0
+      },
+      "share of pixel values off by more than 1/255": {
+        "largest": 0.0,
+        "mean": 0.0,
+        "smallest": 0.0
+      }
+    },
+    "R0 again": {
+      "cosine with R0, ConvNeXt": {
+        "largest": 1.000000238418579,
+        "mean": 1.0,
+        "smallest": 0.9999998211860657
+      },
+      "cosine with R0, DINO": {
+        "largest": 1.000000238418579,
+        "mean": 1.0,
+        "smallest": 0.9999998211860657
+      },
+      "identification minus R0, ConvNeXt": {
+        "high": 0.0,
+        "images": 714,
+        "low": 0.0,
+        "mean": 0.0,
+        "p": 1.0
+      },
+      "identification minus R0, DINO": {
+        "high": 0.0,
+        "images": 714,
+        "low": 0.0,
+        "mean": 0.0,
+        "p": 1.0
+      },
+      "identification, ConvNeXt": {
+        "high": 0.5913533978748555,
+        "images": 714,
+        "low": 0.5480999390263351,
+        "mean": 0.569512869714021,
+        "p": 0.0003999200159968006
+      },
+      "identification, DINO": {
+        "high": 0.6321223942255105,
+        "images": 714,
+        "low": 0.589996251572414,
+        "mean": 0.6112668864867267,
+        "p": 0.0003999200159968006
+      },
+      "largest difference, after the DiT": {
+        "largest": 0.0,
+        "mean": 0.0,
+        "smallest": 0.0
+      },
+      "largest difference, latent": {
+        "largest": 0.0,
+        "mean": 0.0,
+        "smallest": 0.0
+      },
+      "largest difference, pixels": {
+        "largest": 0.0,
+        "mean": 0.0,
+        "smallest": 0.0
+      },
+      "largest difference, pixels without the DiT": {
+        "largest": 0.0,
+        "mean": 0.0,
+        "smallest": 0.0
+      },
+      "mean difference, after the DiT": {
+        "largest": 0.0,
+        "mean": 0.0,
+        "smallest": 0.0
+      },
+      "mean difference, latent": {
+        "largest": 0.0,
+        "mean": 0.0,
+        "smallest": 0.0
+      },
+      "mean difference, pixels": {
+        "largest": 0.0,
+        "mean": 0.0,
+        "smallest": 0.0
+      },
+      "mean difference, pixels without the DiT": {
+        "largest": 0.0,
+        "mean": 0.0,
+        "smallest": 0.0
+      },
+      "share of pixel values off by more than 1/255": {
+        "largest": 0.0,
+        "mean": 0.0,
+        "smallest": 0.0
+      }
+    },
+    "R0 with 1e-6 of noise": {
+      "cosine with R0, ConvNeXt": {
+        "largest": 0.9999875426292419,
+        "mean": 0.9991414546966553,
+        "smallest": 0.9905169010162354
+      },
+      "cosine with R0, DINO": {
+        "largest": 0.9999383687973022,
+        "mean": 0.9988003373146057,
+        "smallest": 0.9908285737037659
+      },
+      "identification minus R0, ConvNeXt": {
+        "high": 0.0008137585485682768,
+        "images": 714,
+        "low": -0.0010153680872850392,
+        "mean": -0.00011646296797680254,
+        "p": 0.8238352329534093
+      },
+      "identification minus R0, DINO": {
+        "high": 0.0017992249139550688,
+        "images": 714,
+        "low": -4.781924125527132e-05,
+        "mean": 0.0008734828617726388,
+        "p": 0.0631873625274945
+      },
+      "identification, ConvNeXt": {
+        "high": 0.5911396191567599,
+        "images": 714,
+        "low": 0.5479847441868287,
+        "mean": 0.5693964067460442,
+        "p": 0.0003999200159968006
+      },
+      "identification, DINO": {
+        "high": 0.6328625393306173,
+        "images": 714,
+        "low": 0.5908499863551778,
+        "mean": 0.6121403693484992,
+        "p": 0.0003999200159968006
+      },
+      "largest difference, after the DiT": {
+        "largest": 0.4618048667907715,
+        "mean": 0.04978247359395027,
+        "smallest": 0.028788328170776367
+      },
+      "largest difference, latent": {
+        "largest": 6.198883056640625e-06,
+        "mean": 4.072806859767297e-06,
+        "smallest": 3.2186508178710938e-06
+      },
+      "largest difference, pixels": {
+        "largest": 0.841505765914917,
+        "mean": 0.14145731925964355,
+        "smallest": 0.001423954963684082
+      },
+      "largest difference, pixels without the DiT": {
+        "largest": 0.0007885098457336426,
+        "mean": 3.5855304304277524e-05,
+        "smallest": 3.5762786865234375e-07
+      },
+      "mean difference, after the DiT": {
+        "largest": 0.00785860139876604,
+        "mean": 0.005052481312304735,
+        "smallest": 0.004347709007561207
+      },
+      "mean difference, latent": {
+        "largest": 1.041197378981451e-06,
+        "mean": 9.526127655590244e-07,
+        "smallest": 8.588191917624499e-07
+      },
+      "mean difference, pixels": {
+        "largest": 0.006947582587599754,
+        "mean": 0.002760225674137473,
+        "smallest": 0.00011659190931823105
+      },
+      "mean difference, pixels without the DiT": {
+        "largest": 6.6610386966203805e-06,
+        "mean": 1.1373399502190296e-06,
+        "smallest": 5.652267276445855e-08
+      },
+      "share of pixel values off by more than 1/255": {
+        "largest": 0.552947998046875,
+        "mean": 0.19132712483406067,
+        "smallest": 0.0
+      }
+    },
+    "eight untrained queries": {
+      "cosine with R0, ConvNeXt": {
+        "largest": 0.9999873638153076,
+        "mean": 0.999194324016571,
+        "smallest": 0.9925613403320312
+      },
+      "cosine with R0, DINO": {
+        "largest": 0.9999303817749023,
+        "mean": 0.998795747756958,
+        "smallest": 0.992368221282959
+      },
+      "identification minus R0, ConvNeXt": {
+        "high": 0.001458903852881502,
+        "images": 714,
+        "low": -4.628563419777472e-05,
+        "mean": 0.0006883344730409253,
+        "p": 0.06958608278344332
+      },
+      "identification minus R0, DINO": {
+        "high": 0.0014439355341994116,
+        "images": 714,
+        "low": -0.000350925747920819,
+        "mean": 0.0005539517108799697,
+        "p": 0.22715456908618276
+      },
+      "identification, ConvNeXt": {
+        "high": 0.5919114934609218,
+        "images": 714,
+        "low": 0.5488941364950326,
+        "mean": 0.570201204187062,
+        "p": 0.0003999200159968006
+      },
+      "identification, DINO": {
+        "high": 0.6326041155043436,
+        "images": 714,
+        "low": 0.590542736826908,
+        "mean": 0.6118208381976066,
+        "p": 0.0003999200159968006
+      },
+      "largest difference, after the DiT": {
+        "largest": 0.6022067070007324,
+        "mean": 0.05059162899851799,
+        "smallest": 0.028084218502044678
+      },
+      "largest difference, latent": {
+        "largest": 9.5367431640625e-07,
+        "mean": 5.659936732627102e-07,
+        "smallest": 2.980232238769531e-07
+      },
+      "largest difference, pixels": {
+        "largest": 0.8564673662185669,
+        "mean": 0.14415037631988525,
+        "smallest": 0.000999748706817627
+      },
+      "largest difference, pixels without the DiT": {
+        "largest": 0.0009176731109619141,
+        "mean": 2.353784475417342e-05,
+        "smallest": 2.086162567138672e-07
+      },
+      "mean difference, after the DiT": {
+        "largest": 0.007800724357366562,
+        "mean": 0.00505672674626112,
+        "smallest": 0.0043668909929692745
+      },
+      "mean difference, latent": {
+        "largest": 1.061486614162277e-07,
+        "mean": 7.025759884982108e-08,
+        "smallest": 3.1784132659140596e-08
+      },
+      "mean difference, pixels": {
+        "largest": 0.0075975097715854645,
+        "mean": 0.0027449149638414383,
+        "smallest": 8.965766755864024e-05
+      },
+      "mean difference, pixels without the DiT": {
+        "largest": 4.430499757290818e-06,
+        "mean": 6.709124136250466e-07,
+        "smallest": 2.244466301704051e-08
+      },
+      "share of pixel values off by more than 1/255": {
+        "largest": 0.5285746455192566,
+        "mean": 0.19125370681285858,
+        "smallest": 0.0
+      }
+    }
+  },
+  "gallery": 939,
+  "images": 714,
+  "schema": "stage8_7_pixels_v1",
+  "zero_sealed_access": true
+}

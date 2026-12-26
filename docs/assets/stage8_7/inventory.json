@@ -287,14 +287,74 @@
         "rows": 4723
       }
     },
+    "rows that share samples with trainings before Stage 8": {
+      "development images in held recordings": {
+        "sub-01": {
+          "Stage 6.1 and 6.6": {
+            "images with an untouched row": 229,
+            "mean share of these": 0.7431896551724139,
+            "rows that share samples": 116,
+            "trained seconds in these recordings": 249
+          },
+          "Stage 6.7 and 7": {
+            "images with an untouched row": 306,
+            "mean share of these": 0.0,
+            "rows that share samples": 0,
+            "trained seconds in these recordings": 286
+          },
+          "images": 306,
+          "rows": 372
+        },
+        "sub-02": {
+          "Stage 6.7 and 7": {
+            "images with an untouched row": 394,
+            "mean share of these": 0.0,
+            "rows that share samples": 0,
+            "trained seconds in these recordings": 307
+          },
+          "images": 394,
+          "rows": 474
+        }
+      },
+      "inner selection": {
+        "sub-01": {
+          "Stage 6.1 and 6.6": {
+            "images with an untouched row": 292,
+            "mean share of these": 0.47170454545454543,
+            "rows that share samples": 176,
+            "trained seconds in these recordings": 1800
+          },
+          "Stage 6.7 and 7": {
+            "images with an untouched row": 144,
+            "mean share of these": 0.6852793296089384,
+            "rows that share samples": 358,
+            "trained seconds in these recordings": 1768
+          },
+          "images": 412,
+          "rows": 509
+        },
+        "sub-02": {
+          "Stage 6.7 and 7": {
+            "images with an untouched row": 135,
+            "mean share of these": 0.772668863261944,
+            "rows that share samples": 607,
+            "trained seconds in these recordings": 2667
+          },
+          "images": 542,
+          "rows": 749
+        }
+      }
+    },
     "samples shared by training windows of B or C and held intervals": 0,
     "samples shared by two roles": 0,
     "selection rows that share samples with training windows of the parent C": {
       "different windows that trained C": 42678,
       "images": 714,
+      "images of these": 189,
       "images with an untouched row": 219,
       "mean share of a touched window": 0.7425390625,
       "of these that share samples": 1024,
+      "rows untouched by every training before phase B": 203,
       "selection rows of these participants": 1258
     },
     "streams": {
@@ -322,70 +382,70 @@
           "with three before": 9
         },
         "sub-04": {
-          "labelled ticks, all phases": 865,
-          "of these with three before": 355,
+          "labelled ticks, all phases": 246,
+          "of these with three before": 74,
           "rejected": 7,
-          "spans of at least 1": 199,
+          "spans of at least 1": 73,
           "spans of at least 16": 0,
-          "spans of at least 4": 69,
-          "spans of at least 8": 1,
-          "ticks": 500,
-          "with three before": 80
+          "spans of at least 4": 14,
+          "spans of at least 8": 0,
+          "ticks": 159,
+          "with three before": 15
         },
         "sub-05": {
-          "labelled ticks, all phases": 760,
-          "of these with three before": 308,
+          "labelled ticks, all phases": 196,
+          "of these with three before": 68,
           "rejected": 0,
-          "spans of at least 1": 185,
+          "spans of at least 1": 73,
           "spans of at least 16": 0,
-          "spans of at least 4": 65,
+          "spans of at least 4": 13,
           "spans of at least 8": 0,
-          "ticks": 463,
-          "with three before": 76
+          "ticks": 152,
+          "with three before": 13
         },
         "sub-06": {
-          "labelled ticks, all phases": 784,
-          "of these with three before": 308,
+          "labelled ticks, all phases": 196,
+          "of these with three before": 82,
           "rejected": 0,
-          "spans of at least 1": 188,
+          "spans of at least 1": 69,
           "spans of at least 16": 0,
-          "spans of at least 4": 60,
+          "spans of at least 4": 15,
           "spans of at least 8": 0,
-          "ticks": 456,
-          "with three before": 68
+          "ticks": 155,
+          "with three before": 16
         },
         "sub-07": {
-          "labelled ticks, all phases": 852,
-          "of these with three before": 404,
+          "labelled ticks, all phases": 175,
+          "of these with three before": 84,
           "rejected": 0,
-          "spans of at least 1": 203,
+          "spans of at least 1": 66,
           "spans of at least 16": 0,
-          "spans of at least 4": 81,
-          "spans of at least 8": 2,
-          "ticks": 557,
-          "with three before": 109
+          "spans of at least 4": 18,
+          "spans of at least 8": 0,
+          "ticks": 156,
+          "with three before": 20
         },
         "sub-08": {
-          "labelled ticks, all phases": 888,
-          "of these with three before": 413,
+          "labelled ticks, all phases": 193,
+          "of these with three before": 60,
           "rejected": 0,
-          "spans of at least 1": 202,
+          "spans of at least 1": 62,
           "spans of at least 16": 0,
-          "spans of at least 4": 83,
-          "spans of at least 8": 3,
-          "ticks": 573,
-          "with three before": 115
+          "spans of at least 4": 12,
+          "spans of at least 8": 0,
+          "ticks": 148,
+          "with three before": 12
         },
         "sub-09": {
-          "labelled ticks, all phases": 845,
-          "of these with three before": 353,
+          "labelled ticks, all phases": 172,
+          "of these with three before": 50,
           "rejected": 4,
-          "spans of at least 1": 200,
+          "spans of at least 1": 66,
           "spans of at least 16": 0,
-          "spans of at least 4": 72,
-          "spans of at least 8": 1,
-          "ticks": 513,
-          "with three before": 90
+          "spans of at least 4": 11,
+          "spans of at least 8": 0,
+          "ticks": 143,
+          "with three before": 13
         }
       },
       "fit": {
@@ -502,70 +562,70 @@
           "with three before": 56
         },
         "sub-04": {
-          "labelled ticks, all phases": 3170,
-          "of these with three before": 1591,
+          "labelled ticks, all phases": 883,
+          "of these with three before": 339,
           "rejected": 9,
-          "spans of at least 1": 675,
+          "spans of at least 1": 273,
           "spans of at least 16": 0,
-          "spans of at least 4": 313,
-          "spans of at least 8": 27,
-          "ticks": 2105,
-          "with three before": 550
+          "spans of at least 4": 77,
+          "spans of at least 8": 1,
+          "ticks": 671,
+          "with three before": 97
         },
         "sub-05": {
-          "labelled ticks, all phases": 2966,
-          "of these with three before": 1527,
+          "labelled ticks, all phases": 869,
+          "of these with three before": 315,
           "rejected": 0,
-          "spans of at least 1": 659,
-          "spans of at least 16": 1,
-          "spans of at least 4": 293,
-          "spans of at least 8": 19,
-          "ticks": 1985,
-          "with three before": 488
+          "spans of at least 1": 275,
+          "spans of at least 16": 0,
+          "spans of at least 4": 63,
+          "spans of at least 8": 0,
+          "ticks": 639,
+          "with three before": 80
         },
         "sub-06": {
-          "labelled ticks, all phases": 3136,
-          "of these with three before": 1529,
+          "labelled ticks, all phases": 817,
+          "of these with three before": 309,
           "rejected": 0,
-          "spans of at least 1": 702,
+          "spans of at least 1": 282,
           "spans of at least 16": 0,
-          "spans of at least 4": 290,
-          "spans of at least 8": 20,
-          "ticks": 2037,
-          "with three before": 489
+          "spans of at least 4": 65,
+          "spans of at least 8": 1,
+          "ticks": 645,
+          "with three before": 83
         },
         "sub-07": {
-          "labelled ticks, all phases": 3077,
-          "of these with three before": 1591,
+          "labelled ticks, all phases": 782,
+          "of these with three before": 357,
           "rejected": 3,
-          "spans of at least 1": 649,
+          "spans of at least 1": 240,
           "spans of at least 16": 0,
-          "spans of at least 4": 295,
-          "spans of at least 8": 29,
-          "ticks": 2060,
-          "with three before": 560
+          "spans of at least 4": 68,
+          "spans of at least 8": 1,
+          "ticks": 604,
+          "with three before": 91
         },
         "sub-08": {
-          "labelled ticks, all phases": 2951,
-          "of these with three before": 1478,
+          "labelled ticks, all phases": 710,
+          "of these with three before": 229,
           "rejected": 0,
-          "spans of at least 1": 629,
+          "spans of at least 1": 229,
           "spans of at least 16": 0,
-          "spans of at least 4": 282,
-          "spans of at least 8": 19,
-          "ticks": 1906,
-          "with three before": 476
+          "spans of at least 4": 48,
+          "spans of at least 8": 0,
+          "ticks": 515,
+          "with three before": 57
         },
         "sub-09": {
-          "labelled ticks, all phases": 2909,
-          "of these with three before": 1489,
-          "rejected": 2,
-          "spans of at least 1": 631,
+          "labelled ticks, all phases": 593,
+          "of these with three before": 232,
+          "rejected": 0,
+          "spans of at least 1": 217,
           "spans of at least 16": 0,
-          "spans of at least 4": 282,
-          "spans of at least 8": 26,
-          "ticks": 1920,
-          "with three before": 497
+          "spans of at least 4": 46,
+          "spans of at least 8": 0,
+          "ticks": 483,
+          "with three before": 57
         }
       }
     }
