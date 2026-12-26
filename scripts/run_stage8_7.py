@@ -2,6 +2,8 @@
 """Stage 8.7 — can a live EEG stream improve its own reconstruction? The plan is `docs/STAGE8_7_PLAN.md`.
 
     python scripts/run_stage8_7.py --config configs/stage8_7.json --phase A --inventory-only
+    python scripts/run_stage8_7.py --config configs/stage8_7.json --phase A --preflight --second-copy /path/to/eight_s33_b3_continued_b4.pt
+    python scripts/run_stage8_7.py --config configs/stage8_7.json --phase A --repeats
 """
 
 from __future__ import annotations
@@ -18,7 +20,11 @@ def options() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--config", type=Path, required=True)
     p.add_argument("--phase", required=True, choices=["A"])  # grows with the phases that exist
-    p.add_argument("--inventory-only", action="store_true")
+    part = p.add_mutually_exclusive_group(required=True)
+    part.add_argument("--inventory-only", action="store_true")
+    part.add_argument("--preflight", action="store_true")
+    part.add_argument("--repeats", action="store_true")
+    p.add_argument("--second-copy", type=Path, help="another durable copy of E86, for the reload test")
     p.add_argument("--out-dir", type=Path, default=Path("/workspace/things-eeg2/stage8_7"))
     p.add_argument("--scratch", type=Path, default=Path("/workspace/things-eeg2/stage8_0"))
     return p.parse_args()
@@ -31,8 +37,8 @@ def main() -> None:
     cfg = json.loads(o.config.read_text())
     if cfg["plan_sha256"] != sha256_file(ROOT / "docs/STAGE8_7_PLAN.md"):
         raise ValueError("the configuration belongs to another version of the plan")
-    if not o.inventory_only:
-        raise NotImplementedError("only the inventory of phase A exists so far")
+    if o.preflight and not o.second_copy:
+        raise ValueError("the reload test needs --second-copy")
     sys.argv = [sys.argv[0], "--phases", "inventory", "--out-dir", str(o.out_dir), "--scratch", str(o.scratch)]  # the older runners read the command line themselves
     import run_stage8_5  # noqa: F401  first: it has to be imported before the other runners
     import run_stage7_10 as s710
@@ -41,7 +47,17 @@ def main() -> None:
 
     args = s710.parse_args(["inventory"], s80.W / "stage8_7", s80.W / "stage8_0", __doc__)
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    data.inventory(data.Inventory(args, cfg), args.out_dir)
+    inv = data.Inventory(args, cfg)
+    if o.inventory_only:
+        data.inventory(inv, args.out_dir)
+        return
+    import stage8_7_evidence as evidence
+
+    joint = evidence.laboratory(args)
+    if o.preflight:
+        evidence.preflight(joint, inv, args.out_dir, o.second_copy)
+    else:
+        evidence.repeats(joint, inv, args.out_dir)
 
 
 if __name__ == "__main__":
