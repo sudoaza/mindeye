@@ -8,6 +8,9 @@
     python scripts/run_stage8_7.py --config configs/stage8_7.json --phase B
     python scripts/run_stage8_7.py --config configs/stage8_7.json --phase C
     python scripts/run_stage8_7.py --config configs/stage8_7.json --phase D
+    python scripts/run_stage8_7.py --config configs/stage8_7.json --phase D --interventions
+    python scripts/run_stage8_7.py --config configs/stage8_7.json --phase E --smoke
+    python scripts/run_stage8_7.py --config configs/stage8_7.json --phase E [--nod-only] [--only E1]
 """
 
 from __future__ import annotations
@@ -22,13 +25,18 @@ ROOT = Path(__file__).resolve().parents[1]
 def options() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--config", type=Path, required=True)
-    p.add_argument("--phase", required=True, choices=["A", "B", "C", "D"])  # grows with the phases that exist
+    p.add_argument("--phase", required=True, choices=["A", "B", "C", "D", "E"])  # grows with the phases that exist
     part = p.add_mutually_exclusive_group()
     part.add_argument("--inventory-only", action="store_true")
     part.add_argument("--preflight", action="store_true")
     part.add_argument("--repeats", action="store_true")
     part.add_argument("--pixels", action="store_true")
     part.add_argument("--inherited", action="store_true", help="needs the report of B in the same --out-dir")
+    p.add_argument("--interventions", action="store_true", help="D: only the changed inputs, with the rules that D chose")
+    p.add_argument("--smoke", action="store_true", help="E: a few steps on fit recordings")
+    p.add_argument("--nod-only", action="store_true", help="E: no THINGS updates in the training; a deviation from the plan with an own directory")
+    p.add_argument("--only", choices=["E1", "E2"], nargs="*", default=[], help="E: stop after E1")
+    p.add_argument("--seed", type=int, default=33)
     p.add_argument("--second-copy", type=Path, help="another durable copy of E86, for the reload test")
     p.add_argument("--out-dir", type=Path, default=Path("/workspace/things-eeg2/stage8_7"))
     p.add_argument("--scratch", type=Path, default=Path("/workspace/things-eeg2/stage8_0"))
@@ -42,6 +50,8 @@ def main() -> None:
     cfg = load(o.config, ROOT / "docs/STAGE8_7_PLAN.md")
     if (o.phase == "A") != (o.inventory_only or o.preflight or o.repeats or o.pixels or o.inherited):
         raise ValueError("phase A needs one of its five parts, the other phases take none")
+    if (o.interventions and o.phase != "D") or ((o.smoke or o.nod_only or o.only) and o.phase != "E"):
+        raise ValueError("an option belongs to another phase")
     if o.preflight and not o.second_copy:
         raise ValueError("the reload test needs --second-copy")
     sys.argv = [sys.argv[0], "--phases", "inventory", "--out-dir", str(o.out_dir), "--scratch", str(o.scratch)]  # the older runners read the command line themselves
@@ -72,7 +82,12 @@ def main() -> None:
     if o.phase == "D":
         import stage8_7_history as simple_history
 
-        simple_history.simple(evidence.laboratory(args), inv, args.out_dir)
+        (simple_history.corrected if o.interventions else simple_history.simple)(evidence.laboratory(args), inv, args.out_dir)
+        return
+    if o.phase == "E":
+        import stage8_7_recurrent as recurrent
+
+        recurrent.recurrent(evidence.laboratory(args), inv, args.out_dir, args, o.seed, o.smoke, o.nod_only, o.only)
         return
     joint = evidence.s86.Joint(evidence.laboratory(args), evidence.HOME)
     if o.preflight:

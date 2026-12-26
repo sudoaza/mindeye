@@ -19,10 +19,11 @@ import torch.nn.functional as F
 
 from mindseye.cache import sha256_file, write_json
 from mindseye.stage7_12_retention import TRAINABLE
-from mindseye.stage8_7_eval import ema, history, mix, switch_errors
+from mindseye.stage8_7_eval import ema, history, mix, paired, switch_errors
+from mindseye.stage8_7_loop import FIXATION, UNKNOWN
 from mindseye.stage8_7_stream import TICK, label, quality, ticks
 from mindseye.stage8_7_train import gallery, identity_schedule, task_loss
-from mindseye.stage8_spatial import bootstrap, by_image, expanded, pooled
+from mindseye.stage8_spatial import bootstrap, by_image, expanded, nearest_event, pooled
 from mindseye.stage8_stream import WINDOW
 from mindseye.stage8_validity import retrieval_scores
 
@@ -35,7 +36,8 @@ class Things:
 
     primary, guard = "nearest", "aligned"
 
-    def __init__(self, lab: s85.Lab, inv: data.Inventory, out: Path) -> None:
+    def __init__(self, lab: s85.Lab, inv: data.Inventory, out: Path, fit_phases: Sequence[int] = ()) -> None:
+        """`fit_phases`: clocks of the fit recordings, if they are not those of the validation."""
         self.inv, self.dev, cfg = inv, lab.run.dev, inv.cfg["things"]
         home, lab.args.out_dir = lab.args.out_dir, out / "direct"  # where phase B left the targets
         fit = s85.build_bank(lab, "fit87", inv.rows["fit"]["image"], TRAINABLE, False)
@@ -51,18 +53,22 @@ class Things:
             raise ValueError("an image is in two roles")
         streams, phases, first, table = inv.streams(), inv.cfg["stream"]["inner_phases_ms"], 0, []
         self.signals = [v["signal"] for v in streams.values()]
-        jobs = [(k, p) for k in streams for p in phases]
+        clocks = {"fit": list(fit_phases) or phases, "selection": phases}
+        jobs = [(k, p) for k in streams for p in sorted({*clocks["fit"], *phases})]
         with ThreadPoolExecutor(24) as pool:
             good = dict(zip(jobs, pool.map(lambda j: quality(streams[j[0]]["signal"], j[1]), jobs)))
         for n, ((i, _), v) in enumerate(streams.items()):
             known = np.array([row.get(int(q), -1) for q in v["image"]])
-            for p in phases:
-                for role in ("fit", "selection"):
+            for p in sorted({*clocks["fit"], *phases}):
+                for role in (r for r in clocks if p in clocks[r]):
                     t = ticks(v["parts"][role], good[list(streams)[n], p], p)
                     k = label(t, v["onset"], v["wanted"][role], cfg["stream_age_ms"], cfg["stream_tolerance_ms"])
                     on = (k >= 0) & (known[k] >= 0)
+                    near = nearest_event(v["onset"], t.end, cfg["stream_age_ms"], cfg["secondary_tolerance_ms"])  # any image; for the label of a change, not for a target
+                    tie = np.isin(2 * (t.end - cfg["stream_age_ms"]), v["onset"][:-1] + v["onset"][1:])
                     table.append({"person": np.full(len(t), i), "place": np.full(len(t), n), "end": t.end, "prior": t.prior, "role": np.full(len(t), role == "selection"), "scored": on, "image": np.where(on, known[k], -1),
-                                  "before": np.where(on & (k > 0), known[k - 1], -1), "presentation": np.where(on, first + k, -1), "age": np.where(on, t.end - v["onset"][k], -1)})
+                                  "before": np.where(on & (k > 0), known[k - 1], -1), "presentation": np.where(on, first + k, -1), "age": np.where(on, t.end - v["onset"][k], -1),
+                                  "phase": np.full(len(t), p), "recording": np.full(len(t), n), "moment": np.where((near >= 0) & ~tie, first + near, UNKNOWN)})
             first += len(v["onset"])
         self.table = {k: np.concatenate([t[k] for t in table]) for k in table[0]}
 
@@ -74,9 +80,13 @@ class Things:
         self.affine = torch.tensor([lab.run.stack.affine.index_for_subject(n) for n in self.inv.names], device=self.dev)
         return m, {"checkpoint": name, "sha256": sha256_file(path)}
 
-    def windows(self, rows: np.ndarray) -> torch.Tensor:
-        t = self.table
-        return torch.from_numpy(np.stack([self.signals[n][:, (e - WINDOW) // 5 : e // 5] for n, e in zip(t["place"][rows], t["end"][rows])])).to(self.dev).float()
+    def windows(self, rows: np.ndarray, length: int = WINDOW) -> torch.Tensor:
+        """The last `length` ms before every update."""
+        return torch.from_numpy(np.stack([self.recording(r)[1][:, (e - length) // 5 : e // 5] for r, e in zip(rows, self.table["end"][rows])])).to(self.dev).float()
+
+    def recording(self, row: int) -> tuple[Any, np.ndarray]:
+        n = int(self.table["place"][row])
+        return n, self.signals[n]
 
     def person(self, model: sustained.Direct, rows: np.ndarray) -> torch.Tensor:
         return self.affine[torch.as_tensor(self.table["person"][rows], device=self.dev)] - model.first
@@ -104,7 +114,9 @@ class Nod:
             shown[a : a + len(v["onset"])] = [row[i] if own else -1 for i, own in zip(v["image"], v["own"])]
         starts = np.array([a for _, a in s.start.values()])
         before = np.where(np.isin(np.arange(count), starts), -1, np.roll(shown, 1))
-        self.table = {k: t[k] for k in ("person", "end", "prior", "image", "presentation", "age", "at")} | {"role": t["role"] == 2, "fit": t["role"] == 0, "scored": t["active"], "before": np.where(t["active"], before[t["presentation"]], -1), "place": t["run"] * 100 + t["phase"]}
+        self.table = {k: t[k] for k in ("person", "end", "prior", "image", "presentation", "age", "at")} | {"role": t["role"] == 2, "fit": t["role"] == 0, "scored": t["active"], "before": np.where(t["active"], before[t["presentation"]], -1), "place": t["run"] * 100 + t["phase"],
+                                                                                                   "phase": t["phase"], "recording": t["person"] * 100 + t["run"], "calibration": t["role"] == 1,
+                                                                                                   "moment": np.where(t["active"], t["presentation"], np.where((t["presentation"] >= 0) & (t["age"] > s.cfg["active_ms"][1]) & (t["past"] < 0), FIXATION, UNKNOWN))}
 
     def model(self, lab: s85.Lab, out: Path, seed: int) -> tuple[sustained.Direct, dict[str, str]]:
         r = json.loads((out / "sustained.json").read_text())
@@ -112,8 +124,14 @@ class Nod:
         path = out / "nod" / f"{name}.pt"
         return sustained.Direct(lab, torch.load(path, weights_only=True, map_location="cpu")["best"], r["T"]["family"] == "B2t", len(self.s.people)), {"checkpoint": name, "sha256": sha256_file(path)}
 
-    def windows(self, rows: np.ndarray) -> torch.Tensor:
-        return self.s.windows(rows)
+    def windows(self, rows: np.ndarray, length: int = WINDOW) -> torch.Tensor:
+        """The last `length` ms before every update."""
+        at = torch.as_tensor(self.table["at"][rows] - (length - WINDOW) // 5, device=self.dev)
+        return self.s.signal[:, at[:, None] + torch.arange(length // 5, device=self.dev)].transpose(0, 1).float()
+
+    def recording(self, row: int) -> tuple[Any, np.ndarray]:
+        k = self.s.people[self.table["person"][row]], int(self.table["place"][row]) // 100
+        return k, self.inv.nod_runs[k]["signal"]
 
     def person(self, model: sustained.Direct, rows: np.ndarray) -> torch.Tensor:
         return torch.as_tensor(self.table["person"][rows], device=self.dev)
@@ -235,49 +253,99 @@ def chosen(d: Things | Nod, values: Mapping[str, Mapping[str, torch.Tensor]], cf
 
 
 def interventions(d: Things | Nod, model: sustained.Direct, pick: Mapping[str, Any], seed: int) -> dict[str, Any]:
-    """What the newest 100 ms and the part of the history that the current window no longer shows contribute. Changed inputs, not results of a stream. An EMA is cut to five updates."""
+    """What the newest EEG and the EEG before the current window contribute. Changed inputs, not results of a stream. An EMA is cut to five updates.
+
+    Every update has one piece of EEG that holds all five windows. It is changed once and then cut, so samples that two windows share are the same in both.
+    What is put in is one piece of legal fit EEG of the same person, with the same gaps between its samples."""
     cfg, t, rng = d.inv.cfg["D"], d.table, np.random.default_rng([seed, 91])
-    n = cfg["taps"]
+    n, size = cfg["taps"], TICK // 5
+    length, whole = WINDOW + (n - 1) * TICK, WINDOW // 5 + (n - 1) * size
     rows = np.flatnonzero(t["role"] & t["scored"] & (t["prior"] >= n - 1))
     if not len(rows):
         return {"updates": 0}
-    fit = t["fit"] if "fit" in t else ~t["role"]
-    donor = np.empty((len(rows), n), int)  # legal fit windows of the same person
+    if (t["end"][rows] - t["end"][rows - n + 1] != (n - 1) * TICK).any():
+        raise ValueError("the five windows of an update are not one piece of EEG")
+    fit, donor = (t["fit"] if "fit" in t else ~t["role"]) & (t["prior"] >= n - 1), np.empty(len(rows), int)
     for i in np.unique(t["person"][rows]):
         at = np.flatnonzero(t["person"][rows] == i)
-        donor[at] = rng.choice(np.flatnonzero(fit & (t["person"] == i)), (len(at), n))
-    size = TICK // 5
+        donor[at] = rng.choice(np.flatnonzero(fit & (t["person"] == i)), len(at))
+    other = lambda a, b: lambda x, y: x[..., a:b].copy_(y[..., a:b])  # noqa: E731
+    changes = {"true": lambda x, y: x, "newest 100 ms frozen": lambda x, y: x[..., -size:].copy_(x[..., -size - 1 : -size].clone().expand(-1, -1, size)), "newest 100 ms from another time": other(whole - size, whole),
+               "newest 300 ms from another time": other(whole - 3 * size, whole), "history from the shared samples": other(0, whole - WINDOW // 5)}
 
-    def noise(x: torch.Tensor, part: slice) -> torch.Tensor:
-        x = x.clone()
-        x[..., -size:] = d.windows(donor[part, 0])[..., -size:]
-        return x
+    @torch.no_grad()
+    def seen(change: Any) -> tuple[torch.Tensor, torch.Tensor]:
+        """`[updates, taps, ...]` predictions from the changed pieces."""
+        model.train(False)
+        out = []
+        for s in s85._slices(len(rows), BATCH):
+            x = d.windows(rows[s], length)
+            change(x, d.windows(donor[s], length))
+            cut = torch.stack([x[..., whole - WINDOW // 5 - k * size : whole - k * size] for k in range(n)], 1)
+            who = d.person(model, rows[s]).repeat_interleave(n)
+            out.append([v.unflatten(0, (-1, n)) for v in model.read(model.tokens(cut.flatten(0, 1), who))])
+        return torch.cat([o[0] for o in out]), torch.cat([o[1] for o in out])
 
-    def frozen(x: torch.Tensor, part: slice) -> torch.Tensor:
-        x = x.clone()
-        x[..., -size:] = x[..., -size - 1 : -size]
-        return x
-
-    def shared(k: int) -> Any:
-        def change(x: torch.Tensor, part: slice) -> torch.Tensor:
-            x = x.clone()
-            x[..., : k * size] = d.windows(donor[part, k])[..., : k * size]  # before the current window: unknown
-            return x
-        return change
-
-    true = [predict(d, model, rows - k) for k in range(n)]
-    past = [predict(d, model, rows - k, shared(k)) for k in range(1, n)]
-    inputs = {"true": true, "newest 100 ms frozen": [predict(d, model, rows, frozen), *true[1:]], "newest 100 ms from another time": [predict(d, model, rows, noise), *true[1:]], "history from the shared samples": [true[0], *past]}
+    one = lambda k: ([float(j == k) for j in range(n)],) * 2  # noqa: E731
     weights = lambda p: p["taps"] if "taps" in p else [(1 - p["ema"]) * p["ema"] ** k for k in range(n)]  # noqa: E731
-    use = {"direct": ([1.0] + [0.0] * (n - 1),) * 2, "mean of 3": ([1 / 3] * 3 + [0.0] * (n - 3),) * 2, "chosen": (weights(pick["rule"]), pick["rule for the field"].get("spatial") or weights(pick["rule for the field"]))}
-    groups, values = {k: v for k, v in d.groups(rows).items() if k in (d.primary, d.guard)}, {}
-    ok = torch.ones(len(rows), n, dtype=torch.bool, device=d.dev)
-    for name, taps in inputs.items():
-        g, f = (torch.stack([p[j] for p in taps], 1) for j in (0, 1))
-        for policy, (a, b) in use.items():
+    use = {"direct": one(0), "mean of 3": ([1 / 3] * 3 + [0.0] * (n - 3),) * 2, "chosen": (weights(pick["rule"]), pick["rule for the field"].get("spatial") or weights(pick["rule for the field"]))}
+    groups = {k: v for k, v in d.groups(rows).items() if k in (d.primary, d.guard)}
+    if isinstance(d, Nod):  # the same update for all rules: 300 and 100 ms earlier are 510 and 710 ms
+        cfg_nod = d.s.cfg
+        groups["810 ms"] = np.flatnonzero(np.abs(t["age"][rows] - cfg_nod["pair_ms"][1]) <= cfg_nod["pair_tolerance_ms"] - 1)
+        groups |= {f"810 ms, {p}": np.intersect1d(groups["810 ms"], np.flatnonzero(t["person"][rows] == i)) for i, p in enumerate(d.s.people)}
+    ok, values = torch.ones(len(rows), n, dtype=torch.bool, device=d.dev), {}
+    for name, change in changes.items():
+        g, f = seen(change)
+        for policy, (a, b) in (use | ({"direct, held for 300 ms": one(3), "direct, held for 100 ms": one(1)} if name == "true" else {})).items():
             values[f"{policy}, {name}"] = reduced(d, scores(d, mix(g, ok, torch.tensor(a, device=d.dev)), mix(f, ok, torch.tensor(b, device=d.dev)), rows), rows, groups)
-    pairs = [(f"{p}, {n}", f"{p}, true") for p in use for n in inputs if n != "true"] + [(f"{p}, {n}", f"direct, {n}") for p in use if p != "direct" for n in inputs]
-    return {"updates": len(rows)} | s85.compare(values, pairs)
+    pairs = [(f"{p}, {k}", f"{p}, true") for p in use for k in changes if k != "true"] + [(f"{p}, {k}", f"direct, {k}") for p in use if p != "direct" for k in changes] + [
+        (f"{p}, {k}", f"direct, held for {h} ms, true") for p in use for k in ("true", "newest 300 ms from another time") for h in (300, 100)]
+    return {"updates": len(rows), "images": len(np.unique(t["image"][rows])), "scores": {k: {m: paired(x) for m, x in v.items()} for k, v in values.items()},
+            "differences": {f"{a} - {b}": {m: paired(x - values[b][m]) for m, x in values[a].items()} for a, b in pairs}}
+
+
+def carried(d: Things | Nod, model: sustained.Direct, taps: Mapping[str, Any]) -> dict[str, Any]:
+    """Every rule now against its own output from the update before, kept for 100 ms: does the newest update add anything to the same rule?"""
+    cfg, t = d.inv.cfg["D"], d.table
+    inner = np.flatnonzero(t["role"])
+    prior, past = t["prior"][inner], history(t["prior"][inner], cfg["taps"])
+    g, f = predict(d, model, inner)
+    at = np.flatnonzero(t["scored"][inner] & (prior >= 1))
+    rows, out = inner[at], {}
+    groups = d.groups(rows)
+    if isinstance(d, Nod):
+        groups["810 ms"] = np.flatnonzero(np.abs(t["age"][rows] - d.s.cfg["pair_ms"][1]) <= d.s.cfg["pair_tolerance_ms"] - 1)
+
+    def output(p: Mapping[str, Any], k: np.ndarray) -> list[torch.Tensor]:
+        if "ema" in p:
+            return [ema(x, prior, p["ema"])[torch.as_tensor(k, device=d.dev)] for x in (g, f)]
+        near, valid = torch.as_tensor(np.maximum(past[k], 0), device=d.dev), torch.as_tensor(past[k] >= 0, device=d.dev)
+        w = [torch.tensor(p[q], device=d.dev) for q in ("taps", "spatial" if "spatial" in p else "taps")]
+        return [torch.cat([mix(x[near[s]], valid[s], v) for s in s85._slices(len(k), 2048)]) for x, v in zip((g, f), w)]
+
+    for name, p in policies(cfg, taps).items():
+        now, before = (reduced(d, scores(d, *output(p, k), rows), rows, groups) for k in (at, at - 1))
+        out[name] = {m: paired(now[m] - before[m]) for m in now}
+    return {"updates": len(rows), "now minus the output of the update before": out}
+
+
+def corrected(lab: s85.Lab, inv: data.Inventory, out: Path) -> dict[str, Any]:
+    """The interventions of D again, on whole pieces of EEG. The rules are those that D chose; nothing is fitted or chosen."""
+    done, seed = json.loads((out / "history.json").read_text())["data"], inv.cfg["deploy_seed"]
+    report: dict[str, Any] = {"schema": "stage8_7_interventions_v1", "zero_sealed_access": True, "outer_runs_read": False, "replaces": "`interventions` in history.json, where every earlier window got EEG from another place", "seed": seed, "data": {}}
+    for name, kind in (("NOD", Nod), ("THINGS", Things)):
+        d = kind(lab, inv, out)
+        model, origin = d.model(lab, out, seed)
+        if origin["sha256"] != done[name]["models"][str(seed)]["sha256"]:
+            raise ValueError(f"{name}: another model than in D")
+        report["data"][name] = origin | {"interventions": interventions(d, model, done[name]["chosen"], seed), "carried": carried(d, model, done[name]["models"][str(seed)]["five taps"])}
+        write_json(out / "interventions.partial.json", s710._json_safe(report))
+        del d, model
+        torch.cuda.empty_cache()
+    write_json(out / "interventions.json", s710._json_safe(report | {"written": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}))
+    _log("the interventions of D are repeated")
+    return report
 
 
 def simple(lab: s85.Lab, inv: data.Inventory, out: Path) -> dict[str, Any]:

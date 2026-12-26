@@ -49,3 +49,44 @@ def test_simple_history_never_crosses_a_reset_and_never_reads_ahead():
     assert torch.equal(ema(later, prior, 0.5)[:2], out[:2])
     a, b = torch.tensor([[1.0, 0.0]]), torch.tensor([[0.0, 1.0]])
     assert [float(switch_errors(p, a, b)) for p in (a, b, a + b)] == [0.0, 1.0, 0.5]
+
+
+def test_nan_is_never_a_correct_answer_and_an_invalid_tap_is_never_read():
+    import torch
+
+    from mindseye.stage8_7_eval import mix, switch_errors
+
+    a, b = torch.tensor([[1.0, 0.0]]), torch.tensor([[0.0, 1.0]])
+    with pytest.raises(FloatingPointError):
+        switch_errors(torch.full((1, 2), torch.nan), a, b)
+    x, valid, w = torch.tensor([[[1.0], [torch.nan]]]), torch.tensor([[True, False]]), torch.tensor([0.5, 0.5])
+    assert mix(x, valid, w).item() == 1
+    with pytest.raises(FloatingPointError):
+        mix(x, torch.tensor([[True, True]]), w)
+
+
+def test_the_shuffle_stays_on_its_clock_and_away_from_the_image():
+    from mindseye.stage8_7_eval import elsewhere
+
+    end = np.concatenate([np.arange(300) * 100, np.arange(200) * 100 + 20, np.arange(30) * 100])
+    place, image = np.repeat([0, 1, 2], [300, 200, 30]), np.concatenate([np.arange(300) // 15, np.arange(200) // 15, np.zeros(30, int)])
+    d = elsewhere(place, end, image)
+    assert d.shape == (3, 530) and (d[:, place == 2] == -1).all() and (d[:, place < 2] >= 0).mean() > 0.95
+    s, k = np.nonzero(d >= 0)
+    o = d[s, k]
+    assert (place[o] == place[k]).all() and (np.abs(end[o] - end[k]) >= 5000).all() and (image[o] != image[k]).all()
+
+
+def test_paired_test_and_holm():
+    import torch
+
+    from mindseye.stage8_7_eval import holm, paired
+
+    v = torch.tensor(RNG.normal(0.5, 1, 200))
+    r, none = paired(torch.cat([v, torch.tensor([torch.nan])])), paired(torch.tensor(RNG.normal(0, 1, 200)))
+    assert r["images"] == 200 and r["low"] < r["mean"] < r["high"] and r["p"] < 0.001 < none["p"] and r == paired(v)
+    with pytest.raises(FloatingPointError):
+        paired(torch.tensor([1.0, torch.inf]))
+    assert holm({"a": 0.01, "b": 0.04, "c": 0.03}) == pytest.approx({"a": 0.03, "c": 0.06, "b": 0.06})
+    with pytest.raises(ValueError):
+        holm({"a": float("nan")})
