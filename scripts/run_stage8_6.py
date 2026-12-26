@@ -573,7 +573,15 @@ class Joint:
             groups["affine"] = [p for i in run.affine.tolist() for p in (own.delta_gamma[i], own.beta_params[i])]
         schedule = GroupSchedule(groups)
         schedule.load_state_dict(state["schedule"].state_dict())
-        return {"student": m, "ubm": ubm, "affine": own, "schedule": schedule}
+        return self.mode({"student": m, "ubm": ubm, "affine": own, "schedule": schedule}, False)
+
+    @staticmethod
+    def mode(state: dict[str, Any], training: bool) -> dict[str, Any]:
+        """Dropout of readout and LoRA on or off. Making LoRA trainable also switches its dropout on, so scoring has to switch it off."""
+        for k in ("student", "ubm"):
+            if state[k] is not None:
+                state[k].train(training)
+        return state
 
     def weights(self, state: Mapping[str, Any]) -> dict[str, Any]:
         out = {"student": state["student"].state_dict()}
@@ -590,14 +598,15 @@ class Joint:
                         p.copy_(saved["lora"][n])
             state["affine"].load_state_dict(saved["affine"])
 
-    def load(self, queries: int, seed: int, name: str) -> dict[str, Any]:
-        """The best weights of a finished block with its rates and moments."""
+    def load(self, queries: int, seed: int, name: str, rates: bool = True) -> dict[str, Any]:
+        """The best weights of a finished block, with its rates and moments if the training goes on."""
         saved, state = torch.load(self.dir / f"{name}.pt", weights_only=True, map_location="cpu"), self.start(queries, seed)
         if "lora" in saved["best"]:
             state = self.adapted(state, "affine" in saved["schedule"]["state"])
-        state["schedule"].load_state_dict(saved["schedule"])
+        if rates:
+            state["schedule"].load_state_dict(saved["schedule"])
         self.restore(state, saved["best"])
-        return state
+        return self.mode(state, False)
 
     # -- data -----------------------------------------------------------------
 
@@ -692,7 +701,7 @@ class Joint:
             now_weights = saved["weights"]
         for e in range(saved["epoch"], epochs):
             t0 = time.time()
-            m.train()
+            self.mode(state, True)
             shared = [p for k in ("attention", "lora", "affine") for p in schedule.groups.get(k, ()) if p.requires_grad]
             fade = 1 - 0.8 * min(1.0, (e + 1) / 4) if taper else 1.0
             for k in range(e * each, (e + 1) * each):
@@ -706,6 +715,7 @@ class Joint:
                     saved["history"].append({"step": k, **{n: float(v.detach()) for n, v in terms.items()}, "rates": {g: schedule.rate(g) for g in schedule.state}})
                 sum(terms.values()).backward()
                 schedule.step()
+            self.mode(state, False)
             s = judged(self.scores(state)[0])
             s |= {"epoch": e + 1, "acceptable": acceptable(s, self.reference)}
             if s["acceptable"] and s["J"] > max(c["J"] for c in saved["checks"] if c["acceptable"]):
@@ -884,10 +894,10 @@ def multisubject(joint: Joint, out: Path) -> None:
     joint.widen(more["fit"])
     state, w = joint.start(c["queries"], 33), _loss_weights(c["auxiliary"])
     for number in (1, 2):
-        last = joint.block(f"eight_b{number}", state, number, 33, w)
+        last = joint.block(f"eight_s33_b{number}", state, number, 33, w)
     if c["encoder"] != "frozen":
         state = joint.adapted(state, c["encoder"] != "LoRA")
-        last = joint.block("eight_b3", state, 3, 33, w)
+        last = joint.block("eight_s33_b3", state, 3, 33, w)
     results["eight participants"], people["eight participants"] = last, by_person(state)
     names = list(people["R0"])
     each = {n: s85.compare({k: v[n] for k, v in people.items()}, [("eight participants", "two participants"), ("eight participants", "R0"), ("two participants", "R0")]) for n in names}

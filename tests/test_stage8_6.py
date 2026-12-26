@@ -289,6 +289,7 @@ class SmallJoint(s86.Joint):
         return self.x[rows], {"global": y, "field": y[:, None].expand(-1, 256, -1) * torch.linspace(-1, 1, 256)[None, :, None], "teacher": torch.where((age == 2)[:, None], y, torch.nan)}
 
     def scores(self, state):
+        assert not state["student"].training
         self.calls += 1
         if self.calls == self.stop_at:
             raise Interrupted
@@ -332,3 +333,10 @@ def test_blind_sheet_holds_no_answers(tmp_path):
     key = json.loads((tmp_path / "blind_key.json").read_text())
     assert len(key) == 16 and {v["answer"] for v in key.values()} == {"a", "b"} and {tuple(v["presentation"]) for v in key.values()} == set(order[:8])
     assert (tmp_path / "blind_sheet.jpg").is_file() and (tmp_path / "review_grid.jpg").is_file()
+
+
+def test_scoring_switches_every_dropout_off():
+    state = {"student": torch.nn.Sequential(torch.nn.Dropout()), "ubm": torch.nn.Sequential(torch.nn.Dropout()), "affine": None}
+    for on in (True, False):
+        s86.Joint.mode(state, on)
+        assert all(m.training == on for k in ("student", "ubm") for m in state[k].modules())

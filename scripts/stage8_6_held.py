@@ -46,7 +46,7 @@ def _log(msg: str) -> None:
 
 def student_arm(joint: Joint, state: Mapping[str, Any]) -> Arm:
     m = joint.lab.run.model
-    net = state["student"].eval()
+    net = joint.mode(state, False)["student"]
 
     @torch.no_grad()
     def predict(x: torch.Tensor, subject: torch.Tensor) -> Prediction:
@@ -69,7 +69,7 @@ def _arms(joint: Joint, choice: Mapping[str, Any]) -> dict[str, Arm]:
     lab = joint.lab
     fields = lab.fields()
     out = {"R0": parent_arm(lab, fields["S0"])} | ({CONTROL: parent_arm(lab, fields[CONTROL])} if CONTROL in fields else {})
-    return out | {"neural": student_arm(joint, joint.load(choice["queries"], choice["seed"], choice["checkpoint"]))}
+    return out | {"neural": student_arm(joint, joint.load(choice["queries"], choice["seed"], choice["checkpoint"], rates=False))}
 
 
 def _predict(lab: s85.Lab, arm: Arm, rows: s85.Rows, age: int | np.ndarray) -> Prediction:
@@ -88,29 +88,39 @@ def _scores(lab: s85.Lab, p: Prediction, at: torch.Tensor, bank: s85.Bank) -> di
 
 
 def replicate(joint: Joint, out: Path) -> None:
-    """The chosen recipe and the smallest model, trained again with two other seeds and compared with R0."""
-    from run_stage8_6 import BLOCK_4, _loss_weights, _read, _report
+    """The chosen recipe with two and, if they were better, with eight participants, and the smallest model, all with three seeds."""
+    from run_stage8_6 import BLOCK_4, FURTHER, _loss_weights, _read, _report, join
 
     c = _read(out / "consolidate.json")["choice"]
     results: dict[str, dict[str, Any]] = {}
-    for seed in (33, 34, 35)[: 2 if TINY else 3]:
-        for label, q, aux, last in (("finalist", c["queries"], c["auxiliary"], c), ("Q1", 1, (), None)):
-            w, state = _loss_weights(aux), joint.start(q, seed)
-            stem = f"Q{q}{'_' + ('all' if len(aux) == 3 else aux[0]) if aux else ''}_s{seed}"
-            for number in (1, 2):
-                r, name = joint.block(f"{stem}_b{number}", state, number, seed, w), f"{stem}_b{number}"
-            if last:
-                state, name = state if last["encoder"] == "frozen" else joint.adapted(state, last["encoder"] != "LoRA"), f"{name}_{last['encoder'].replace(' ', '_')}_b3"
-                r = joint.block(name, state, 3, seed, w)
-                name = f"{name}_{last['block 4']}_b4"
-                r = joint.block(name, state, 4, seed, w, **BLOCK_4[last["block 4"]])
-            results[f"{label}, seed {seed}"] = r | {"checkpoint": name}
-            del state
-            torch.cuda.empty_cache()
-    mean = {k: {n: torch.stack([r["values"][n] for m, r in results.items() if m.startswith(k)]).mean(0) for n in next(iter(results.values()))["values"]} for k in ("finalist", "Q1")}
-    over = s85.compare(mean | {"R0": joint.scores(joint.start(1, 33))[1]}, [("finalist", "R0"), ("Q1", "R0"), ("finalist", "Q1")])
-    first = results["finalist, seed 33"]["checkpoint"]
-    _report(joint, out, "replicate", results, {"queries": c["queries"], "auxiliary": c["auxiliary"], "seed": 33, "checkpoint": first, "mean of seeds": over})
+    seeds = (33, 34, 35)[: 2 if TINY else 3]
+
+    def train(label: str, stem: str, seed: int, queries: int, auxiliary: Sequence[str], encoder: str | None) -> None:
+        w, state, names = _loss_weights(auxiliary), joint.start(queries, seed), [f"{stem}_b1", f"{stem}_b2"]
+        for number, name in enumerate(names, 1):
+            r = joint.block(name, state, number, seed, w)
+        if encoder:
+            state = state if encoder == "frozen" else joint.adapted(state, encoder != "LoRA")
+            names.append(f"{stem}_b3" if stem.startswith("eight") else f"{stem}_b2_{encoder.replace(' ', '_')}_b3")
+            joint.block(names[-1], state, 3, seed, w)
+            names.append(f"{names[-1]}_{c['block 4']}_b4")
+            r = joint.block(names[-1], state, 4, seed, w, **BLOCK_4[c["block 4"]])
+        results[f"{label}, seed {seed}"] = r | {"checkpoint": names[-1]}
+        torch.cuda.empty_cache()
+
+    aux = c["auxiliary"]
+    for seed in seeds:
+        train("two participants", f"Q{c['queries']}{'_' + ('all' if len(aux) == 3 else aux[0]) if aux else ''}_s{seed}", seed, c["queries"], aux, c["encoder"])
+        train("Q1", f"Q1_s{seed}", seed, 1, (), None)
+    best = _read(out / "multisubject.json")["choice"]["participants"]
+    if best == "eight participants":
+        joint.widen(join(joint.lab, FURTHER[: 1 if TINY else None])["fit"])
+        for seed in seeds:
+            train(best, f"eight_s{seed}", seed, c["queries"], aux, c["encoder"])
+    groups = list(dict.fromkeys(k.split(",")[0] for k in results))
+    mean = {g: {n: torch.stack([r["values"][n] for m, r in results.items() if m.startswith(g)]).mean(0) for n in next(iter(results.values()))["values"]} for g in groups}
+    over = s85.compare(mean | {"R0": joint.scores(joint.start(1, 33))[1]}, [(g, "R0") for g in groups] + [(best, g) for g in groups if g != best])
+    _report(joint, out, "replicate", results, {"queries": c["queries"], "auxiliary": aux, "participants": best, "seed": 33, "checkpoint": results[f"{best}, seed 33"]["checkpoint"], "mean of seeds": over})
 
 
 # ---------------------------------------------------------------------------
