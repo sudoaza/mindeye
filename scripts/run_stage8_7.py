@@ -11,7 +11,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
@@ -33,12 +32,10 @@ def options() -> argparse.Namespace:
 
 
 def main() -> None:
-    from mindseye.cache import sha256_file
+    from mindseye.stage8_7_config import load
 
     o = options()
-    cfg = json.loads(o.config.read_text())
-    if cfg["plan_sha256"] != sha256_file(ROOT / "docs/STAGE8_7_PLAN.md"):
-        raise ValueError("the configuration belongs to another version of the plan")
+    cfg = load(o.config, ROOT / "docs/STAGE8_7_PLAN.md")
     if (o.phase == "A") != (o.inventory_only or o.preflight or o.repeats):
         raise ValueError("phase A needs one of its three parts, the other phases take none")
     if o.preflight and not o.second_copy:
