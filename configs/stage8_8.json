@@ -1,0 +1,13 @@
+{
+  "schema": "stage8_8_v1",
+  "base": "10cc81a",
+  "seed": 33,
+  "resolutions": [256, 128, 64, 32, 16],
+  "dimensions": [32, 64, 128, 256, 384, 512, 768],
+  "features": {"components": 3072, "basis_rows": 8192, "folds": 5, "blocks": 1},
+  "panel": 256,
+  "decision_sources": ["adapted tokens", "attentive pool, all queries", "tokens after deterministic U", "tokens after diffusion U"],
+  "image_source": "adapted tokens",
+  "margins": {"equal": -0.005, "better": 0.01, "layout": -0.01},
+  "bootstrap": 5000
+}
