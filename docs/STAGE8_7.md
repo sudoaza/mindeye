@@ -278,7 +278,7 @@ Training is running (seed 33, commit `2b2854c`). It continues unchanged; its res
 
 - **Scale:** noise and artifacts are scaled with the RMS of the whole recording. In used recordings this includes inner intervals and the responses to reserved images. No image, label or window of them is used, only one number per channel. Whole held recordings are never read.
 - **Mark:** a disturbed span is marked as a whole, although a burst lasts 50 to 300 ms. A quarter of the marked windows are clean. They miss the term that protects clean input, and E2 gets a recovery target for unchanged input.
-- The correction changes the training, so it has its own branch, `stage8_7-e-v2`, and its own directory. It has not run.
+- The correction changes the training, so it has its own branch, `stage8_7-e-v2`, and its own directory. It has not run. It becomes the parent of the definitive experiments; the present E1 and E2 stay as exploratory evidence. Over all windows, about 13% (THINGS) and 15% (NOD) carry the wrong mark.
 
 What E1 starts from: its first share of history is about 10% (0.75 x 0.5 x 0.27); the five taps give 55% (global) and 59% (spatial) to the past. NOD has no label of a change at the first update with a target, because the 375 ms before it are unknown. The gate may therefore learn to detect fixation and not a new image. The report shows the gate at this update separately.
 
@@ -294,9 +294,21 @@ Against direct, points, inner recordings, seed 33. No intervals yet; they come w
 | 3 | +0.36 | +0.05 | -0.62 | +0.08 | +0.06 |
 | 4 | +0.33 | +0.09 | -0.47 | -0.02 | +0.06 |
 
-- Most of the gain is there before any training. Five taps have +1.61 late on the same seed.
+- About three quarters of the gain is there before any training. Five taps have +1.61 late on the same seed.
 - Training lowered the share of history instead of raising it: with `p_same` = 1 and `q` = 0.5 from 20% to 18% (global) and 12% (spatial). The low start alone does not explain the small gain.
 - 42 of 32,943 chunks had no loss.
+
+Fixed shares of the last output on the same seed (`history.json`), against direct, points:
+
+| | NOD late | NOD early | Switching errors early |
+|---|---|---|---|
+| E1, kept | +0.39 | +0.06 | +0.01 |
+| EMA 0.25 | +0.78 [0.50, 1.06] | -0.02 [-0.34, 0.29] | -0.06 [-0.91, 0.79] |
+| EMA 0.5 | +1.40 [0.74, 2.09] | -0.60 [-1.36, 0.16] | +0.59 [-0.91, 2.13] |
+| Five taps | +1.58 [0.81, 2.38] | -0.84 [-1.70, 0.03] | +0.80 [-0.82, 2.44] |
+
+A constant share of 25% has twice the late gain of E1 at no measurable early cost. Whether the scores of E1 do anything is therefore open. The report of E compares E1 on the same updates with its untrained start, with these constants, and with its own mean share given to every update.
+
 
 The selection of epochs guards late switching errors on NOD, not early ones. The report lists the early ones for every epoch and does not change the choice.
 

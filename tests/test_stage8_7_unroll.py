@@ -121,20 +121,37 @@ def test_the_update_before_belongs_to_the_same_clock():
         r._previous_ticks(t | {"end": np.array([500, 600, 750, 1500, 1600])}, np.arange(5), np.array([2]))
 
 
-def test_the_mean_of_an_age():
-    assert r.by_age(np.array([0, 10, 30, 40]), np.array([0.0, 1.0, 2.0, 4.0])).tolist() == [0.5, 0.5, 3.0, 3.0]
+def test_an_age_table_is_applied_to_other_updates():
+    at, mean = r.age_table(np.array([0, 10, 50, 60]), np.array([0.0, 1.0, 2.0, 4.0]))
+    assert at.tolist() == [12.5, 62.5] and mean.tolist() == [0.5, 3.0]
+    assert np.interp([5, 37.5, 900], at, mean).tolist() == [0.5, 1.75, 3.0]  # an age that calibration never had
 
 
-@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA graphs need a GPU")
-@pytest.mark.parametrize("edges", [Edges(), NONE])
-def test_graphs_compute_what_the_eager_ticks_compute(edges):
-    """Values and gradients, with two direct models in one chunk, a lane that ends, closed edges, and weights that changed after the capture."""
+def test_a_new_image_is_seen_before_it_has_a_target():
+    """The age of the table belongs to the image before until 375 ms; the time since the onset does not."""
+    s = Fake(signal())
+    end, onset = np.arange(500, 3000, 100), np.array([400, 1650])
+    e = np.searchsorted(onset, end - 375, "right") - 1
+    n = len(end)
+    s.table = {"end": end, "prior": np.arange(n), "recording": np.full(n, 107), "age": np.where(e >= 0, end - onset[e], 10**6), "scored": (e >= 0) & (end - onset[e] <= 1000), "presentation": e, "moment": np.where(e >= 0, e, r.training.UNKNOWN)}
+    s.d.s = SimpleNamespace(people=["a", "b"], cfg={"active_ms": [375, 1000]})
+    s.inv = SimpleNamespace(nod_runs={("b", 7): {"onset": onset}})
+    shown = r.shown_age(s, np.arange(n))
+    assert shown[end == 1700] == 50 and s.table["age"][end == 1700] == 1300 and s.table["age"].min() >= 375
+    got = r.moments(s, np.arange(n), {"q": end.astype(float)})
+    assert got["new image shown, response not due"]["updates"] == int(((end >= 500) & (end < 775)).sum() + ((end >= 1650) & (end < 2025)).sum())
+    assert got["first update with a target"]["updates"] == 2
+
+
+def on_gpu(dropout):
+    """A network and one recording with two direct models that take turns."""
     dev = torch.device("cuda")
     torch.manual_seed(1)
     loop = opened(Loop(space(), CFG["model"])).to(dev)
-    for m in loop.modules():
-        if isinstance(m, torch.nn.Dropout):
-            m.p = 0.0
+    if not dropout:
+        for m in loop.modules():
+            if isinstance(m, torch.nn.Dropout):
+                m.p = 0.0
     s = Fake(signal().to(dev))
     s.dev, s.map, s.fit, s.fold = dev, s.map.to(dev), np.arange(40), np.arange(40) % 2
     s.d.person = lambda m, rows: torch.zeros(len(rows), dtype=torch.long, device=dev)
@@ -142,6 +159,14 @@ def test_graphs_compute_what_the_eager_ticks_compute(edges):
     for k, model in enumerate(s.models):
         model.tokens = lambda x, who, k=k: (1 - 2 * k) * x @ s.map
         model.read = lambda t, k=k: ((1 + k) * (weight[0] @ t), (1 + k) * (weight[1:] @ t - (weight[1:] @ t).mean(1, keepdim=True)))
+    return loop, s, dev
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA graphs need a GPU")
+@pytest.mark.parametrize("edges", [Edges(), NONE])
+def test_graphs_compute_what_the_eager_ticks_compute(edges):
+    """Values and gradients, with two direct models in one chunk, a lane that ends, closed edges, and weights that changed after the capture."""
+    loop, s, dev = on_gpu(dropout=False)
     rows = np.array([[0, 25, 0], [1, 26, 1], [2, 27, 2], [3, -1, 3]])
     drop = torch.zeros(3, 4, dtype=torch.bool, device=dev)
     drop[2] = True
@@ -163,3 +188,52 @@ def test_graphs_compute_what_the_eager_ticks_compute(edges):
         with torch.no_grad():
             for p in loop.parameters():
                 p.mul_(1.05)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA graphs need a GPU")
+def test_a_restart_repeats_a_whole_chunk_with_dropout(tmp_path):
+    """16 ticks, 8 lanes, a restart of the state inside the chunk. The next update after loading is the one of the run that was not interrupted; eager ticks with the same seed draw the same dropout."""
+    from mindseye.stage8_6_training import GroupSchedule
+    from mindseye.stage8_7_loop import load_snapshot, restore, save_snapshot
+
+    groups = lambda loop: loop.groups("deterministic")  # noqa: E731
+    rates = {k: 1e-4 for k in r.RATES}
+    first, second = np.repeat(np.arange(16)[:, None], 8, 1), np.repeat(np.arange(16, 32)[:, None], 8, 1)
+
+    def fresh():
+        loop, s, dev = on_gpu(dropout=True)
+        schedule = GroupSchedule(groups(loop), rates)
+        schedule.unlock(list(schedule.state), 100)
+        loop.train()
+        return loop, s, dev, schedule
+
+    def step(loop, s, dev, schedule, graphs, rows, state, seed):
+        torch.manual_seed(seed)
+        o, after = r.unroll(loop, s, rows, state, "deterministic", Edges(), drop=torch.zeros(8, 4, dtype=torch.bool, device=dev), graphs=graphs)
+        (o["d"].square().mean() + o["anchor"].square().mean() + o["keep"].mean()).backward()
+        g = torch.cat([p.grad.flatten().clone() for p in loop.parameters() if p.grad is not None])
+        schedule.step()
+        return g, after.detach()
+
+    flat = lambda loop: torch.cat([p.detach().flatten() for p in loop.parameters()]).clone()  # noqa: E731
+    loop, s, dev, schedule = fresh()
+    graphs = r.Graphs(loop, s, Edges(), 8, 16)
+    _, state = step(loop, s, dev, schedule, graphs, first, State.empty(8, dev), 1)
+    save_snapshot(tmp_path / "x.pt", "key", {"model": {k: v.cpu() for k, v in loop.state_dict().items()}, "schedule": schedule.state_dict(), "state": state.dictionary()})
+    before = flat(loop)
+    whole, _ = step(loop, s, dev, schedule, graphs, second, state, 2)
+    moved = flat(loop) - before
+
+    def resumed(fast, seed=2):
+        loop, s, dev, schedule = fresh()
+        saved = load_snapshot(tmp_path / "x.pt", "key")
+        restore(loop, saved["model"])
+        schedule.load_state_dict(saved["schedule"])
+        assert torch.equal(flat(loop), before)
+        g, _ = step(loop, s, dev, schedule, r.Graphs(loop, s, Edges(), 8, 16) if fast else None, second, State.load(saved["state"], dev), seed)
+        return (g - whole).norm() / whole.norm(), (flat(loop) - before - moved).norm() / moved.norm()
+
+    graph, eager, other = resumed(True), resumed(False), resumed(True, 3)
+    print("relative difference of gradient and step: restart", graph, "eager", eager, "other dropout", other)
+    assert moved.norm() > 0 and graph[0] < 0.01 and graph[1] < 0.05 and eager[0] < 0.01
+    assert other[0] > 3 * graph[0]  # the seed matters, so dropout is on
