@@ -328,6 +328,9 @@ def test_every_guard_is_reported_also_after_another_one_failed(monkeypatch):
     assert np.allclose([g["margin"] for g in got["guards"].values()], [-0.01, 0.01, 0.005, -0.0008, -0.02])
 
 
+CONFLICT = r.conflict
+
+
 def fake_training(monkeypatch, late, accept=True):
     """`train` on the CPU with given validations; two data sets with one recording each."""
     a, b = Fake(signal()), Fake(signal() * 0.7)
@@ -344,12 +347,12 @@ def fake_training(monkeypatch, late, accept=True):
         s.d.targets = {"glob": torch.randn(200, 768, generator=rng), "grid": torch.randn(200, 16, 768, generator=rng)}
         s.d.pool, s.d.energy, s.distractors = torch.arange(200), 1.0, torch.arange(20, 147)
     streams = {"THINGS": a, "NOD": b}
-    chunks = [alternate(r.epoch(a.table, a.fit, "THINGS", 0, e, (1, 16), (0,), per_image=True), lambda k: r.epoch(b.table, b.fit, "NOD", 0, k, (1, 16), (0,), per_image=False)) for e in range(len(late) - 1)]
+    chunks = [alternate(r.epoch(a.table, a.fit, "THINGS", 0, e, (1, 16), (0,), per_image=True), lambda k: r.epoch(b.table, b.fit, "NOD", 0, k, (1, 16), (0,), per_image=False))[:6] for e in range(len(late) - 1)]
     left = iter(late)
     monkeypatch.setattr(r, "validate", lambda *q: {"global": (v := next(left)), "THINGS, pairwise, nearest": 0.7, "guards": {"x": {"margin": 0.0, "passes": accept}}, "acceptable": accept})
-    monkeypatch.setattr(r, "fixed_chunks", lambda *q: {"THINGS": chunks[0][::2], "NOD": chunks[0][1::2]})
-    real = r.conflict
-    monkeypatch.setattr(r, "conflict", lambda *q: real(*q, every=1))
+    monkeypatch.setattr(r, "fixed_chunks", lambda *q: {"THINGS": chunks[0][::2][:2], "NOD": chunks[0][1::2][:2]})
+    calls = iter(range(99))
+    monkeypatch.setattr(r, "conflict", lambda *q: CONFLICT(*q, every=1) if next(calls) == 1 and accept is False else {})  # minutes on a CPU, once is enough
     cfg = CFG | {"train": CFG["train"] | {"lanes": 1}}
     return streams, chunks, cfg
 
