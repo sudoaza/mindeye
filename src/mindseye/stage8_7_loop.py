@@ -115,10 +115,23 @@ class Disturbed:
         return self.cache[key, turn]
 
     def make(self, key: Any, turn: int, family: str | None = None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        x = self.signals(key).astype(np.float32).copy()
+        original = self.signals(key)
+        x = original.astype(np.float32, copy=True)
         lost, off = np.zeros(x.shape, bool), np.zeros(x.shape[1], bool)
         rng = np.random.default_rng([self.seed, 97, turn, self.names[key]])
-        scale = np.sqrt(np.nanmean(np.square(np.where(np.isfinite(x), x, np.nan)), 1))
+        if family is None:
+            # One vote per legal sample, independent of how many windows cover it.
+            fit = np.zeros(x.shape[1], dtype=bool)
+            for a, b in self.spans[key]:
+                if not 0 <= a < b <= len(fit):
+                    raise ValueError("invalid fit interval")
+                fit[a:b] = True
+            values = x[:, fit]
+            if not values.size or not np.isfinite(values).all():
+                raise ValueError("empty or nonfinite fit samples for augmentation")
+            rms = np.sqrt(np.mean(np.square(values), axis=1, dtype=np.float64)).astype(np.float32)
+            sd = values.std(axis=1, dtype=np.float64).astype(np.float32)
+            del values
         for a, b in self.spans[key]:
             draw, kind = rng.random(), OPERATIONS[rng.integers(3)]
             level = None if draw < 0.5 else MILD if draw < 0.8 or turn == 0 else HARD
@@ -127,8 +140,10 @@ class Disturbed:
                 x[:, a:b] *= gain.astype(np.float32)
                 off[a:b] = True
             elif level is not None:
+                scale = sd if kind == "artifact" else rms
                 self._apply(x[:, a:b], lost[:, a:b], kind, level, scale, rng)
-                off[a:b] = True
+                # A burst usually occupies only a fraction of the selected span.
+                off[a:b] = (lost[:, a:b] | (x[:, a:b] != original[:, a:b])).any(axis=0)
         return np.clip(x, -CLIPPED, CLIPPED), lost, off
 
     def _apply(self, x: np.ndarray, lost: np.ndarray, kind: str, level: int, scale: np.ndarray, rng: np.random.Generator) -> None:

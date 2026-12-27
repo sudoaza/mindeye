@@ -749,7 +749,7 @@ def released() -> None:
 def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int, smoke: bool = False, nod_only: bool = False, only: Sequence[str] = (), report_only: bool = False) -> dict[str, Any]:
     """E1, E2 and E2 without history for one seed. `smoke` runs a few steps on fit recordings only and scores nothing else. `report_only` never trains: a missing training is an error."""
     cfg = inv.cfg
-    home = out / "recurrent" / ("smoke" if smoke else "nod_only" if nod_only else "mixed")
+    home = out / "recurrent" / ("smoke_v2" if smoke else "nod_only_v2" if nod_only else "mixed_v2")
     wanted = [home / f"{n}_s{seed}.pt" for n in ("E1", *(("E2", "E2_without_history") if not only or "E2" in only else ()))]
     if report_only and (gone := [str(p) for p in wanted if not p.is_file()]):
         raise FileNotFoundError(f"not trained yet: {gone}")
@@ -819,8 +819,6 @@ def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
                 restore(loop, arms[k][0])
                 report["data"][n]["gates on the calibration run"][k] = gates(s, cal, play(loop, s, cal, *arms[k][1:]), loop)
     report["report_revision"] = "previous_tick_v1"
-    report["known faults of the training"] = ["the scale of artificial noise and artifacts is the RMS of the whole recording, reserved responses and inner intervals included",
-                                              "windows without any changed sample count as disturbed if they lie in a disturbed span"]
     # Diagnostics on saved epochs only. Preserve the checkpoint selected during training.
     report["early_switch_audit"] = {
         n: [{"epoch": c["epoch"], "chosen": c["epoch"] == run["used"]["epoch"],

@@ -168,12 +168,35 @@ def test_disturbed_windows_share_their_samples_and_the_first_pass_is_mild():
     x, lost, off = zip(*(make(k, 1) for k in clean))
     x, lost, off = np.stack(x), np.stack(lost), np.stack(off)
     raw = np.stack([clean[k] for k in clean])
-    assert 0.2 < off.mean() < 0.8 and not off[:, 1000:1200].any() and np.array_equal(x.transpose(0, 2, 1)[~off], raw.transpose(0, 2, 1)[~off])
+    # The draw is per span. A short burst marks just its affected samples.
+    affected = [off[k, a:b].any() for k in clean for a, b in spans[k]]
+    assert 0.2 < np.mean(affected) < 0.8
+    assert not off[:, 1000:1200].any() and np.array_equal(x.transpose(0, 2, 1)[~off], raw.transpose(0, 2, 1)[~off])
     assert lost.any() and not lost[:, 56:].any() and not x[lost].any()
     again = Disturbed(clean.__getitem__, spans, np.arange(56), 33)
     assert all(np.array_equal(again(k, 1)[0], make(k, 1)[0]) for k in clean) and any(not np.array_equal(again(k, 1)[0], again(k, 2)[0]) for k in clean)
     most = lambda turn: max(int(make(k, turn)[1].any(1).sum() and make(k, turn)[1].sum(0).max()) for k in clean)  # noqa: E731
     assert most(0) in (0, 2)
+
+
+def test_only_fit_eeg_sets_disturbance_scale_and_only_changed_samples_are_flagged():
+    x = np.random.default_rng(42).normal(0, .25, (63, 5000)).astype(np.float32)
+    y = x.copy()
+    y[:, 4000:] *= 2.0
+    spans = {1: np.array([(0, 4000)])}
+    cases = set()
+    for seed in range(16):
+        (a, lost, off), (b, lost_b, off_b) = (
+            Disturbed(lambda k: signal, spans, np.arange(63), seed)(1, 1)
+            for signal in (x, y)
+        )
+        np.testing.assert_array_equal(a[:, :4000], b[:, :4000])
+        np.testing.assert_array_equal(lost, lost_b)
+        np.testing.assert_array_equal(off, off_b)
+        np.testing.assert_array_equal(off, ((a != x) | lost).any(0))
+        assert not off[4000:].any()
+        cases.add("clean" if not off.any() else "mask" if lost.any() else "noise" if off[:4000].all() else "artifact")
+    assert cases == {"clean", "mask", "noise", "artifact"}
 
 
 def test_labels_of_a_change():
