@@ -7,9 +7,11 @@ Training and evaluation go through one function, `unroll`.
 from __future__ import annotations
 
 import copy
+import gc
 import inspect
 import json
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
@@ -618,33 +620,42 @@ def described(loop: Loop, s: Stream, arms: Mapping[str, tuple[Mapping[str, torch
     for n, (w, mode, edges) in arms.items():
         restore(loop, w)
         o = play(loop, s, rows, mode, edges)
-        out[n] = o["d"]
-        out.setdefault("direct", o["direct"])
+        out[n] = o["d"].cpu()  # 0.9 GB each
+        out.setdefault("direct", o["direct"].cpu())
         report[n] = {"gates": gates(s, rows, o, loop), "correction, share of the energy of the direct prediction": float(o["keep"].mean())}
-        if isinstance(s.d, simple.Nod) and (mode == "fusion" or edges.any):
+        if isinstance(s.d, simple.Nod) and ", trained," not in n and (mode == "fusion" or edges.any):
             report[n]["wrong memory"] = recovery(loop, s, mode, edges, o["d"])
     if chosen != "direct":
         past = history(s.table["prior"][rows], len(taps["global"]))
         near, valid = torch.as_tensor(np.maximum(past, 0), device=s.dev), torch.as_tensor(past >= 0, device=s.dev)
         w = [torch.tensor(taps[k], device=s.dev) for k in ("global", "spatial")]
-        d = out["direct"]
-        out[chosen] = torch.cat([torch.cat([mix(d[near[k]][:, :, :1].float(), valid[k], w[0]), mix(d[near[k]][:, :, 1:].float(), valid[k], w[1])], 1).half() for k in s85._slices(len(rows), 1024)])
+        d = out["direct"].to(s.dev)
+        out[chosen] = torch.cat([torch.cat([mix(d[near[k]][:, :, :1].float(), valid[k], w[0]), mix(d[near[k]][:, :, 1:].float(), valid[k], w[1])], 1).half().cpu() for k in s85._slices(len(rows), 1024)])
     for n, d in out.items():
+        d = d.to(s.dev)
         values[n] = judged(loop, s, rows, d, on, groups) | {f"{k}, shuffled EEG": v for k, v in shuffled(loop, s, rows, d, groups, on).items()}
     if isinstance(s.d, simple.Nod):
         pair = pairs_of(s, rows)
         late = pair["810 ms"]
         every = {"810 ms": np.arange(len(late))} | {f"810 ms, {p}": np.flatnonzero(s.table["person"][rows[late]] == i) for i, p in enumerate(s.d.s.people)}
         for n, d in out.items():
+            d = d.to(s.dev)
             values[n] |= judged(loop, s, rows, d, late, every)
             for k in ("510 ms", "710 ms"):
                 values[f"{n}, held from {k}"] = judged(loop, s, rows, d, pair[k], every, late)
     return report, values
 
 
+def tested(table: Mapping[str, Mapping[str, torch.Tensor]], seed: int) -> dict[str, dict[str, Any]]:
+    """`paired` for every entry. Two thousand of them, 0.1 s each, nearly all of it in random numbers, which threads can draw side by side."""
+    with ThreadPoolExecutor(16) as pool:
+        jobs = {n: {k: pool.submit(paired, v.cpu(), seed) for k, v in d.items()} for n, d in table.items()}
+        return {n: {k: j.result() for k, j in d.items()} for n, d in jobs.items()}
+
+
 def compared(values: Mapping[str, Mapping[str, torch.Tensor]], pairs: Sequence[tuple[str, str]], seed: int) -> dict[str, Any]:
-    return {"scores": {n: {k: paired(v, seed) for k, v in d.items()} for n, d in values.items()},
-            "differences": {f"{a} - {b}": {k: paired(values[a][k] - values[b][k], seed) for k in values[a] if k in values[b]} for a, b in dict.fromkeys(pairs) if a != b and a in values and b in values}}
+    return {"scores": tested(values, seed),
+            "differences": tested({f"{a} - {b}": {k: values[a][k] - values[b][k] for k in values[a] if k in values[b]} for a, b in dict.fromkeys(pairs) if a != b and a in values and b in values}, seed)}
 
 
 @torch.no_grad()
@@ -664,6 +675,12 @@ def unseen(loop: Loop, s: Stream, arms: Mapping[str, tuple[Mapping[str, torch.Te
         a, b = (judged(loop, s, rows, o[k], on, groups) for k in ("d", "direct"))
         res[n] = {k: paired(a[k] - b[k], seed) for k in a if k.startswith(("pairwise", "switch"))}
     return res
+
+
+def released() -> None:
+    """The CUDA graphs of a finished arm sit in reference cycles and hold 7 GB."""
+    gc.collect()
+    torch.cuda.empty_cache()
 
 
 def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int, smoke: bool = False, nod_only: bool = False, only: Sequence[str] = ()) -> dict[str, Any]:
@@ -704,24 +721,27 @@ def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
         more = key | {"E1": digest({k: digest(v.flatten().tolist()) for k, v in start.items() if k.startswith("reliability")}), "graphs": digest([inspect.getsource(f) for f in (Tick, Graphs)])}
         runs["E2"] = train(home / f"E2_s{seed}", loop, streams, two, cfg, seed, "deterministic", FULL, parents, more)
         restore(loop, {k: v.cpu() for k, v in start.items()})
+        released()
         runs["E2 without history"] = train(home / f"E2_without_history_s{seed}", loop, streams, two, cfg, seed, "deterministic", NONE, parents, more, [c["events"] for c in runs["E2"]["checks"][1:]])
         if runs["E2"]["schedule digest"] != runs["E2 without history"]["schedule digest"] or any(runs["E2"]["exposure"]["data"][d]["digest"] != v["digest"] for d, v in runs["E2 without history"]["exposure"]["data"].items()):
             raise ValueError("the two arms of E2 did not see the same updates")
         arms |= {"E2": (runs["E2"]["best"], "deterministic", FULL), "E2 without history": (runs["E2 without history"]["best"], "deterministic", NONE)}
         arms |= {f"E2, trained, {n}": (runs["E2"]["best"], "deterministic", e) for n, e in (("no edge read", GATES), ("U does not read U", Edges(u_self=False)), ("U does not read D", Edges(d_to_u=False)), ("D does not read D", Edges(d_self=False)))}
+    released()
     report: dict[str, Any] = {"schema": "stage8_7_recurrent_v1", "zero_sealed_access": True, "outer_runs_read": False, "smoke": smoke, "NOD only": nod_only, "seed": seed, "parents": parents,
                               "training": {n: {k: v for k, v in r.items() if k not in ("best", "best schedule", "key", "random")} for n, r in runs.items()}, "data": {}}
     done = json.loads((out / "history.json").read_text())["data"]
     boot = cfg["given"]["seeds"]["bootstrap"]
     for n, s in streams.items():
         chosen, claims = done[n]["chosen"]["global"], {}
+        _log(f"{n}: describes {len(arms)} arms")
         told, values = described(loop, s, arms, done[n]["models"][str(seed)]["five taps"], chosen)
         base = [k for k in arms if ", trained," not in k]
         pairs = [(a, b) for a in base for b in dict.fromkeys(("direct", chosen))] + [("E2", "E1"), ("E2", "E2 without history"), *((k, "E2") for k in arms if ", trained," in k)]
         if n == "NOD":
             pairs += [(a, f"direct, held from {k}") for a in [*base, chosen, "direct"] for k in ("510 ms", "710 ms")] + [(a, f"{a}, held from 710 ms") for a in [*base, chosen, "direct"]]
         got = compared(values, pairs, boot)
-        got["above shuffled EEG"] = {a: {k: paired(v[k] - v[f"{k}, shuffled EEG"], boot) for k in v if f"{k}, shuffled EEG" in v} for a, v in values.items()}
+        got["above shuffled EEG"] = tested({a: {k: v[k] - v[f"{k}, shuffled EEG"] for k in v if f"{k}, shuffled EEG" in v} for a, v in values.items()}, boot)
         end = f"pairwise, {s.d.primary}"
         claims = {k: v[end]["p"] for k, v in got["differences"].items() if end in v and k in [f"{a} - {b}" for a in ("E1", "E2") for b in (chosen, "E2 without history")]}
         report["data"][n] = {"arms": told, "drift of the gain, minus direct": unseen(loop, s, {k: arms[k] for k in base}, seed) if n == "NOD" else None, "claims, Holm": holm(claims), "updates": int(s.table["scored"][s.inner].sum())} | got
