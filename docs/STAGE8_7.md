@@ -335,7 +335,11 @@ Seed 33, commit `8fcf1cd`, `docs/assets/stage8_7/recurrent_s33_corrected.json`. 
 
 ## Phase F
 
-F-D and F-U are written, each with a deterministic control of identical initialization and exposure. F-D learns 128 fixed windows completely on both data sets (57% to 100% and 77% to 100% pairwise). No full training yet.
+F-D and F-U are written, each with a deterministic control of identical initialization and exposure. F-D learns 128 fixed windows completely on both data sets (57% to 100% and 77% to 100% pairwise). 
+
+**F-D, pilot** (`diffusion_F-D_s33_pilot.json`, commit `3bf2729`): 405 updates per arm until the early stop, against 12,246 in E2. An epoch of windows without overlap was only 69 to 99 updates. Neither arm learned anything useful: at the matched epoch 1 F-D has +0.02 [-0.21, 0.25] late on NOD against direct and +0.02 [-0.02, 0.05] against its control. Later epochs fell to -1.00 and -1.46. The error of the bridge is the same at every noise level (0.39), so it had not learned to denoise. This says nothing about diffusion yet. An epoch now has 12 rounds with rotating offsets, about 1,000 updates.
+
+**The caps do not limit identification.** The exact target behind the caps identifies the image in more than 99.9% of the THINGS comparisons and gains 45 points on NOD. The exact target is itself 7 (global) and 44 (spatial) times above the caps on THINGS, so a correction that always reaches them is expected; those of E2 are about 2 to 3 times larger still. What is missing is the direction of the correction. This score uses the answer and is a ceiling, not a result.
 
 ## What each data set is for
 

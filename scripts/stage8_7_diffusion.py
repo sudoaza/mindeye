@@ -33,7 +33,7 @@ from mindseye.stage8_7_model import Loop, Space, evidence
 from mindseye.stage8_7_train import gallery, task_loss
 from mindseye.stage8_stream import WINDOW
 
-BATCH, HALVES, EPOCHS = 128, 2, 6  # an epoch: half of the THINGS recordings at one offset, and as many batches of NOD
+BATCH, HALVES, EPOCHS, ROUNDS = 128, 2, 6, 12  # a round: half of the THINGS recordings at one offset, and as many batches of NOD; an epoch: 12 rounds, about 1,000 updates
 WEIGHT = {"d": {"bridge": 0.10, "keep": 0.05}, "u": {"bridge": 0.05, "keep": 0.05, "recovery": 0.10}}
 OVERFIT = {"windows": 128, "updates": 400}
 SHOWN = ("pairwise", "4x4", "switch")
@@ -102,7 +102,7 @@ def losses(loop: Loop, s: Stream, rows: np.ndarray, o: Mapping[str, torch.Tensor
 
 
 def planned(streams: Mapping[str, Stream], cfg: Mapping[str, Any], seed: int, epochs: int, limit: int = 0) -> list[list[tuple[str, np.ndarray]]]:
-    """Batches of windows that share no sample within a pass. THINGS gives half of its recordings per epoch, NOD the number of whole passes that comes closest to as many batches."""
+    """Batches of windows that share no sample within a pass. THINGS gives half of its recordings per round, NOD the number of whole passes that comes closest to as many batches."""
     phases, things, nod, out, turn = cfg["stream"]["train_phases_ms"], streams["THINGS"], streams["NOD"], [], 0
     halves = portions(things.table, things.fit, HALVES, seed) if not limit else [things.fit] * HALVES
 
@@ -110,13 +110,13 @@ def planned(streams: Mapping[str, Stream], cfg: Mapping[str, Any], seed: int, ep
         rows = np.random.default_rng([seed, 92, len(s.name), k]).permutation(flow.apart(s.table, use, k, seed, phases))
         return [(s.name, np.sort(rows[a : a + BATCH])) for a in range(0, len(rows) - BATCH + 1, BATCH)]
 
-    for e in range(epochs):
+    for e in range(epochs * (1 if limit else ROUNDS)):
         a = batches(things, halves[e % HALVES], e // HALVES)
         passes = max(1, round(len(a) / len(batches(nod, nod.fit, turn))))
         b = [c for k in range(turn, turn + passes) for c in batches(nod, nod.fit, k)]
         turn += passes
         out.append(woven(a, b)[:limit] if limit else woven(a, b))
-    return out
+    return out if limit else [sum(out[k : k + ROUNDS], []) for k in range(0, len(out), ROUNDS)]
 
 
 class Held:
