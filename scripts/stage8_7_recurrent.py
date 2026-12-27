@@ -32,7 +32,7 @@ import mindseye.stage8_7_model as network
 from mindseye.cache import digest, sha256_file, write_json
 from mindseye.stage7_10_spatial import spatial_to_dct15
 from mindseye.stage8_6_training import GroupSchedule
-from mindseye.stage8_7_eval import elsewhere, history, holm, mix, paired
+from mindseye.stage8_7_eval import elsewhere, ema, history, holm, mix, paired
 from mindseye.stage8_7_loop import (Chunk, Disturbed, Exposure, Follower, Gradients, alternate, change_loss, class_weights, epoch, load_snapshot, rank_among, restore, same_image,
                                     save_snapshot, schedule_digest)
 from mindseye.stage8_7_model import GATES, NONE, Edges, Loop, Space, State, evidence
@@ -549,25 +549,42 @@ def pairs_of(s: Stream, rows: np.ndarray) -> dict[str, np.ndarray]:
     return out
 
 
-def by_age(age: np.ndarray, v: np.ndarray, step: int = 25) -> np.ndarray:
-    """The mean of `v` at the same age: what a predictor knows that only sees the schedule."""
-    _, at = np.unique(age // step, return_inverse=True)
-    return (np.bincount(at, v) / np.bincount(at))[at]
+def age_table(age: np.ndarray, v: np.ndarray, step: int = 25) -> tuple[np.ndarray, np.ndarray]:
+    """Mean of `v` per age: all that a predictor knows that sees only the schedule. Made on other recordings than those it is applied to."""
+    kinds, at = np.unique(age // step, return_inverse=True)
+    return (kinds + 0.5) * step, np.bincount(at, v) / np.bincount(at)
+
+
+def shown_age(s: Stream, rows: np.ndarray) -> np.ndarray:
+    """Time since the last onset, -1 before the first. The `age` of the table is another one: that of the newest image that is at least 375 ms old. The model gets neither."""
+    t, nod, out = s.table, s.d.s, np.full(len(rows), -1)
+    for k in np.unique(t["recording"][rows]):
+        at = np.flatnonzero(t["recording"][rows] == k)
+        onset, end = s.inv.nod_runs[nod.people[k // 100], int(k % 100)]["onset"], t["end"][rows[at]]
+        e = np.searchsorted(onset, end, "right") - 1
+        out[at] = np.where(e >= 0, end - onset[e], -1)
+    return out
 
 
 def moments(s: Stream, rows: np.ndarray, shares: Mapping[str, np.ndarray]) -> dict[str, Any]:
-    """Scores and shares at the first update that has a target, where no label of a change exists, and around it."""
-    t = s.table
-    on, seen = t["scored"][rows], t["presentation"][rows]
-    before = np.maximum(rows - 1, 0)
+    """Scores and shares around the onset of an image and at its first update with a target, where no label of a change exists."""
+    t, shown = s.table, shown_age(s, rows)
+    on, seen, before = t["scored"][rows], t["presentation"][rows], np.maximum(rows - 1, 0)
     first = on & ~((t["prior"][rows] > 0) & t["scored"][before] & (t["presentation"][before] == seen))
-    parts = {"image shown, no target yet": ~on & (seen >= 0) & (t["age"][rows] >= 0) & (t["age"][rows] < s.d.s.cfg["active_ms"][0]), "first update with a target": first, "later updates with a target": on & ~first,
-             "fixation": t["moment"][rows] == training.FIXATION}
+    parts = {"new image shown, response not due": (shown >= 0) & (shown < s.d.s.cfg["active_ms"][0]), "first update with a target": first, "later updates with a target": on & ~first, "fixation": t["moment"][rows] == training.FIXATION}
     return {n: {"updates": int(m.sum())} | {k: {"mean": float(v[m].mean()), "quantiles 5 25 50 75 95": np.quantile(v[m], (0.05, 0.25, 0.5, 0.75, 0.95)).tolist()} for k, v in shares.items()} for n, m in parts.items() if m.any()}
 
 
-def gates(s: Stream, rows: np.ndarray, o: Mapping[str, torch.Tensor], loop: Loop) -> dict[str, Any]:
-    """Do the two scores of the head mean what they should? Against labels that the model never got."""
+def truth_of(s: Stream, rows: np.ndarray, direct: torch.Tensor, loop: Loop) -> tuple[np.ndarray, np.ndarray]:
+    """Scored positions, and the share of fixed distractors that the direct prediction beats there: what `q` should be."""
+    on = np.flatnonzero(s.table["scored"][rows])
+    image, glob = torch.as_tensor(s.table["image"][rows[on]], device=s.dev), s.d.targets["glob"]
+    parts = [rank_among(loop.space.unpack(direct[torch.as_tensor(on[k], device=s.dev)])[0], glob[image[k]], image[k], glob[s.distractors], s.distractors) for k in s85._slices(len(on), 1024)]
+    return on, torch.cat(parts).cpu().numpy().astype(float)
+
+
+def gates(s: Stream, rows: np.ndarray, o: Mapping[str, torch.Tensor], loop: Loop, known_ages: tuple[np.ndarray, np.ndarray, float] | None = None) -> dict[str, Any]:
+    """Do the two scores of the head mean what they should? Against labels that the model never got. `known_ages` are the table of the ages and the mean on the calibration runs."""
     t, label = s.table, s.moment[rows]
     same, q = o["same"].cpu().numpy().astype(float), o["q"].cpu().numpy().astype(float)
     out: dict[str, Any] = {"same images": int((label == 1).sum()), "changes": int((label == 0).sum())}
@@ -581,20 +598,22 @@ def gates(s: Stream, rows: np.ndarray, o: Mapping[str, torch.Tensor], loop: Loop
         ranks = (np.bincount(inv, ranks) / n)[inv]
         pos = y.sum()
         out |= {"AUROC of same image": float((ranks[y == 1].sum() - pos * (pos + 1) / 2) / (pos * (len(y) - pos))), "Brier score": float(np.mean((a - y) ** 2)), "Brier score of a constant": float(y.mean() * (1 - y.mean()))}
-    on = np.flatnonzero(t["scored"][rows])
-    image = torch.as_tensor(t["image"][rows[on]], device=s.dev)
-    truth = torch.cat([rank_among(loop.space.unpack(o["direct"][torch.as_tensor(on[k], device=s.dev)])[0], s.d.targets["glob"][image[k]], image[k], s.d.targets["glob"][s.distractors], s.distractors) for k in s85._slices(len(on), 1024)]).cpu().numpy().astype(float)
+    on, truth = truth_of(s, rows, o["direct"], loop)
     a, b = rankdata(q[on]), rankdata(truth)
     corr = float(np.corrcoef(a, b)[0, 1]) if np.ptp(a) > 0 and np.ptp(b) > 0 else None
     out |= {"error of q": float(np.mean((q[on] - truth) ** 2)), "error of a constant": float(truth.var()), "rank correlation of q": corr,
             "q in tenths": [{"q": float(q[on][b].mean()), "true": float(truth[b].mean()), "updates": len(b)} for b in np.array_split(np.argsort(q[on]), 10)]}
     shares = {"same": same, "q": q} | ({"history, global": o["w"][:, 0].cpu().numpy(), "history, spatial": o["w"][:, 1].cpu().numpy()} if "w" in o else {})
     if isinstance(s.d, simple.Nod):
-        shares_at = lambda m: {k: float(v[m].mean()) for k, v in shares.items()}  # noqa: E731
-        out["by age"] = {f"{a}": shares_at(m) for a in range(0, 1500, 75) if (m := (t["age"][rows] >= a) & (t["age"][rows] < a + 75)).any()}
-        out |= {"by moment": moments(s, rows, shares), "error of the mean of its age": float(np.mean((truth - by_age(t["age"][rows[on]], truth)) ** 2))}
+        in_steps = lambda age: {f"{a}": {k: float(v[m].mean()) for k, v in shares.items()} for a in range(0, 1500, 75) if (m := (age >= a) & (age < a + 75)).any()}  # noqa: E731
+        out |= {"by time since the last onset": in_steps(shown_age(s, rows)), "by age of the target": in_steps(t["age"][rows]), "by moment": moments(s, rows, shares)}
+    if known_ages is not None:
+        at, mean, constant = known_ages
+        out |= {"error of the age table of the calibration runs": float(np.mean((truth - np.interp(t["age"][rows[on]], at, mean)) ** 2)), "error of the mean of the calibration runs": float(np.mean((truth - constant) ** 2))}
+    out["standard deviation over all updates"] = {k: float(v.std()) for k, v in shares.items()}
     out["by change"] = {n: {k: float(v[label == y].mean()) for k, v in shares.items()} for n, y in (("same image", 1), ("another image", 0)) if (label == y).any()}
-    return out | {f"{k}, share of capped updates": float((o[k] > 1).float().mean()) for k in ("u uncapped", "global uncapped", "spatial uncapped") if k in o}
+    caps = {k: o[k].float() for k in INFO[1:] if k in o}  # RMS of a correction before the limit, in units of the limit
+    return out | {f"{k}, share of capped updates": float((v > 1).float().mean()) for k, v in caps.items()} | {f"{k}, quantiles 50 90 99": np.quantile(v.cpu().numpy(), (0.5, 0.9, 0.99)).tolist() for k, v in caps.items()}
 
 
 @torch.no_grad()
@@ -652,8 +671,9 @@ def _previous_ticks(t: Mapping[str, np.ndarray], rows: np.ndarray, on: np.ndarra
 
 
 @torch.no_grad()
-def described(loop: Loop, s: Stream, arms: Mapping[str, tuple[Mapping[str, torch.Tensor], str, Edges]], taps: Mapping[str, Any], chosen: str) -> tuple[dict[str, Any], dict[str, dict[str, torch.Tensor]]]:
-    """All arms on the same updates of the uninterrupted inner recordings, with the simple rule that D chose."""
+def described(loop: Loop, s: Stream, arms: Mapping[str, tuple[Mapping[str, torch.Tensor], str, Edges]], taps: Mapping[str, Any], chosen: str, fixed: Mapping[str, tuple[float, float]],
+              known_ages: tuple[np.ndarray, np.ndarray, float] | None) -> tuple[dict[str, Any], dict[str, dict[str, torch.Tensor]]]:
+    """All arms on the same updates of the uninterrupted inner recordings, with the simple rule that D chose and with `fixed` shares of the last output (global, spatial)."""
     rows, out, values, report = s.inner, {}, {}, {}
     on = np.flatnonzero(s.table["scored"][rows])
     groups = s.d.groups(rows[on])
@@ -663,8 +683,8 @@ def described(loop: Loop, s: Stream, arms: Mapping[str, tuple[Mapping[str, torch
         out[n] = o["d"].cpu()  # 0.9 GB each
         if "direct" not in out:
             out["direct"] = o["direct"].cpu()
-        report[n] = {"gates": gates(s, rows, o, loop), "correction, share of the energy of the direct prediction": float(o["keep"].mean())}
-        if isinstance(s.d, simple.Nod) and ", trained," not in n and (mode == "fusion" or edges.any):
+        report[n] = {"gates": gates(s, rows, o, loop, known_ages), "correction, share of the energy of the direct prediction": float(o["keep"].mean())}
+        if isinstance(s.d, simple.Nod) and "trained" not in n and (mode == "fusion" or edges.any):
             report[n]["wrong memory"] = recovery(loop, s, mode, edges, o["d"])
         del o
     if chosen != "direct":
@@ -673,6 +693,10 @@ def described(loop: Loop, s: Stream, arms: Mapping[str, tuple[Mapping[str, torch
         w = [torch.tensor(taps[k], device=s.dev) for k in ("global", "spatial")]
         d = out["direct"].to(s.dev)
         out[chosen] = torch.cat([torch.cat([mix(d[near[k]][:, :, :1].float(), valid[k], w[0]), mix(d[near[k]][:, :, 1:].float(), valid[k], w[1])], 1).half().cpu() for k in s85._slices(len(rows), 1024)])
+        del d
+    for n, shares in fixed.items():
+        d, prior = out["direct"].to(s.dev).float(), s.table["prior"][rows]
+        out[n] = torch.cat([ema(d[:, :1], prior, shares[0]), ema(d[:, 1:], prior, shares[1])], 1).half().cpu()
         del d
     # Match D's carried() on every eligible tick. The preceding output
     # can be unlabelled. Both predictions are scored against the current target.
@@ -717,26 +741,31 @@ def compared(values: Mapping[str, Mapping[str, torch.Tensor]], pairs: Sequence[t
 
 @torch.no_grad()
 def unseen(loop: Loop, s: Stream, arms: Mapping[str, tuple[Mapping[str, torch.Tensor], str, Edges]], seed: int) -> dict[str, Any]:
-    """The inner recordings with a slow drift of the gain, which no training had, against the direct prediction from the same EEG."""
+    """The inner recordings with a slow drift of the gain, which no training had, and with the disturbances of the training from another seed. Always against the direct prediction from the same EEG."""
     rows, t = s.inner, s.table
     first = {int(k): int(rows[i]) for k, i in zip(*np.unique(t["recording"][rows], return_index=True))}
     spans = {k: np.array([(int(t["end"][rows[t["recording"][rows] == k]].min() - WINDOW) // 5, int(t["end"][rows[t["recording"][rows] == k]].max()) // 5)]) for k in first}
-    drift = Disturbed(lambda k: s.d.recording(first[k])[1], spans, np.arange(63), seed + 1000)
-    cache: dict[tuple[int, int], Any] = {}
+    parts = {k: np.array([(a, min(a + 2000, b)) for a in range(v[0, 0], v[0, 1] - WINDOW // 5, 2000)]) for k, v in spans.items()}  # 10 s each, or a whole run would get one draw
+    on, res = np.flatnonzero(t["scored"][rows]), {}
+    for name, where_, measured, family in (("drift of the gain", spans, np.arange(63), "gain"), ("disturbances of the training", parts, s.disturbed.measured, None)):
+        source, cache = Disturbed(lambda k: s.d.recording(first[k])[1], where_, measured, seed + 1000), {}
 
-    def make(k: int, turn: int) -> Any:
-        key = (k, turn)
-        if key not in cache:
-            cache[key] = drift.make(k, turn, "gain")
-        return cache[key]
+        def make(k: int, turn: int) -> Any:
+            if (k, turn) not in cache:  # noqa: B023
+                cache[k, turn] = source.make(k, 1, family)  # noqa: B023
+            return cache[k, turn]  # noqa: B023
 
-    on = np.flatnonzero(t["scored"][rows])
-    groups, res = s.d.groups(rows[on]), {}
-    for n, (w, mode, edges) in arms.items():
-        restore(loop, w)
-        o = play(loop, s, rows, mode, edges, make=make)
-        a, b = (judged(loop, s, rows, o[k], on, groups) for k in ("d", "direct"))
-        res[n] = {k: paired(a[k] - b[k], seed) for k in a if k.startswith(("pairwise", "switch"))}
+        groups = dict(s.d.groups(rows[on]))
+        if family is None:
+            changed = {k: np.append(0, np.cumsum((make(k, 0)[1] | (make(k, 0)[0] != np.clip(s.d.recording(first[k])[1].astype(np.float32), -training.CLIPPED, training.CLIPPED))).any(0))) for k in first}
+            hit = np.array([changed[int(k)][e] > changed[int(k)][e - WINDOW // 5] for k, e in zip(t["recording"][rows[on]], t["end"][rows[on]] // 5)])
+            groups = {f"{g}, {n}": v[hit[v] == y] for g, v in groups.items() for n, y in (("changed windows", True), ("unchanged windows", False))}
+        res[name] = {}
+        for n, (w, mode, edges) in arms.items():
+            restore(loop, w)
+            o = play(loop, s, rows, mode, edges, make=make)
+            a, b = (judged(loop, s, rows, o[k], on, groups) for k in ("d", "direct"))
+            res[name][n] = {k: paired(a[k] - b[k], seed) for k in a if k.startswith(("pairwise", "switch"))}
     return res
 
 
@@ -750,7 +779,7 @@ def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
     """E1, E2 and E2 without history for one seed. `smoke` runs a few steps on fit recordings only and scores nothing else. `report_only` never trains: a missing training is an error."""
     cfg = inv.cfg
     home = out / "recurrent" / ("smoke_v2" if smoke else "nod_only_v2" if nod_only else "mixed_v2")
-    wanted = [home / f"{n}_s{seed}.pt" for n in ("E1", *(("E2", "E2_without_history") if not only or "E2" in only else ()))]
+    wanted = [home / f"{n}_s{seed}.pt" for n in ("E1", *(("E2", "E2_without_history") if not only or "E2" in only else ()))] + [out / "recurrent" / f"N_without_fold_{k}_s{seed}.pt" for k in range(1, FOLDS + 1)]
     if report_only and (gone := [str(p) for p in wanted if not p.is_file()]):
         raise FileNotFoundError(f"not trained yet: {gone}")
     home.mkdir(parents=True, exist_ok=True)
@@ -780,8 +809,9 @@ def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
     limit, count = (12, 2) if smoke else (0, None)
     one, two = (plan(used, cfg, count or cfg["train"]["epochs"][k], a, seed, limit) for k, a in (("E1", 1), ("E2", 0)))
     _log(f"steps per epoch: E1 {[len(e) for e in one]}, E2 {[len(e) for e in two]}")
+    begin = {k: v.cpu().clone() for k, v in loop.state_dict().items()}
     runs = {"E1": train(home / f"E1_s{seed}", loop, streams, one, cfg, seed, "fusion", GATES, parents, key)}
-    arms: dict[str, Any] = {"E1": (runs["E1"]["best"], "fusion", GATES)}
+    arms: dict[str, Any] = {"E1": (runs["E1"]["best"], "fusion", GATES), "E1, untrained": (begin, "fusion", GATES)}
     if not only or "E2" in only:
         start = {k: v.clone() for k, v in loop.state_dict().items()}  # both arms start from E1
         more = key | {"E1": digest({k: digest(v.flatten().tolist()) for k, v in start.items() if k.startswith("reliability")}), "graphs": digest([inspect.getsource(f) for f in (Tick, Graphs)])}
@@ -801,9 +831,21 @@ def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
     for n, s in streams.items():
         chosen, claims = done[n]["chosen"]["global"], {}
         _log(f"{n}: describes {len(arms)} arms")
-        told, values = described(loop, s, arms, done[n]["models"][str(seed)]["five taps"], chosen)
-        base = [k for k in arms if ", trained," not in k]
-        pairs = [(a, b) for a in base for b in dict.fromkeys(("direct", chosen))] + [("E2", "E1"), ("E2", "E2 without history"), *((k, "E2") for k in arms if ", trained," in k)]
+        fixed, ages, checked = {}, None, {}
+        if n == "NOD":
+            cal = np.flatnonzero(s.table["calibration"] & np.isin(s.table["phase"], cfg["stream"]["inner_phases_ms"])) if not smoke else s.inner
+            for k in runs:
+                restore(loop, arms[k][0])
+                o = play(loop, s, cal, *arms[k][1:])
+                checked[k] = gates(s, cal, o, loop)
+                if k == "E1":
+                    on, truth = truth_of(s, cal, o["direct"], loop)
+                    ages = (*age_table(s.table["age"][cal[on]], truth), float(truth.mean()))
+                    fixed = {"EMA 0.25": (0.25, 0.25), "EMA 0.5": (0.5, 0.5), "E1, its mean share for all": tuple(o["w"][torch.as_tensor(s.table["prior"][cal] > 0, device=s.dev)].mean(0).tolist())}
+                del o
+        told, values = described(loop, s, arms, done[n]["models"][str(seed)]["five taps"], chosen, fixed, ages)
+        base = list(runs)
+        pairs = [(a, b) for a in [*arms, *fixed] for b in dict.fromkeys(("direct", chosen))] + [("E1", k) for k in ("E1, untrained", *fixed)] + [("E2", "E1"), ("E2", "E2 without history"), *((k, "E2") for k in arms if ", trained," in k)]
         if n == "NOD":
             pairs += [(a, f"{a}, held one tick") for a in dict.fromkeys([*base, chosen, "direct"])]
             pairs += [(a, f"direct, held from {k}") for a in [*base, chosen, "direct"] for k in ("510 ms", "710 ms")] + [(a, f"{a}, held from 710 ms") for a in [*base, chosen, "direct"]]
@@ -811,14 +853,10 @@ def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
         got["above shuffled EEG"] = tested({a: {k: v[k] - v[f"{k}, shuffled EEG"] for k in v if f"{k}, shuffled EEG" in v} for a, v in values.items()}, boot)
         end = f"pairwise, {s.d.primary}"
         claims = {k: v[end]["p"] for k, v in got["differences"].items() if end in v and k in [f"{a} - {b}" for a in ("E1", "E2") for b in (chosen, "E2 without history")]}
-        report["data"][n] = {"arms": told, "drift of the gain, minus direct": unseen(loop, s, {k: arms[k] for k in base}, seed) if n == "NOD" else None, "claims, Holm": holm(claims), "updates": int(s.table["scored"][s.inner].sum())} | got
+        report["data"][n] = {"arms": told, "disturbed EEG, minus direct": unseen(loop, s, {k: arms[k] for k in base}, seed) if n == "NOD" else None, "claims, Holm": holm(claims), "updates": int(s.table["scored"][s.inner].sum())} | got
         if n == "NOD":
-            cal = np.flatnonzero(s.table["calibration"] & np.isin(s.table["phase"], cfg["stream"]["inner_phases_ms"]))
-            report["data"][n]["gates on the calibration run"] = {}
-            for k in base if len(cal) and not smoke else ():
-                restore(loop, arms[k][0])
-                report["data"][n]["gates on the calibration run"][k] = gates(s, cal, play(loop, s, cal, *arms[k][1:]), loop)
-    report["report_revision"] = "previous_tick_v1"
+            report["data"][n] |= {"gates on the calibration runs": checked, "updates of the calibration runs with a target": int(s.table["scored"][cal].sum()), "fixed shares of the last output": fixed}
+    report["report_revision"] = "previous_tick_v2"
     # Diagnostics on saved epochs only. Preserve the checkpoint selected during training.
     report["early_switch_audit"] = {
         n: [{"epoch": c["epoch"], "chosen": c["epoch"] == run["used"]["epoch"],
