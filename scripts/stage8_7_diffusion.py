@@ -345,7 +345,7 @@ def diffusion(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
     level, cfg = {"F-D": "d", "F-U": "u"}[arm], inv.cfg
     home = out / "recurrent" / ("smoke_f" if smoke else "f")
     home.mkdir(parents=True, exist_ok=True)
-    parent = out / "recurrent" / ("smoke_v2_short" if smoke else "mixed_v2_short") / f"E1_s{seed}.pt"
+    parent = out / "recurrent" / "mixed_v2_short" / f"E1_s{seed}.pt"
     begin = opened(parent)["best"]
     streams, origin, parents = streams_.prepared(lab, inv, out, args, seed, smoke)
     loop = Loop(Space({k: begin[f"space.{k}"] for k in Space.NAMES}), cfg["model"]).to(lab.run.dev)
