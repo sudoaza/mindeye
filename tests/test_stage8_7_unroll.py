@@ -378,3 +378,34 @@ def test_late_progress_restarts_the_patience(tmp_path, monkeypatch):
     streams, chunks, cfg = fake_training(monkeypatch, [0.50, 0.58, 0.57, 0.56, 0.55, 0.59, 0.58])
     got = r.train(tmp_path / "E2", loop, streams, chunks, cfg, 33, "deterministic", Edges(), {}, {})
     assert len(got["checks"]) == 7 and got["used"]["epoch"] == 5
+
+
+@pytest.mark.parametrize("level", ["d", "u"])
+def test_a_diffusion_and_its_control_differ_in_noise_and_bridge_only(level, monkeypatch):
+    """One level on single windows: gradients only in that level, the bridge only with noise, and no update that depends on another window."""
+    import stage8_7_diffusion as f
+
+    torch.manual_seed(5)
+    loop = Loop(space(), CFG["model"])
+    streams, _, _ = fake_training(monkeypatch, [0.5])
+    s, rows = streams["NOD"], np.arange(3, 11)
+    for p in loop.parameters():
+        p.requires_grad_(False)
+    for v in f.groups_of(loop, level).values():
+        for p in v:
+            p.requires_grad_(True)
+    torch.nn.init.normal_(getattr(loop, level).out.weight, std=0.01)
+    o = f.seen(loop, s, rows, 1, clean=True)
+    assert o["off"].any() and not (o["clean"] == o["u"]).all()
+    for noisy in (True, False):
+        terms, more = f.losses(loop, s, rows, o, level, noisy, 33, 0, (1, 2, 3))
+        assert ("bridge" in terms) == noisy == bool(more) and ("recovery" in terms) == (level == "u")
+        sum(terms.values()).backward()
+        got = {n.split(".")[0] for n, p in loop.named_parameters() if p.grad is not None and p.grad.any()}
+        assert got == {level}
+        loop.zero_grad(set_to_none=True)
+    loop.eval()
+    with torch.no_grad():
+        both = f.solve(loop, s, rows, o, level, f.drawn(s, rows, level, 0, 33, 0))["d"]
+        one = f.solve(loop, s, rows[2:3], {k: v[2:3] for k, v in o.items()}, level, f.drawn(s, rows[2:3], level, 0, 33, 0))["d"]
+    torch.testing.assert_close(both[2:3], one, atol=2e-2, rtol=2e-2)

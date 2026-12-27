@@ -374,13 +374,18 @@ def validate(loop: Loop, streams: Mapping[str, Stream], mode: str, edges: Edges)
         o, on = play(loop, s, s.inner, mode, edges), np.flatnonzero(s.table["scored"][s.inner])
         groups = s.d.groups(s.inner[on])
         out |= guarded(s, *(judged(loop, s, s.inner, o[k], on, groups) for k in ("d", "direct")))
-    limits = {"NOD, pairwise, early": -0.01, "NOD, switch, late": 0.01} | ({"THINGS, pairwise, aligned": -0.01, "THINGS, 4x4, aligned": -0.002, "THINGS, switch, nearest": 0.01} if "THINGS" in streams else {})
+    return guarded_against(out)
+
+
+def guarded_against(out: Mapping[str, float]) -> dict[str, Any]:
+    """The scores of a validation with every guard of the plan, 6.4."""
+    limits = {"NOD, pairwise, early": -0.01, "NOD, switch, late": 0.01} | ({"THINGS, pairwise, aligned": -0.01, "THINGS, 4x4, aligned": -0.002, "THINGS, switch, nearest": 0.01} if "THINGS, pairwise, aligned, minus direct" in out else {})
     guards = {}
     for k, limit in limits.items():  # each on its own, also after another one has failed; a negative margin fails
         v = out[f"{k}, minus direct"]
         margin = v - limit if limit < 0 else limit - v
         guards[k] = {"minus direct": v, "limit": limit, "margin": margin, "passes": bool(margin >= 0)}
-    return out | {"global": out["NOD, pairwise, late"], "guards": guards, "acceptable": all(g["passes"] for g in guards.values())}
+    return dict(out) | {"global": out["NOD, pairwise, late"], "guards": guards, "acceptable": all(g["passes"] for g in guards.values())}
 
 
 def rank(c: Mapping[str, Any]) -> tuple[float, float, int]:
@@ -983,7 +988,7 @@ def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
     loop = Loop(unit, cfg["model"]).to(lab.run.dev)
     used = streams if not nod_only else {"NOD": streams["NOD"]}
     key = {"parents": parents["digest"], "T": origin["THINGS"]["sha256"], "N": origin["NOD"]["sha256"], "configuration": digest(cfg), "seed": seed, "training regime": [PARTS, NOD_PASSES, FREE, PATIENCE, CONFLICT_AT], "units": digest({k: digest(v.flatten().tolist()) for k, v in unit.state_dict().items()}),
-           "code": [sha256_file(Path(f)) for f in (training.__file__, network.__file__)] + [digest(inspect.getsource(f)) for f in (Stream, units, unroll, objective, play, judged, guarded, validate, rank, portions, woven, plan, fixed_chunks, conflict, by_dataset, dropped, train, copies, simple.Things, simple.Nod, simple.scores, simple.reduced)]}  # a change of the report keeps the trainings
+           "code": [sha256_file(Path(f)) for f in (training.__file__, network.__file__)] + [digest(inspect.getsource(f)) for f in (Stream, units, unroll, objective, play, judged, guarded, validate, guarded_against, rank, portions, woven, plan, fixed_chunks, conflict, by_dataset, dropped, train, copies, simple.Things, simple.Nod, simple.scores, simple.reduced)]}  # a change of the report keeps the trainings
     limit, count = (12, 2) if smoke else (0, None)
     one, two = (plan(used, cfg, count or cfg["train"]["epochs"][k], a, seed, limit) for k, a in (("E1", 1), ("E2", 0)))
     _log(f"steps per epoch: E1 {[len(e) for e in one]}, E2 {[len(e) for e in two]}")
