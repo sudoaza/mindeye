@@ -8,6 +8,7 @@ Both arms take all updates of the schedule at the same rates. The comparison aft
 from __future__ import annotations
 
 import copy
+import gc
 import inspect
 import json
 import time
@@ -424,6 +425,8 @@ def recovered(loop: Loop, s: Stream, clean: Held, arms: Arms, chosen: Mapping[st
         got = streams_.compared(values, [*pairs_of(values, arms, chosen), ("direct", "direct, before the disturbance"), *((n, "direct, before the disturbance") for n in arms)], boot)
         out[name] = {"tokens": res} | {k: {n: {m: q for m, q in v.items() if m.startswith(SHOWN)} for n, v in w.items()} for k, w in got.items()}
         _log(f"{s.name}, {name}: described")
+        del h, ready, values, got  # the disturbed copy of a data set is several GB; the next family starts without it
+        gc.collect()
     return out
 
 
@@ -468,10 +471,16 @@ def diffusion(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
     report = {"schema": "stage8_7_diffusion_v2", "zero_sealed_access": True, "outer_runs_read": False, "smoke": smoke, "arm": arm, "seed": seed, "parents": parents, "E1": sha256_file(parent), "recipe": recipe, "coverage": cover, "128 windows": first,
               "primary comparison": " - ".join(list(arms)[:2]), "chosen by the guards": chosen, "training": {n: {k: v for k, v in r.items() if k not in ("best", "last", "key", "random")} for n, r in runs.items()},
               "data": described(loop, held, arms, chosen, level, seed, boot)}
+    path = home / f"{arm}_s{seed}.json"
+    write_json(path, s710._json_safe(report))  # the report got itself killed for memory once; keep every finished part
     if level == "u":
-        report["recovery"] = {n: recovered(loop, s, held[n], arms, chosen, seed, boot) for n, s in streams.items()}
+        report["recovery"] = {}
+        for n, s in streams.items():  # `pop`: the held windows of a data set are freed before the next one is disturbed
+            report["recovery"][n] = recovered(loop, s, held.pop(n), arms, chosen, seed, boot)
+            write_json(path, s710._json_safe(report))
+            gc.collect()
     report["written"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    write_json(home / f"{arm}_s{seed}.json", s710._json_safe(report))
+    write_json(path, s710._json_safe(report))
     for n, v in report["data"].items():
         end = f"pairwise, {streams[n].d.primary}"
         _log(f"{n}: " + "; ".join(f"{k} {100 * q[end]['mean']:+.2f} [{100 * q[end]['low']:.2f}, {100 * q[end]['high']:.2f}]" for k, q in v["differences"].items() if end in q))
