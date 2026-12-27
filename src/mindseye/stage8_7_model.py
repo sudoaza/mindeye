@@ -331,12 +331,14 @@ class Loop(nn.Module):
 
     def level_u(self, u0: torch.Tensor, sources: Mapping[str, tuple[torch.Tensor, torch.Tensor]], present: torch.Tensor, note: torch.Tensor, start: torch.Tensor | None = None, path: list[torch.Tensor] | None = None) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, tuple[torch.Tensor, torch.Tensor]]:
         """`(u, native change, its RMS before the cap, context)`. `start` is the Gaussian start of a diffusion; without it the residual begins at zero."""
-        s = self.space
         with torch.autocast(u0.device.type, dtype=torch.bfloat16):
             ctx = self.u.context(sources, note[:, 1])
             r = self.u.correction(u0, ctx, note, self.cfg["U"]["steps"], start, path)
-        change, rms = limited(r.float() * s.u_residual, s.u_cap, present)
-        return u0 + change / s.u_scale, change, rms, ctx
+        return *self.moved_u(u0, r, present), ctx
+
+    def moved_u(self, u0: torch.Tensor, r: torch.Tensor, present: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        change, rms = limited(r.float() * self.space.u_residual, self.space.u_cap, present)
+        return u0 + change / self.space.u_scale, change, rms
 
     def level_d(self, anchor: torch.Tensor, sources: Mapping[str, tuple[torch.Tensor, torch.Tensor]], note: torch.Tensor, start: torch.Tensor | None = None, path: list[torch.Tensor] | None = None) -> tuple[torch.Tensor, tuple[torch.Tensor, torch.Tensor], tuple[torch.Tensor, torch.Tensor], tuple[torch.Tensor, torch.Tensor]]:
         """`(d, native changes, their RMS before the caps, context)`, global and spatial apart."""

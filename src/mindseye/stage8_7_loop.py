@@ -56,18 +56,22 @@ def epoch(table: Mapping[str, np.ndarray], use: np.ndarray, name: str, turn: int
     rows = use[table["phase"][use] == want[np.searchsorted(kinds, table["recording"][use])]]
     rows = rows[np.lexsort((table["end"][rows], table["recording"][rows]))]
     parts = np.split(rows, np.flatnonzero(np.diff(table["recording"][rows])) + 1)
+    weight = np.zeros(len(table["end"]))
+    weight[rows] = task_weights(table, rows, per_image)
+    chunks = lanes(parts, *size, rng)
+    values = np.where(chunks >= 0, weight[np.maximum(chunks, 0)], 0.0)
+    return [Chunk(name, c, v, float(values.sum() / len(chunks)), k == 0) for k, (c, v) in enumerate(zip(chunks, values))]
+
+
+def task_weights(table: Mapping[str, np.ndarray], rows: np.ndarray, per_image: bool) -> np.ndarray:
+    """One weight per update of a pass: a presentation counts once (with `per_image` an image), participants count alike, and an update without a target nothing."""
     on = table["scored"][rows]
     w = presentation_weights(np.where(on, table["presentation"][rows], -1))
     if per_image:
         w = np.where(on, w / np.maximum(_presentations(table["image"][rows], table["presentation"][rows], on), 1), 0.0)
     people, who = np.unique(table["person"][rows], return_inverse=True)
     total = np.bincount(who, w, len(people))
-    w = w * np.divide(total.sum() / len(people), total, out=np.zeros(len(people)), where=total > 0)[who]
-    weight = np.zeros(len(table["end"]))
-    weight[rows] = w
-    chunks = lanes(parts, *size, rng)
-    values = np.where(chunks >= 0, weight[np.maximum(chunks, 0)], 0.0)
-    return [Chunk(name, c, v, float(values.sum() / len(chunks)), k == 0) for k, (c, v) in enumerate(zip(chunks, values))]
+    return w * np.divide(total.sum() / len(people), total, out=np.zeros(len(people)), where=total > 0)[who]
 
 
 def _presentations(image: np.ndarray, presentation: np.ndarray, on: np.ndarray) -> np.ndarray:
@@ -391,4 +395,4 @@ def restore(module: nn.Module, saved: Mapping[str, torch.Tensor]) -> None:
 
 
 __all__ = ["Chunk", "Disturbed", "Exposure", "FIXATION", "Follower", "Gradients", "UNKNOWN", "alternate", "change_loss", "class_weights", "epoch", "load_snapshot", "random_state", "rank_among",
-           "restore", "same_image", "save_snapshot", "schedule_digest", "set_random_state"]
+           "restore", "same_image", "save_snapshot", "schedule_digest", "set_random_state", "task_weights"]

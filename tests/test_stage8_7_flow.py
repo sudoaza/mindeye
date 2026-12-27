@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import torch
 
-from mindseye.stage8_7_flow import apart, bridge, levels_of_noise, noise, target_of
+from mindseye.stage8_7_flow import apart, balanced, bridge, coverage, levels_of_noise, noise, target_of
 from mindseye.stage8_7_model import Loop
 from test_stage8_7_loop import CFG, space
 
@@ -94,3 +94,69 @@ def test_windows_do_not_overlap_and_all_updates_come_in_turn():
         assert t["scored"][rows].all()
         seen += rows.tolist()
     assert sorted(seen) == np.flatnonzero(t["scored"]).tolist()
+
+
+def table(recordings=3, n=40, phases=(0, 5)):
+    parts = [{"recording": np.full(n, rec), "phase": np.full(n, p), "end": 500 + p + 100 * np.arange(n), "scored": np.arange(n) % 7 > 0, "person": np.full(n, rec % 2),
+              "presentation": 100 * rec + np.arange(n) // 6, "image": (100 * rec + np.arange(n) // 6) % 150} for rec in range(recordings) for p in phases]
+    return {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
+
+
+def gradients(terms, most=2.0):
+    p = [torch.nn.Parameter(torch.zeros(2)), torch.nn.Parameter(torch.zeros(1))]
+    told = balanced({k: (torch.cat(p) * torch.tensor(v)).sum() for k, v in terms.items()}, p, ("recovery", "bridge"), most)
+    return torch.cat([q.grad for q in p]).tolist(), told
+
+
+def test_the_task_gradient_is_limited_by_what_restores_the_tokens():
+    g, told = gradients({"task": [30.0, 0.0, 40.0], "recovery": [0.0, 1.0, 0.0], "bridge": [0.0, 2.0, 0.0], "keep": [0.5, 0.0, 0.0]})
+    assert told["scale of the task"] == pytest.approx(2 * 3 / 50) and told["norm, restoration"] == pytest.approx(3) and told["norm, task"] == pytest.approx(50)
+    assert g == pytest.approx([30 * 0.12 + 0.5, 3.0, 40 * 0.12])  # only the task is scaled
+    g, told = gradients({"task": [1.0, 0.0, 0.0], "recovery": [0.0, 3.0, 0.0]})  # below the limit nothing changes; the control has no bridge
+    assert told["scale of the task"] == 1 and g == [1.0, 3.0, 0.0]
+
+
+@pytest.mark.parametrize("terms", [{"task": [3.0, 0.0, 4.0], "keep": [0.0, 1.0, 0.0]}, {"task": [3.0, 0.0, 4.0], "recovery": [0.0, 0.0, 0.0], "keep": [0.0, 1.0, 0.0]}])
+def test_without_a_restoring_gradient_the_task_stays(terms):
+    g, told = gradients(terms)
+    assert g == [3.0, 1.0, 4.0] and told["scale of the task"] == 1
+
+
+def test_zero_and_conflicting_gradients():
+    g, told = gradients({"task": [0.0, 0.0, 0.0], "recovery": [0.0, 2.0, 0.0]})
+    assert g == [0.0, 2.0, 0.0] and told["scale of the task"] == 1
+    g, told = gradients({"task": [-10.0, 0.0, 0.0], "recovery": [1.0, 0.0, 0.0]})  # opposite: reported, not projected
+    assert g == pytest.approx([-1.0, 0.0, 0.0]) and told["cosine, task and restoration"] == pytest.approx(-1) and told["scale of the task"] == pytest.approx(0.2)
+    with pytest.raises(FloatingPointError):
+        gradients({"task": [float("nan"), 0.0, 0.0]})
+
+
+def test_coverage_counts_unique_eeg_and_refuses_overlap_in_a_pass():
+    t = table()
+    use = np.arange(len(t["end"]))
+    passes = [apart(t, use, k, 33, (0, 5)) for k in range(2)]
+    c = coverage(t, use, passes)
+    assert c["smallest distance within a pass, ms"] >= 500 and c["windows read"] == c["different windows"] == sum(map(len, passes))
+    assert c["different seconds of EEG, mean per pass"] == pytest.approx(np.mean([len(p) for p in passes]) / 2)  # disjoint: half a second each
+    assert c["different seconds of EEG, all passes"] < c["seconds of EEG read, with repetitions"]
+    with pytest.raises(ValueError):
+        coverage(t, use, [np.concatenate(passes)])
+
+
+def test_the_plan_of_f_is_disjoint_complete_and_balanced():
+    import sys
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import stage8_7_diffusion as f
+
+    streams = {n: SimpleNamespace(name=n, table=(t := table(6, 1200)), fit=np.arange(len(t["end"]))) for n in ("THINGS", "NOD")}
+    blocks, told = f.planned(streams, {"stream": {"train_phases_ms": [0, 5]}}, 33)
+    assert len(blocks) == f.SCHEDULE["blocks"] and all(told[n]["smallest distance within a pass, ms"] >= 500 for n in streams)
+    first = np.concatenate([r for n, r, _ in blocks[0] if n == "NOD"])
+    assert np.isin(apart(streams["NOD"].table, streams["NOD"].fit, 0, 33, (0, 5)), first).all()  # no window of a pass is dropped
+    for n in streams:
+        w = [x for name, _, x in blocks[0] if name == n]
+        assert np.mean([x.sum() for x in w]) == pytest.approx(1, rel=1e-5) and max(map(len, w)) <= f.SCHEDULE["batch"]
+    assert [len(b) for b in f.planned(streams, {"stream": {"train_phases_ms": [0, 5]}}, 33, 2)[0]] == [4, 4]

@@ -11,7 +11,7 @@ import torch
 import torch.nn.functional as F
 
 from mindseye.stage8_7_model import Corrector, Space
-from mindseye.stage8_7_stream import TICK
+from mindseye.stage8_7_stream import TICK, union
 from mindseye.stage8_stream import WINDOW
 
 LEVELS = {"u": (63, 768), "d": (16, 768)}
@@ -25,6 +25,51 @@ def apart(table: Mapping[str, np.ndarray], use: np.ndarray, turn: int, seed: int
     phase = np.array([np.random.default_rng([seed, 96, int(k)]).permutation(list(phases))[turn // APART % len(phases)] for k in kinds])[at]
     tick = (table["end"][use] - table["phase"][use]) // TICK
     return use[(table["phase"][use] == phase) & (tick % APART == turn % APART) & table["scored"][use]]
+
+
+def coverage(table: Mapping[str, np.ndarray], use: np.ndarray, passes: Sequence[np.ndarray]) -> dict[str, Any]:
+    """What a schedule reads of one data set. An error if two windows of a pass share a sample; those of different passes do, because the offsets rotate."""
+    def seconds(rows: np.ndarray) -> float:
+        return sum(b - a for k in np.unique(table["recording"][rows]) for a, b in union([(int(e) - WINDOW, int(e)) for e in np.sort(table["end"][rows[table["recording"][rows] == k]])])) / 1000
+
+    gaps = []
+    for rows in passes:
+        rows = rows[np.lexsort((table["end"][rows], table["recording"][rows]))]
+        same = np.diff(table["recording"][rows]) == 0
+        gaps.append(int(np.diff(table["end"][rows])[same].min()) if same.any() else WINDOW)
+    if min(gaps) < WINDOW:
+        raise ValueError(f"two windows of a pass are only {min(gaps)} ms apart")
+    every = np.concatenate(passes)
+    return {"passes": len(passes), "windows read": len(every), "different windows": len(np.unique(every)), "share of the scored fit windows": len(np.unique(every)) / int(table["scored"][use].sum()),
+            "smallest distance within a pass, ms": min(gaps), "different seconds of EEG, mean per pass": float(np.mean([seconds(r) for r in passes])), "different seconds of EEG, all passes": seconds(np.unique(every)),
+            "seconds of EEG read, with repetitions": len(every) * WINDOW / 1000, "different images": len(np.unique(table["image"][every]))}
+
+
+def balanced(terms: Mapping[str, torch.Tensor], params: Sequence[torch.nn.Parameter], restoring: Sequence[str], most: float = 2.0) -> dict[str, float]:
+    """Writes the gradient of all terms into `params`, with that of the task at most `most` times as long as that of the restoring terms together (plan, 6.1).
+    Without a restoring term, or if one of the two gradients is zero, the task stays as it is and only the usual clipping follows. No gradient is projected."""
+    parts = {"task": [terms["task"]] if "task" in terms else [], "restoration": [v for k, v in terms.items() if k in restoring], "other": [v for k, v in terms.items() if k != "task" and k not in restoring]}
+    if unknown := {k for k, v in terms.items() if not torch.isfinite(v)}:
+        raise FloatingPointError(f"not finite: {unknown}")
+    flat = {}
+    for k, v in parts.items():
+        loss = sum(v) if v else None
+        if loss is not None and loss.requires_grad:
+            got = torch.autograd.grad(loss, params, retain_graph=True, allow_unused=True)
+            flat[k] = torch.cat([(torch.zeros_like(p) if g is None else g).flatten().float() for g, p in zip(got, params)])
+    if not flat:
+        return {}
+    t, r = flat.get("task"), flat.get("restoration")
+    scale = torch.ones((), device=params[0].device)
+    if t is not None and r is not None:
+        a, b = t.norm(), r.norm()
+        scale = torch.where((a > 0) & (b > 0), (most * b / a.clamp(min=1e-30)).clamp(max=1.0), 1.0)
+    whole = sum(v * scale if k == "task" else v for k, v in flat.items())
+    for p, g in zip(params, whole.split([p.numel() for p in params])):
+        p.grad = g.view_as(p).to(p.dtype).clone()
+    out = {f"norm, {k}": v.norm() for k, v in flat.items()} | {"norm, sum": whole.norm(), "scale of the task": scale}
+    out |= {f"cosine, {a} and {b}": F.cosine_similarity(flat[a], flat[b], dim=0) for a, b in (("task", "restoration"), ("task", "other"), ("restoration", "other")) if a in flat and b in flat}
+    return dict(zip(out, torch.stack(list(out.values())).tolist()))
 
 
 def noise(level: str, use: int, name: str, recording: np.ndarray, end: np.ndarray, seed: int, draw: int) -> torch.Tensor:
@@ -60,4 +105,4 @@ def by_noise(error: torch.Tensor, s: torch.Tensor) -> dict[str, Any]:
     return {k: float(error[m].mean()) for k, m in edge.items() if m.any()}
 
 
-__all__ = ["APART", "BRIDGE", "LEVELS", "ROLLOUT", "apart", "bridge", "by_noise", "levels_of_noise", "noise", "target_of"]
+__all__ = ["APART", "BRIDGE", "LEVELS", "ROLLOUT", "apart", "balanced", "bridge", "by_noise", "coverage", "levels_of_noise", "noise", "target_of"]

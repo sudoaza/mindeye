@@ -2,6 +2,7 @@
 
 Everything else is frozen and no state is read. Each arm has a control with the same weights at the start, the same windows, corruption, dropout seeds, number of updates and rates;
 it starts its residual at zero and has no bridge loss. A gain of both over the direct prediction is training, only the difference between them is diffusion.
+Both arms take all updates of the schedule at the same rates. The comparison after the last update is the primary one and is fixed before any training.
 """
 
 from __future__ import annotations
@@ -20,23 +21,27 @@ import stage8_7_recurrent as streams_
 import numpy as np
 import torch
 import torch.nn.functional as F
-from stage8_7_recurrent import FREE, GALLERY, PATIENCE, RATES, Stream, _log, guarded_against, judged, opened, portions, rank, tested, woven
+from stage8_7_recurrent import GALLERY, RATES, Stream, _log, guarded_against, judged, opened, portions, rank, woven
 
 import mindseye.stage8_7_flow as flow
 import mindseye.stage8_7_model as network
 from mindseye.cache import digest, sha256_file, write_json
-from mindseye.stage7_10_spatial import spatial_to_dct15
-from mindseye.stage8_6_training import GroupSchedule
+from mindseye.stage8_6_training import CLIP, GroupSchedule
 from mindseye.stage8_7_eval import elsewhere
-from mindseye.stage8_7_loop import Disturbed, Follower, Gradients, load_snapshot, restore, save_snapshot
+from mindseye.stage8_7_loop import Disturbed, Gradients, load_snapshot, restore, save_snapshot, task_weights
 from mindseye.stage8_7_model import Loop, Space, evidence
 from mindseye.stage8_7_train import gallery, task_loss
 from mindseye.stage8_stream import WINDOW
 
-BATCH, HALVES, EPOCHS, ROUNDS = 128, 2, 6, 12  # a round: half of the THINGS recordings at one offset, and as many batches of NOD; an epoch: 12 rounds, about 1,000 updates
+# A pass has one offset per recording: all of NOD and a third of the THINGS recordings, about 28 batches each. None of its windows share a sample. The next pass has other offsets.
+# A block is what lies between two validations, about 1,000 updates. The plan has 3 epochs for U and 4 for D and defines none for windows without overlap: this is a deviation with a version.
+SCHEDULE = {"version": "f_v2", "batch": 128, "blocks": 6, "passes per block": 18, "THINGS parts": 3, "warmup": 0.05, "after the warmup": "constant rate, no plateau rule, no early stop", "disturbance": "drawn again per block, only mild in the first"}
 WEIGHT = {"d": {"bridge": 0.10, "keep": 0.05}, "u": {"bridge": 0.05, "keep": 0.05, "recovery": 0.10}}
-OVERFIT = {"windows": 128, "updates": 400}
+OVERFIT = {"windows": 128, "updates": 400, "lr": 3e-4}
 SHOWN = ("pairwise", "4x4", "switch")
+RESTORING = {"u": ("recovery", "bridge"), "d": ()}  # what limits the gradient of the task, and by how much
+MOST = 2.0
+DRAWS = range(100, 108)  # of the report; the validations use draw 0
 
 
 # ---------------------------------------------------------------------------
@@ -70,11 +75,12 @@ def drawn(s: Stream, rows: np.ndarray, level: str, use: int, seed: int, draw: in
     return flow.noise(level, use, s.name, s.table["recording"][rows], s.table["end"][rows], seed, draw).to(s.dev, non_blocking=True)
 
 
-def losses(loop: Loop, s: Stream, rows: np.ndarray, o: Mapping[str, torch.Tensor], level: str, noisy: bool, seed: int, draw: int, key: Sequence[int]) -> tuple[dict[str, torch.Tensor], dict[str, Any]]:
-    """The losses of the plan, 6.1, for one level alone. Only a diffusion has the bridge."""
+def losses(loop: Loop, s: Stream, rows: np.ndarray, o: Mapping[str, torch.Tensor], level: str, noisy: bool, seed: int, draw: int, key: Sequence[int], weight: np.ndarray | None = None) -> tuple[dict[str, torch.Tensor], dict[str, Any]]:
+    """The losses of the plan, 6.1, for one level alone. Only a diffusion has the bridge. `weight` already contains the mean weight of a step; without it every row counts the same."""
     space, image = loop.space, torch.as_tensor(s.table["image"][rows], device=s.dev)
     out = solve(loop, s, rows, o, level, drawn(s, rows, level, flow.ROLLOUT, seed, draw) if noisy else None)
-    terms = {"task": sum(task_loss(*space.unpack(out["d"]), image, gallery(image, s.d.pool, GALLERY, key), s.d.targets, s.d.energy, torch.ones(len(rows), device=s.dev)).values())}
+    terms = {"task": sum(task_loss(*space.unpack(out["d"]), image, gallery(image, s.d.pool, GALLERY, key), s.d.targets, s.d.energy,
+                                       torch.full((len(rows),), 1 / len(rows), device=s.dev) if weight is None else torch.as_tensor(weight, device=s.dev), 1.0).values())}
     on = ~o["off"]
     if on.any():
         terms["keep"] = WEIGHT[level]["keep"] * out["keep"][on].mean()
@@ -101,22 +107,28 @@ def losses(loop: Loop, s: Stream, rows: np.ndarray, o: Mapping[str, torch.Tensor
 # ---------------------------------------------------------------------------
 
 
-def planned(streams: Mapping[str, Stream], cfg: Mapping[str, Any], seed: int, epochs: int, limit: int = 0) -> list[list[tuple[str, np.ndarray]]]:
-    """Batches of windows that share no sample within a pass. THINGS gives half of its recordings per round, NOD the number of whole passes that comes closest to as many batches."""
-    phases, things, nod, out, turn = cfg["stream"]["train_phases_ms"], streams["THINGS"], streams["NOD"], [], 0
-    halves = portions(things.table, things.fit, HALVES, seed) if not limit else [things.fit] * HALVES
+Batch = tuple[str, np.ndarray, np.ndarray]  # data set, rows, weights of the task
 
-    def batches(s: Stream, use: np.ndarray, k: int) -> list[tuple[str, np.ndarray]]:
-        rows = np.random.default_rng([seed, 92, len(s.name), k]).permutation(flow.apart(s.table, use, k, seed, phases))
-        return [(s.name, np.sort(rows[a : a + BATCH])) for a in range(0, len(rows) - BATCH + 1, BATCH)]
 
-    for e in range(epochs * (1 if limit else ROUNDS)):
-        a = batches(things, halves[e % HALVES], e // HALVES)
-        passes = max(1, round(len(a) / len(batches(nod, nod.fit, turn))))
-        b = [c for k in range(turn, turn + passes) for c in batches(nod, nod.fit, k)]
-        turn += passes
-        out.append(woven(a, b)[:limit] if limit else woven(a, b))
-    return out if limit else [sum(out[k : k + ROUNDS], []) for k in range(0, len(out), ROUNDS)]
+def planned(streams: Mapping[str, Stream], cfg: Mapping[str, Any], seed: int, limit: int = 0) -> tuple[list[list[Batch]], dict[str, Any]]:
+    """The batches of every block, and what they read of the EEG. No window is left out: a pass is cut into nearly equal batches."""
+    phases, things, nod = cfg["stream"]["train_phases_ms"], streams["THINGS"], streams["NOD"]
+    parts = portions(things.table, things.fit, SCHEDULE["THINGS parts"], seed) if not limit else [things.fit] * SCHEDULE["THINGS parts"]
+    read: dict[str, list[np.ndarray]] = {n: [] for n in streams}
+
+    def batches(s: Stream, use: np.ndarray, turn: int) -> list[Batch]:
+        rows = np.random.default_rng([seed, 92, len(s.name), turn]).permutation(flow.apart(s.table, use, turn, seed, phases))
+        w, count = task_weights(s.table, rows, per_image=s.name == "THINGS"), -(-len(rows) // SCHEDULE["batch"])
+        out = [(s.name, rows[k], (w[k] * count / w.sum()).astype(np.float32)) for k in np.array_split(np.arange(len(rows)), count)]
+        out = out[:limit] if limit else out
+        read[s.name].append(np.concatenate([b[1] for b in out]))
+        return out
+
+    blocks: list[list[Batch]] = []
+    for b in range(2 if limit else SCHEDULE["blocks"]):
+        passes = range(b * SCHEDULE["passes per block"], (b + 1) * SCHEDULE["passes per block"])[: 1 if limit else None]
+        blocks.append([x for k in passes for x in woven(batches(things, parts[k % len(parts)], k // len(parts)), batches(nod, nod.fit, k))])
+    return blocks, {n: flow.coverage(s.table, s.fit, read[n]) | {"batches": sum(x[0] == n for b in blocks for x in b)} for n, s in streams.items()}
 
 
 class Held:
@@ -129,28 +141,35 @@ class Held:
         self.groups = s.d.groups(self.rows)
         self.direct = self.o["direct"].float()
 
-    def part(self, k: Any, donor: np.ndarray | None = None) -> dict[str, torch.Tensor]:
-        """`donor`: the condition of another window behind the own anchor."""
+    def part(self, k: Any, donor: np.ndarray | None = None, level: str = "d") -> dict[str, torch.Tensor]:
+        """`donor`: the condition of another window behind the own anchor. The anchor of U is the EEG tokens themselves, so only its raw patches and scores are exchanged."""
         o = {n: v[k] for n, v in self.o.items()}
         if donor is not None:
             at = torch.as_tensor(donor[k])
-            o |= {n: self.o[n][at] for n in ("u", "raw", "present", "note")}
+            o |= {n: self.o[n][at] for n in (("raw", "note") if level == "u" else ("u", "raw", "present", "note"))}
         return {n: v.to(self.s.dev).float() if v.is_floating_point() else v.to(self.s.dev) for n, v in o.items()}
 
     @torch.no_grad()
     def play(self, loop: Loop, level: str, seed: int, draw: int | None, donor: np.ndarray | None = None, steps: bool = False) -> dict[str, Any]:
-        """Outputs for all rows. `draw` None starts at zero. `steps`: also the output if the endpoint of every step were the last one."""
+        """Outputs for all rows. `draw` None starts at zero. `steps`: also the output if the endpoint of an earlier step were the last one."""
         loop.eval()
         parts: list[dict[str, Any]] = []
         for k in s85._slices(len(self.rows), 512):
-            o, path = self.part(k, donor), [] if steps else None
+            o, path = self.part(k, donor, level), [] if steps else None
             r = solve(loop, self.s, self.rows[k], o, level, None if draw is None else drawn(self.s, self.rows[k], level, flow.ROLLOUT, seed, draw), path)
             got = {"d": r["d"].half().cpu(), "keep": r["keep"].float().cpu()} | {f"cap {n}": v.float().cpu() for n, v in r["caps"].items()}
             if level == "u":
                 miss = lambda u: ((u - o["clean"]) * loop.space.u_scale / loop.space.u_residual).square().mean(2)  # noqa: B023, E731
-                got |= {n: ((miss(u) * o["present"]).sum(1) / o["present"].sum(1).clamp(min=1)).cpu() for n, u in (("error before", o["u"]), ("error after", r["u"]))}
-            if steps and level == "d":
-                got |= {f"after step {j + 1}": loop.moved_d(o["direct"], end)[0].half().cpu() for j, end in enumerate(path)}
+                error = lambda u: ((miss(u) * o["present"]).sum(1) / o["present"].sum(1).clamp(min=1)).cpu()  # noqa: B023, E731
+                got |= {"error before": error(o["u"]), "error after": error(r["u"])}
+            for j, end in enumerate((path or [])[:-1]):
+                if level == "d":
+                    d = loop.moved_d(o["direct"], end)[0]
+                else:
+                    u = loop.moved_u(o["u"], end, o["present"])[0]
+                    d = loop.space.pack(*self.s.ask(self.rows[k], "read", loop.tokens(u, o["present"])))
+                    got[f"error after step {j + 1}"] = error(u)
+                got[f"after step {j + 1}"] = d.half().cpu()
             parts.append(got)
         return {n: torch.cat([p[n] for p in parts]) for n in parts[0]}
 
@@ -177,22 +196,23 @@ def groups_of(loop: Loop, level: str) -> dict[str, Any]:
     return {k: v for k, v in loop.groups("deterministic").items() if k.split()[0] == level}
 
 
-def fit(path: Path, loop: Loop, streams: Mapping[str, Stream], held: Mapping[str, Held], plan: Sequence[Sequence[tuple[str, np.ndarray]]], level: str, noisy: bool, seed: int, key: Mapping[str, Any], follow: Sequence[Mapping[str, str]] | None = None) -> dict[str, Any]:
-    """One arm, with the selection and the stopping rule of E. An interruption continues with the last complete epoch, which takes minutes."""
-    dev, groups = next(iter(streams.values())).dev, groups_of(loop, level)
+def fit(path: Path, loop: Loop, streams: Mapping[str, Stream], held: Mapping[str, Held], plan: Sequence[Sequence[Batch]], level: str, noisy: bool, seed: int, key: Mapping[str, Any]) -> dict[str, Any]:
+    """One arm through the whole plan. The best guarded block is kept beside the last one, and block 0 can be the best. An interruption continues with the last complete block, which takes minutes."""
+    groups = groups_of(loop, level)
     rates = {level: streams["NOD"].inv.cfg["peak_lr"][RATES[level]]["EF"]}
     for p in loop.parameters():
         p.requires_grad_(False)
-    schedule = GroupSchedule(groups, rates) if follow is None else Follower(groups, rates, follow)
+    schedule = GroupSchedule(groups, rates)
     schedule.unlock(list(schedule.state), sum(map(len, plan)))
-    mine, watch = digest(dict(key) | {"level": level, "noisy": noisy, "follow": follow, "plan": digest([[n, digest(r.tolist())] for e in plan for n, r in e])}), Gradients(groups)
+    params = [p for v in groups.values() for p in v]
+    mine, watch = digest(dict(key) | {"level": level, "noisy": noisy, "rates": rates, "plan": digest([[n, digest(r.tolist()), digest(w.tolist())] for e in plan for n, r, w in e])}), Gradients(groups)
     weights = lambda: {k: v.detach().cpu().clone() for k, v in loop.state_dict().items()}  # noqa: E731
-    done, live, last = path.with_suffix(".pt"), path.with_name(f"{path.name}.latest.pt"), len(plan) if follow is None else len(follow)
+    done, live = path.with_suffix(".pt"), path.with_name(f"{path.name}.latest.pt")
     if (r := load_snapshot(done, mine)) is not None:
         return r
     saved = load_snapshot(live, mine)
     if saved is None:
-        run = {"epoch": 0, "total": 0, "stale": 0, "seconds": 0.0, "checks": [validated(loop, held, level, noisy, seed) | {"epoch": 0, "acceptable": True}]}
+        run = {"block": 0, "total": 0, "seconds": 0.0, "checks": [validated(loop, held, level, noisy, seed) | {"epoch": 0, "acceptable": True}]}
         best = {"weights": weights(), "epoch": 0}
     else:
         restore(loop, saved["model"])
@@ -200,98 +220,167 @@ def fit(path: Path, loop: Loop, streams: Mapping[str, Stream], held: Mapping[str
         watch.load_state_dict(saved["gradients"])
         run, best = saved["run"], saved["best"]
     t0 = time.time() - run["seconds"]
-    for e in range(run["epoch"], last):
-        if run["stale"] >= PATIENCE and follow is None:
-            break
+    for e in range(run["block"], len(plan)):
         sums: dict[str, list[float]] = {}
         errors: dict[str, list[tuple[torch.Tensor, torch.Tensor]]] = {}
+        balance: dict[str, dict[str, list[float]]] = {n: {} for n in streams}
         loop.eval()
-        for k, (name, rows) in enumerate(plan[e]):
+        for k, (name, rows, weight) in enumerate(plan[e]):
             s = streams[name]
             o = seen(loop, s, rows, e, clean=level == "u")
             getattr(loop, level).train()
             torch.manual_seed(int(np.random.default_rng([seed, e, k]).integers(2**62)))
-            terms, more = losses(loop, s, rows, o, level, noisy, seed, e, (seed, e, k))
-            loss = sum(terms.values())
-            if not torch.isfinite(loss):
-                raise FloatingPointError(f"{path.name}, epoch {e + 1}, step {k}: {terms}; {name} rows {rows[:20].tolist()}")
+            terms, more = losses(loop, s, rows, o, level, noisy, seed, e, (seed, e, k), weight)
             watch.measure(run["total"], terms)
             if watch.due(run["total"]):
                 watch.log[-1]["dataset"] = name
-            loss.backward()
+            for n, v in flow.balanced(terms, params, RESTORING[level], MOST).items():
+                balance[name].setdefault(n, []).append(v)
             watch.stepped(schedule.step())
             run["total"] += 1
             for n, v in terms.items():
                 sums.setdefault(f"{name}, {n}", []).append(float(v.detach()))
             if more:
                 errors.setdefault(name, []).append(more["error by noise"])
-        now = validated(loop, held, level, noisy, seed) | {"epoch": e + 1, "updates": len(plan[e]), "loss": {n: float(np.mean(v)) for n, v in sums.items()},
+        told = {n: {k: {"steps": len(v), "mean": float(np.mean(v)), "quantiles 5 50 95": np.quantile(v, (0.05, 0.5, 0.95)).tolist()} for k, v in q.items()} | {"share of steps with a limited task": float(np.mean(np.array(q["scale of the task"]) < 1))} for n, q in balance.items()}
+        now = validated(loop, held, level, noisy, seed) | {"epoch": e + 1, "updates": run["total"], "loss": {n: float(np.mean(v)) for n, v in sums.items()}, "gradients of every step": told,
                                                            "bridge error by noise level": {n: flow.by_noise(*(torch.cat(q) for q in zip(*v))) for n, v in errors.items()}}
-        now["events"] = schedule.observe(now)
-        run["stale"] = 0 if e + 1 <= FREE or round(now["global"], 4) > max(round(c["global"], 4) for c in run["checks"]) else run["stale"] + 1
         if now["acceptable"] and rank(now) > max(rank(c) for c in run["checks"] if c["acceptable"]):
             best = {"weights": weights(), "epoch": e + 1}
         run["checks"].append(now)
-        run |= {"epoch": e + 1, "seconds": time.time() - t0}
+        run |= {"block": e + 1, "seconds": time.time() - t0}
         state = {"model": weights(), "schedule": schedule.state_dict(), "gradients": watch.state_dict(), "run": run, "best": best}
-        save_snapshot(path.with_name(f"{path.name}.epoch{e + 1}.pt"), mine, state)
+        save_snapshot(path.with_name(f"{path.name}.block{e + 1}.pt"), mine, state)
         save_snapshot(live, mine, state)
-        _log(f"{path.name}, epoch {e + 1}, {len(plan[e])} updates, {run['seconds']:.0f} s: " + ", ".join(f"{n} {100 * v:.2f}" for n, v in now.items() if "pairwise" in n and "minus" in n) + "; margins " + ", ".join(f"{n} {100 * g['margin']:+.2f}" for n, g in now["guards"].items()))
-    out = {"best": best["weights"], "used": best["epoch"], "checks": run["checks"], "seconds": run["seconds"], "updates": run["total"], "rates": schedule.state,
-           "gradients": watch.report() | {"by data set": streams_.by_dataset(watch.log)}}
+        _log(f"{path.name}, block {e + 1}, {run['total']} updates, {run['seconds']:.0f} s: " + ", ".join(f"{n} {100 * v:.2f}" for n, v in now.items() if "pairwise" in n and "minus" in n) + "; margins " + ", ".join(f"{n} {100 * g['margin']:+.2f}" for n, g in now["guards"].items())
+             + "; scale of the task " + ", ".join(f"{n} {q['scale of the task']['quantiles 5 50 95'][1]:.3f}" for n, q in told.items()))
+    out = {"best": best["weights"], "last": weights(), "used": best["epoch"], "checks": run["checks"], "seconds": run["seconds"], "updates": run["total"], "rates": rates, "gradients": watch.report() | {"by data set": streams_.by_dataset(watch.log)}}
     save_snapshot(done, mine, out)
     return load_snapshot(done, mine)
 
 
 def overfitted(loop: Loop, s: Stream, level: str, noisy: bool, seed: int) -> dict[str, Any]:
-    """Can the level learn 128 fixed windows of different images at all, and does it read their EEG? On a copy of the network, without dropout and corruption."""
-    own, t = copy.deepcopy(loop), s.table
+    """Can the level learn 128 fixed windows of different images at all? On copies of the network, without dropout. For U these are two questions with a training each:
+    does it learn to identify unchanged EEG, and does it undo a disturbance of the same windows while the unchanged copy beside it stays what it is?"""
+    t, roll = s.table, torch.arange(OVERFIT["windows"], device=s.dev).roll(1)
     rows = np.random.default_rng([seed, 91]).permutation(s.fit[t["scored"][s.fit]])
     _, first = np.unique(t["image"][rows], return_index=True)
-    rows = np.sort(rows[np.sort(first)[: OVERFIT["windows"]]])
-    for p in own.parameters():
-        p.requires_grad_(False)
-    params = [p for v in groups_of(own, level).values() for p in v]
-    for p in params:
-        p.requires_grad_(True)
-    own.eval()
-    o, image = seen(own, s, rows, None), torch.as_tensor(t["image"][rows], device=s.dev)
-    y = F.normalize(s.d.targets["glob"][image].float(), dim=1)
-    roll = torch.arange(len(rows), device=s.dev).roll(1)
+    rows = rows[np.sort(first)]
+    if level == "u":  # windows that a disturbance has really changed
+        rows = rows[:1024]
+        rows = rows[s.eeg(rows, 1)[2].cpu().numpy()]
+    rows = np.sort(rows[: OVERFIT["windows"]])
+    if len(rows) < OVERFIT["windows"]:
+        raise ValueError("too few windows for the check")
+
+    def learned(rows: np.ndarray, o: Mapping[str, torch.Tensor]) -> tuple[Loop, list[float]]:
+        own = copy.deepcopy(loop).eval()
+        for p in own.parameters():
+            p.requires_grad_(False)
+        params = [p for v in groups_of(own, level).values() for p in v]
+        for p in params:
+            p.requires_grad_(True)
+        adam, course = torch.optim.AdamW(params, lr=OVERFIT["lr"]), []
+        for k in range(OVERFIT["updates"]):
+            terms, _ = losses(own, s, rows, o, level, noisy, seed, k, (seed, 91, 0))
+            flow.balanced(terms, params, RESTORING[level], MOST)
+            torch.nn.utils.clip_grad_norm_(params, 1.0)
+            adam.step()
+            adam.zero_grad(set_to_none=True)
+            course.append(float(terms["task"].detach()))
+        return own, course
 
     @torch.no_grad()
-    def identified(other: bool, draw: int) -> float:
-        given = o | {k: o[k][roll] for k in ("u", "raw", "present", "note")} if other else o
-        g = F.normalize(own.space.unpack(solve(own, s, rows, given, level, drawn(s, rows, level, flow.ROLLOUT, seed, draw) if noisy else None)["d"])[0], dim=1) @ y.T
+    def out(own: Loop, o: Mapping[str, torch.Tensor]) -> dict[str, Any]:
+        return solve(own, s, rows, o, level, drawn(s, rows, level, flow.ROLLOUT, seed, 999) if noisy else None)
+
+    y = F.normalize(s.d.targets["glob"][torch.as_tensor(t["image"][rows], device=s.dev)].float(), dim=1)
+
+    def identified(d: torch.Tensor) -> float:
+        g = F.normalize(loop.space.unpack(d)[0], dim=1) @ y.T
         return float((g < g.diagonal()[:, None]).float().sum(1).mean() / (len(rows) - 1))
 
-    adam, first_loss, loss = torch.optim.AdamW(params, lr=3e-4), None, None
-    before = identified(False, 999)
-    for k in range(OVERFIT["updates"]):
-        terms, _ = losses(own, s, rows, o, level, noisy, seed, k, (seed, 91, 0))
-        loss = sum(terms.values())
-        first_loss = first_loss if first_loss is not None else float(terms["task"].detach())
-        loss.backward()
-        torch.nn.utils.clip_grad_norm_(params, 1.0)
-        adam.step()
-        adam.zero_grad(set_to_none=True)
-    return {"windows": len(rows), "updates": OVERFIT["updates"], "task loss before": first_loss, "task loss after": float(terms["task"].detach()), "pairwise before": before,
-            "pairwise after, noise not seen in training": identified(False, 999), "pairwise after, condition of another window behind the own anchor" if level == "d" else "pairwise after, EEG of another window": identified(True, 999)}
+    with torch.no_grad():
+        o = seen(loop, s, rows, None)
+    own, course = learned(rows, o)
+    res = {"windows": len(rows), "updates": OVERFIT["updates"], "task loss before": course[0], "task loss after": course[-1], "pairwise before": identified(o["direct"]), "pairwise after, noise not seen in training": identified(out(own, o)["d"]),
+           "pairwise after, condition of another window behind the own anchor" if level == "d" else "pairwise after, EEG of another window": identified(out(own, o | {k: o[k][roll] for k in ("u", "raw", "present", "note")})["d"])}
+    if level == "d":
+        return res
+    with torch.no_grad():
+        bad = seen(loop, s, rows, 1, clean=True)
+    both = {k: torch.cat([o[k], bad[k]]) for k in o}
+    own, _ = learned(np.concatenate([rows, rows]), both)
+    a, b = out(own, bad), out(own, o)
+    size = lambda u, given: float((((u - given["clean"]) * loop.space.u_scale / loop.space.u_residual).square().mean(2) * given["present"]).sum() / given["present"].sum())  # noqa: E731
+    before = size(bad["u"], bad)
+    return res | {"restoration": {"error left, share of the error before": size(a["u"], bad) / before, "error made on the unchanged copies, share of the same": size(b["u"], o) / before,
+                                  "pairwise, disturbed": {"before": identified(bad["direct"]), "after": identified(a["d"])}, "pairwise, unchanged": {"before": identified(o["direct"]), "after": identified(b["d"])}}}
 
 
 # ---------------------------------------------------------------------------
 # What came out
 # ---------------------------------------------------------------------------
 
+Arms = Mapping[str, tuple[Mapping[str, torch.Tensor], bool]]
 
-def described(loop: Loop, held: Mapping[str, Held], arms: Mapping[str, tuple[Mapping[str, torch.Tensor], bool]], level: str, seed: int, boot: int) -> dict[str, Any]:
+
+def averaged(scores: Sequence[Mapping[str, torch.Tensor]]) -> dict[str, torch.Tensor]:
+    return {k: torch.stack([s[k] for s in scores]).mean(0) for k in scores[0]}
+
+
+def outcome(loop: Loop, h: Held, level: str, seed: int, noisy: bool, name: str, donors: np.ndarray) -> tuple[dict[str, dict[str, torch.Tensor]], dict[str, Any]]:
+    """Scores of one arm on the rows of `h`: as it is, after an earlier step, with the condition of another window, against the image of another window, from other noise. A diffusion gets the mean of the scores of eight draws."""
+    ok, found, first, total, spread = np.flatnonzero(donors >= 0), {}, None, 0.0, []
+    part = {g: np.searchsorted(ok, np.intersect1d(v, ok)) for g, v in h.groups.items()}
+    mixed = np.where(donors >= 0, donors, np.arange(len(donors)))
+    numbers: dict[str, list[torch.Tensor]] = {}
+
+    def add(suffix: str, scores: Mapping[str, torch.Tensor]) -> None:
+        found.setdefault(name + suffix, []).append(scores)
+
+    draws = DRAWS if noisy else (None,)
+    for draw in draws:
+        o = h.play(loop, level, seed, draw, steps=True)
+        add("", h.score(loop, o["d"]))
+        for k, v in o.items():
+            if k.startswith("after step"):
+                add(f", {k}", h.score(loop, v))
+            elif v.ndim == 1:
+                numbers.setdefault(k, []).append(v)
+        add(", condition of another window", h.score(loop, h.play(loop, level, seed, draw, mixed)["d"]))
+        add(", whole EEG of another window", {k: v for k, v in judged(loop, h.s, h.rows, o["d"].to(h.s.dev), donors[ok], part, ok).items() if k.startswith("pairwise")})
+        d = o["d"].float()
+        first, total = d if first is None else first, total + d
+        spread.append(float((d - first).norm() / (first - h.direct).norm().clamp(min=1e-9)))
+    main = f"pairwise, {h.s.d.primary}"
+    notes = {"correction, share of the energy of the direct prediction": float(torch.stack(numbers["keep"]).mean())} | {f"{k[4:]}, share of capped rows": float((torch.stack(v) > 1).float().mean()) for k, v in numbers.items() if k.startswith("cap ")}
+    notes |= {f"{k[4:]}, quantiles 50 90 99 before the cap": np.quantile(torch.cat(v).numpy(), (0.5, 0.9, 0.99)).tolist() for k, v in numbers.items() if k.startswith("cap ")}
+    values = {k: averaged(v) for k, v in found.items()}
+    if noisy:
+        values[f"{name}, started at zero"] = h.score(loop, h.play(loop, level, seed, None)["d"])
+        values[f"{name}, mean of the draws"] = h.score(loop, total / len(draws))
+        each = [float(v[main].nanmean()) for v in found[name]]
+        notes |= {"noise": {"draws": len(draws), main: each, "standard deviation between draws": float(np.std(each, ddof=1)), "distance of two outputs, share of the correction": float(np.mean(spread[1:]))}}
+    if level == "u":
+        notes["errors"] = {k: torch.stack(v).mean(0) for k, v in numbers.items() if k.startswith("error")}
+    return values, notes
+
+
+def pairs_of(values: Mapping[str, Any], arms: Arms, chosen: Mapping[str, str]) -> list[tuple[str, str]]:
+    """The first two arms are the diffusion and its control after the last update: the primary comparison."""
+    main, control = list(arms)[:2]
+    out = [(main, control), tuple(chosen.values()), *((n, "direct") for n in values if n != "direct")]
+    out += [(n, a) for a in arms for n in values if n.startswith(f"{a}, ") and n not in arms] + [(a, b) for b in list(arms)[2:] for a in (main, control) if b not in chosen.values()]
+    return out + [(f"{main}, condition of another window", f"{control}, condition of another window")]
+
+
+def described(loop: Loop, held: Mapping[str, Held], arms: Arms, chosen: Mapping[str, str], level: str, seed: int, boot: int) -> dict[str, Any]:
     """The questions that a falling loss does not answer, on EEG that nothing was trained on."""
     out: dict[str, Any] = {}
-    main, control = list(arms)[:2]
     for name, h in held.items():
         t, values, notes = h.s.table, {"direct": h.score(loop, h.direct)}, {}
         donors = elsewhere(t["clock"][h.rows], t["end"][h.rows], t["image"][h.rows])[1]
-        ok = np.flatnonzero(donors >= 0)
         if level == "d":  # what the caps leave of a perfect correction: the ceiling of every arm
             image, best = torch.as_tensor(t["image"][h.rows]), []
             for k in s85._slices(len(h.rows), 512):
@@ -303,28 +392,15 @@ def described(loop: Loop, held: Mapping[str, Held], arms: Mapping[str, tuple[Map
             notes["exact target behind the caps"] = {f"{n}, quantiles 1 50 99 before the cap": np.quantile(v.float().numpy(), (0.01, 0.5, 0.99)).tolist() for n, v in zip(("global", "spatial"), over)}
         for n, (w, noisy) in arms.items():
             restore(loop, w)
-            o = h.play(loop, level, seed, 0 if noisy else None, steps=True)
-            values[n] = h.score(loop, o["d"])
-            notes[n] = {"correction, share of the energy of the direct prediction": float(o["keep"].mean())} | {f"{k[4:]}, share of capped rows": float((v > 1).float().mean()) for k, v in o.items() if k.startswith("cap ")}
-            notes[n] |= {f"{k[4:]}, quantiles 50 90 99 before the cap": np.quantile(v.numpy(), (0.5, 0.9, 0.99)).tolist() for k, v in o.items() if k.startswith("cap ")}
-            values |= {f"{n}, {k}": h.score(loop, v) for k, v in o.items() if k.startswith("after step")}
-            values[f"{n}, condition of another window"] = h.score(loop, h.play(loop, level, seed, 0 if noisy else None, np.where(donors >= 0, donors, np.arange(len(donors))))["d"])
-            part = {g: np.searchsorted(ok, np.intersect1d(v, ok)) for g, v in h.groups.items()}
-            values[f"{n}, whole EEG of another window"] = {k: v for k, v in judged(loop, h.s, h.rows, o["d"].to(h.s.dev), donors[ok], part, ok).items() if k.startswith("pairwise")}
-            if noisy:
-                values[f"{n}, started at zero"] = h.score(loop, h.play(loop, level, seed, None)["d"])
-                more = [o["d"], *(h.play(loop, level, seed, k)["d"] for k in (1, 2))]
-                values |= {f"{n}, noise {k}": h.score(loop, v) for k, v in enumerate(more) if k}
-                values[f"{n}, mean of three draws"] = h.score(loop, torch.stack([v.float() for v in more]).mean(0))
-                notes[n]["spread between draws, share of the correction"] = float((more[1].float() - more[0].float()).norm() / (more[0].float() - h.direct).norm().clamp(min=1e-9))
-        pairs = [(n, "direct") for n in values if n != "direct"] + [(main, control)] + [(n, main) for n in values if n.startswith(f"{main}, ")] + [(n, control) for n in values if n.startswith(f"{control}, ")]
-        if len(arms) == 4:
-            pairs.append(tuple(list(arms)[2:]))
-        out[name] = {"updates": len(h.rows), "notes": notes} | streams_.compared(values, pairs, boot)
+            more, notes[n] = outcome(loop, h, level, seed, noisy, n, donors)
+            notes[n].pop("errors", None)  # nothing is disturbed here
+            values |= more
+        out[name] = {"updates": len(h.rows), "notes": notes} | streams_.compared(values, pairs_of(values, arms, chosen), boot)
+        _log(f"{name}: described")
     return out
 
 
-def recovered(loop: Loop, s: Stream, arms: Mapping[str, tuple[Mapping[str, torch.Tensor], bool]], seed: int, boot: int) -> dict[str, Any]:
+def recovered(loop: Loop, s: Stream, clean: Held, arms: Arms, chosen: Mapping[str, str], seed: int, boot: int) -> dict[str, Any]:
     """F-U on inner EEG that was disturbed with another seed, and by a drift that no training had: how much of the change is undone, and what that is worth for identification."""
     t, rows, out = s.table, s.inner, {}
     first = {int(k): int(rows[i]) for k, i in zip(*np.unique(t["recording"][rows], return_index=True))}
@@ -336,25 +412,27 @@ def recovered(loop: Loop, s: Stream, arms: Mapping[str, tuple[Mapping[str, torch
         h, res = Held(loop, s, lambda k, _, ready=ready: ready[k]), {}
         off = h.o["off"].numpy()
         h.groups = {f"{g}, {n}": v[off[v] == y] for g, v in h.groups.items() for n, y in (("changed windows", True), ("unchanged windows", False))}
-        direct = h.score(loop, h.direct)
+        donors = elsewhere(t["clock"][h.rows], t["end"][h.rows], t["image"][h.rows])[1]
+        values = {"direct": h.score(loop, h.direct), "direct, before the disturbance": h.score(loop, clean.direct)}
         for n, (w, noisy) in arms.items():
             restore(loop, w)
-            o = h.play(loop, "u", seed, 0 if noisy else None)
-            a, b = o["error after"][off], o["error before"][off]
-            res[n] = {"changed windows": int(off.sum()), "error left, share of the error before": float(a.sum() / b.sum()), "median of that share": float((a / b.clamp(min=1e-9)).median()),
-                      "error made on unchanged windows, in units of the mean error of changed ones": float(o["error after"][~off].mean() / b.mean()) if (~off).any() else None}
-            now = h.score(loop, o["d"])
-            res[n]["identification minus direct from the same EEG"] = tested({"x": {k: now[k] - direct[k] for k in now if k.startswith(SHOWN)}}, boot)["x"]
-        out[name] = res
+            more, notes = outcome(loop, h, "u", seed, noisy, n, donors)
+            values |= more
+            b, errors = notes["errors"]["error before"], notes["errors"]
+            res[n] = {"changed windows": int(off.sum())} | {f"error left {k.removeprefix('error ')}, share of the error before": {"ratio of the means": float(v[off].sum() / b[off].sum()), "median of the ratios": float((v[off] / b[off].clamp(min=1e-9)).median())} for k, v in errors.items() if k != "error before"}
+            res[n]["error made on unchanged windows, in units of the mean error of changed ones"] = float(errors["error after"][~off].mean() / b[off].mean()) if (~off).any() else None
+        got = streams_.compared(values, [*pairs_of(values, arms, chosen), ("direct", "direct, before the disturbance"), *((n, "direct, before the disturbance") for n in arms)], boot)
+        out[name] = {"tokens": res} | {k: {n: {m: q for m, q in v.items() if m.startswith(SHOWN)} for n, v in w.items()} for k, w in got.items()}
+        _log(f"{s.name}, {name}: described")
     return out
 
 
 def diffusion(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int, arm: str, smoke: bool = False) -> dict[str, Any]:
     """`F-D` or `F-U` with its control. The head and the initial weights are those of the corrected E1."""
     level, cfg = {"F-D": "d", "F-U": "u"}[arm], inv.cfg
-    home = out / "recurrent" / ("smoke_f" if smoke else "f")
+    home, before = out / "recurrent" / f"{'smoke_' if smoke else ''}{SCHEDULE['version']}", out / "recurrent" / "mixed_v2_short"
     home.mkdir(parents=True, exist_ok=True)
-    parent = out / "recurrent" / "mixed_v2_short" / f"E1_s{seed}.pt"
+    parent = before / f"E1_s{seed}.pt"
     begin = opened(parent)["best"]
     streams, origin, parents = streams_.prepared(lab, inv, out, args, seed, smoke)
     loop = Loop(Space({k: begin[f"space.{k}"] for k in Space.NAMES}), cfg["model"]).to(lab.run.dev)
@@ -362,26 +440,36 @@ def diffusion(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
     for s in streams.values():
         s.disturbed.keep = 400  # the windows of a batch come from all recordings
     held = {n: Held(loop, s) for n, s in streams.items()}
-    plan = planned(streams, cfg, seed, 2 if smoke else EPOCHS, 12 if smoke else 0)
-    _log(f"{arm}: batches per epoch {[len(e) for e in plan]}, of NOD {[sum(n == 'NOD' for n, _ in e) for e in plan]}")
-    key = {"parents": parents["digest"], "E1": sha256_file(parent), "T": origin["THINGS"]["sha256"], "N": origin["NOD"]["sha256"], "configuration": digest(cfg), "seed": seed,
-           "code": [sha256_file(Path(f.__file__)) for f in (network, flow)] + [digest(inspect.getsource(f)) for f in (Stream, seen, solve, drawn, losses, planned, Held, validated, groups_of, fit)]}
+    plan, cover = planned(streams, cfg, seed, 12 if smoke else 0)
+    _log(f"{arm}: updates per block {[len(e) for e in plan]}, of NOD {[sum(b[0] == 'NOD' for b in e) for e in plan]}; " + json.dumps(cover))
+    recipe = {"schedule": SCHEDULE, "loss weights": WEIGHT[level], "restoring": RESTORING[level], "task at most": MOST, "clip": CLIP.get(level, 1.0), "rate": cfg["peak_lr"][RATES[level]]["EF"], "weight decay of matrices": 0.01, "gallery": GALLERY}
+    key = {"parents": parents["digest"], "E1": sha256_file(parent), "T": origin["THINGS"]["sha256"], "N": origin["NOD"]["sha256"], "configuration": digest(cfg), "seed": seed, "recipe": recipe,
+           "code": [sha256_file(Path(f.__file__)) for f in (network, flow)] + [digest(inspect.getsource(f)) for f in (Stream, Disturbed, GroupSchedule, task_weights, seen, solve, drawn, losses, planned, Held, validated, groups_of, fit)]}
     first = {n: {k: overfitted(loop, s, level, k == "diffusion", seed) for k in ("diffusion", "control")} for n, s in streams.items()}
     _log(f"{arm}, 128 windows: " + json.dumps(first))
-    removed = {n: 1 - (1 - v["diffusion"]["pairwise after, noise not seen in training"]) / max(1 - v["diffusion"]["pairwise before"], 1e-9) for n, v in first.items()}
-    if not smoke and min(removed.values()) < 1 / 3:  # of the pairwise errors; THINGS has few of them left on recordings that T was fitted on
-        raise RuntimeError(f"the level cannot even learn 128 windows, share of errors removed {removed}; look at the targets, the caps and the rates before a long training")
-    runs = {arm: fit(home / f"{arm}_s{seed}", loop, streams, held, plan, level, True, seed, key)}
-    restore(loop, begin)
-    runs[f"{arm} control"] = fit(home / f"{arm}_control_s{seed}", loop, streams, held, plan, level, False, seed, key, [c["events"] for c in runs[arm]["checks"][1:]])
-    arms = {n: (r["best"], "control" not in n) for n, r in runs.items()}
-    at = runs[arm]["used"] or max(runs[arm]["checks"][1:], key=lambda c: c["global"])["epoch"]
-    arms |= {f"{n}, epoch {at}": (opened(home / f"{n.replace(' ', '_')}_s{seed}.epoch{at}.pt")["model"], "control" not in n) for n in runs}
-    boot = cfg["given"]["seeds"]["bootstrap"]
-    report = {"schema": "stage8_7_diffusion_v1", "zero_sealed_access": True, "outer_runs_read": False, "smoke": smoke, "arm": arm, "seed": seed, "parents": parents, "E1": sha256_file(parent), "128 windows": first, "matched epoch": at,
-              "training": {n: {k: v for k, v in r.items() if k not in ("best", "key", "random")} for n, r in runs.items()}, "data": described(loop, held, arms, level, seed, boot)}
     if level == "u":
-        report["recovery"] = {n: recovered(loop, s, arms, seed, boot) for n, s in streams.items()}
+        failed = [f"{n}, {k}" for n, v in first.items() for k, q in v.items() if q["restoration"]["error left, share of the error before"] >= 1]
+    else:  # a third of the pairwise errors; THINGS has few of them left on recordings that T was fitted on
+        failed = [n for n, v in first.items() if (1 - v["diffusion"]["pairwise after, noise not seen in training"]) > 2 / 3 * (1 - v["diffusion"]["pairwise before"])]
+    if failed and not smoke:
+        raise RuntimeError(f"the level cannot even learn 128 windows: {failed}; look at the targets, the caps and the rates before a long training")
+    names = {arm: f"{arm}_s{seed}", f"{arm} control": f"{arm}_control_s{seed}"}
+    runs = {}
+    for n, file in names.items():
+        restore(loop, begin)
+        runs[n] = fit(home / file, loop, streams, held, plan, level, "control" not in n, seed, key)
+    last = len(plan)
+    arms = {f"{n}, block {last}": (r["last"], "control" not in n) for n, r in runs.items()}
+    chosen = {n: f"{n}, block {r['used']}" if r["used"] else "direct" for n, r in runs.items()}
+    arms |= {chosen[n]: (r["best"], "control" not in n) for n, r in runs.items() if r["used"] not in (0, last)}
+    if level == "u":  # its gain was seen on the same recordings, and it had overlapping windows, D behind it and more than twice the updates: a reference, not a matched arm
+        arms["U of E2 without history, epoch 6"] = (opened(before / f"E2_without_history_s{seed}.epoch6.pt")["model"], False)
+    boot = cfg["given"]["seeds"]["bootstrap"]
+    report = {"schema": "stage8_7_diffusion_v2", "zero_sealed_access": True, "outer_runs_read": False, "smoke": smoke, "arm": arm, "seed": seed, "parents": parents, "E1": sha256_file(parent), "recipe": recipe, "coverage": cover, "128 windows": first,
+              "primary comparison": " - ".join(list(arms)[:2]), "chosen by the guards": chosen, "training": {n: {k: v for k, v in r.items() if k not in ("best", "last", "key", "random")} for n, r in runs.items()},
+              "data": described(loop, held, arms, chosen, level, seed, boot)}
+    if level == "u":
+        report["recovery"] = {n: recovered(loop, s, held[n], arms, chosen, seed, boot) for n, s in streams.items()}
     report["written"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     write_json(home / f"{arm}_s{seed}.json", s710._json_safe(report))
     for n, v in report["data"].items():

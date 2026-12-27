@@ -1,4 +1,4 @@
-"""Probes after F-D: can the denoiser learn at all, and which level carries the gain of E2?"""
+"""Probes after F-D: can the denoiser learn at all, and which level carries the gain of E2? Runs with the F-D schedule of commit a2684bc."""
 import json, sys
 from pathlib import Path
 R = Path(__file__).resolve().parents[1]; sys.path[:0] = [str(R / "src"), str(R / "scripts")]
