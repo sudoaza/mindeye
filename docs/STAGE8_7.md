@@ -339,6 +339,20 @@ F-D and F-U are written, each with a deterministic control of identical initiali
 
 **F-D, pilot** (`diffusion_F-D_s33_pilot.json`, commit `3bf2729`): 405 updates per arm until the early stop, against 12,246 in E2. An epoch of windows without overlap was only 69 to 99 updates. Neither arm learned anything useful: at the matched epoch 1 F-D has +0.02 [-0.21, 0.25] late on NOD against direct and +0.02 [-0.02, 0.05] against its control. Later epochs fell to -1.00 and -1.46. The error of the bridge is the same at every noise level (0.39), so it had not learned to denoise. This says nothing about diffusion yet. An epoch now has 12 rounds with rotating offsets, about 1,000 updates.
 
+**F-D, full run** (`diffusion_F-D_s33.json`, commit `8c5d009`, seed 33): epochs of about 1,000 updates, early stop after 5 (5,240 updates per arm). Neither arm beat the direct prediction, so both select epoch 0. Points at the matched epoch 2, which is the best NOD late epoch of F-D on these same recordings:
+
+| | NOD late | NOD early | THINGS nearest | THINGS 4x4 aligned |
+|---|---|---|---|---|
+| F-D minus direct | -0.36 [-2.08, 1.29] | -1.06 [-2.77, 0.57] | +0.01 [-0.25, 0.28] | -0.30 [-0.35, -0.25] |
+| Control minus direct | -0.05 [-1.61, 1.53] | -0.18 [-1.81, 1.48] | -0.12 [-0.37, 0.13] | -0.30 [-0.35, -0.25] |
+| F-D minus control | -0.31 [-1.83, 1.17] | -0.88 [-2.37, 0.56] | +0.13 [-0.05, 0.33] | -0.01 [-0.03, 0.02] |
+
+- **Overfitting on NOD:** the training loss of the task falls from 2.54 to 1.45 (control 2.48 to 1.45), while NOD late on unseen recordings falls to -2.28 and -1.99.
+- **No denoising learned:** the error of the bridge stays at 0.39 at every noise level, also where most of the target is already in the input. The cause is being tested. Until it is known, this run is no evidence against diffusion.
+- **Steps and start:** no reliable gain across the denoising steps. A Gaussian start is not better than a zero start (NOD late -0.36 and -0.15 against direct).
+- **EEG:** on NOD the condition of another window gives -2.46 against direct, so the correction reads its condition. On THINGS exchanging it changes nothing measurable.
+- **Caps:** the spatial cap is reached by all rows, the global one by 83% on NOD and by none on THINGS.
+
 **The caps do not limit identification.** The exact target behind the caps identifies the image in more than 99.9% of the THINGS comparisons and gains 45 points on NOD. The exact target is itself 7 (global) and 44 (spatial) times above the caps on THINGS, so a correction that always reaches them is expected; those of E2 are about 2 to 3 times larger still. What is missing is the direction of the correction. This score uses the answer and is a ceiling, not a result.
 
 ## What each data set is for
