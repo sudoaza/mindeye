@@ -238,7 +238,8 @@ One uninterrupted 900 ms piece of EEG is changed and then cut into the five wind
 | Direct, held from 710 ms | | +1.25 [0.29, 2.19] |
 | **The five taps themselves, held from 100 ms before** | **+0.17 [-0.56, 0.90]** | **-0.03 [-1.00, 0.93]** |
 
-- **Late on NOD no rule is resolved above its own previous output.** The taps beat a direct prediction held from 710 ms, but the newest update adds nothing measurable to them. This is the comparison that E has to win.
+- **Late on NOD the chosen rule is not resolved above its own previous output**, and neither is any other rule that passed the early guard. Two rules that failed the guard are: the mean of 5 with +1.08 [0.42, 1.74] and EMA 0.75 with +0.58 [0.04, 1.13]. An earlier version of this report said that no rule is.
+- Replacing the newest 300 ms shows that the rules depend on this EEG. It does not show that the newest EEG adds something to a held prediction; that is the comparison in the table above, and the one that E has to win.
 - The gain over the held 710 ms prediction comes from sub-02, +2.16 [0.88, 3.48]; sub-01 has +0.35 [-1.00, 1.76].
 - Early the newest update matters: +1.93 [1.14, 2.72] over the output before.
 - On THINGS only 85 images have four earlier updates; these interventions decide nothing there.
@@ -263,6 +264,25 @@ One uninterrupted 900 ms piece of EEG is changed and then cut into the five wind
 |---|---|
 | NOD | five taps, the held 510 and 710 ms predictions, and its own output held from the update before |
 | THINGS | direct |
+
+## Phase E
+
+Training is running (seed 33, commit `2b2854c`). It continues unchanged; its results are exploratory because of two faults in the artificial disturbances, found in a review and measured on the real recordings.
+
+| | THINGS, 144 recordings | NOD, 29 runs |
+|---|---|---|
+| Share of the samples that are fit | 51% | 95% |
+| RMS of the whole recording against that of the fit samples, absolute difference per channel: median, 95%, largest | 17.8%, 25.7%, 40.3% | 0.6%, 2.9%, 14.6% |
+| Windows marked as disturbed, second pass | 51% | 59% |
+| Of these without any changed sample | 25% | 25% |
+
+- **Scale:** noise and artifacts are scaled with the RMS of the whole recording. In used recordings this includes inner intervals and the responses to reserved images. No image, label or window of them is used, only one number per channel. Whole held recordings are never read.
+- **Mark:** a disturbed span is marked as a whole, although a burst lasts 50 to 300 ms. A quarter of the marked windows are clean. They miss the term that protects clean input, and E2 gets a recovery target for unchanged input.
+- The correction changes the training, so it has its own branch, `stage8_7-e-v2`, and its own directory. It has not run.
+
+What E1 starts from: its first share of history is about 10% (0.75 x 0.5 x 0.27); the five taps give 55% (global) and 59% (spatial) to the past. NOD has no label of a change at the first update with a target, because the 375 ms before it are unknown. The gate may therefore learn to detect fixation and not a new image. The report shows the gate at this update separately.
+
+The selection of epochs guards late switching errors on NOD, not early ones. The report lists the early ones for every epoch and does not change the choice.
 
 ## What each data set is for
 

@@ -102,6 +102,29 @@ def test_every_row_is_answered_by_its_own_model():
                 torch.testing.assert_close(a[i : i + 1], b, atol=1e-4, rtol=1e-4)
 
 
+def test_gates_only_keeps_the_scores_and_reads_no_state(net):
+    x = signal()
+    old = x.clone()
+    old[:, :20] += 3  # only in the window of update 0
+    a, b = (r.unroll(net, Fake(v), np.arange(3)[:, None], State.empty(1, CPU), "deterministic", r.SILENT)[0] for v in (x, old))
+    far = (b["d"] - a["d"]).abs().amax((1, 2))
+    assert far[0] > 0.01 and far[2] < 1e-3  # update 1 still sees the direct prediction before it, through the head
+    plain = r.unroll(net, Fake(x), np.arange(3)[:, None], State.empty(1, CPU), "deterministic", GATES)[0]
+    torch.testing.assert_close(a["same"], plain["same"])
+    assert (a["d"] - plain["d"]).abs().max() > 1e-4  # `p_same` of the head and not 0.5
+
+
+def test_the_update_before_belongs_to_the_same_clock():
+    t = {"prior": np.array([0, 1, 2, 0, 1]), "clock": np.zeros(5, int), "end": np.array([500, 600, 700, 1500, 1600])}
+    assert r._previous_ticks(t, np.arange(5), np.array([0, 2, 3, 4])).tolist() == [2, 4]
+    with pytest.raises(ValueError):
+        r._previous_ticks(t | {"end": np.array([500, 600, 750, 1500, 1600])}, np.arange(5), np.array([2]))
+
+
+def test_the_mean_of_an_age():
+    assert r.by_age(np.array([0, 10, 30, 40]), np.array([0.0, 1.0, 2.0, 4.0])).tolist() == [0.5, 0.5, 3.0, 3.0]
+
+
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA graphs need a GPU")
 @pytest.mark.parametrize("edges", [Edges(), NONE])
 def test_graphs_compute_what_the_eager_ticks_compute(edges):
