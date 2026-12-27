@@ -359,8 +359,9 @@ def diffusion(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
            "code": [sha256_file(Path(f.__file__)) for f in (network, flow)] + [digest(inspect.getsource(f)) for f in (Stream, seen, solve, drawn, losses, planned, Held, validated, groups_of, fit)]}
     first = {n: {k: overfitted(loop, s, level, k == "diffusion", seed) for k in ("diffusion", "control")} for n, s in streams.items()}
     _log(f"{arm}, 128 windows: " + json.dumps(first))
-    if not smoke and min(v["diffusion"]["pairwise after, noise not seen in training"] - v["diffusion"]["pairwise before"] for v in first.values()) < 0.05:
-        raise RuntimeError("the level cannot even learn 128 windows; look at the targets, the caps and the rates before a long training")
+    removed = {n: 1 - (1 - v["diffusion"]["pairwise after, noise not seen in training"]) / max(1 - v["diffusion"]["pairwise before"], 1e-9) for n, v in first.items()}
+    if not smoke and min(removed.values()) < 1 / 3:  # of the pairwise errors; THINGS has few of them left on recordings that T was fitted on
+        raise RuntimeError(f"the level cannot even learn 128 windows, share of errors removed {removed}; look at the targets, the caps and the rates before a long training")
     runs = {arm: fit(home / f"{arm}_s{seed}", loop, streams, held, plan, level, True, seed, key)}
     restore(loop, begin)
     runs[f"{arm} control"] = fit(home / f"{arm}_control_s{seed}", loop, streams, held, plan, level, False, seed, key, [c["events"] for c in runs[arm]["checks"][1:]])
