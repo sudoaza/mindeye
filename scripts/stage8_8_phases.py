@@ -69,6 +69,11 @@ class Set:
         if self.s.name == "THINGS":
             off = np.abs(self.s.table["age"][rows] - self.d.inv.cfg["things"]["stream_age_ms"])
             g = {"nearest": g["nearest"], "aligned": g["aligned"], "off-center": np.flatnonzero(off >= 15)}
+        else:  # the explicit panels of the plan, 510, 710 and 810 ms within the pair tolerance
+            nod = self.d.inv.cfg["nod"]
+            given = self.d.inv.cfg.get("given", {}).get("nod", {})
+            panels = sorted(set(given.get("primary_endpoints_ms", nod.get("pair_ms", [510, 810]))) | {given.get("secondary_endpoint_ms", 710)})
+            g |= {f"panel {m} ms": np.flatnonzero(np.abs(self.s.table["age"][rows] - m) <= nod["pair_tolerance_ms"]) for m in panels}
         return g
 
 
