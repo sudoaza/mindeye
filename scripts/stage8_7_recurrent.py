@@ -22,6 +22,7 @@ import run_stage8_0 as s80
 import stage8_7_data as data
 import stage8_7_history as simple
 import stage8_7_sustained as sustained
+from audit_stage8_7_plan import audit
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -33,7 +34,7 @@ from mindseye.cache import digest, sha256_file, write_json
 from mindseye.stage7_10_spatial import spatial_to_dct15
 from mindseye.stage8_6_training import GroupSchedule
 from mindseye.stage8_7_eval import elsewhere, ema, history, holm, mix, paired
-from mindseye.stage8_7_loop import (Chunk, Disturbed, Exposure, Follower, Gradients, alternate, change_loss, class_weights, epoch, load_snapshot, rank_among, restore, same_image,
+from mindseye.stage8_7_loop import (Chunk, Disturbed, Exposure, Follower, Gradients, change_loss, class_weights, epoch, load_snapshot, rank_among, restore, same_image,
                                     save_snapshot, schedule_digest)
 from mindseye.stage8_7_model import GATES, NONE, Edges, Loop, Space, State, evidence
 from mindseye.stage8_7_stream import TICK, union
@@ -45,6 +46,9 @@ RATES = {"raw_confidence": "raw_and_confidence", "u": "residual", "d": "residual
 FOLDS = 3
 FULL, GALLERY, MISSING = Edges(), 128, 0.5  # an electrode has no token if half of its window is missing
 BLOCK, SAVE_EVERY = 16, 500
+PARTS, NOD_PASSES = 6, 2  # a mixed epoch holds a sixth of the THINGS recordings and two passes of NOD
+FREE, PATIENCE = 3, 2  # validations before the stopping rule counts, and how many without progress end a training
+CONFLICT_AT = (0, 1, 2, 4)  # epochs after which the gradients of both data sets are compared
 
 
 class GatesOnly(Edges):
@@ -370,11 +374,13 @@ def validate(loop: Loop, streams: Mapping[str, Stream], mode: str, edges: Edges)
         o, on = play(loop, s, s.inner, mode, edges), np.flatnonzero(s.table["scored"][s.inner])
         groups = s.d.groups(s.inner[on])
         out |= guarded(s, *(judged(loop, s, s.inner, o[k], on, groups) for k in ("d", "direct")))
-    d = lambda k: out[f"{k}, minus direct"]  # noqa: E731
-    ok = d("NOD, pairwise, early") >= -0.01 and d("NOD, switch, late") <= 0.01
-    if "THINGS" in streams:
-        ok = ok and d("THINGS, pairwise, aligned") >= -0.01 and d("THINGS, 4x4, aligned") >= -0.002 and d("THINGS, switch, nearest") <= 0.01
-    return out | {"global": out["NOD, pairwise, late"], "acceptable": bool(ok)}
+    limits = {"NOD, pairwise, early": -0.01, "NOD, switch, late": 0.01} | ({"THINGS, pairwise, aligned": -0.01, "THINGS, 4x4, aligned": -0.002, "THINGS, switch, nearest": 0.01} if "THINGS" in streams else {})
+    guards = {}
+    for k, limit in limits.items():  # each on its own, also after another one has failed; a negative margin fails
+        v = out[f"{k}, minus direct"]
+        margin = v - limit if limit < 0 else limit - v
+        guards[k] = {"minus direct": v, "limit": limit, "margin": margin, "passes": bool(margin >= 0)}
+    return out | {"global": out["NOD, pairwise, late"], "guards": guards, "acceptable": all(g["passes"] for g in guards.values())}
 
 
 def rank(c: Mapping[str, Any]) -> tuple[float, float, int]:
@@ -386,20 +392,46 @@ def rank(c: Mapping[str, Any]) -> tuple[float, float, int]:
 # ---------------------------------------------------------------------------
 
 
+def portions(table: Mapping[str, np.ndarray], use: np.ndarray, count: int, seed: int) -> list[np.ndarray]:
+    """`use` in `count` parts of whole recordings. Every participant gives the same number of recordings to every part, and the parts are about equally long."""
+    rng, parts, total = np.random.default_rng([seed, 94]), [[] for _ in range(count)], np.zeros(count)
+    for person in np.unique(table["person"][use]):
+        kinds, n = np.unique(table["recording"][use[table["person"][use] == person]], return_counts=True)
+        if len(kinds) % count:
+            raise ValueError(f"{len(kinds)} recordings of participant {person} do not make {count} equal parts")
+        order = np.argsort(-n, kind="stable")
+        for k in range(0, len(kinds), count):  # recordings of similar length, the longest one to the shortest part
+            free = rng.permutation(count)
+            to = free[np.argsort(total[free], kind="stable")]
+            for i, j in zip(order[k : k + count], to):
+                parts[j].append(kinds[i])
+                total[j] += n[i]
+    return [use[np.isin(table["recording"][use], v)] for v in parts]
+
+
+def woven(a: Sequence[Chunk], b: Sequence[Chunk]) -> list[Chunk]:
+    """Both lists completely, each in its order and evenly spread over the epoch: one of each in turn if they are equally long."""
+    at = [((k + 0.5) / len(v), j, c) for j, v in enumerate((a, b)) for k, c in enumerate(v)]
+    return [c for _, _, c in sorted(at, key=lambda q: q[:2])]
+
+
 def plan(streams: Mapping[str, Stream], cfg: Mapping[str, Any], epochs: int, alone: int, seed: int, limit: int = 0) -> list[list[Chunk]]:
-    """All chunks of all epochs. The first `alone` epochs hold NOD only; later the longer data set runs once and the other one is repeated beside it."""
+    """All chunks of all epochs. The first `alone` epochs hold one pass of NOD. A later one holds the next part of one pass over THINGS and `NOD_PASSES` whole passes of NOD, about as many chunks."""
     size, phases = (cfg["train"]["lanes"], cfg["train"]["ticks"]), cfg["stream"]["train_phases_ms"]
-    draw = lambda n, turn: epoch(streams[n].table, streams[n].fit, n, turn, seed, size, phases, per_image=n == "THINGS")  # noqa: E731
+    things = portions(streams["THINGS"].table, streams["THINGS"].fit, PARTS, seed) if "THINGS" in streams and not limit else None
     out, turn = [], 0
-    for e in range(epochs):
-        nod = draw("NOD", turn)
+
+    def nod() -> list[Chunk]:
+        nonlocal turn
         turn += 1
+        return epoch(streams["NOD"].table, streams["NOD"].fit, "NOD", turn - 1, seed, size, phases, per_image=False)
+
+    for e in range(epochs):
         if e < alone or "THINGS" not in streams:
-            chunks = nod
+            chunks = nod() if e < alone else [c for _ in range(NOD_PASSES) for c in nod()]
         else:
-            start, long = turn, draw("THINGS", e)
-            chunks = alternate(long, lambda k: nod if k == 0 else draw("NOD", start + k - 1))  # noqa: B023
-            turn += -(-len(long) // len(nod)) - 1
+            use = streams["THINGS"].fit if things is None else things[(e - alone) % PARTS]
+            chunks = woven(epoch(streams["THINGS"].table, use, "THINGS", 0, seed, size, phases, per_image=True), [c for _ in range(NOD_PASSES) for c in nod()])
         out.append(chunks[:limit] if limit else chunks)
     return out
 
@@ -411,9 +443,68 @@ def dropped(cfg: Mapping[str, Any], count: int, key: Sequence[int], dev: torch.d
     return torch.as_tensor(off | (rng.random((count, 1)) < cfg["history_dropout"]), device=dev)
 
 
+def fixed_chunks(streams: Mapping[str, Stream], cfg: Mapping[str, Any], seed: int, count: int = 48) -> dict[str, list[Chunk]]:
+    """The first chunks of one pass on a clock that the training does not reach. The same for every arm and epoch."""
+    phases = cfg["stream"]["train_phases_ms"]
+    return {n: epoch(s.table, s.fit, n, len(phases) - 1, seed, (cfg["train"]["lanes"], cfg["train"]["ticks"]), phases, per_image=n == "THINGS")[:count] for n, s in streams.items()}
+
+
+def conflict(loop: Loop, streams: Mapping[str, Stream], fixed: Mapping[str, Sequence[Chunk]], groups: Mapping[str, Sequence[torch.nn.Parameter]], mode: str, edges: Edges, seed: int, every: int = 6) -> dict[str, Any]:
+    """Cosine between the gradients of the two data sets, by group and objective, without dropout and without an update. Every sixth chunk counts, the others only carry the state.
+    The cosine between two halves of the same data set says how much of a low value is noise."""
+    loop.eval()
+    own = {k: [p for p in v if p.requires_grad] for k, v in groups.items()}
+    params, total, used = [p for v in own.values() for p in v], {}, {}
+    for name, chunks in fixed.items():
+        s, state = streams[name], None
+        for k, c in enumerate(chunks):
+            state, counts = State.empty(c.rows.shape[1], s.dev) if c.first else state, k % every == every - 1
+            with torch.set_grad_enabled(counts):
+                o, after = unroll(loop, s, c.rows, state, mode, edges, 1, recovery=counts)
+            state = after.detach()
+            if not counts:
+                continue
+            half = (k // every) % 2
+            used[name] = used.get(name, 0) + 1
+            for term, loss in objective(loop, s, c, o, mode, edges, (seed, 98, k)).items():
+                if not loss.requires_grad:
+                    continue
+                it = iter(torch.autograd.grad(loss, params, retain_graph=True, allow_unused=True))
+                for g, v in own.items():
+                    flat = torch.cat([(torch.zeros_like(p) if d is None else d).flatten().float() for p, d in ((p, next(it)) for p in v)]).cpu() if v else torch.zeros(0)
+                    for t in (term, "all"):
+                        at = (g, t, name, half)
+                        total[at] = total[at] + flat if at in total else flat.clone()
+            del o
+    cos = lambda a, b: float(F.cosine_similarity(a, b, dim=0)) if a.norm() > 0 and b.norm() > 0 else None  # noqa: E731
+    out: dict[str, Any] = {"chunks": used, "groups": {}}
+    for g, t in dict.fromkeys((g, t) for g, t, _, _ in total):
+        parts = {n: [total.get((g, t, n, h)) for h in (0, 1)] for n in fixed}
+        row: dict[str, Any] = {}
+        for n, (a, b) in parts.items():
+            if a is not None and b is not None:
+                row |= {f"{n}, norm": float((a + b).norm()) / used[n], f"{n}, between halves": cos(a, b)}
+        whole = {n: sum(x for x in v if x is not None) for n, v in parts.items() if any(x is not None for x in v)}
+        if len(whole) == 2:
+            row["THINGS and NOD"] = cos(whole["THINGS"], whole["NOD"])
+        out["groups"].setdefault(g, {})[t] = row
+    return out
+
+
+def by_dataset(log: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """The diagnostics during the training: mean gradient norm of every objective on every group, for each data set."""
+    out: dict[str, Any] = {}
+    for row in log:
+        for g, v in row["norm"].items():
+            for t, x in v.items():
+                out.setdefault(g, {}).setdefault(t, {}).setdefault(row.get("dataset", "unknown"), []).append(x)
+    return {g: {t: {d: {"mean norm": float(np.mean(x)), "measured": len(x)} for d, x in v.items()} for t, v in w.items()} for g, w in out.items()}
+
+
 def train(path: Path, loop: Loop, streams: Mapping[str, Stream], chunks: Sequence[Sequence[Chunk]], cfg: Mapping[str, Any], seed: int, mode: str, edges: Edges, parents: Mapping[str, Any], key: Mapping[str, Any],
           follow: Sequence[Mapping[str, str]] | None = None) -> dict[str, Any]:
-    """One arm. The best guarded epoch wins, and epoch 0 can win. A run that was interrupted continues with the next update."""
+    """One arm. The best guarded epoch wins, and epoch 0 can win. A run that was interrupted continues with the next update.
+    It ends early if NOD late has no new best value, guarded or not, in `PATIENCE` validations after the first `FREE`. With `follow`, the events of another arm, it takes exactly as many epochs as that one."""
     groups, dev = loop.groups(mode), next(iter(streams.values())).dev
     rates = {k: cfg["peak_lr"][v]["EF"] for k, v in RATES.items()}
     schedule = GroupSchedule(groups, rates) if follow is None else Follower(groups, rates, follow)
@@ -421,6 +512,8 @@ def train(path: Path, loop: Loop, streams: Mapping[str, Stream], chunks: Sequenc
     weights = lambda: {k: v.detach().cpu().clone() for k, v in loop.state_dict().items()}  # noqa: E731
     size = cfg["train"]["lanes"]
     empty = lambda: {n: State.empty(size, dev) for n in streams}  # noqa: E731
+    fixed = fixed_chunks(streams, cfg, seed) if len(streams) == 2 else None
+    last = len(chunks) if follow is None else len(follow)
     done, live = path.with_suffix(".pt"), path.with_name(f"{path.name}.latest.pt")
     if (r := load_snapshot(done, mine)) is not None:
         restore(loop, r["best"])
@@ -428,7 +521,9 @@ def train(path: Path, loop: Loop, streams: Mapping[str, Stream], chunks: Sequenc
     saved = load_snapshot(live, mine)
     if saved is None:
         schedule.unlock(list(schedule.state), sum(map(len, chunks)))
-        run = {"epoch": 0, "step": 0, "total": 0, "checks": [validate(loop, streams, mode, edges) | {"epoch": 0, "acceptable": True}], "sums": {}, "seconds": 0.0}
+        run = {"epoch": 0, "step": 0, "total": 0, "checks": [validate(loop, streams, mode, edges) | {"epoch": 0, "acceptable": True}], "sums": {}, "seconds": 0.0, "stale": 0}
+        if fixed:
+            run["conflict"] = {"0": conflict(loop, streams, fixed, watch.groups, mode, edges, seed)}
         states, best = empty(), {"weights": weights(), "schedule": copy.deepcopy(schedule.state_dict()), "epoch": 0}
     else:
         restore(loop, saved["model"])
@@ -448,14 +543,16 @@ def train(path: Path, loop: Loop, streams: Mapping[str, Stream], chunks: Sequenc
         row["calls"] += 1
         row["seconds"] += time.perf_counter() - started
 
-    def keep() -> None:
+    def keep(at: Path = live, **more: Any) -> None:
         start_save = time.perf_counter()
-        save_snapshot(live, mine, {"model": weights(), "schedule": schedule.state_dict(), "gradients": watch.state_dict(), "exposure": seen.state_dict(), "run": run, "best": best, "states": {n: v.dictionary() for n, v in states.items()}})
+        save_snapshot(at, mine, {"model": weights(), "schedule": schedule.state_dict(), "gradients": watch.state_dict(), "exposure": seen.state_dict(), "run": run, "best": best, "states": {n: v.dictionary() for n, v in states.items()}} | more)
         record("snapshot", start_save)
 
     graphs = {n: Graphs(loop, s, edges, size, cfg["train"]["ticks"]) for n, s in streams.items()} if mode == "deterministic" and dev.type == "cuda" else {}
     t0 = time.time() - run["seconds"]
-    for e in range(run["epoch"], len(chunks)):
+    for e in range(run["epoch"], last):
+        if run["stale"] >= PATIENCE and follow is None:
+            break
         for k in range(run["step"], len(chunks[e])):
             start_step = time.perf_counter()
             c, s = chunks[e][k], streams[chunks[e][k].data]
@@ -493,18 +590,28 @@ def train(path: Path, loop: Loop, streams: Mapping[str, Stream], chunks: Sequenc
         now = validate(loop, streams, mode, edges) | {"epoch": e + 1}
         record("epoch validation", start_val)
         now |= {"events": schedule.observe(now), "loss": {n: v / sum(c.data == n.split(",")[0] for c in chunks[e]) for n, v in run["sums"].items()}, "updates": len(chunks[e])}
+        if fixed and e + 1 in CONFLICT_AT:
+            start_val = time.perf_counter()
+            run["conflict"][str(e + 1)] = conflict(loop, streams, fixed, watch.groups, mode, edges, seed)
+            record("gradients of both data sets", start_val)
+        run["stale"] = 0 if e + 1 <= FREE or round(now["global"], 4) > max(round(c["global"], 4) for c in run["checks"]) else run["stale"] + 1
         if now["acceptable"] and rank(now) > max(rank(c) for c in run["checks"] if c["acceptable"]):
             best = {"weights": weights(), "schedule": copy.deepcopy(schedule.state_dict()), "epoch": e + 1}  # the moments that belong to these weights
         run["checks"].append(now)
         run |= {"epoch": e + 1, "step": 0, "sums": {}, "seconds": time.time() - t0}
         states = empty()
         keep()
-        save_snapshot(path.with_name(f"{path.name}.epoch{e + 1}.pt"), mine, {"model": weights(), "check": now})  # also of an epoch that the guards reject
+        manifest = seen.manifest({n: s.table for n, s in streams.items()}, parents)
+        for v in manifest["data"].values():
+            del v["windows"]  # the rows are in "exposure"
+        keep(path.with_name(f"{path.name}.epoch{e + 1}.pt"), check=now, manifest=manifest)  # everything that a continuation needs, also of an epoch that the guards reject
         _log(f"{path.name}, epoch {e + 1}: " + ", ".join(f"{k} {100 * v:.2f}" for k, v in now.items() if "pairwise" in k) + f" {'' if now['acceptable'] else 'guard '}{now['events'] or ''}, {run['seconds']:.0f} s")
+        _log(f"{path.name}, epoch {e + 1}, margins of the guards in points: " + ", ".join(f"{k} {100 * g['margin']:+.2f}{'' if g['passes'] else ' FAILS'}" for k, g in now["guards"].items()) + f"; validations without progress {run['stale']}")
+    chunks = chunks[: run["epoch"]]  # what was trained
     seen.check([c for e in chunks for c in e])
     manifest = seen.manifest({n: s.table for n, s in streams.items()}, parents)
     np.savez_compressed(path.with_name(f"{path.name}.windows.npz"), **{n: v.pop("windows") for n, v in manifest["data"].items()})
-    out = {"best": best["weights"], "best schedule": best["schedule"], "used": next(c for c in run["checks"] if c["epoch"] == best["epoch"]), "checks": run["checks"], "gradients": watch.report(),
+    out = {"best": best["weights"], "best schedule": best["schedule"], "used": next(c for c in run["checks"] if c["epoch"] == best["epoch"]), "checks": run["checks"], "epochs planned": last, "gradients": watch.report() | {"by data set": by_dataset(watch.log)}, "gradients of both data sets": run.get("conflict"),
            "exposure": manifest, "wall seconds": timing, "chunks without a loss": run.get("without loss", 0), "seconds": run["seconds"], "rates": schedule.state, "schedule digest": schedule_digest(chunks)}
     save_snapshot(done, mine, out)
     restore(loop, best["weights"])
@@ -557,7 +664,7 @@ def lineage(inv: data.Inventory, nod: simple.Nod, origin: Mapping[str, Mapping[s
         steps = sustained.SAMPLERS[report["N"]["sampler"]](view, range(len(nod.s.people)), max(b for _, b in inv.cfg["C"]["epochs"].values()), seed)[: used[name]]
         rows = np.unique(np.concatenate([r for e in steps for r, _ in e]))
         arrays[f"NOD windows of {name} (person, run, end)"] = np.stack([t["person"][rows], t["run"][rows], t["end"][rows]], 1).astype(np.int32)
-    path = out / "recurrent" / f"parents_s{seed}_fast.npz"
+    path = out / "recurrent" / f"parents_s{seed}_short.npz"
     np.savez_compressed(path, **arrays)
     return {"T": dict(origin["THINGS"]), "N": dict(origin["NOD"]), "file": path.name, "digest": digest({k: digest(v.tolist()) for k, v in arrays.items()}), "kept at epoch": used, "copies of N": dict(info),
             "seconds of THINGS that trained T or its Stage 8 parents": int(sum(int((v[:, 1] - v[:, 0]).sum()) for k, v in arrays.items() if k.startswith("THINGS")) // 1000)}
@@ -816,18 +923,35 @@ def unseen(loop: Loop, s: Stream, arms: Mapping[str, tuple[Mapping[str, torch.Te
     return res
 
 
+def opened(path: Path) -> dict[str, Any]:
+    """A finished file of any training, for the report only: its content is checked, its key is not."""
+    if path.with_suffix(".sha256").read_text().split()[0] != sha256_file(path):
+        raise ValueError(f"{path} is damaged")
+    return torch.load(path, weights_only=True, map_location="cpu")
+
+
+def stopped(home: Path, seed: int) -> dict[str, dict[str, Any]]:
+    """The first training of E on both data sets: E1 and E2 are complete, the control was stopped by hand in its third epoch."""
+    out = {"E1": opened(home / f"E1_s{seed}.pt"), "E2": opened(home / f"E2_s{seed}.pt")}
+    c = opened(home / f"E2_without_history_s{seed}.latest.pt")
+    checks = c["run"]["checks"]
+    return out | {"E2 without history": {"best": c["best"]["weights"], "used": next(v for v in checks if v["epoch"] == c["best"]["epoch"]), "checks": checks, "gradients": {"log": c["gradients"]["log"]},
+                                         "stopped by hand": {"epoch": c["run"]["epoch"] + 1, "step": c["run"]["step"]}}}
+
+
 def released() -> None:
     """The CUDA graphs of a finished arm sit in reference cycles and hold 7 GB."""
     gc.collect()
     torch.cuda.empty_cache()
 
 
-def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int, smoke: bool = False, nod_only: bool = False, only: Sequence[str] = (), report_only: bool = False) -> dict[str, Any]:
-    """E1, E2 and E2 without history for one seed. `smoke` runs a few steps on fit recordings only and scores nothing else. `report_only` never trains: a missing training is an error."""
+def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int, smoke: bool = False, nod_only: bool = False, only: Sequence[str] = (), report_only: bool = False, exploratory: int = 0) -> dict[str, Any]:
+    """E1, E2 and E2 without history for one seed. `smoke` runs a few steps on fit recordings only and scores nothing else. `report_only` never trains: a missing training is an error.
+    `exploratory` describes the first training, which was stopped, with the weights of that epoch; it never trains either."""
     cfg = inv.cfg
-    home = out / "recurrent" / ("smoke_v2_fast" if smoke else "nod_only_v2_fast" if nod_only else "mixed_v2_fast")
-    wanted = [home / f"{n}_s{seed}.pt" for n in ("E1", *(("E2", "E2_without_history") if not only or "E2" in only else ()))] + [out / "recurrent" / f"N_without_fold_{k}_s{seed}.pt" for k in range(1, FOLDS + 1)]
-    if report_only and (gone := [str(p) for p in wanted if not p.is_file()]):
+    home = out / "recurrent" / ("smoke_v2_short" if smoke else "nod_only_v2_short" if nod_only else "mixed" if exploratory else "mixed_v2_short")
+    wanted = [home / f"{n}_s{seed}.pt" for n in ("E1", *(("E2", "E2_without_history") if not only or "E2" in only else ())) if not exploratory] + [out / "recurrent" / f"N_without_fold_{k}_s{seed}.pt" for k in range(1, FOLDS + 1)]
+    if (report_only or exploratory) and (gone := [str(p) for p in wanted if not p.is_file()]):
         raise FileNotFoundError(f"not trained yet: {gone}")
     home.mkdir(parents=True, exist_ok=True)
     streams, origin = {}, {}
@@ -851,15 +975,21 @@ def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
     torch.manual_seed(1000 * seed + 87)
     loop = Loop(unit, cfg["model"]).to(lab.run.dev)
     used = streams if not nod_only else {"NOD": streams["NOD"]}
-    key = {"parents": parents["digest"], "T": origin["THINGS"]["sha256"], "N": origin["NOD"]["sha256"], "configuration": digest(cfg), "seed": seed, "units": digest({k: digest(v.flatten().tolist()) for k, v in unit.state_dict().items()}),
-           "code": [sha256_file(Path(f)) for f in (training.__file__, network.__file__)] + [digest(inspect.getsource(f)) for f in (Stream, units, unroll, objective, play, judged, guarded, validate, rank, plan, dropped, train, copies, simple.Things, simple.Nod, simple.scores, simple.reduced)]}  # a change of the report keeps the trainings
+    key = {"parents": parents["digest"], "T": origin["THINGS"]["sha256"], "N": origin["NOD"]["sha256"], "configuration": digest(cfg), "seed": seed, "training regime": [PARTS, NOD_PASSES, FREE, PATIENCE, CONFLICT_AT], "units": digest({k: digest(v.flatten().tolist()) for k, v in unit.state_dict().items()}),
+           "code": [sha256_file(Path(f)) for f in (training.__file__, network.__file__)] + [digest(inspect.getsource(f)) for f in (Stream, units, unroll, objective, play, judged, guarded, validate, rank, portions, woven, plan, fixed_chunks, conflict, by_dataset, dropped, train, copies, simple.Things, simple.Nod, simple.scores, simple.reduced)]}  # a change of the report keeps the trainings
     limit, count = (12, 2) if smoke else (0, None)
     one, two = (plan(used, cfg, count or cfg["train"]["epochs"][k], a, seed, limit) for k, a in (("E1", 1), ("E2", 0)))
     _log(f"steps per epoch: E1 {[len(e) for e in one]}, E2 {[len(e) for e in two]}")
+    if not smoke and not nod_only:  # stops the run if an epoch is not what it should be
+        _log(f"schedule checked: {json.dumps(audit(used, one, two))}")
     begin = {k: v.cpu().clone() for k, v in loop.state_dict().items()}
-    runs = {"E1": train(home / f"E1_s{seed}", loop, streams, one, cfg, seed, "fusion", GATES, parents, key)}
+    if exploratory:
+        runs = stopped(home, seed)
+    else:
+        runs = {"E1": train(home / f"E1_s{seed}", loop, streams, one, cfg, seed, "fusion", GATES, parents, key)}
     arms: dict[str, Any] = {"E1": (runs["E1"]["best"], "fusion", GATES), "E1, untrained": (begin, "fusion", GATES)}
-    if not only or "E2" in only:
+    probes: list[str] = []
+    if not exploratory and (not only or "E2" in only):
         start = {k: v.clone() for k, v in loop.state_dict().items()}  # both arms start from E1
         more = key | {"E1": digest({k: digest(v.flatten().tolist()) for k, v in start.items() if k.startswith("reliability")}), "graphs": digest([inspect.getsource(f) for f in (Tick, Graphs)])}
         runs["E2"] = train(home / f"E2_s{seed}", loop, streams, two, cfg, seed, "deterministic", FULL, parents, more)
@@ -868,10 +998,16 @@ def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
         runs["E2 without history"] = train(home / f"E2_without_history_s{seed}", loop, streams, two, cfg, seed, "deterministic", NONE, parents, more, [c["events"] for c in runs["E2"]["checks"][1:]])
         if runs["E2"]["schedule digest"] != runs["E2 without history"]["schedule digest"] or any(runs["E2"]["exposure"]["data"][d]["digest"] != v["digest"] for d, v in runs["E2 without history"]["exposure"]["data"].items()):
             raise ValueError("the two arms of E2 did not see the same updates")
+    if "E2" in runs:
         arms |= {"E2": (runs["E2"]["best"], "deterministic", FULL), "E2 without history": (runs["E2 without history"]["best"], "deterministic", NONE)}
-        arms |= {f"E2, trained, {n}": (runs["E2"]["best"], "deterministic", e) for n, e in (("no edge read", GATES), ("no edge read, gates kept", SILENT), ("U does not read U", Edges(u_self=False)), ("U does not read D", Edges(d_to_u=False)), ("D does not read D", Edges(d_self=False)))}
+        # Both arms after the same number of updates. If the guards rejected every epoch, "E2" is the direct prediction, and only these say what the training did.
+        at = exploratory or runs["E2"]["used"]["epoch"] or max(runs["E2"]["checks"][1:], key=lambda c: c["global"])["epoch"]
+        weights = {n: opened((home / "epochs" if exploratory else home) / f"{n.replace(' ', '_')}_s{seed}.epoch{at}.pt")["model"] for n in ("E2", "E2 without history")}
+        probes = [f"{n}, epoch {at}" for n in weights]
+        arms |= {p: (w, "deterministic", e) for p, w, e in zip(probes, weights.values(), (FULL, NONE))}
+        arms |= {f"E2, trained, {n}": (weights["E2"], "deterministic", e) for n, e in (("no edge read", GATES), ("no edge read, gates kept", SILENT), ("U does not read U", Edges(u_self=False)), ("U does not read D", Edges(d_to_u=False)), ("D does not read D", Edges(d_self=False)))}
     released()
-    report: dict[str, Any] = {"schema": "stage8_7_recurrent_v1", "zero_sealed_access": True, "outer_runs_read": False, "smoke": smoke, "NOD only": nod_only, "seed": seed, "parents": parents,
+    report: dict[str, Any] = {"schema": "stage8_7_recurrent_v1", "zero_sealed_access": True, "outer_runs_read": False, "smoke": smoke, "NOD only": nod_only, "seed": seed, "parents": parents, "exploratory": bool(exploratory), "epoch of the matched arms and of the closed edges": int(probes[0].split()[-1]) if probes else None,
                               "training": {n: {k: v for k, v in r.items() if k not in ("best", "best schedule", "key", "random")} for n, r in runs.items()}, "data": {}}
     done = json.loads((out / "history.json").read_text())["data"]
     boot = cfg["given"]["seeds"]["bootstrap"]
@@ -881,7 +1017,7 @@ def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
         fixed, ages, checked = {}, None, {}
         if n == "NOD":
             cal = np.flatnonzero(s.table["calibration"] & np.isin(s.table["phase"], cfg["stream"]["inner_phases_ms"])) if not smoke else s.inner
-            for k in runs:
+            for k in (*runs, *probes):
                 restore(loop, arms[k][0])
                 o = play(loop, s, cal, *arms[k][1:])
                 checked[k] = gates(s, cal, o, loop)
@@ -891,8 +1027,8 @@ def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
                     fixed = {"EMA 0.25": (0.25, 0.25), "EMA 0.5": (0.5, 0.5), "E1, its mean share for all": tuple(o["w"][torch.as_tensor(s.table["prior"][cal] > 0, device=s.dev)].mean(0).tolist())}
                 del o
         told, values = described(loop, s, arms, done[n]["models"][str(seed)]["five taps"], chosen, fixed, ages)
-        base = list(runs)
-        pairs = [(a, b) for a in [*arms, *fixed] for b in dict.fromkeys(("direct", chosen))] + [("E1", k) for k in ("E1, untrained", *fixed)] + [("E2", "E1"), ("E2", "E2 without history"), *((k, "E2") for k in arms if ", trained," in k)]
+        base = [*runs, *probes]
+        pairs = [(a, b) for a in [*arms, *fixed] for b in dict.fromkeys(("direct", chosen))] + [("E1", k) for k in ("E1, untrained", *fixed)] + [("E2", "E1"), ("E2", "E2 without history"), *([(probes[0], probes[1]), (probes[0], "E1")] if probes else []), *((k, probes[0]) for k in arms if ", trained," in k)]
         if n == "NOD":
             pairs += [(a, f"{a}, held one tick") for a in dict.fromkeys([*base, chosen, "direct"])]
             pairs += [(a, f"direct, held from {k}") for a in [*base, chosen, "direct"] for k in ("510 ms", "710 ms")] + [(a, f"{a}, held from 710 ms") for a in [*base, chosen, "direct"]]
@@ -903,7 +1039,17 @@ def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
         report["data"][n] = {"arms": told, "disturbed EEG, minus direct": unseen(loop, s, {k: arms[k] for k in base}, seed) if n == "NOD" else None, "claims, Holm": holm(claims), "updates": int(s.table["scored"][s.inner].sum())} | got
         if n == "NOD":
             report["data"][n] |= {"gates on the calibration runs": checked, "updates of the calibration runs with a target": int(s.table["scored"][cal].sum()), "fixed shares of the last output": fixed}
-    report["report_revision"] = "previous_tick_v2"
+    if exploratory:
+        fixed_, groups_ = fixed_chunks(streams, cfg, seed), Gradients(loop.groups("deterministic")).groups
+        report["gradients of both data sets"] = {}
+        for f in sorted((home / "epochs").glob(f"E2*_s{seed}.epoch*.pt")):
+            restore(loop, opened(f)["model"])
+            report["gradients of both data sets"][f.stem] = conflict(loop, streams, fixed_, groups_, "deterministic", NONE if "without" in f.stem else FULL, seed)
+        report["known faults of the training"] = ["the scale of artificial noise and artifacts is the RMS of the whole recording, reserved responses and inner intervals included",
+                                                  "windows without any changed sample count as disturbed if they lie in a disturbed span",
+                                                  "the gradient diagnostics fall on one data set only: NOD for E1, THINGS for both arms of E2",
+                                                  "the control was stopped by hand in its third epoch; the arms are compared after two epochs each"]
+    report["report_revision"] = "matched_epoch_v3"
     # Diagnostics on saved epochs only. Preserve the checkpoint selected during training.
     report["early_switch_audit"] = {
         n: [{"epoch": c["epoch"], "chosen": c["epoch"] == run["used"]["epoch"],
@@ -912,7 +1058,7 @@ def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
             for c in run["checks"]] for n, run in runs.items()
     }
     report["written"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    write_json(home / f"recurrent_s{seed}.json", s710._json_safe(report))
+    write_json(home / f"recurrent_s{seed}{'_exploratory' if exploratory else ''}.json", s710._json_safe(report))
     for n, v in report["data"].items():
         _log(f"{n}: " + "; ".join(f"{a} {100 * q['scores'][a][f'pairwise, {streams[n].d.primary}']['mean']:.2f}" for q in (v,) for a in q["scores"] if f"pairwise, {streams[n].d.primary}" in q["scores"][a]))
     return report

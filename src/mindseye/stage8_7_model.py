@@ -221,9 +221,13 @@ class Corrector(nn.Module):
         return r
 
 
-def limited(x: torch.Tensor, cap: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-    """The whole group scaled down to an RMS of `cap`, and its RMS before."""
-    rms = x.float().square().mean((1, 2)).clamp(min=1e-24).sqrt()
+def limited(x: torch.Tensor, cap: torch.Tensor, there: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor]:
+    """The whole group scaled down to an RMS of `cap`, and its RMS before. `there [B, N]` are the tokens that exist: the others become zero and do not count."""
+    if there is None:
+        rms = x.float().square().mean((1, 2)).clamp(min=1e-24).sqrt()
+    else:
+        x = torch.where(there[..., None], x, 0.0)
+        rms = (x.float().square().mean(2).sum(1) / there.sum(1).clamp(min=1)).clamp(min=1e-24).sqrt()
     return x * (cap / rms).clamp(max=1.0)[:, None, None], rms
 
 
@@ -332,8 +336,7 @@ class Loop(nn.Module):
         with torch.autocast(u0.device.type, dtype=torch.bfloat16):
             ctx = self.u.context({"raw": (raw, full(torch.ones_like(state.valid), raw.shape[1])), "u_self": (state.u, full(use["u_self"], CHANNELS) & present), "d_to_u": (state.d, full(use["d_to_u"], D_TOKENS))}, same)
             r = self.u.correction(u0, ctx, note, cfg["U"]["steps"])
-        change, ru = limited(r.float() * s.u_residual, s.u_cap)
-        change = change * present[..., None]
+        change, ru = limited(r.float() * s.u_residual, s.u_cap, present)
         u = u0 + change / s.u_scale
         tokens = torch.where(present[..., None], u * s.u_scale + s.u_mean, 0.0)
         anchor = s.pack(*read(tokens))

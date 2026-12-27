@@ -322,3 +322,18 @@ def test_tick_local_projections_match_unshared_solver_with_dropout(steps):
         hook.remove()
     for a, b in zip(*outputs):
         torch.testing.assert_close(a, b, atol=2e-7, rtol=2e-5)
+
+
+def test_electrodes_that_are_missing_do_not_shrink_the_others():
+    from mindseye.stage8_7_model import limited
+
+    x, there = torch.randn(2, 63, 768), torch.ones(2, 63, dtype=torch.bool)
+    there[1, 10:20] = False
+    x[1, 10:20] *= 1000
+    cap = torch.tensor(0.5)
+    out, rms = limited(x, cap, there)
+    assert not out[1, 10:20].any() and torch.allclose(out[1, there[1]].square().mean().sqrt(), cap) and torch.allclose(rms[1], x[1, there[1]].square().mean().sqrt())
+    torch.testing.assert_close(out[0], limited(x, cap)[0][0])
+    small, _ = limited(x / 1e6, cap, there)
+    torch.testing.assert_close(small[1, there[1]], x[1, there[1]] / 1e6)
+    assert not limited(x, cap, torch.zeros_like(there))[0].any()

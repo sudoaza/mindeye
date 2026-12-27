@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import stage8_7_recurrent as r  # noqa: E402
 from test_stage8_7_loop import CFG, opened, read, space  # noqa: E402
 
+from mindseye.stage8_7_loop import alternate  # noqa: E402
 from mindseye.stage8_7_model import GATES, NONE, Edges, Loop, State  # noqa: E402
 
 CPU = torch.device("cpu")
@@ -278,3 +279,102 @@ def test_dense_and_padded_paths_agree_with_restarts_and_multiple_folds(net, mode
         results.append([o[k].detach() for k in ("d", "same", "q", "anchor", "u")] + [state.d.detach(), grad])
     for a, b in zip(*results):
         torch.testing.assert_close(a, b, atol=1e-6, rtol=1e-5)
+
+
+def small_table(people=2, each=12, seed=0):
+    """Recordings of different length on two clocks."""
+    rng, parts = np.random.default_rng(seed), []
+    for r in range(people * each):
+        for phase in (0, 5):
+            n = int(rng.integers(20, 90))
+            shown = np.arange(n) // 5 + 100 * r
+            parts.append({"person": np.full(n, r // each), "recording": np.full(n, r), "phase": np.full(n, phase), "end": 1000 + phase + 100 * np.arange(n), "prior": np.arange(n), "scored": np.ones(n, bool), "presentation": shown, "image": shown})
+    return {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
+
+
+def test_six_short_epochs_are_one_pass_of_whole_recordings():
+    t, u = small_table(), small_table(1, 5, 1)
+    s = {"THINGS": SimpleNamespace(table=t, fit=np.arange(len(t["end"]))), "NOD": SimpleNamespace(table=u, fit=np.arange(len(u["end"])))}
+    parts = r.portions(t, s["THINGS"].fit, r.PARTS, 33)
+    assert all((np.unique(np.unique(t["recording"][p]) // 12, return_counts=True)[1] == 2).all() for p in parts)
+    assert len(np.unique(np.concatenate([np.unique(t["recording"][p]) for p in parts]))) == 24 == sum(len(np.unique(t["recording"][p])) for p in parts)
+    cfg = {"train": {"lanes": 4, "ticks": 16}, "stream": {"train_phases_ms": [0, 5]}}
+    plan = r.plan(s, cfg, 6, 0, 33)
+    rows = np.concatenate([c.rows[c.rows >= 0] for e in plan for c in e if c.data == "THINGS"])
+    whole = np.concatenate([c.rows[c.rows >= 0] for c in r.epoch(t, s["THINGS"].fit, "THINGS", 0, 33, (4, 16), (0, 5), per_image=True)])
+    assert len(rows) == len(set(rows.tolist())) and set(rows.tolist()) == set(whole.tolist())
+    for e in plan:
+        kinds = [c.data == "NOD" for c in e]
+        assert sum(c.first for c in e if c.data == "NOD") == 2 and sum(c.first for c in e if c.data == "THINGS") == 1
+        n = np.cumsum(kinds) / np.arange(1, len(kinds) + 1)
+        assert np.abs(n[8:] - n[-1]).max() < 0.1
+        seen = np.concatenate([c.rows[c.rows >= 0] for c in e if c.data == "NOD"])
+        assert len(seen) == len(set(seen.tolist())) == len(u["end"])  # two passes on the two clocks are everything
+    one = r.plan(s, cfg, 3, 1, 33)
+    assert {c.data for c in one[0]} == {"NOD"} and {c.data for c in one[1]} == {"THINGS", "NOD"}
+    with pytest.raises(ValueError):
+        r.portions(t, np.flatnonzero(t["recording"] > 0), r.PARTS, 33)
+
+
+def test_every_guard_is_reported_also_after_another_one_failed(monkeypatch):
+    names = ("NOD, pairwise, late", "NOD, pairwise, early", "NOD, switch, late", "THINGS, pairwise, aligned", "THINGS, 4x4, aligned", "THINGS, switch, nearest")
+    values = {f"{k}, minus direct": v for k, v in zip(names, (0.03, -0.02, 0.0, -0.005, -0.0028, 0.03))} | {"NOD, pairwise, late": 0.58}
+    monkeypatch.setattr(r, "play", lambda *a, **k: {"d": None, "direct": None})
+    monkeypatch.setattr(r, "judged", lambda *a, **k: None)
+    monkeypatch.setattr(r, "guarded", lambda s, *a: {k: v for k, v in values.items() if k.startswith(s.name)})
+    s = {n: SimpleNamespace(name=n, inner=np.arange(3), table={"scored": np.ones(3, bool)}, d=SimpleNamespace(groups=lambda rows: {})) for n in ("NOD", "THINGS")}
+    got = r.validate(None, s, "deterministic", Edges())
+    assert [g["passes"] for g in got["guards"].values()] == [False, True, True, False, False] and not got["acceptable"]
+    assert np.allclose([g["margin"] for g in got["guards"].values()], [-0.01, 0.01, 0.005, -0.0008, -0.02])
+
+
+def fake_training(monkeypatch, late, accept=True):
+    """`train` on the CPU with given validations; two data sets with one recording each."""
+    a, b = Fake(signal()), Fake(signal() * 0.7)
+    rng = torch.Generator().manual_seed(3)
+    for name, s in (("THINGS", a), ("NOD", b)):
+        n = len(s.table["end"])
+        s.name = name
+        s.table |= {k: np.zeros(n, int) for k in ("recording", "phase")} | {"scored": np.ones(n, bool), "presentation": np.arange(n) // 4, "image": np.arange(n) // 4}
+        s.fit = np.arange(n)
+        x = s.signal.numpy()
+        off = np.arange(x.shape[1]) % 400 < 50
+        s.disturbed = lambda k, turn, x=x, off=off: (x + 0.1 * off, np.zeros(x.shape, bool), off)
+        s.moment, s.classes = np.where(np.arange(n) % 25 == 0, np.nan, (np.arange(n) % 4 != 0).astype(float)), {0: 1.0, 1: 1.0}
+        s.d.targets = {"glob": torch.randn(200, 768, generator=rng), "grid": torch.randn(200, 16, 768, generator=rng)}
+        s.d.pool, s.d.energy, s.distractors = torch.arange(200), 1.0, torch.arange(20, 147)
+    streams = {"THINGS": a, "NOD": b}
+    chunks = [alternate(r.epoch(a.table, a.fit, "THINGS", 0, e, (1, 16), (0,), per_image=True), lambda k: r.epoch(b.table, b.fit, "NOD", 0, k, (1, 16), (0,), per_image=False)) for e in range(len(late) - 1)]
+    left = iter(late)
+    monkeypatch.setattr(r, "validate", lambda *q: {"global": (v := next(left)), "THINGS, pairwise, nearest": 0.7, "guards": {"x": {"margin": 0.0, "passes": accept}}, "acceptable": accept})
+    monkeypatch.setattr(r, "fixed_chunks", lambda *q: {"THINGS": chunks[0][::2], "NOD": chunks[0][1::2]})
+    real = r.conflict
+    monkeypatch.setattr(r, "conflict", lambda *q: real(*q, every=1))
+    cfg = CFG | {"train": CFG["train"] | {"lanes": 1}}
+    return streams, chunks, cfg
+
+
+def test_a_training_stops_early_and_its_control_takes_as_many_epochs(tmp_path, monkeypatch):
+    torch.manual_seed(4)
+    loop = Loop(space(), CFG["model"])
+    begin = {k: v.clone() for k, v in loop.state_dict().items()}
+    streams, chunks, cfg = fake_training(monkeypatch, [0.50, 0.58, 0.57, 0.56, 0.55, 0.54, 0.60], accept=False)
+    got = r.train(tmp_path / "E2", loop, streams, chunks, cfg, 33, "deterministic", Edges(), {}, {})
+    assert [c["epoch"] for c in got["checks"]] == [0, 1, 2, 3, 4, 5] and got["used"]["epoch"] == 0  # three free epochs, then two without progress
+    assert list(got["gradients of both data sets"]) == ["0", "1", "2", "4"]
+    row = got["gradients of both data sets"]["1"]["groups"]["d"]["task"]
+    assert -1 <= row["THINGS and NOD"] <= 1 and row["THINGS, norm"] > 0 and row["NOD, norm"] > 0
+    e = r.opened(tmp_path / "E2.epoch2.pt")
+    assert e["schedule"]["adam"]["state"] and e["manifest"]["data"]["NOD"]["steps"] == e["exposure"]["count"]["NOD"]["steps"] and e["run"]["epoch"] == 2
+    r.restore(loop, begin)
+    streams, _, _ = fake_training(monkeypatch, [0.50, 0.51, 0.50, 0.50, 0.50, 0.50, 0.50], accept=False)
+    other = r.train(tmp_path / "control", loop, streams, chunks, cfg, 33, "deterministic", NONE, {}, {}, [c["events"] for c in got["checks"][1:]])
+    assert len(other["checks"]) == 6 and other["schedule digest"] == got["schedule digest"] and other["exposure"]["data"]["NOD"]["digest"] == got["exposure"]["data"]["NOD"]["digest"]
+
+
+def test_late_progress_restarts_the_patience(tmp_path, monkeypatch):
+    torch.manual_seed(4)
+    loop = Loop(space(), CFG["model"])
+    streams, chunks, cfg = fake_training(monkeypatch, [0.50, 0.58, 0.57, 0.56, 0.55, 0.59, 0.58])
+    got = r.train(tmp_path / "E2", loop, streams, chunks, cfg, 33, "deterministic", Edges(), {}, {})
+    assert len(got["checks"]) == 7 and got["used"]["epoch"] == 5

@@ -37,6 +37,7 @@ def options() -> argparse.Namespace:
     p.add_argument("--nod-only", action="store_true", help="E: no THINGS updates in the training; a deviation from the plan with an own directory")
     p.add_argument("--only", choices=["E1", "E2"], nargs="*", default=[], help="E: stop after E1")
     p.add_argument("--report-only", action="store_true", help="E: finished trainings only; stops if one is missing")
+    p.add_argument("--exploratory", type=int, default=0, metavar="EPOCH", help="E: only a report about the first, stopped training, with the weights of this epoch")
     p.add_argument("--seed", type=int, default=33)
     p.add_argument("--second-copy", type=Path, help="another durable copy of E86, for the reload test")
     p.add_argument("--out-dir", type=Path, default=Path("/workspace/things-eeg2/stage8_7"))
@@ -51,8 +52,10 @@ def main() -> None:
     cfg = load(o.config, ROOT / "docs/STAGE8_7_PLAN.md")
     if (o.phase == "A") != (o.inventory_only or o.preflight or o.repeats or o.pixels or o.inherited):
         raise ValueError("phase A needs one of its five parts, the other phases take none")
-    if (o.interventions and o.phase != "D") or ((o.smoke or o.nod_only or o.only or o.report_only) and o.phase != "E"):
+    if (o.interventions and o.phase != "D") or ((o.smoke or o.nod_only or o.only or o.report_only or o.exploratory) and o.phase != "E"):
         raise ValueError("an option belongs to another phase")
+    if o.exploratory and (o.smoke or o.nod_only or o.only):
+        raise ValueError("the exploratory report takes no other option")
     if o.preflight and not o.second_copy:
         raise ValueError("the reload test needs --second-copy")
     sys.argv = [sys.argv[0], "--phases", "inventory", "--out-dir", str(o.out_dir), "--scratch", str(o.scratch)]  # the older runners read the command line themselves
@@ -88,7 +91,7 @@ def main() -> None:
     if o.phase == "E":
         import stage8_7_recurrent as recurrent
 
-        recurrent.recurrent(evidence.laboratory(args), inv, args.out_dir, args, o.seed, o.smoke, o.nod_only, o.only, o.report_only)
+        recurrent.recurrent(evidence.laboratory(args), inv, args.out_dir, args, o.seed, o.smoke, o.nod_only, o.only, o.report_only, o.exploratory)
         return
     joint = evidence.s86.Joint(evidence.laboratory(args), evidence.HOME)
     if o.preflight:
