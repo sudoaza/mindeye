@@ -1,10 +1,10 @@
 # Stage 8.7: can a live EEG stream improve its own reconstruction?
 
-Status: phases A to E are done for seed 33, F is being tested, G and H have not started. R0 stays the default. The plan is `docs/STAGE8_7_PLAN.md`, the history of the work is `docs/assets/stage8_7/ledger.jsonl`. All values below come from inner images; nothing outer or sealed was read.
+Status: phases A to E are done for seed 33, F-D is done, F-U is ready, F-UD, F-I, G and H have not started. R0 stays the default. The plan is `docs/STAGE8_7_PLAN.md`, the history of the work is `docs/assets/stage8_7/ledger.jsonl`. All values below come from inner images; nothing outer or sealed was read.
 
 ## Summary so far
 
-A learned recurrent state has shown no benefit so far. Correcting the current window has: about +4 points late on NOD, with and without history. It costs 0.25 points on THINGS 4x4 and is formally rejected by that guard. One seed, inner images.
+A learned recurrent state has shown no benefit so far. Correcting the current window has: about +4 points late on NOD, with and without history. It costs 0.25 points on THINGS 4x4 and is formally rejected by that guard. The gain comes from correcting the EEG tokens (U), the loss from correcting the image representation (D). One seed, inner images.
 
 - **Direct model:** T is the best THINGS model. Its gain over R0 holds on images whose EEG no earlier training touched. Its small gain in identification over E86 does not.
 - **Clock:** updating every 100 ms instead of every 500 ms gives +14.8 points when the onset is unknown.
@@ -348,10 +348,27 @@ F-D and F-U are written, each with a deterministic control of identical initiali
 | F-D minus control | -0.31 [-1.83, 1.17] | -0.88 [-2.37, 0.56] | +0.13 [-0.05, 0.33] | -0.01 [-0.03, 0.02] |
 
 - **Overfitting on NOD:** the training loss of the task falls from 2.54 to 1.45 (control 2.48 to 1.45), while NOD late on unseen recordings falls to -2.28 and -1.99.
-- **No denoising learned:** the error of the bridge stays at 0.39 at every noise level, also where most of the target is already in the input. The cause is being tested. Until it is known, this run is no evidence against diffusion.
+- **No denoising learned:** the error of the bridge stays at 0.39 at every noise level, also where most of the target is already in the input. In the diagnostics the gradient of the bridge was about 470 times (NOD) and 150 times (THINGS) smaller than that of the task, so the bridge had no influence. This run is no evidence against diffusion.
 - **Steps and start:** no reliable gain across the denoising steps. A Gaussian start is not better than a zero start (NOD late -0.36 and -0.15 against direct).
 - **EEG:** on NOD the condition of another window gives -2.46 against direct, so the correction reads its condition. On THINGS exchanging it changes nothing measurable.
 - **Caps:** the spatial cap is reached by all rows, the global one by 83% on NOD and by none on THINGS.
+
+**Probes after F-D** (`probe_levels_and_denoiser_s33.json`, `scripts/stage8_7_probe.py`; chosen after seeing the results above, seed 33, inner recordings).
+
+Which level carries the gain of E2? Epoch 6, single windows without history, points against direct:
+
+| | NOD late | NOD early | THINGS nearest | THINGS 4x4 aligned |
+|---|---|---|---|---|
+| E2, U only | **+4.64 [3.12, 6.16]** | +3.43 [1.87, 5.06] | +0.12 [-0.17, 0.42] | 0.00 [-0.08, 0.07] |
+| E2, D only | -0.49 [-1.65, 0.62] | -0.70 [-1.83, 0.46] | -0.13 [-0.51, 0.25] | -0.30 [-0.35, -0.26] |
+| Without history, U only | **+5.29 [3.66, 6.90]** | +3.83 [2.22, 5.52] | +0.17 [-0.12, 0.47] | -0.01 [-0.08, 0.06] |
+| Without history, D only | -0.55 [-1.73, 0.63] | -0.61 [-1.77, 0.55] | -0.32 [-0.74, 0.12] | -0.33 [-0.37, -0.29] |
+
+The whole gain comes from U. D adds nothing measurable and causes the loss on THINGS 4x4 that rejected E2. D was trained behind U here, so "D only" is not a trained arm.
+
+Can the denoiser learn? Trained with the bridge alone (1,037 updates), its error on unseen recordings falls with the noise as it should: at rate 5e-4 from 0.384 (pure noise) to 0.183 (s = 0.8) on NOD and from 0.388 to 0.182 on THINGS. F-D had 0.39 everywhere. From pure noise it does no better than answering zero on NOD (0.384 against 0.383) and little better on THINGS (0.388 against 0.397), and its output lowers identification (NOD late -1.43 [-2.35, -0.49]). It learned the shape of the targets and hardly anything about this image from the EEG.
+
+**F-U** has passed its smoke test, including 128 fixed windows on both data sets (57% to 100% and 77% to 100%; with the EEG of another window 51% and 49%). No full run yet.
 
 **The caps do not limit identification.** The exact target behind the caps identifies the image in more than 99.9% of the THINGS comparisons and gains 45 points on NOD. The exact target is itself 7 (global) and 44 (spatial) times above the caps on THINGS, so a correction that always reaches them is expected; those of E2 are about 2 to 3 times larger still. What is missing is the direction of the correction. This score uses the answer and is a ceiling, not a result.
 
