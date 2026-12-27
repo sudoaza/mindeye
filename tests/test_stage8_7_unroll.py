@@ -237,3 +237,44 @@ def test_a_restart_repeats_a_whole_chunk_with_dropout(tmp_path):
     print("relative difference of gradient and step: restart", graph, "eager", eager, "other dropout", other)
     assert moved.norm() > 0 and graph[0] < 0.01 and graph[1] < 0.05 and eager[0] < 0.01
     assert other[0] > 3 * graph[0]  # the seed matters, so dropout is on
+
+
+def test_recovery_target_is_only_built_when_used(net):
+    s, calls = Fake(signal()), []
+    rows = np.array([[0, 25], [1, 26]])
+    x = s.d.windows(rows.ravel())
+    s.eeg = lambda *a: (x + 1, torch.zeros_like(x, dtype=torch.bool), torch.tensor([True, False, False, True]))
+    orig = s.models[0].tokens
+
+    def counted(v, who):
+        calls.append(len(v))
+        return orig(v, who)
+
+    s.models[0].tokens = counted
+    with torch.no_grad():
+        r.unroll(net, s, rows, State.empty(2, CPU), "fusion", GATES, turn=1)
+        assert calls == [4]
+        calls.clear()
+        train, _ = r.unroll(net, s, rows, State.empty(2, CPU), "deterministic", Edges(), turn=1)
+        assert calls == [4, 2]
+        clean = s.look(net.space, rows.ravel(), turn=1)["clean"]
+        torch.testing.assert_close(train["clean"], clean)
+        calls.clear()
+        report, _ = r.unroll(net, s, rows, State.empty(2, CPU), "deterministic", Edges(), turn=1, recovery=False)
+        assert calls == [4]
+        for k in ("u", "anchor", "d", "off", "same", "q"):
+            torch.testing.assert_close(train[k], report[k], atol=0, rtol=0)
+
+
+@pytest.mark.parametrize("mode,edges", [("fusion", GATES), ("deterministic", Edges()), ("deterministic", NONE)])
+def test_dense_and_padded_paths_agree_with_restarts_and_multiple_folds(net, mode, edges):
+    s = Fake(signal())
+    s.fold[::3] = 1
+    rows = np.array([[0, 25], [1, 26], [25, 27]])
+    results = []
+    for grid in (rows, np.vstack((rows, [-1, -1]))):
+        o, state = r.unroll(net, s, grid, State.empty(2, CPU), mode, edges)
+        grad = torch.autograd.grad(o["d"].square().mean(), net.reliability.mlp[-1].weight)[0]
+        results.append([o[k].detach() for k in ("d", "same", "q", "anchor", "u")] + [state.d.detach(), grad])
+    for a, b in zip(*results):
+        torch.testing.assert_close(a, b, atol=1e-6, rtol=1e-5)

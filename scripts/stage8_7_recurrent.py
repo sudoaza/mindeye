@@ -83,7 +83,9 @@ class Stream:
             stop = np.sort(t["end"][mine])
             parts = union([(a, a + WINDOW) for a in start] + [(e - TICK, e) for e in stop])  # intervals that all clocks share
             spans[int(k)] = np.array([(a // 5, b // 5) for a, b in parts])
-        self.disturbed = Disturbed(lambda k: keys[k][1], spans, self.measured(args), seed)
+        # A mixed epoch can revisit every NOD recording many times at the same disturbance turn.
+        keep = max(24, len(keys)) if name == "NOD" else 24
+        self.disturbed = Disturbed(lambda k: keys[k][1], spans, self.measured(args), seed, keep=keep)
 
     def measured(self, args: Any) -> np.ndarray:
         """Electrodes that were really there: NOD has seven interpolated ones."""
@@ -124,12 +126,12 @@ class Stream:
         return tuple(torch.cat(v)[back] for v in zip(*parts))
 
     @torch.no_grad()
-    def look(self, space: Space, rows: np.ndarray, turn: int | None = None, make: Callable[..., Any] | None = None) -> dict[str, torch.Tensor]:
+    def look(self, space: Space, rows: np.ndarray, turn: int | None = None, make: Callable[..., Any] | None = None, *, need_clean: bool = True) -> dict[str, torch.Tensor]:
         x, lost, off = self.eeg(rows, turn, make)
         present, who = lost.float().mean(2) < MISSING, self.d.person(self.models[0], rows)
         tokens = torch.where(present[..., None], self.ask(rows, "tokens", x, who)[0], 0.0)
         out = {"x": x, "lost": lost, "off": off, "present": present, "u": where_token(present, (tokens - space.u_mean) / space.u_scale), "direct": space.pack(*self.ask(rows, "read", tokens))}
-        if off.any():
+        if need_clean and turn is not None and off.any():
             clean = out["u"].clone()
             on = np.flatnonzero(off.cpu().numpy())
             at = torch.as_tensor(on, device=self.dev)
@@ -159,7 +161,7 @@ def units(streams: Mapping[str, Stream], scale: torch.Tensor, seed: int) -> Spac
         pick = np.sort(rng.choice(s.fit[t["scored"][s.fit] & (t["prior"][s.fit] > 0)], 4096, replace=False))
         for part in s85._slices(len(pick), 256):
             rows = pick[part]
-            now, old, other = s.look(raw, rows), s.look(raw, rows - 1), s.look(raw, rows, 1)
+            now, old, other = s.look(raw, rows), s.look(raw, rows - 1), s.look(raw, rows, 1, need_clean=False)
             at = torch.as_tensor(t["image"][rows], device=dev)
             g, f = raw.unpack(now["direct"])
             y = spatial_to_dct15(s.d.targets["grid"][at].float())
@@ -218,8 +220,9 @@ class Graphs:
         reads = [s.models[k].read for k in self.kinds]
         self.ticks = torch.cuda.make_graphed_callables(tuple(Tick(loop, reads, edges) for _ in range(ticks)), tuple(make() for _ in range(ticks)), allow_unused_input=True)
 
-    def __call__(self, t: int, u0: torch.Tensor, raw: torch.Tensor, present: torch.Tensor, state: State, same: torch.Tensor, q: torch.Tensor, drop: torch.Tensor, own: np.ndarray) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, dict[str, torch.Tensor]]:
-        n, who = len(own), torch.as_tensor(self.s.fold[own][:, None] == self.kinds, device=self.s.dev)
+    def __call__(self, t: int, u0: torch.Tensor, raw: torch.Tensor, present: torch.Tensor, state: State, same: torch.Tensor, q: torch.Tensor, drop: torch.Tensor, own: np.ndarray | torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, dict[str, torch.Tensor]]:
+        n = len(own)
+        who = own if isinstance(own, torch.Tensor) else torch.as_tensor(self.s.fold[own][:, None] == self.kinds, device=self.s.dev)
         given = [u0, raw, present, state.valid, state.u, state.d, same, q, drop, who]
         if n < self.lanes:  # lanes that ended are filled with copies, whose results nobody reads
             fill = torch.arange(self.lanes, device=self.s.dev) % n
@@ -229,43 +232,65 @@ class Graphs:
 
 
 def unroll(loop: Loop, s: Stream, rows: np.ndarray, state: State, mode: str, edges: Edges, turn: int | None = None, drop: torch.Tensor | None = None, swap: Callable[[int, State], State] | None = None,
-           make: Callable[..., Any] | None = None, graphs: Graphs | None = None) -> tuple[dict[str, torch.Tensor], State]:
+           make: Callable[..., Any] | None = None, graphs: Graphs | None = None, recovery: bool = True) -> tuple[dict[str, torch.Tensor], State]:
     """`rows [T, L]` in order, -1 where a lane has ended. Results are in the order of `rows[rows >= 0]`. A state restarts where the clock says so and nowhere else. `graphs` compute the same as `loop.correct`."""
     dev, active = s.dev, rows >= 0
     flat = rows[active]
-    at = np.full(rows.shape, -1)
-    at[active] = np.arange(len(flat))
-    seen, prior = s.look(loop.space, flat, turn, make), s.table["prior"][flat]
-    old = torch.zeros_like(seen["direct"])
-    valid = np.zeros(len(flat), bool)
-    for t in range(len(rows)):
-        here = active[t] & (np.where(active[t], s.table["prior"][np.maximum(rows[t], 0)], 0) > 0)
-        k = np.flatnonzero(here)
-        if not len(k):
-            continue
-        valid[at[t, k]] = True
-        old[at[t, k]] = seen["direct"][at[t - 1, k]] if t else state.direct[k]
-        if t == 0 and not state.valid[torch.as_tensor(k, device=dev)].all():
-            raise ValueError("an update has a past on the clock, but its state is empty")
-        if t and (rows[t, k] - rows[t - 1, k] != 1).any():
+    seen = s.look(loop.space, flat, turn, make, need_clean=recovery and mode == "deterministic")
+    prior = s.table["prior"][flat]
+    lanes = rows.shape[1]
+    dense = bool(active.all() and len(rows))
+    if dense:
+        # Row-major batches: the preceding direct prediction is one row of lanes back.
+        # evidence() masks every reset, including invalid/NaN state, before using it.
+        valid = prior > 0
+        if ((np.diff(rows, axis=0) != 1) & valid[lanes:].reshape(-1, lanes)).any():
             raise ValueError("an update was skipped")
-    features = evidence(seen["x"], seen["lost"], seen["direct"], old, torch.as_tensor(valid, device=dev))
+        valid_gpu = torch.as_tensor(valid, device=dev)
+        if valid[:lanes].any() and not (state.valid | ~valid_gpu[:lanes]).all():
+            raise ValueError("an update has a past on the clock, but its state is empty")
+        old = torch.cat((state.direct, seen["direct"][:-lanes]))
+        owners = None if graphs is None else torch.as_tensor(s.fold[flat, None] == graphs.kinds, device=dev)
+    else:
+        at = np.full(rows.shape, -1)
+        at[active] = np.arange(len(flat))
+        old = torch.zeros_like(seen["direct"])
+        valid = np.zeros(len(flat), bool)
+        for t in range(len(rows)):
+            here = active[t] & (np.where(active[t], s.table["prior"][np.maximum(rows[t], 0)], 0) > 0)
+            k = np.flatnonzero(here)
+            if not len(k):
+                continue
+            valid[at[t, k]] = True
+            old[at[t, k]] = seen["direct"][at[t - 1, k]] if t else state.direct[k]
+            if t == 0 and not state.valid[torch.as_tensor(k, device=dev)].all():
+                raise ValueError("an update has a past on the clock, but its state is empty")
+            if t and (rows[t, k] - rows[t - 1, k] != 1).any():
+                raise ValueError("an update was skipped")
+        valid_gpu = torch.as_tensor(valid, device=dev)
+    features = evidence(seen["x"], seen["lost"], seen["direct"], old, valid_gpu)
     raw, logits = loop.reliability(seen["x"], features, loop.space, edges.blind)
     same, q = logits.sigmoid().unbind(1)
     parts: list[dict[str, torch.Tensor]] = []
     for t in range(len(rows)):
-        lane = np.flatnonzero(active[t])
-        if not len(lane):
-            break
-        i, k = torch.as_tensor(at[t, lane], device=dev), torch.as_tensor(lane, device=dev)
-        now = state.take(k).reset(torch.as_tensor(prior[at[t, lane]] == 0, device=dev))
+        if dense:
+            lane = range(lanes)
+            i, k = slice(t * lanes, (t + 1) * lanes), slice(None)
+            now = state.reset(~valid_gpu[i])
+        else:
+            lane = np.flatnonzero(active[t])
+            if not len(lane):
+                break
+            i, k = torch.as_tensor(at[t, lane], device=dev), torch.as_tensor(lane, device=dev)
+            now = state.take(k).reset(torch.as_tensor(prior[at[t, lane]] == 0, device=dev))
         if swap is not None:
             now = swap(t, now)
         if mode == "fusion":
             d, info = loop.fuse(seen["direct"][i], now, same[i], q[i])
             u, anchor = seen["u"][i], seen["direct"][i]
         else:
-            own, given = flat[at[t, lane]], (seen["u"][i], raw[i], seen["present"][i], now, same[i], q[i])
+            own = (flat[i] if owners is None else owners[i]) if dense else flat[at[t, lane]]
+            given = (seen["u"][i], raw[i], seen["present"][i], now, same[i], q[i])
             u, anchor, d, info = loop.correct(*given, edges, lambda tokens: s.ask(own, "read", tokens), None if drop is None else drop[k]) if graphs is None else graphs(t, *given, drop[k], own)  # noqa: B023
         new = State(torch.ones(len(lane), dtype=torch.bool, device=dev), u, d, seen["direct"][i])
         state = new if len(lane) == rows.shape[1] else State(*(a.index_copy(0, k, b.to(a)) for a, b in ((getattr(state, n), getattr(new, n)) for n in ("valid", "u", "d", "direct"))))
@@ -319,7 +344,7 @@ def play(loop: Loop, s: Stream, rows: np.ndarray, mode: str, edges: Edges, width
     order, parts, state = [], [], None
     for block in lanes(np.split(np.arange(len(rows)), first[1:]), width, BLOCK, np.random.default_rng(0)):
         state = State.empty(block.shape[1], s.dev) if state is None else state
-        o, state = unroll(loop, s, np.where(block >= 0, rows[np.maximum(block, 0)], -1), state, mode, edges, None if make is None else 0, make=make)
+        o, state = unroll(loop, s, np.where(block >= 0, rows[np.maximum(block, 0)], -1), state, mode, edges, None if make is None else 0, make=make, recovery=False)
         order.append(block[block >= 0])
         parts.append({k: o[k].half() if o[k].ndim > 2 else o[k].float() for k in ("d", "direct", "same", "q", "keep", "w", "u uncapped", "global uncapped", "spatial uncapped") if k in o})
     back = torch.as_tensor(np.argsort(np.concatenate(order)), device=s.dev)
@@ -414,24 +439,41 @@ def train(path: Path, loop: Loop, streams: Mapping[str, Stream], chunks: Sequenc
         states = {n: State.load(v, dev) for n, v in saved["states"].items()}
         _log(f"{path.name}: continues at epoch {run['epoch'] + 1}, step {run['step']}")
 
+    # Elapsed host time, without adding CUDA barriers. The finite checks already
+    # wait for the output and loss. Buckets are wall times, not GPU kernel timings.
+    timing = run.setdefault("wall seconds", {})
+
+    def record(label: str, started: float) -> None:
+        row = timing.setdefault(label, {"calls": 0, "seconds": 0.0})
+        row["calls"] += 1
+        row["seconds"] += time.perf_counter() - started
+
     def keep() -> None:
+        start_save = time.perf_counter()
         save_snapshot(live, mine, {"model": weights(), "schedule": schedule.state_dict(), "gradients": watch.state_dict(), "exposure": seen.state_dict(), "run": run, "best": best, "states": {n: v.dictionary() for n, v in states.items()}})
+        record("snapshot", start_save)
 
     graphs = {n: Graphs(loop, s, edges, size, cfg["train"]["ticks"]) for n, s in streams.items()} if mode == "deterministic" and dev.type == "cuda" else {}
     t0 = time.time() - run["seconds"]
     for e in range(run["epoch"], len(chunks)):
         for k in range(run["step"], len(chunks[e])):
+            start_step = time.perf_counter()
             c, s = chunks[e][k], streams[chunks[e][k].data]
             loop.train()
             torch.manual_seed(int(np.random.default_rng([seed, e, k]).integers(2**62)))  # the same dropout for both arms, and after a restart
             before = State.empty(c.rows.shape[1], dev) if c.first else states[c.data]
             fast = None if watch.due(run["total"]) else graphs.get(c.data)  # the diagnostics need several backward passes
+            bucket = c.data + (" audit" if watch.due(run["total"]) else " normal")
             o, after = unroll(loop, s, c.rows, before, mode, edges, e, dropped(cfg["model"], c.rows.shape[1], (seed, e, k), dev) if mode == "deterministic" else None, graphs=fast)
+            record(bucket + " through forward", start_step)
+            start_rest = time.perf_counter()
             terms = objective(loop, s, c, o, mode, edges, (seed, e, k))
             loss = sum(terms.values(), torch.zeros((), device=dev))
             if not torch.isfinite(loss):
                 raise FloatingPointError(f"{path.name}, epoch {e + 1}, step {k}: {terms}; rows {o['flat'][:20].tolist()}")
             watch.measure(run["total"], terms)
+            if watch.due(run["total"]):
+                watch.log[-1]["dataset"] = c.data
             if loss.requires_grad:
                 loss.backward()
             else:  # disturbed EEG without a target or a label: the state and the schedule go on, the weights stay
@@ -441,11 +483,15 @@ def train(path: Path, loop: Loop, streams: Mapping[str, Stream], chunks: Sequenc
             seen.add(c)
             for n, v in terms.items():
                 run["sums"][f"{c.data}, {n}"] = run["sums"].get(f"{c.data}, {n}", 0.0) + float(v.detach())
+            record(bucket + " loss and update", start_rest)
             run |= {"step": k + 1, "total": run["total"] + 1, "seconds": time.time() - t0}
             if run["total"] % SAVE_EVERY == 0:
                 keep()
                 _log(f"{path.name}: epoch {e + 1}, step {k + 1} of {len(chunks[e])}, {run['seconds'] / run['total']:.2f} s per step")
+                _log(f"{path.name}: cumulative wall times {json.dumps(timing, sort_keys=True)}")
+        start_val = time.perf_counter()
         now = validate(loop, streams, mode, edges) | {"epoch": e + 1}
+        record("epoch validation", start_val)
         now |= {"events": schedule.observe(now), "loss": {n: v / sum(c.data == n.split(",")[0] for c in chunks[e]) for n, v in run["sums"].items()}, "updates": len(chunks[e])}
         if now["acceptable"] and rank(now) > max(rank(c) for c in run["checks"] if c["acceptable"]):
             best = {"weights": weights(), "schedule": copy.deepcopy(schedule.state_dict()), "epoch": e + 1}  # the moments that belong to these weights
@@ -458,7 +504,7 @@ def train(path: Path, loop: Loop, streams: Mapping[str, Stream], chunks: Sequenc
     manifest = seen.manifest({n: s.table for n, s in streams.items()}, parents)
     np.savez_compressed(path.with_name(f"{path.name}.windows.npz"), **{n: v.pop("windows") for n, v in manifest["data"].items()})
     out = {"best": best["weights"], "best schedule": best["schedule"], "used": next(c for c in run["checks"] if c["epoch"] == best["epoch"]), "checks": run["checks"], "gradients": watch.report(),
-           "exposure": manifest, "chunks without a loss": run.get("without loss", 0), "seconds": run["seconds"], "rates": schedule.state, "schedule digest": schedule_digest(chunks)}
+           "exposure": manifest, "wall seconds": timing, "chunks without a loss": run.get("without loss", 0), "seconds": run["seconds"], "rates": schedule.state, "schedule digest": schedule_digest(chunks)}
     save_snapshot(done, mine, out)
     restore(loop, best["weights"])
     return load_snapshot(done, mine)
@@ -510,7 +556,7 @@ def lineage(inv: data.Inventory, nod: simple.Nod, origin: Mapping[str, Mapping[s
         steps = sustained.SAMPLERS[report["N"]["sampler"]](view, range(len(nod.s.people)), max(b for _, b in inv.cfg["C"]["epochs"].values()), seed)[: used[name]]
         rows = np.unique(np.concatenate([r for e in steps for r, _ in e]))
         arrays[f"NOD windows of {name} (person, run, end)"] = np.stack([t["person"][rows], t["run"][rows], t["end"][rows]], 1).astype(np.int32)
-    path = out / "recurrent" / f"parents_s{seed}.npz"
+    path = out / "recurrent" / f"parents_s{seed}_fast.npz"
     np.savez_compressed(path, **arrays)
     return {"T": dict(origin["THINGS"]), "N": dict(origin["NOD"]), "file": path.name, "digest": digest({k: digest(v.tolist()) for k, v in arrays.items()}), "kept at epoch": used, "copies of N": dict(info),
             "seconds of THINGS that trained T or its Stage 8 parents": int(sum(int((v[:, 1] - v[:, 0]).sum()) for k, v in arrays.items() if k.startswith("THINGS")) // 1000)}
@@ -778,7 +824,7 @@ def released() -> None:
 def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int, smoke: bool = False, nod_only: bool = False, only: Sequence[str] = (), report_only: bool = False) -> dict[str, Any]:
     """E1, E2 and E2 without history for one seed. `smoke` runs a few steps on fit recordings only and scores nothing else. `report_only` never trains: a missing training is an error."""
     cfg = inv.cfg
-    home = out / "recurrent" / ("smoke_v2" if smoke else "nod_only_v2" if nod_only else "mixed_v2")
+    home = out / "recurrent" / ("smoke_v2_fast" if smoke else "nod_only_v2_fast" if nod_only else "mixed_v2_fast")
     wanted = [home / f"{n}_s{seed}.pt" for n in ("E1", *(("E2", "E2_without_history") if not only or "E2" in only else ()))] + [out / "recurrent" / f"N_without_fold_{k}_s{seed}.pt" for k in range(1, FOLDS + 1)]
     if report_only and (gone := [str(p) for p in wanted if not p.is_file()]):
         raise FileNotFoundError(f"not trained yet: {gone}")
