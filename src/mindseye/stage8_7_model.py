@@ -140,10 +140,18 @@ class Attention(nn.Module):
         self.heads = heads
         self.q, self.k, self.v, self.out = nn.Linear(dim, dim), nn.Linear(dim, dim), nn.Linear(dim, dim, bias=False), nn.Linear(dim, dim)
 
-    def forward(self, x: torch.Tensor, context: torch.Tensor, mask: torch.Tensor | None = None) -> torch.Tensor:
-        split = lambda t: t.unflatten(-1, (self.heads, -1)).transpose(1, 2)  # noqa: E731
-        h = F.scaled_dot_product_attention(split(self.q(x)), split(self.k(context)), split(self.v(context)), attn_mask=None if mask is None else mask[:, None, None])
+    def _split(self, x: torch.Tensor) -> torch.Tensor:
+        return x.unflatten(-1, (self.heads, -1)).transpose(1, 2)
+
+    def project(self, context: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        return self._split(self.k(context)), self._split(self.v(context))
+
+    def attend(self, x: torch.Tensor, kv: tuple[torch.Tensor, torch.Tensor], mask: torch.Tensor | None) -> torch.Tensor:
+        h = F.scaled_dot_product_attention(self._split(self.q(x)), *kv, attn_mask=None if mask is None else mask[:, None, None])
         return self.out(h.transpose(1, 2).flatten(2))
+
+    def forward(self, x: torch.Tensor, context: torch.Tensor, mask: torch.Tensor | None = None) -> torch.Tensor:
+        return self.attend(x, self.project(context), mask)
 
 
 class Block(nn.Module):
@@ -153,10 +161,11 @@ class Block(nn.Module):
         self.own, self.cross = Attention(dim, heads), Attention(dim, heads)
         self.mlp, self.drop = nn.Sequential(nn.Linear(dim, 4 * dim), nn.GELU(), nn.Linear(4 * dim, dim)), nn.Dropout(dropout)
 
-    def forward(self, x: torch.Tensor, context: tuple[torch.Tensor, torch.Tensor]) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, context: tuple[torch.Tensor, torch.Tensor], kv: tuple[torch.Tensor, torch.Tensor] | None = None) -> torch.Tensor:
         h = self.norms[0](x)
         x = x + self.drop(self.own(h, h))
-        x = x + self.drop(self.cross(self.norms[1](x), *context))
+        kv = self.cross.project(context[0]) if kv is None else kv
+        x = x + self.drop(self.cross.attend(self.norms[1](x), kv, context[1]))
         return x + self.drop(self.mlp(self.norms[2](x)))
 
 
@@ -186,17 +195,28 @@ class Corrector(nn.Module):
         return torch.cat(parts, 1), torch.cat(masks, 1)
 
     def forward(self, r: torch.Tensor, s: float, anchor: torch.Tensor, context: tuple[torch.Tensor, torch.Tensor], state: torch.Tensor) -> torch.Tensor:
+        """A single endpoint call, also the unshared reference for the solver."""
+        return self._step(r, s, self.anchor(anchor), context, self.state(state), None)
+
+    def _step(self, r: torch.Tensor, s: float, a: torch.Tensor, context: tuple[torch.Tensor, torch.Tensor], note: torch.Tensor,
+              kv: Sequence[tuple[torch.Tensor, torch.Tensor]] | None) -> torch.Tensor:
         w = torch.exp(-math.log(1e4) * torch.arange(32, device=r.device) / 32) * 1000 * s
-        h = self.noisy(r) + self.anchor(anchor) + self.place + (self.time(torch.cat([w.cos(), w.sin()])) + self.state(state))[:, None]
-        for block in self.blocks:
-            h = block(h, context)
+        h = self.noisy(r) + a + self.place + (self.time(torch.cat([w.cos(), w.sin()])) + note)[:, None]
+        for i, block in enumerate(self.blocks):
+            h = block(h, context, None if kv is None else kv[i])
         return self.out(self.norm(h)).float()
 
     def correction(self, anchor: torch.Tensor, context: tuple[torch.Tensor, torch.Tensor], state: torch.Tensor, steps: int, start: torch.Tensor | None = None) -> torch.Tensor:
         """The rolled residual. Without `start` it begins at zero: the deterministic comparator with the same number of calls."""
         r = torch.zeros_like(anchor) if start is None else start
+        if steps < 1:
+            return r
+        # The context changes with each EEG tick, but stays fixed across its solver
+        # steps. Keep the projections in the graph so every step contributes gradients.
+        a, note = self.anchor(anchor), self.state(state)
+        kv = tuple(block.cross.project(context[0]) for block in self.blocks)
         for k in range(steps):
-            end = self(r, k / steps, anchor, context, state)
+            end = self._step(r, k / steps, a, context, note, kv)
             r = end if k == steps - 1 else r + (end - r) / (steps - k)  # the last step returns the endpoint itself
         return r
 

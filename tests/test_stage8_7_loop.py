@@ -285,3 +285,40 @@ def test_gradients_are_measured_without_changing_the_update():
 
 def test_controls_have_the_edges_that_they_claim():
     assert not NONE.any and NONE.blind and not GATES.any and not GATES.blind and Edges().any
+
+
+@pytest.mark.parametrize("steps", [2, 4])
+def test_tick_local_projections_match_unshared_solver_with_dropout(steps):
+    from mindseye.stage8_7_model import Corrector
+
+    torch.manual_seed(910)
+    m = Corrector(4, 32, 2, 4, 0.1, {"raw": (6, 8)}, {}).train()
+    torch.nn.init.normal_(m.out.weight, std=0.01)
+    anchor = torch.randn(3, 4, 768, requires_grad=True)
+    state = torch.randn(3, 2, requires_grad=True)
+    source = torch.randn(3, 6, 8, requires_grad=True)
+    mask = torch.rand(3, 6) > 0.3
+    mask[:, 0] = True
+    start = torch.randn_like(anchor)
+    params = [anchor, state, source, *m.parameters()]
+    outputs = []
+    calls = []
+    hook = m.blocks[0].cross.k.register_forward_hook(lambda *args: calls.append(1))
+    try:
+        for shared in (False, True):
+            calls.clear()
+            torch.manual_seed(911)
+            context = m.context({"raw": (source, mask)}, torch.ones(3))
+            if shared:
+                r = m.correction(anchor, context, state, steps, start)
+            else:
+                r = start
+                for k in range(steps):
+                    end = m(r, k / steps, anchor, context, state)
+                    r = end if k == steps - 1 else r + (end - r) / (steps - k)
+            assert len(calls) == (1 if shared else steps)
+            outputs.append([r.detach(), *torch.autograd.grad(r.square().mean(), params)])
+    finally:
+        hook.remove()
+    for a, b in zip(*outputs):
+        torch.testing.assert_close(a, b, atol=2e-7, rtol=2e-5)
