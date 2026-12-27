@@ -282,6 +282,22 @@ Training is running (seed 33, commit `2b2854c`). It continues unchanged; its res
 
 What E1 starts from: its first share of history is about 10% (0.75 x 0.5 x 0.27); the five taps give 55% (global) and 59% (spatial) to the past. NOD has no label of a change at the first update with a target, because the 375 ms before it are unknown. The gate may therefore learn to detect fixation and not a new image. The report shows the gate at this update separately.
 
+### E1, first values
+
+Against direct, points, inner recordings, seed 33. No intervals yet; they come with the report of E.
+
+| Epoch | NOD late | NOD early | Switching errors late | Switching errors early | THINGS nearest |
+|---|---|---|---|---|---|
+| 0, untrained | +0.30 | +0.03 | -0.29 | +0.15 | +0.04 |
+| 1 | +0.32 | +0.04 | -0.33 | +0.18 | +0.01 |
+| **2, kept** | **+0.39** | +0.06 | -0.55 | +0.01 | +0.06 |
+| 3 | +0.36 | +0.05 | -0.62 | +0.08 | +0.06 |
+| 4 | +0.33 | +0.09 | -0.47 | -0.02 | +0.06 |
+
+- Most of the gain is there before any training. Five taps have +1.61 late on the same seed.
+- Training lowered the share of history instead of raising it: with `p_same` = 1 and `q` = 0.5 from 20% to 18% (global) and 12% (spatial). The low start alone does not explain the small gain.
+- 42 of 32,943 chunks had no loss.
+
 The selection of epochs guards late switching errors on NOD, not early ones. The report lists the early ones for every epoch and does not change the choice.
 
 ## What each data set is for
