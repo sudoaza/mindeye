@@ -1012,9 +1012,9 @@ def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
     done = json.loads((out / "history.json").read_text())["data"]
     boot = cfg["given"]["seeds"]["bootstrap"]
     for n, s in streams.items():
-        if smoke:  # two recordings per participant go through the same code in a fraction of the time
-            who, rec = s.table["person"][s.inner], s.table["recording"][s.inner]
-            s.inner = s.inner[np.isin(rec, np.concatenate([np.unique(rec[who == p])[:2] for p in np.unique(who)]))]
+        if smoke:  # the updates of a state follow one another, so only shorter states take less time; 240 are enough for the swapped memory
+            at = np.arange(len(s.inner))
+            s.inner = s.inner[at - np.maximum.accumulate(np.where(s.table["prior"][s.inner] == 0, at, 0)) < 240]
         chosen, claims = done[n]["chosen"]["global"], {}
         _log(f"{n}: describes {len(arms)} arms")
         fixed, ages, checked = {}, None, {}
