@@ -194,20 +194,20 @@ class Corrector(nn.Module):
             parts.append(h * gate[:, None, None].to(h)), masks.append(mask)
         return torch.cat(parts, 1), torch.cat(masks, 1)
 
-    def forward(self, r: torch.Tensor, s: float, anchor: torch.Tensor, context: tuple[torch.Tensor, torch.Tensor], state: torch.Tensor) -> torch.Tensor:
-        """A single endpoint call, also the unshared reference for the solver."""
+    def forward(self, r: torch.Tensor, s: float | torch.Tensor, anchor: torch.Tensor, context: tuple[torch.Tensor, torch.Tensor], state: torch.Tensor) -> torch.Tensor:
+        """A single endpoint call at the noise level `s`, one number or one per row: the training of a diffusion, and the unshared reference for the solver."""
         return self._step(r, s, self.anchor(anchor), context, self.state(state), None)
 
-    def _step(self, r: torch.Tensor, s: float, a: torch.Tensor, context: tuple[torch.Tensor, torch.Tensor], note: torch.Tensor,
+    def _step(self, r: torch.Tensor, s: float | torch.Tensor, a: torch.Tensor, context: tuple[torch.Tensor, torch.Tensor], note: torch.Tensor,
               kv: Sequence[tuple[torch.Tensor, torch.Tensor]] | None) -> torch.Tensor:
-        w = torch.exp(-math.log(1e4) * torch.arange(32, device=r.device) / 32) * 1000 * s
-        h = self.noisy(r) + a + self.place + (self.time(torch.cat([w.cos(), w.sin()])) + note)[:, None]
+        w = torch.exp(-math.log(1e4) * torch.arange(32, device=r.device) / 32) * 1000 * (s[:, None] if isinstance(s, torch.Tensor) else s)
+        h = self.noisy(r) + a + self.place + (self.time(torch.cat([w.cos(), w.sin()], -1)) + note)[:, None]
         for i, block in enumerate(self.blocks):
             h = block(h, context, None if kv is None else kv[i])
         return self.out(self.norm(h)).float()
 
-    def correction(self, anchor: torch.Tensor, context: tuple[torch.Tensor, torch.Tensor], state: torch.Tensor, steps: int, start: torch.Tensor | None = None) -> torch.Tensor:
-        """The rolled residual. Without `start` it begins at zero: the deterministic comparator with the same number of calls."""
+    def correction(self, anchor: torch.Tensor, context: tuple[torch.Tensor, torch.Tensor], state: torch.Tensor, steps: int, start: torch.Tensor | None = None, path: list[torch.Tensor] | None = None) -> torch.Tensor:
+        """The rolled residual. Without `start` it begins at zero: the deterministic comparator with the same number of calls. `path` receives the endpoint that every step predicts."""
         r = torch.zeros_like(anchor) if start is None else start
         if steps < 1:
             return r
@@ -217,6 +217,8 @@ class Corrector(nn.Module):
         kv = tuple(block.cross.project(context[0]) for block in self.blocks)
         for k in range(steps):
             end = self._step(r, k / steps, a, context, note, kv)
+            if path is not None:
+                path.append(end)
             r = end if k == steps - 1 else r + (end - r) / (steps - k)  # the last step returns the endpoint itself
         return r
 
@@ -323,9 +325,35 @@ class Loop(nn.Module):
         keep = (change[:, 0].square().mean(1) / self.space.g_energy + change[:, 1:].square().mean((1, 2)) / self.space.s_energy) / 2
         return out, {"w": w, "keep": keep}
 
+    def tokens(self, u: torch.Tensor, present: torch.Tensor) -> torch.Tensor:
+        """What the frozen readout reads."""
+        return torch.where(present[..., None], u * self.space.u_scale + self.space.u_mean, 0.0)
+
+    def level_u(self, u0: torch.Tensor, sources: Mapping[str, tuple[torch.Tensor, torch.Tensor]], present: torch.Tensor, note: torch.Tensor, start: torch.Tensor | None = None, path: list[torch.Tensor] | None = None) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, tuple[torch.Tensor, torch.Tensor]]:
+        """`(u, native change, its RMS before the cap, context)`. `start` is the Gaussian start of a diffusion; without it the residual begins at zero."""
+        s = self.space
+        with torch.autocast(u0.device.type, dtype=torch.bfloat16):
+            ctx = self.u.context(sources, note[:, 1])
+            r = self.u.correction(u0, ctx, note, self.cfg["U"]["steps"], start, path)
+        change, rms = limited(r.float() * s.u_residual, s.u_cap, present)
+        return u0 + change / s.u_scale, change, rms, ctx
+
+    def level_d(self, anchor: torch.Tensor, sources: Mapping[str, tuple[torch.Tensor, torch.Tensor]], note: torch.Tensor, start: torch.Tensor | None = None, path: list[torch.Tensor] | None = None) -> tuple[torch.Tensor, tuple[torch.Tensor, torch.Tensor], tuple[torch.Tensor, torch.Tensor], tuple[torch.Tensor, torch.Tensor]]:
+        """`(d, native changes, their RMS before the caps, context)`, global and spatial apart."""
+        with torch.autocast(anchor.device.type, dtype=torch.bfloat16):
+            ctx = self.d.context(sources, note[:, 1])
+            r = self.d.correction(anchor, ctx, note, self.cfg["D"]["steps"], start, path)
+        return *self.moved_d(anchor, r), ctx
+
+    def moved_d(self, anchor: torch.Tensor, r: torch.Tensor) -> tuple[torch.Tensor, tuple[torch.Tensor, torch.Tensor], tuple[torch.Tensor, torch.Tensor]]:
+        s, r = self.space, r.float() * self.space.d_residual
+        g, rg = limited(r[:, :1], s.g_cap)
+        f, rs = limited(r[:, 1:], s.s_cap)
+        return anchor + torch.cat([g, f], 1) / s.d_scale, (g, f), (rg, rs)
+
     def correct(self, u0: torch.Tensor, raw: torch.Tensor, present: torch.Tensor, state: State, same: torch.Tensor, q: torch.Tensor, edges: Edges, read: Read, drop: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, dict[str, torch.Tensor]]:
         """`(u, anchor of D, d, report)`. `present [B, C]` are electrodes with a token; `drop [B, 4]` closes history edges during training."""
-        s, cfg, n = self.space, self.cfg, len(u0)
+        s, n = self.space, len(u0)
         use = {k: state.valid & getattr(edges, k) for k in EDGES}
         if drop is not None:
             use = {k: v & ~drop[:, i] for i, (k, v) in enumerate(use.items())}
@@ -333,20 +361,9 @@ class Loop(nn.Module):
             raise NotImplementedError("the generated image is not part of E")
         same = same if edges.any else torch.full_like(same, 0.5)  # without history the score has nothing to say and stays constant
         note, full = torch.stack([q, same], 1), lambda m, k: m[:, None].expand(n, k)  # noqa: E731
-        with torch.autocast(u0.device.type, dtype=torch.bfloat16):
-            ctx = self.u.context({"raw": (raw, full(torch.ones_like(state.valid), raw.shape[1])), "u_self": (state.u, full(use["u_self"], CHANNELS) & present), "d_to_u": (state.d, full(use["d_to_u"], D_TOKENS))}, same)
-            r = self.u.correction(u0, ctx, note, cfg["U"]["steps"])
-        change, ru = limited(r.float() * s.u_residual, s.u_cap, present)
-        u = u0 + change / s.u_scale
-        tokens = torch.where(present[..., None], u * s.u_scale + s.u_mean, 0.0)
-        anchor = s.pack(*read(tokens))
-        with torch.autocast(u0.device.type, dtype=torch.bfloat16):
-            ctx = self.d.context({"u": (u, present), "d_self": (state.d, full(use["d_self"], D_TOKENS)), "i_to_d": (torch.zeros_like(state.d), full(use["i_to_d"], D_TOKENS))}, same)
-            r = self.d.correction(anchor, ctx, note, cfg["D"]["steps"])
-        r = r.float() * s.d_residual
-        g, rg = limited(r[:, :1], s.g_cap)
-        f, rs = limited(r[:, 1:], s.s_cap)
-        d = anchor + torch.cat([g, f], 1) / s.d_scale
+        u, change, ru, _ = self.level_u(u0, {"raw": (raw, full(torch.ones_like(state.valid), raw.shape[1])), "u_self": (state.u, full(use["u_self"], CHANNELS) & present), "d_to_u": (state.d, full(use["d_to_u"], D_TOKENS))}, present, note)
+        anchor = s.pack(*read(self.tokens(u, present)))
+        d, (g, f), (rg, rs), _ = self.level_d(anchor, {"u": (u, present), "d_self": (state.d, full(use["d_self"], D_TOKENS)), "i_to_d": (torch.zeros_like(state.d), full(use["i_to_d"], D_TOKENS))}, note)
         keep = (change.square().mean((1, 2)) / s.u_energy + g.square().mean((1, 2)) / s.g_energy + f.square().mean((1, 2)) / s.s_energy) / 3
         return u, anchor, d, {"keep": keep, "u uncapped": ru / s.u_cap, "global uncapped": rg / s.g_cap, "spatial uncapped": rs / s.s_cap}
 

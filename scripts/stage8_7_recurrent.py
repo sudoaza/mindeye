@@ -945,15 +945,9 @@ def released() -> None:
     torch.cuda.empty_cache()
 
 
-def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int, smoke: bool = False, nod_only: bool = False, only: Sequence[str] = (), report_only: bool = False, exploratory: int = 0) -> dict[str, Any]:
-    """E1, E2 and E2 without history for one seed. `smoke` runs a few steps on fit recordings only and scores nothing else. `report_only` never trains: a missing training is an error.
-    `exploratory` describes the first training, which was stopped, with the weights of that epoch; it never trains either."""
+def prepared(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int, smoke: bool) -> tuple[dict[str, Stream], dict[str, dict[str, str]], dict[str, Any]]:
+    """Both data sets behind their frozen models, what those are, and everything that has trained them. `smoke` leaves nothing but fit recordings."""
     cfg = inv.cfg
-    home = out / "recurrent" / ("smoke_v2_short" if smoke else "nod_only_v2_short" if nod_only else "mixed" if exploratory else "mixed_v2_short")
-    wanted = [home / f"{n}_s{seed}.pt" for n in ("E1", *(("E2", "E2_without_history") if not only or "E2" in only else ())) if not exploratory] + [out / "recurrent" / f"N_without_fold_{k}_s{seed}.pt" for k in range(1, FOLDS + 1)]
-    if (report_only or exploratory) and (gone := [str(p) for p in wanted if not p.is_file()]):
-        raise FileNotFoundError(f"not trained yet: {gone}")
-    home.mkdir(parents=True, exist_ok=True)
     streams, origin = {}, {}
     for name, kind in (("NOD", simple.Nod), ("THINGS", simple.Things)):
         d = kind(lab, inv, out) if name == "NOD" else kind(lab, inv, out, cfg["stream"]["train_phases_ms"])
@@ -970,6 +964,19 @@ def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
             s.inner = s.fit[held & np.isin(t["phase"][s.fit], cfg["stream"]["inner_phases_ms"][:1])]
             s.fit, s.d.shown = s.fit[~held], s.d.pool
     parents = lineage(inv, streams["NOD"].d, origin, out, seed, info, views)
+    return streams, origin, parents
+
+
+def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int, smoke: bool = False, nod_only: bool = False, only: Sequence[str] = (), report_only: bool = False, exploratory: int = 0) -> dict[str, Any]:
+    """E1, E2 and E2 without history for one seed. `smoke` runs a few steps on fit recordings only and scores nothing else. `report_only` never trains: a missing training is an error.
+    `exploratory` describes the first training, which was stopped, with the weights of that epoch; it never trains either."""
+    cfg = inv.cfg
+    home = out / "recurrent" / ("smoke_v2_short" if smoke else "nod_only_v2_short" if nod_only else "mixed" if exploratory else "mixed_v2_short")
+    wanted = [home / f"{n}_s{seed}.pt" for n in ("E1", *(("E2", "E2_without_history") if not only or "E2" in only else ())) if not exploratory] + [out / "recurrent" / f"N_without_fold_{k}_s{seed}.pt" for k in range(1, FOLDS + 1)]
+    if (report_only or exploratory) and (gone := [str(p) for p in wanted if not p.is_file()]):
+        raise FileNotFoundError(f"not trained yet: {gone}")
+    home.mkdir(parents=True, exist_ok=True)
+    streams, origin, parents = prepared(lab, inv, out, args, seed, smoke)
     unit = units(streams, lab.run.model.dino_scale.detach(), seed)
     torch.cuda.empty_cache()  # 16 GB for a moment, a third of it later
     torch.manual_seed(1000 * seed + 87)
