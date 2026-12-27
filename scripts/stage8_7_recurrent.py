@@ -899,7 +899,7 @@ def unseen(loop: Loop, s: Stream, arms: Mapping[str, tuple[Mapping[str, torch.Te
     rows, t = s.inner, s.table
     first = {int(k): int(rows[i]) for k, i in zip(*np.unique(t["recording"][rows], return_index=True))}
     spans = {k: np.array([(int(t["end"][rows[t["recording"][rows] == k]].min() - WINDOW) // 5, int(t["end"][rows[t["recording"][rows] == k]].max()) // 5)]) for k in first}
-    parts = {k: np.array([(a, min(a + 2000, b)) for a in range(v[0, 0], v[0, 1] - WINDOW // 5, 2000)]) for k, v in spans.items()}  # 10 s each, or a whole run would get one draw
+    parts = {k: np.array([(a, min(a + 2000, v[0, 1])) for a in range(v[0, 0], v[0, 1] - WINDOW // 5, 2000)]) for k, v in spans.items()}  # 10 s each, or a whole run would get one draw
     on, res = np.flatnonzero(t["scored"][rows]), {}
     for name, where_, measured, family in (("drift of the gain", spans, np.arange(63), "gain"), ("disturbances of the training", parts, s.disturbed.measured, None)):
         source, cache = Disturbed(lambda k: s.d.recording(first[k])[1], where_, measured, seed + 1000), {}
@@ -1012,6 +1012,9 @@ def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
     done = json.loads((out / "history.json").read_text())["data"]
     boot = cfg["given"]["seeds"]["bootstrap"]
     for n, s in streams.items():
+        if smoke:  # two recordings per participant go through the same code in a fraction of the time
+            who, rec = s.table["person"][s.inner], s.table["recording"][s.inner]
+            s.inner = s.inner[np.isin(rec, np.concatenate([np.unique(rec[who == p])[:2] for p in np.unique(who)]))]
         chosen, claims = done[n]["chosen"]["global"], {}
         _log(f"{n}: describes {len(arms)} arms")
         fixed, ages, checked = {}, None, {}
