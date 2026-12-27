@@ -858,7 +858,8 @@ def recurrent(lab: s85.Lab, inv: data.Inventory, out: Path, args: Any, seed: int
             report["data"][n] |= {"gates on the calibration runs": checked, "updates of the calibration runs with a target": int(s.table["scored"][cal].sum()), "fixed shares of the last output": fixed}
     report["report_revision"] = "previous_tick_v2"
     report["known faults of the training"] = ["the scale of artificial noise and artifacts is the RMS of the whole recording, reserved responses and inner intervals included",
-                                              "windows without any changed sample count as disturbed if they lie in a disturbed span"]
+                                              "windows without any changed sample count as disturbed if they lie in a disturbed span",
+                                              "the gradient diagnostics fall on one data set only, because the data sets alternate and the period is even: NOD for E1, THINGS for both arms of E2"]
     # Diagnostics on saved epochs only. Preserve the checkpoint selected during training.
     report["early_switch_audit"] = {
         n: [{"epoch": c["epoch"], "chosen": c["epoch"] == run["used"]["epoch"],
