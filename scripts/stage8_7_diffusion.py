@@ -292,6 +292,15 @@ def described(loop: Loop, held: Mapping[str, Held], arms: Mapping[str, tuple[Map
         t, values, notes = h.s.table, {"direct": h.score(loop, h.direct)}, {}
         donors = elsewhere(t["clock"][h.rows], t["end"][h.rows], t["image"][h.rows])[1]
         ok = np.flatnonzero(donors >= 0)
+        if level == "d":  # what the caps leave of a perfect correction: the ceiling of every arm
+            image, best = torch.as_tensor(t["image"][h.rows]), []
+            for k in s85._slices(len(h.rows), 512):
+                i, a = image[k].to(h.s.dev), h.direct[k].to(h.s.dev)
+                d, _, over = loop.moved_d(a, flow.target_of(loop.space, "d", loop.space.pack(h.s.d.targets["glob"][i].float(), h.s.d.targets["grid"][i].float()), a))
+                best.append((d.half().cpu(), over[0].cpu() / loop.space.g_cap.cpu(), over[1].cpu() / loop.space.s_cap.cpu()))
+            d, *over = (torch.cat(v) for v in zip(*best))
+            values["exact target behind the caps"] = h.score(loop, d)
+            notes["exact target behind the caps"] = {f"{n}, quantiles 1 50 99 before the cap": np.quantile(v.float().numpy(), (0.01, 0.5, 0.99)).tolist() for n, v in zip(("global", "spatial"), over)}
         for n, (w, noisy) in arms.items():
             restore(loop, w)
             o = h.play(loop, level, seed, 0 if noisy else None, steps=True)

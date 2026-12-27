@@ -1,10 +1,10 @@
 # Stage 8.7: can a live EEG stream improve its own reconstruction?
 
-Status: phases A to D are done, E is running, F to H have not started. R0 stays the default. The plan is `docs/STAGE8_7_PLAN.md`, the history of the work is `docs/assets/stage8_7/ledger.jsonl`. All values below come from inner images; nothing outer or sealed was read.
+Status: phases A to E are done for seed 33, F is being tested, G and H have not started. R0 stays the default. The plan is `docs/STAGE8_7_PLAN.md`, the history of the work is `docs/assets/stage8_7/ledger.jsonl`. All values below come from inner images; nothing outer or sealed was read.
 
 ## Summary so far
 
-The main question, whether a learned recurrent state helps, is not answered yet. It is the subject of E.
+A learned recurrent state has shown no benefit so far. Correcting the current window has: about +4 points late on NOD, with and without history. It costs 0.25 points on THINGS 4x4 and is formally rejected by that guard. One seed, inner images.
 
 - **Direct model:** T is the best THINGS model. Its gain over R0 holds on images whose EEG no earlier training touched. Its small gain in identification over E86 does not.
 - **Clock:** updating every 100 ms instead of every 500 ms gives +14.8 points when the onset is unknown.
@@ -267,7 +267,7 @@ One uninterrupted 900 ms piece of EEG is changed and then cut into the five wind
 
 ## Phase E
 
-Training is running (seed 33, commit `2b2854c`). It continues unchanged; its results are exploratory because of two faults in the artificial disturbances, found in a review and measured on the real recordings.
+The first training (seed 33, commit `2b2854c`) was stopped. Its results are exploratory because of two faults in the artificial disturbances, found in a review and measured on the real recordings.
 
 | | THINGS, 144 recordings | NOD, 29 runs |
 |---|---|---|
@@ -278,7 +278,7 @@ Training is running (seed 33, commit `2b2854c`). It continues unchanged; its res
 
 - **Scale:** noise and artifacts are scaled with the RMS of the whole recording. In used recordings this includes inner intervals and the responses to reserved images. No image, label or window of them is used, only one number per channel. Whole held recordings are never read.
 - **Mark:** a disturbed span is marked as a whole, although a burst lasts 50 to 300 ms. A quarter of the marked windows are clean. They miss the term that protects clean input, and E2 gets a recovery target for unchanged input.
-- The correction changes the training, so it has its own branch, `stage8_7-e-v2`, and its own directory. It has not run. It becomes the parent of the definitive experiments; the present E1 and E2 stay as exploratory evidence. Over all windows, about 13% (THINGS) and 15% (NOD) carry the wrong mark.
+- The correction changes the training, so it has its own branch, `stage8_7-e-v2`, and its own directory. Its results are under "Corrected E" below. It is the parent of the definitive experiments; the present E1 and E2 stay as exploratory evidence. Over all windows, about 13% (THINGS) and 15% (NOD) carry the wrong mark.
 
 What E1 starts from: its first share of history is about 10% (0.75 x 0.5 x 0.27); the five taps give 55% (global) and 59% (spatial) to the past. NOD has no label of a change at the first update with a target, because the 375 ms before it are unknown. The gate may therefore learn to detect fixation and not a new image. The report shows the gate at this update separately.
 
@@ -312,6 +312,31 @@ A constant share of 25% has twice the late gain of E1 at no measurable early cos
 
 The selection of epochs guards late switching errors on NOD, not early ones. The report lists the early ones for every epoch and does not change the choice.
 
+### Corrected E, short schedule
+
+Seed 33, commit `8fcf1cd`, `docs/assets/stage8_7/recurrent_s33_corrected.json`. E1: 4 epochs; E2 and its control without history: 6 epochs of about 2,000 steps each, with the same updates (12,246 per arm). NOD had 39 to 46% of the steps. Points on inner recordings; intervals are bootstraps over images and do not contain the variation between seeds.
+
+| Minus direct | NOD late | NOD early | NOD switching errors, late | THINGS nearest | THINGS 4x4 aligned |
+|---|---|---|---|---|---|
+| E1 (epoch 4) | +0.37 [0.21, 0.52] | +0.06 [-0.14, 0.25] | -0.49 [-1.05, 0.06] | +0.04 [-0.08, 0.16] | +0.02 [-0.02, 0.05] |
+| E2, epoch 6 | **+4.30 [2.53, 6.04]** | +3.09 [1.31, 4.92] | -6.71 [-9.63, -3.78] | +0.25 [-0.18, 0.68] | -0.25 [-0.34, -0.17] |
+| Without history, epoch 6 | **+4.63 [2.70, 6.46]** | +3.29 [1.47, 5.24] | -6.75 [-9.86, -3.74] | -0.07 [-0.55, 0.42] | -0.32 [-0.40, -0.24] |
+| E2 minus without history | -0.33 [-1.42, 0.75] | -0.20 [-1.33, 0.92] | +0.04 [-1.88, 1.94] | +0.32 [-0.02, 0.66] | +0.07 [0.01, 0.12] |
+
+- **Formally E2 is rejected.** The guard on THINGS 4x4 aligned (limit -0.20) failed at every epoch of both arms; the closest was E2 at epoch 6 with -0.25. The selected E2 is therefore the direct prediction. The epoch-6 arms are descriptive, and epoch 6 was also the best epoch of both arms on these same recordings, so their gain may be somewhat too high.
+- **The correctors work on the current window.** Both arms beat the five taps late on NOD (+2.71 [0.77, 4.68] and +3.04 [0.98, 5.03]).
+- **No measurable use of history on NOD.** Closing any single edge of the trained E2 changes NOD late by at most 0.17 points and closing all by -0.27 [-0.66, 0.12]. The edge D to D changes nothing at all. An effect of about one point in either direction is not excluded.
+- **Every correction is capped.** All updates of both arms and both data sets reach all three caps. Before the cap the median is about 15 times the limit for the global token, 104 to 114 times for the spatial ones and 2 to 3 times for the UBM tokens. The networks choose a direction only; the size of the correction is the cap. How much of the input from the past survives this is open, so the comparison of history holds for these capped correctors only.
+- **E1 is nearly a constant share.** +0.07 [-0.00, 0.13] over its untrained start and +0.09 [0.02, 0.17] over its own mean share for all updates; EMA 0.25 is better by 0.41 [0.25, 0.56]. The head does recognise a change of image (AUROC 0.90 on NOD, 0.66 on THINGS), but this hardly helps the output.
+- **Participants.** sub-01 +2.36 [-0.08, 4.71] and sub-02 +6.24 [3.76, 8.70] for E2; +3.13 and +6.12 without history. NOD has only these two here.
+- **Disturbed EEG** (epoch 6, NOD late, against direct from the same EEG): E2 +4.24 [1.56, 6.83] on changed windows, +4.28 [2.69, 5.89] under a drift of the gain that no training had. The control has +4.99 and +4.74.
+- **THINGS against NOD gradients.** Cosines in D between -0.07 and -0.11, in U about 0 in E2. Two halves of the same data set agree by at most 0.06 in D, so the measurement cannot establish a conflict.
+- **Old regime.** The first E2 fell from +3.16 to -1.18 late on NOD within six long epochs; the corrected one rose to the end. Schedule, disturbances and cap changed together, so no single cause can be named. Its own report is held back.
+
+## Phase F
+
+F-D and F-U are written, each with a deterministic control of identical initialization and exposure. F-D learns 128 fixed windows completely on both data sets (57% to 100% and 77% to 100% pairwise). No full training yet.
+
 ## What each data set is for
 
 | | THINGS | NOD |
@@ -324,7 +349,7 @@ Long recurrence is therefore selected and judged on NOD, and NOD carries the mai
 
 ## Open
 
-- E to H: learned gates and recurrence, image feedback, joint adaptation, latency, lock and evaluation. The outer runs of NOD stay closed until the lock.
+- F to H: diffusion, image feedback, joint adaptation, latency, lock and evaluation. The outer runs of NOD stay closed until the lock.
 - The stream sampler of C was weaker late than single windows. E trains on streams and may inherit this handicap.
 - All three seeds of T and N and the NOD target file are on the volume and match their recorded digests (`SHA256SUMS`, 16 files). An earlier version of this report said that they were not. Only on the disk of the stopped pod `871gmownj004fg`: seeds 34 and 35 of the two other arms of C, and possibly further seeds of B with their logs. It must not be terminated before they are copied.
 - The full test suite has to run again after the last code change of the stage.
