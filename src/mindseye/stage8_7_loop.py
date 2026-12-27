@@ -237,7 +237,7 @@ class Follower(schedules.GroupSchedule):
 
 
 class Gradients:
-    """Every 100 updates: norm of the gradient of every loss on every group, the cosine of every pair, and how far the weights have moved."""
+    """Once per 100-update block: norm of the gradient of every loss on every group, the cosine of every pair, and how far the weights have moved."""
 
     def __init__(self, groups: Mapping[str, Sequence[nn.Parameter]], every: int = 100) -> None:
         self.groups, self.every, self.log, self.clipped = {}, every, [], {}
@@ -246,7 +246,10 @@ class Gradients:
         self.start = {k: [p.detach().clone() for p in v] for k, v in self.groups.items()}
 
     def due(self, step: int) -> bool:
-        return step % self.every == 0
+        # THINGS and NOD alternate in mixed epochs. For an even period,
+        # alternate the offset too, without adding diagnostic backward passes.
+        block, offset = divmod(step, self.every)
+        return offset == (block % 2 if self.every % 2 == 0 else 0)
 
     def measure(self, step: int, terms: Mapping[str, torch.Tensor]) -> None:
         """Before the backward pass, which may still use the graph."""
@@ -283,7 +286,7 @@ class Gradients:
         return {k: size([p.detach() - q for p, q in zip(v, self.start[k])]) / max(size(self.start[k]), 1e-12) for k, v in self.groups.items()}
 
     def report(self) -> dict[str, Any]:
-        return {"every": self.every, "log": self.log, "share of clipped updates": {k: a / b for k, (a, b) in self.clipped.items()}, "relative displacement": self.moved()}
+        return {"every": self.every, "staggered": self.every % 2 == 0, "log": self.log, "share of clipped updates": {k: a / b for k, (a, b) in self.clipped.items()}, "relative displacement": self.moved()}
 
     def state_dict(self) -> dict[str, Any]:
         return {"log": self.log, "clipped": self.clipped, "start": {k: [v.cpu() for v in d] for k, d in self.start.items()}}
