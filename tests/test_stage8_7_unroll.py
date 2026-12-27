@@ -388,7 +388,7 @@ def test_a_diffusion_and_its_control_differ_in_noise_and_bridge_only(level, monk
     torch.manual_seed(5)
     loop = Loop(space(), CFG["model"])
     streams, _, _ = fake_training(monkeypatch, [0.5])
-    s, rows = streams["NOD"], np.arange(3, 11)
+    s, rows = streams["NOD"], np.arange(12, 20)  # the disturbance starts at sample 400
     for p in loop.parameters():
         p.requires_grad_(False)
     for v in f.groups_of(loop, level).values():
