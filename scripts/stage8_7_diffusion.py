@@ -360,8 +360,8 @@ def outcome(loop: Loop, h: Held, level: str, seed: int, noisy: bool, name: str, 
     if noisy:
         values[f"{name}, started at zero"] = h.score(loop, h.play(loop, level, seed, None)["d"])
         values[f"{name}, mean of the draws"] = h.score(loop, total / len(draws))
-        each = [float(v[main].nanmean()) for v in found[name]]
-        notes |= {"noise": {"draws": len(draws), main: each, "standard deviation between draws": float(np.std(each, ddof=1)), "distance of two outputs, share of the correction": float(np.mean(spread[1:]))}}
+        each = {k: [float(v[k].nanmean()) for v in found[name]] for k in found[name][0] if k.startswith(main)}  # `recovered` divides the groups further
+        notes |= {"noise": {"draws": len(draws), "scores": each, "standard deviation between draws": {k: float(np.std(v, ddof=1)) for k, v in each.items()}, "distance of two outputs, share of the correction": float(np.mean(spread[1:]))}}
     if level == "u":
         notes["errors"] = {k: torch.stack(v).mean(0) for k, v in numbers.items() if k.startswith("error")}
     return values, notes
