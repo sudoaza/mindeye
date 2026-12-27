@@ -499,6 +499,7 @@ def train(path: Path, loop: Loop, streams: Mapping[str, Stream], chunks: Sequenc
         run |= {"epoch": e + 1, "step": 0, "sums": {}, "seconds": time.time() - t0}
         states = empty()
         keep()
+        save_snapshot(path.with_name(f"{path.name}.epoch{e + 1}.pt"), mine, {"model": weights(), "check": now})  # also of an epoch that the guards reject
         _log(f"{path.name}, epoch {e + 1}: " + ", ".join(f"{k} {100 * v:.2f}" for k, v in now.items() if "pairwise" in k) + f" {'' if now['acceptable'] else 'guard '}{now['events'] or ''}, {run['seconds']:.0f} s")
     seen.check([c for e in chunks for c in e])
     manifest = seen.manifest({n: s.table for n, s in streams.items()}, parents)
