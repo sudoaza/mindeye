@@ -271,7 +271,7 @@ class Work:
         c, some = self.cfg["features"], np.sort(np.random.default_rng([self.cfg["seed"], 88]).permutation(fit)[: self.cfg["features"]["basis_rows"]])
         parts = [{k: v.half().cpu() for k, v in self.features(s, some[k]).items()} for k in s85._slices(len(some), 256)]
         bases, info = {}, {}
-        for k in parts[0]:
+        for k in list(parts[0]):
             x = torch.cat([p.pop(k) for p in parts]).to(self.dev).float()
             total = float(x.double().var(0, unbiased=False).sum())
             bases[k] = Basis.wide(x, c["components"]) if x.shape[1] > c["components"] else Basis.fit(x)
