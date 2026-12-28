@@ -279,7 +279,7 @@ class Work:
             del x
         out = []
         for rows in (fit, inner):
-            got = [{k: bases[k].encode(v, len(bases[k].variance)) for k, v in self.features(s, rows[p]).items()} for p in s85._slices(len(rows), 256)]
+            got = [{k: bases[k].encode(v, len(bases[k].variance)).half().cpu() for k, v in self.features(s, rows[p]).items()} for p in s85._slices(len(rows), 256)]  # on the CPU: tens of thousands of windows by eleven sources do not fit the GPU together
             out.append({k: torch.cat([g[k] for g in got]) for k in bases})
         return out[0], out[1], info
 
@@ -314,10 +314,11 @@ class Work:
             res: dict[str, Any] = {"fit windows": len(fit), "fit windows, different": len(np.unique(fit)), "fit images": len(ids), "inner windows": len(inner), "representations": info, "ridge": {}, "attributes": {}, "dimensions": {}}
             for source in x:
                 small = source in self.cfg["decision_sources"]
-                probes, held, res["ridge"][source] = ridge(x[source], targets, image, keep=[f"{r} global" for r in self.cfg["resolutions"]] if small else (), count=self.cfg["features"]["folds"])
+                train, test = x[source].to(self.dev).float(), z[source].to(self.dev).float()
+                probes, held, res["ridge"][source] = ridge(train, targets, image, keep=[f"{r} global" for r in self.cfg["resolutions"]] if small else (), count=self.cfg["features"]["folds"])
                 given: dict[int, tuple[torch.Tensor, torch.Tensor]] = {}
                 for r in self.cfg["resolutions"]:
-                    g, f = probes[f"{r} global"](z[source]), decoded("4x4", probes[f"{r} 4x4"](z[source]))
+                    g, f = probes[f"{r} global"](test), decoded("4x4", probes[f"{r} 4x4"](test))
                     given[r] = g, f
                     values[f"{source}, {r}"] = self.scored(name, r, inner, g, f, maps[r])
                     if small:
@@ -330,6 +331,8 @@ class Work:
                     torch.save({"rows": torch.as_tensor(inner), "given": {r: (g.half().cpu(), f.half().cpu()) for r, (g, f) in given.items()}, "gains": {r: [res["ridge"][source][f"{r} {k}"]["gain to the size of the target"] for k in ("global", "4x4")] for r in given}},
                                self.out / "predicted_things.pt")
                 _log(f"8.8 C {name}, {source}: " + ", ".join(f"{r}: {100 * float(values[f'{source}, {r}'][f'R256 pairwise, {s.d.primary}'].nanmean()):.2f}" for r in given))
+                del train, test, probes, given
+                torch.cuda.empty_cache()
             torch.save(values, self.out / f"values_{name}.pt")
             out["sets"][name] = res | self.compared(values, s.d.primary)
         return out | {"corrections": self.used}
