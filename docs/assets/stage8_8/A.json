@@ -1,0 +1,34 @@
+{
+  "configuration": "1185924ddf6c79174c168114684e18bf42ed788f41d744abc336583553b69f3d",
+  "outer_runs_read": false,
+  "peak GPU memory, GB": 10.944408064,
+  "schema": "stage8_8_A_v1",
+  "seconds": 235.49688506126404,
+  "sets": {
+    "NOD": {
+      "256 pixels against the stored targets": {
+        "global, largest difference": 0.02409854531288147,
+        "global, smallest cosine": 0.9999195337295532,
+        "position means, RMS of the difference": 0.10126212292656202,
+        "position means, cosine": 0.9828287363052368
+      },
+      "fit images": 3625,
+      "gallery": 500,
+      "images": 4375
+    },
+    "THINGS": {
+      "256 pixels against the stored targets": {
+        "global, largest difference": 0.030055493116378784,
+        "global, smallest cosine": 0.9998767971992493,
+        "position means, RMS of the difference": 0.004026644364474009,
+        "position means, cosine": 0.999972939491272
+      },
+      "fit images": 10273,
+      "gallery": 939,
+      "images": 11212
+    }
+  },
+  "smoke": false,
+  "written": "2026-12-28T00:44:07Z",
+  "zero_sealed_access": true
+}
