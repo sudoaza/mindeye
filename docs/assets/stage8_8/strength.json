@@ -1,0 +1,4077 @@
+{
+  "configuration": "1185924ddf6c79174c168114684e18bf42ed788f41d744abc336583553b69f3d",
+  "mismatch": {
+    "RMS of an image, quantiles 0, .5, .9, .99, .999, 1": [
+      6.499332698695071e-07,
+      0.0002409079170320183,
+      0.0005461120163090527,
+      0.0012638428015634418,
+      0.0021613247226923704,
+      0.009740471839904785
+    ],
+    "all images": {
+      "RMS": 0.00040114010334946215,
+      "RMS as a share of the target": 0.0006400569109246135,
+      "images": 11212,
+      "images below 0.9999": 1,
+      "largest": 0.030055493116378784,
+      "median RMS of an image": 0.00024090296938084066,
+      "median cosine": 0.9999998807907104,
+      "smallest cosine": 0.9998767971992493
+    },
+    "checkpoint files": {
+      "diffusion_pytorch_model.safetensors": "db72140f02a4661359a48ae7b497c84132ef6bb2be301e7cf57cf31721970b8c"
+    },
+    "encoder": {
+      "GPU": "NVIDIA RTX PRO 4500 Blackwell",
+      "TF32": [
+        false,
+        true
+      ],
+      "dtype": "torch.float32",
+      "expected sha256": "db72140f02a4661359a48ae7b497c84132ef6bb2be301e7cf57cf31721970b8c",
+      "torch": "2.10.0+cu128"
+    },
+    "field after the parts are separated, now against stored": {
+      "RMS": 0.001864943071268499,
+      "RMS as a share of the target": 0.0024349745362997055,
+      "images": 240,
+      "images below 0.9999": 0,
+      "largest": 0.2703397274017334,
+      "median RMS of an image": 0.001070415717549622,
+      "median cosine": 0.9999990463256836,
+      "smallest cosine": 0.9999508857727051
+    },
+    "identification of the EEG prediction": {
+      "largest change of an image": 0.0034115138592749616,
+      "new gallery": 0.6582004293789497,
+      "stored gallery": 0.6581851611299314
+    },
+    "image files the same": [
+      true
+    ],
+    "now against stored": {
+      "RMS": 0.0010378184961155057,
+      "RMS as a share of the target": 0.0016455381410196424,
+      "images": 256,
+      "images below 0.9999": 1,
+      "largest": 0.030055493116378784,
+      "median RMS of an image": 0.00025641024694778025,
+      "median cosine": 0.9999998807907104,
+      "smallest cosine": 0.999876856803894
+    },
+    "now against the 8.8 bank": {
+      "RMS": 5.701833316607008e-08,
+      "RMS as a share of the target": 9.040667947601833e-08,
+      "images": 256,
+      "images below 0.9999": 0,
+      "largest": 5.066394805908203e-07,
+      "median RMS of an image": 5.60848150144011e-08,
+      "median cosine": 1.0,
+      "smallest cosine": 0.9999998211860657
+    },
+    "patches before the parts are separated, now against stored": {
+      "RMS": 0.0019051391864195466,
+      "RMS as a share of the target": 0.00192318856716156,
+      "images": 240,
+      "images below 0.9999": 0,
+      "largest": 0.27071642875671387,
+      "median RMS of an image": 0.0011035512434318662,
+      "median cosine": 0.9999993443489075,
+      "smallest cosine": 0.999968945980072
+    },
+    "pixels, 0 to 255": {
+      "largest difference": 0,
+      "share changed": 0.0
+    },
+    "true new target among the stored ones": {
+      "pairwise": 1.0,
+      "top1": 1.0
+    },
+    "variants": {
+      "TF32 switched": {
+        "against now": {
+          "RMS": 0.0004068202688358724,
+          "RMS as a share of the target": 0.0006450428627431393,
+          "images": 256,
+          "images below 0.9999": 0,
+          "largest": 0.0032749176025390625,
+          "median RMS of an image": 0.00038294316618703306,
+          "median cosine": 0.9999998211860657,
+          "smallest cosine": 0.9999988079071045
+        },
+        "against stored": {
+          "RMS": 0.0011413459433242679,
+          "RMS as a share of the target": 0.0018096885178238153,
+          "images": 256,
+          "images below 0.9999": 1,
+          "largest": 0.03034798800945282,
+          "median RMS of an image": 0.0004716226540040225,
+          "median cosine": 0.9999997019767761,
+          "smallest cosine": 0.9998636245727539
+        }
+      },
+      "math kernel": {
+        "against now": {
+          "RMS": 8.231198762587155e-07,
+          "RMS as a share of the target": 1.305115915783972e-06,
+          "images": 256,
+          "images below 0.9999": 0,
+          "largest": 6.020069122314453e-06,
+          "median RMS of an image": 7.41925703096058e-07,
+          "median cosine": 1.0,
+          "smallest cosine": 0.9999998211860657
+        },
+        "against stored": {
+          "RMS": 0.0010378255974501371,
+          "RMS as a share of the target": 0.0016455493168905377,
+          "images": 256,
+          "images below 0.9999": 1,
+          "largest": 0.03005780279636383,
+          "median RMS of an image": 0.0002563183370511979,
+          "median cosine": 0.9999998807907104,
+          "smallest cosine": 0.9998767375946045
+        }
+      },
+      "memory-efficient kernel": {
+        "against now": {
+          "RMS": 0.0,
+          "RMS as a share of the target": 0.0,
+          "images": 256,
+          "images below 0.9999": 0,
+          "largest": 0.0,
+          "median RMS of an image": 0.0,
+          "median cosine": 1.0,
+          "smallest cosine": 0.9999997615814209
+        },
+        "against stored": {
+          "RMS": 0.0010378184961155057,
+          "RMS as a share of the target": 0.0016455381410196424,
+          "images": 256,
+          "images below 0.9999": 1,
+          "largest": 0.030055493116378784,
+          "median RMS of an image": 0.00025641024694778025,
+          "median cosine": 0.9999998807907104,
+          "smallest cosine": 0.999876856803894
+        }
+      },
+      "under bf16 autocast": {
+        "against now": {
+          "RMS": 0.009352601133286953,
+          "RMS as a share of the target": 0.014829223975539207,
+          "images": 256,
+          "images below 0.9999": 62,
+          "largest": 0.11279027909040451,
+          "median RMS of an image": 0.0072296676225960255,
+          "median cosine": 0.9999301433563232,
+          "smallest cosine": 0.9984244108200073
+        },
+        "against stored": {
+          "RMS": 0.009340880438685417,
+          "RMS as a share of the target": 0.014810658060014248,
+          "images": 256,
+          "images below 0.9999": 62,
+          "largest": 0.10882565379142761,
+          "median RMS of an image": 0.007254619617015123,
+          "median cosine": 0.9999299645423889,
+          "smallest cosine": 0.9985716342926025
+        }
+      }
+    },
+    "worst images": {
+      "stim-train01704": 0.0020712942350655794,
+      "stim-train03857": 0.0023956436198204756,
+      "stim-train04291": 0.00217116205021739,
+      "stim-train05158": 0.0025570858269929886,
+      "stim-train05236": 0.0024743813555687666,
+      "stim-train05468": 0.0021874518133699894,
+      "stim-train06048": 0.002216940512880683,
+      "stim-train07955": 0.007484278175979853,
+      "stim-train08193": 0.0029673678800463676,
+      "stim-train09409": 0.0020906394347548485,
+      "stim-train09416": 0.0021417150273919106,
+      "stim-train09677": 0.0021665669046342373,
+      "stim-train12023": 0.0023301702458411455,
+      "stim-train12681": 0.004363777115941048,
+      "stim-train13385": 0.009740471839904785,
+      "stim-train14731": 0.002106152940541506
+    }
+  },
+  "outer_runs_read": false,
+  "peak GPU memory, GB": 26.183093248,
+  "schema": "stage8_8_strength_v1",
+  "seconds": 1545.9121475219727,
+  "sets": {
+    "NOD": {
+      "file": "strength_NOD.pt",
+      "windows": [
+        64881,
+        12447
+      ]
+    },
+    "THINGS": {
+      "file": "strength_THINGS.pt",
+      "windows": [
+        65413,
+        6000
+      ]
+    }
+  },
+  "smoke": false,
+  "true targets": {
+    "NOD": {
+      "128, 128 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.40293872356414795,
+          "cosine": 0.6317300796508789,
+          "mean reciprocal rank": 0.997,
+          "median rank": 1.0,
+          "pairwise": 0.9999879759519037,
+          "top1": 0.994,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.4023483991622925,
+          "cosine": 0.6316365599632263,
+          "mean reciprocal rank": 0.997,
+          "median rank": 1.0,
+          "pairwise": 0.9999879759519037,
+          "top1": 0.994,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 128 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.42193275690078735,
+          "cosine": 0.6459648013114929,
+          "mean reciprocal rank": 0.997,
+          "median rank": 1.0,
+          "pairwise": 0.9999879759519037,
+          "top1": 0.994,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.42121076583862305,
+          "cosine": 0.6457716226577759,
+          "mean reciprocal rank": 0.997,
+          "median rank": 1.0,
+          "pairwise": 0.9999879759519037,
+          "top1": 0.994,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 128 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.40293872356414795,
+          "cosine": 0.6317300796508789,
+          "mean reciprocal rank": 0.997,
+          "median rank": 1.0,
+          "pairwise": 0.9999879759519037,
+          "top1": 0.994,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.4023483991622925,
+          "cosine": 0.6316365599632263,
+          "mean reciprocal rank": 0.997,
+          "median rank": 1.0,
+          "pairwise": 0.9999879759519037,
+          "top1": 0.994,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 128 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.40293872356414795,
+          "cosine": 0.6317300796508789,
+          "mean reciprocal rank": 0.997,
+          "median rank": 1.0,
+          "pairwise": 0.9999879759519037,
+          "top1": 0.994,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.4023483991622925,
+          "cosine": 0.6316365599632263,
+          "mean reciprocal rank": 0.997,
+          "median rank": 1.0,
+          "pairwise": 0.9999879759519037,
+          "top1": 0.994,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 128 by variance": {
+        "mapped": {
+          "R2": 0.4794013500213623,
+          "cosine": 0.6883357167243958,
+          "mean reciprocal rank": 0.997,
+          "median rank": 1.0,
+          "pairwise": 0.9999879759519037,
+          "top1": 0.994,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.4784647226333618,
+          "cosine": 0.6879742741584778,
+          "mean reciprocal rank": 0.997,
+          "median rank": 1.0,
+          "pairwise": 0.9999879759519037,
+          "top1": 0.994,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 256 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.6394350528717041,
+          "cosine": 0.7970934510231018,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.6390868425369263,
+          "cosine": 0.7972018122673035,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 256 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.6469250917434692,
+          "cosine": 0.8017202615737915,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.6465169191360474,
+          "cosine": 0.8018009662628174,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 256 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.6394350528717041,
+          "cosine": 0.7970934510231018,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.6390868425369263,
+          "cosine": 0.7972018122673035,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 256 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.6394350528717041,
+          "cosine": 0.7970934510231018,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.6390868425369263,
+          "cosine": 0.7972018122673035,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 256 by variance": {
+        "mapped": {
+          "R2": 0.6689420938491821,
+          "cosine": 0.8151830434799194,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.6684049963951111,
+          "cosine": 0.8151551485061646,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 32 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.11269843578338623,
+          "cosine": 0.3356388509273529,
+          "mean reciprocal rank": 0.808762031389663,
+          "median rank": 1.0,
+          "pairwise": 0.9981442885771542,
+          "top1": 0.716,
+          "top10": 0.98,
+          "top5": 0.9440000000000001
+        },
+        "unmapped": {
+          "R2": 0.11254715919494629,
+          "cosine": 0.33590155839920044,
+          "mean reciprocal rank": 0.8150795018706783,
+          "median rank": 1.0,
+          "pairwise": 0.9983446893787575,
+          "top1": 0.718,
+          "top10": 0.986,
+          "top5": 0.9480000000000001
+        }
+      },
+      "128, 32 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.11489641666412354,
+          "cosine": 0.33906030654907227,
+          "mean reciprocal rank": 0.7517332047179873,
+          "median rank": 1.0,
+          "pairwise": 0.9976833667334669,
+          "top1": 0.626,
+          "top10": 0.982,
+          "top5": 0.936
+        },
+        "unmapped": {
+          "R2": 0.11461532115936279,
+          "cosine": 0.3391115963459015,
+          "mean reciprocal rank": 0.762920115995116,
+          "median rank": 1.0,
+          "pairwise": 0.9978957915831662,
+          "top1": 0.636,
+          "top10": 0.988,
+          "top5": 0.9420000000000001
+        }
+      },
+      "128, 32 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.1153668761253357,
+          "cosine": 0.33934345841407776,
+          "mean reciprocal rank": 0.8252348207348207,
+          "median rank": 1.0,
+          "pairwise": 0.998372745490982,
+          "top1": 0.736,
+          "top10": 0.982,
+          "top5": 0.9500000000000001
+        },
+        "unmapped": {
+          "R2": 0.11520218849182129,
+          "cosine": 0.33957815170288086,
+          "mean reciprocal rank": 0.8373071650571651,
+          "median rank": 1.0,
+          "pairwise": 0.9986172344689378,
+          "top1": 0.75,
+          "top10": 0.988,
+          "top5": 0.9540000000000001
+        }
+      },
+      "128, 32 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.1153668761253357,
+          "cosine": 0.33934345841407776,
+          "mean reciprocal rank": 0.8252348207348207,
+          "median rank": 1.0,
+          "pairwise": 0.998372745490982,
+          "top1": 0.736,
+          "top10": 0.982,
+          "top5": 0.9500000000000001
+        },
+        "unmapped": {
+          "R2": 0.11520218849182129,
+          "cosine": 0.33957815170288086,
+          "mean reciprocal rank": 0.8373071650571651,
+          "median rank": 1.0,
+          "pairwise": 0.9986172344689378,
+          "top1": 0.75,
+          "top10": 0.988,
+          "top5": 0.9540000000000001
+        }
+      },
+      "128, 32 by variance": {
+        "mapped": {
+          "R2": 0.23030918836593628,
+          "cosine": 0.47499191761016846,
+          "mean reciprocal rank": 0.9037165445665445,
+          "median rank": 1.0,
+          "pairwise": 0.9992505010020039,
+          "top1": 0.846,
+          "top10": 0.996,
+          "top5": 0.978
+        },
+        "unmapped": {
+          "R2": 0.22955119609832764,
+          "cosine": 0.47451508045196533,
+          "mean reciprocal rank": 0.9074150294150295,
+          "median rank": 1.0,
+          "pairwise": 0.9992785571142283,
+          "top1": 0.854,
+          "top10": 0.996,
+          "top5": 0.978
+        }
+      },
+      "128, 384 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.7809804677963257,
+          "cosine": 0.8818498849868774,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.7813007831573486,
+          "cosine": 0.8823193907737732,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 384 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.7850047945976257,
+          "cosine": 0.883998453617096,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.7852779030799866,
+          "cosine": 0.8844500184059143,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 384 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.7809804677963257,
+          "cosine": 0.8818498849868774,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.7813007831573486,
+          "cosine": 0.8823193907737732,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 384 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.7809804677963257,
+          "cosine": 0.8818498849868774,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.7813007831573486,
+          "cosine": 0.8823193907737732,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 384 by variance": {
+        "mapped": {
+          "R2": 0.7943400740623474,
+          "cosine": 0.8892620801925659,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.7946858406066895,
+          "cosine": 0.8897494077682495,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 512 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.874719500541687,
+          "cosine": 0.9338385462760925,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.8765287399291992,
+          "cosine": 0.935082197189331,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 512 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.8762190937995911,
+          "cosine": 0.9346348643302917,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.8780457973480225,
+          "cosine": 0.9358971118927002,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 512 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.874719500541687,
+          "cosine": 0.9338385462760925,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.8765287399291992,
+          "cosine": 0.935082197189331,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 512 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.874719500541687,
+          "cosine": 0.9338385462760925,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.8765287399291992,
+          "cosine": 0.935082197189331,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 512 by variance": {
+        "mapped": {
+          "R2": 0.8795990347862244,
+          "cosine": 0.936470627784729,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.8814574480056763,
+          "cosine": 0.9377506375312805,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 64 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.13461768627166748,
+          "cosine": 0.3680857717990875,
+          "mean reciprocal rank": 0.9600333333333333,
+          "median rank": 1.0,
+          "pairwise": 0.9997635270541082,
+          "top1": 0.932,
+          "top10": 1.0,
+          "top5": 0.998
+        },
+        "unmapped": {
+          "R2": 0.13464665412902832,
+          "cosine": 0.3686138987541199,
+          "mean reciprocal rank": 0.9658,
+          "median rank": 1.0,
+          "pairwise": 0.9998156312625249,
+          "top1": 0.9400000000000001,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 64 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.20730060338974,
+          "cosine": 0.4511204957962036,
+          "mean reciprocal rank": 0.9440190476190475,
+          "median rank": 1.0,
+          "pairwise": 0.9996432865731462,
+          "top1": 0.906,
+          "top10": 1.0,
+          "top5": 0.99
+        },
+        "unmapped": {
+          "R2": 0.20700114965438843,
+          "cosine": 0.45125922560691833,
+          "mean reciprocal rank": 0.9527333333333333,
+          "median rank": 1.0,
+          "pairwise": 0.999691382765531,
+          "top1": 0.922,
+          "top10": 1.0,
+          "top5": 0.99
+        }
+      },
+      "128, 64 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.13461768627166748,
+          "cosine": 0.3680857717990875,
+          "mean reciprocal rank": 0.9600333333333333,
+          "median rank": 1.0,
+          "pairwise": 0.9997635270541082,
+          "top1": 0.932,
+          "top10": 1.0,
+          "top5": 0.998
+        },
+        "unmapped": {
+          "R2": 0.13464665412902832,
+          "cosine": 0.3686138987541199,
+          "mean reciprocal rank": 0.9658,
+          "median rank": 1.0,
+          "pairwise": 0.9998156312625249,
+          "top1": 0.9400000000000001,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 64 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.13970762491226196,
+          "cosine": 0.37468215823173523,
+          "mean reciprocal rank": 0.9668333333333333,
+          "median rank": 1.0,
+          "pairwise": 0.9998356713426851,
+          "top1": 0.9400000000000001,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.13967031240463257,
+          "cosine": 0.3751077353954315,
+          "mean reciprocal rank": 0.9725,
+          "median rank": 1.0,
+          "pairwise": 0.9998637274549097,
+          "top1": 0.9500000000000001,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 64 by variance": {
+        "mapped": {
+          "R2": 0.33450496196746826,
+          "cosine": 0.573912501335144,
+          "mean reciprocal rank": 0.9872000000000001,
+          "median rank": 1.0,
+          "pairwise": 0.9999198396793586,
+          "top1": 0.978,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.33346110582351685,
+          "cosine": 0.5733205676078796,
+          "mean reciprocal rank": 0.9892000000000001,
+          "median rank": 1.0,
+          "pairwise": 0.9999278557114227,
+          "top1": 0.982,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 768 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.9592140913009644,
+          "cosine": 0.9784719347953796,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.9648977518081665,
+          "cosine": 0.9816306829452515,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 768 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.9592140913009644,
+          "cosine": 0.9784719347953796,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.9648977518081665,
+          "cosine": 0.9816306829452515,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 768 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.9592140913009644,
+          "cosine": 0.9784719347953796,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.9648977518081665,
+          "cosine": 0.9816306829452515,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 768 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.9592140913009644,
+          "cosine": 0.9784719347953796,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.9648977518081665,
+          "cosine": 0.9816306829452515,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "128, 768 by variance": {
+        "mapped": {
+          "R2": 0.9592140913009644,
+          "cosine": 0.9784719347953796,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.9648977518081665,
+          "cosine": 0.9816306829452515,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "16, 128 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.09564518928527832,
+          "cosine": 0.31809401512145996,
+          "mean reciprocal rank": 0.6006024599637456,
+          "median rank": 2.0,
+          "pairwise": 0.9783647294589177,
+          "top1": 0.48,
+          "top10": 0.8240000000000001,
+          "top5": 0.754
+        },
+        "unmapped": {
+          "R2": -0.10437202453613281,
+          "cosine": 0.256936252117157,
+          "mean reciprocal rank": 0.6277829696554402,
+          "median rank": 1.0,
+          "pairwise": 0.9753507014028056,
+          "top1": 0.528,
+          "top10": 0.8240000000000001,
+          "top5": 0.746
+        }
+      },
+      "16, 128 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.10903298854827881,
+          "cosine": 0.33679619431495667,
+          "mean reciprocal rank": 0.6426680260195914,
+          "median rank": 1.0,
+          "pairwise": 0.982060120240481,
+          "top1": 0.534,
+          "top10": 0.836,
+          "top5": 0.776
+        },
+        "unmapped": {
+          "R2": -0.12202346324920654,
+          "cosine": 0.269561767578125,
+          "mean reciprocal rank": 0.6523707802851949,
+          "median rank": 1.0,
+          "pairwise": 0.9792985971943887,
+          "top1": 0.556,
+          "top10": 0.838,
+          "top5": 0.772
+        }
+      },
+      "16, 128 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.09482669830322266,
+          "cosine": 0.3170187473297119,
+          "mean reciprocal rank": 0.6011092787379803,
+          "median rank": 2.0,
+          "pairwise": 0.9782645290581161,
+          "top1": 0.484,
+          "top10": 0.8200000000000001,
+          "top5": 0.758
+        },
+        "unmapped": {
+          "R2": -0.10411572456359863,
+          "cosine": 0.25606444478034973,
+          "mean reciprocal rank": 0.6261545464752257,
+          "median rank": 1.0,
+          "pairwise": 0.9753466933867735,
+          "top1": 0.524,
+          "top10": 0.8240000000000001,
+          "top5": 0.75
+        }
+      },
+      "16, 128 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.09530198574066162,
+          "cosine": 0.3176286816596985,
+          "mean reciprocal rank": 0.6008231570285126,
+          "median rank": 2.0,
+          "pairwise": 0.9781402805611221,
+          "top1": 0.48,
+          "top10": 0.8180000000000001,
+          "top5": 0.754
+        },
+        "unmapped": {
+          "R2": -0.10420048236846924,
+          "cosine": 0.2566486895084381,
+          "mean reciprocal rank": 0.633508932342454,
+          "median rank": 1.0,
+          "pairwise": 0.9754348697394788,
+          "top1": 0.538,
+          "top10": 0.8240000000000001,
+          "top5": 0.748
+        }
+      },
+      "16, 128 by variance": {
+        "mapped": {
+          "R2": 0.1300262212753296,
+          "cosine": 0.3628838062286377,
+          "mean reciprocal rank": 0.6936990055033161,
+          "median rank": 1.0,
+          "pairwise": 0.9847294589178356,
+          "top1": 0.592,
+          "top10": 0.868,
+          "top5": 0.8140000000000001
+        },
+        "unmapped": {
+          "R2": -0.1397007703781128,
+          "cosine": 0.2875756025314331,
+          "mean reciprocal rank": 0.6956458098803772,
+          "median rank": 1.0,
+          "pairwise": 0.9800440881763526,
+          "top1": 0.606,
+          "top10": 0.852,
+          "top5": 0.796
+        }
+      },
+      "16, 256 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.12413489818572998,
+          "cosine": 0.3675454258918762,
+          "mean reciprocal rank": 0.7430354871593521,
+          "median rank": 1.0,
+          "pairwise": 0.9864048096192384,
+          "top1": 0.662,
+          "top10": 0.876,
+          "top5": 0.8320000000000001
+        },
+        "unmapped": {
+          "R2": -0.1818176507949829,
+          "cosine": 0.3129671812057495,
+          "mean reciprocal rank": 0.7429147667212246,
+          "median rank": 1.0,
+          "pairwise": 0.9838356713426853,
+          "top1": 0.666,
+          "top10": 0.874,
+          "top5": 0.8320000000000001
+        }
+      },
+      "16, 256 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.12968653440475464,
+          "cosine": 0.37317952513694763,
+          "mean reciprocal rank": 0.7373074607197048,
+          "median rank": 1.0,
+          "pairwise": 0.9871583166332664,
+          "top1": 0.65,
+          "top10": 0.894,
+          "top5": 0.842
+        },
+        "unmapped": {
+          "R2": -0.18723773956298828,
+          "cosine": 0.3152511417865753,
+          "mean reciprocal rank": 0.7428934611970833,
+          "median rank": 1.0,
+          "pairwise": 0.9831543086172344,
+          "top1": 0.67,
+          "top10": 0.87,
+          "top5": 0.8220000000000001
+        }
+      },
+      "16, 256 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.12371611595153809,
+          "cosine": 0.3671762943267822,
+          "mean reciprocal rank": 0.7446275954473772,
+          "median rank": 1.0,
+          "pairwise": 0.9863286573146293,
+          "top1": 0.666,
+          "top10": 0.878,
+          "top5": 0.8300000000000001
+        },
+        "unmapped": {
+          "R2": -0.18184983730316162,
+          "cosine": 0.3126792311668396,
+          "mean reciprocal rank": 0.7418852929022927,
+          "median rank": 1.0,
+          "pairwise": 0.9837194388777555,
+          "top1": 0.664,
+          "top10": 0.876,
+          "top5": 0.8320000000000001
+        }
+      },
+      "16, 256 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.12371611595153809,
+          "cosine": 0.3671762943267822,
+          "mean reciprocal rank": 0.7446275954473772,
+          "median rank": 1.0,
+          "pairwise": 0.9863286573146293,
+          "top1": 0.666,
+          "top10": 0.878,
+          "top5": 0.8300000000000001
+        },
+        "unmapped": {
+          "R2": -0.18184983730316162,
+          "cosine": 0.3126792311668396,
+          "mean reciprocal rank": 0.7418852929022927,
+          "median rank": 1.0,
+          "pairwise": 0.9837194388777555,
+          "top1": 0.664,
+          "top10": 0.876,
+          "top5": 0.8320000000000001
+        }
+      },
+      "16, 256 by variance": {
+        "mapped": {
+          "R2": 0.13887101411819458,
+          "cosine": 0.3820284307003021,
+          "mean reciprocal rank": 0.7420125049239443,
+          "median rank": 1.0,
+          "pairwise": 0.9882565130260521,
+          "top1": 0.654,
+          "top10": 0.898,
+          "top5": 0.844
+        },
+        "unmapped": {
+          "R2": -0.1943964958190918,
+          "cosine": 0.32037484645843506,
+          "mean reciprocal rank": 0.7539343260107869,
+          "median rank": 1.0,
+          "pairwise": 0.9842044088176353,
+          "top1": 0.684,
+          "top10": 0.886,
+          "top5": 0.8320000000000001
+        }
+      },
+      "16, 32 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.04220956563949585,
+          "cosine": 0.2095065414905548,
+          "mean reciprocal rank": 0.20300687925102487,
+          "median rank": 13.0,
+          "pairwise": 0.928064128256513,
+          "top1": 0.1,
+          "top10": 0.422,
+          "top5": 0.276
+        },
+        "unmapped": {
+          "R2": -0.046512484550476074,
+          "cosine": 0.1447099894285202,
+          "mean reciprocal rank": 0.2476077567968102,
+          "median rank": 12.0,
+          "pairwise": 0.9238917835671341,
+          "top1": 0.14200000000000002,
+          "top10": 0.464,
+          "top5": 0.34800000000000003
+        }
+      },
+      "16, 32 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.04221409559249878,
+          "cosine": 0.21013934910297394,
+          "mean reciprocal rank": 0.19010108866282238,
+          "median rank": 14.0,
+          "pairwise": 0.9292825651302604,
+          "top1": 0.076,
+          "top10": 0.444,
+          "top5": 0.28
+        },
+        "unmapped": {
+          "R2": -0.04782736301422119,
+          "cosine": 0.14607679843902588,
+          "mean reciprocal rank": 0.2454153116515804,
+          "median rank": 12.0,
+          "pairwise": 0.9250260521042083,
+          "top1": 0.134,
+          "top10": 0.468,
+          "top5": 0.354
+        }
+      },
+      "16, 32 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.04264587163925171,
+          "cosine": 0.21059346199035645,
+          "mean reciprocal rank": 0.20564215753751136,
+          "median rank": 13.0,
+          "pairwise": 0.9294268537074147,
+          "top1": 0.1,
+          "top10": 0.424,
+          "top5": 0.28600000000000003
+        },
+        "unmapped": {
+          "R2": -0.04689681529998779,
+          "cosine": 0.1452927440404892,
+          "mean reciprocal rank": 0.25180668381055227,
+          "median rank": 12.0,
+          "pairwise": 0.9252104208416834,
+          "top1": 0.148,
+          "top10": 0.48,
+          "top5": 0.36
+        }
+      },
+      "16, 32 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.04264587163925171,
+          "cosine": 0.21059346199035645,
+          "mean reciprocal rank": 0.20564215753751136,
+          "median rank": 13.0,
+          "pairwise": 0.9294268537074147,
+          "top1": 0.1,
+          "top10": 0.424,
+          "top5": 0.28600000000000003
+        },
+        "unmapped": {
+          "R2": -0.04689681529998779,
+          "cosine": 0.1452927440404892,
+          "mean reciprocal rank": 0.25180668381055227,
+          "median rank": 12.0,
+          "pairwise": 0.9252104208416834,
+          "top1": 0.148,
+          "top10": 0.48,
+          "top5": 0.36
+        }
+      },
+      "16, 32 by variance": {
+        "mapped": {
+          "R2": 0.09107965230941772,
+          "cosine": 0.3024943470954895,
+          "mean reciprocal rank": 0.43063248188350006,
+          "median rank": 3.0,
+          "pairwise": 0.9726412825651302,
+          "top1": 0.276,
+          "top10": 0.726,
+          "top5": 0.612
+        },
+        "unmapped": {
+          "R2": -0.06944572925567627,
+          "cosine": 0.21992231905460358,
+          "mean reciprocal rank": 0.47003070220931514,
+          "median rank": 3.0,
+          "pairwise": 0.9671783567134268,
+          "top1": 0.35000000000000003,
+          "top10": 0.748,
+          "top5": 0.608
+        }
+      },
+      "16, 384 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.12212884426116943,
+          "cosine": 0.3773139715194702,
+          "mean reciprocal rank": 0.7734117075482605,
+          "median rank": 1.0,
+          "pairwise": 0.9854188376753507,
+          "top1": 0.7020000000000001,
+          "top10": 0.892,
+          "top5": 0.858
+        },
+        "unmapped": {
+          "R2": -0.22774207592010498,
+          "cosine": 0.3343728184700012,
+          "mean reciprocal rank": 0.7663997243994854,
+          "median rank": 1.0,
+          "pairwise": 0.9834869739478956,
+          "top1": 0.7000000000000001,
+          "top10": 0.898,
+          "top5": 0.85
+        }
+      },
+      "16, 384 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.12588047981262207,
+          "cosine": 0.3804161548614502,
+          "mean reciprocal rank": 0.762855858644451,
+          "median rank": 1.0,
+          "pairwise": 0.9855711422845691,
+          "top1": 0.684,
+          "top10": 0.902,
+          "top5": 0.856
+        },
+        "unmapped": {
+          "R2": -0.23075199127197266,
+          "cosine": 0.33534908294677734,
+          "mean reciprocal rank": 0.7634623089616508,
+          "median rank": 1.0,
+          "pairwise": 0.9831182364729458,
+          "top1": 0.6940000000000001,
+          "top10": 0.896,
+          "top5": 0.844
+        }
+      },
+      "16, 384 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.1219291090965271,
+          "cosine": 0.3772023022174835,
+          "mean reciprocal rank": 0.7713367707808461,
+          "median rank": 1.0,
+          "pairwise": 0.9856553106212426,
+          "top1": 0.7020000000000001,
+          "top10": 0.894,
+          "top5": 0.854
+        },
+        "unmapped": {
+          "R2": -0.22789108753204346,
+          "cosine": 0.3342013657093048,
+          "mean reciprocal rank": 0.7665137978830856,
+          "median rank": 1.0,
+          "pairwise": 0.9834428857715429,
+          "top1": 0.7020000000000001,
+          "top10": 0.896,
+          "top5": 0.844
+        }
+      },
+      "16, 384 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.1219291090965271,
+          "cosine": 0.3772023022174835,
+          "mean reciprocal rank": 0.7713367707808461,
+          "median rank": 1.0,
+          "pairwise": 0.9856553106212426,
+          "top1": 0.7020000000000001,
+          "top10": 0.894,
+          "top5": 0.854
+        },
+        "unmapped": {
+          "R2": -0.22789108753204346,
+          "cosine": 0.3342013657093048,
+          "mean reciprocal rank": 0.7665137978830856,
+          "median rank": 1.0,
+          "pairwise": 0.9834428857715429,
+          "top1": 0.7020000000000001,
+          "top10": 0.896,
+          "top5": 0.844
+        }
+      },
+      "16, 384 by variance": {
+        "mapped": {
+          "R2": 0.1291549801826477,
+          "cosine": 0.38289642333984375,
+          "mean reciprocal rank": 0.7628042714769726,
+          "median rank": 1.0,
+          "pairwise": 0.9858236472945892,
+          "top1": 0.686,
+          "top10": 0.898,
+          "top5": 0.854
+        },
+        "unmapped": {
+          "R2": -0.23367524147033691,
+          "cosine": 0.33696383237838745,
+          "mean reciprocal rank": 0.7687805798604624,
+          "median rank": 1.0,
+          "pairwise": 0.9831062124248496,
+          "top1": 0.7020000000000001,
+          "top10": 0.89,
+          "top5": 0.848
+        }
+      },
+      "16, 512 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.10627681016921997,
+          "cosine": 0.37645968794822693,
+          "mean reciprocal rank": 0.7707505569293817,
+          "median rank": 1.0,
+          "pairwise": 0.9852424849699398,
+          "top1": 0.6980000000000001,
+          "top10": 0.904,
+          "top5": 0.858
+        },
+        "unmapped": {
+          "R2": -0.25849056243896484,
+          "cosine": 0.3464570641517639,
+          "mean reciprocal rank": 0.7683279983814353,
+          "median rank": 1.0,
+          "pairwise": 0.9837354709418837,
+          "top1": 0.6980000000000001,
+          "top10": 0.894,
+          "top5": 0.858
+        }
+      },
+      "16, 512 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.10817688703536987,
+          "cosine": 0.3779098689556122,
+          "mean reciprocal rank": 0.769403207375854,
+          "median rank": 1.0,
+          "pairwise": 0.9848897795591182,
+          "top1": 0.6940000000000001,
+          "top10": 0.904,
+          "top5": 0.862
+        },
+        "unmapped": {
+          "R2": -0.25955629348754883,
+          "cosine": 0.34713777899742126,
+          "mean reciprocal rank": 0.7652337483141545,
+          "median rank": 1.0,
+          "pairwise": 0.9834989979959919,
+          "top1": 0.6960000000000001,
+          "top10": 0.894,
+          "top5": 0.856
+        }
+      },
+      "16, 512 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.10627681016921997,
+          "cosine": 0.37645968794822693,
+          "mean reciprocal rank": 0.7707505569293817,
+          "median rank": 1.0,
+          "pairwise": 0.9852424849699398,
+          "top1": 0.6980000000000001,
+          "top10": 0.904,
+          "top5": 0.858
+        },
+        "unmapped": {
+          "R2": -0.25849056243896484,
+          "cosine": 0.3464570641517639,
+          "mean reciprocal rank": 0.7683279983814353,
+          "median rank": 1.0,
+          "pairwise": 0.9837354709418837,
+          "top1": 0.6980000000000001,
+          "top10": 0.894,
+          "top5": 0.858
+        }
+      },
+      "16, 512 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.10627681016921997,
+          "cosine": 0.37645968794822693,
+          "mean reciprocal rank": 0.7707505569293817,
+          "median rank": 1.0,
+          "pairwise": 0.9852424849699398,
+          "top1": 0.6980000000000001,
+          "top10": 0.904,
+          "top5": 0.858
+        },
+        "unmapped": {
+          "R2": -0.25849056243896484,
+          "cosine": 0.3464570641517639,
+          "mean reciprocal rank": 0.7683279983814353,
+          "median rank": 1.0,
+          "pairwise": 0.9837354709418837,
+          "top1": 0.6980000000000001,
+          "top10": 0.894,
+          "top5": 0.858
+        }
+      },
+      "16, 512 by variance": {
+        "mapped": {
+          "R2": 0.11010444164276123,
+          "cosine": 0.37903884053230286,
+          "mean reciprocal rank": 0.7691329841860162,
+          "median rank": 1.0,
+          "pairwise": 0.9853947895791583,
+          "top1": 0.6940000000000001,
+          "top10": 0.904,
+          "top5": 0.864
+        },
+        "unmapped": {
+          "R2": -0.26031649112701416,
+          "cosine": 0.3477838337421417,
+          "mean reciprocal rank": 0.7640943221726813,
+          "median rank": 1.0,
+          "pairwise": 0.9835470941883766,
+          "top1": 0.6940000000000001,
+          "top10": 0.894,
+          "top5": 0.85
+        }
+      },
+      "16, 64 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.03837025165557861,
+          "cosine": 0.20661398768424988,
+          "mean reciprocal rank": 0.2592320361220568,
+          "median rank": 10.0,
+          "pairwise": 0.9355591182364729,
+          "top1": 0.15,
+          "top10": 0.508,
+          "top5": 0.372
+        },
+        "unmapped": {
+          "R2": -0.05390751361846924,
+          "cosine": 0.15443545579910278,
+          "mean reciprocal rank": 0.34479400838676383,
+          "median rank": 7.0,
+          "pairwise": 0.9362885771543086,
+          "top1": 0.23,
+          "top10": 0.558,
+          "top5": 0.468
+        }
+      },
+      "16, 64 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.0482097864151001,
+          "cosine": 0.23003971576690674,
+          "mean reciprocal rank": 0.2985856419555118,
+          "median rank": 7.0,
+          "pairwise": 0.9507975951903807,
+          "top1": 0.17,
+          "top10": 0.5760000000000001,
+          "top5": 0.436
+        },
+        "unmapped": {
+          "R2": -0.05991697311401367,
+          "cosine": 0.1730913519859314,
+          "mean reciprocal rank": 0.3712451226506116,
+          "median rank": 5.0,
+          "pairwise": 0.948192384769539,
+          "top1": 0.252,
+          "top10": 0.6,
+          "top5": 0.51
+        }
+      },
+      "16, 64 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.03928220272064209,
+          "cosine": 0.20886559784412384,
+          "mean reciprocal rank": 0.2622486299341587,
+          "median rank": 10.0,
+          "pairwise": 0.9390420841683366,
+          "top1": 0.146,
+          "top10": 0.512,
+          "top5": 0.378
+        },
+        "unmapped": {
+          "R2": -0.05544412136077881,
+          "cosine": 0.1554882973432541,
+          "mean reciprocal rank": 0.3579971166985508,
+          "median rank": 7.0,
+          "pairwise": 0.9377434869739478,
+          "top1": 0.25,
+          "top10": 0.562,
+          "top5": 0.47600000000000003
+        }
+      },
+      "16, 64 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.03928220272064209,
+          "cosine": 0.20886559784412384,
+          "mean reciprocal rank": 0.2622486299341587,
+          "median rank": 10.0,
+          "pairwise": 0.9390420841683366,
+          "top1": 0.146,
+          "top10": 0.512,
+          "top5": 0.378
+        },
+        "unmapped": {
+          "R2": -0.05544412136077881,
+          "cosine": 0.1554882973432541,
+          "mean reciprocal rank": 0.3579971166985508,
+          "median rank": 7.0,
+          "pairwise": 0.9377434869739478,
+          "top1": 0.25,
+          "top10": 0.562,
+          "top5": 0.47600000000000003
+        }
+      },
+      "16, 64 by variance": {
+        "mapped": {
+          "R2": 0.11164313554763794,
+          "cosine": 0.3344400227069855,
+          "mean reciprocal rank": 0.5753717368466121,
+          "median rank": 2.0,
+          "pairwise": 0.979699398797595,
+          "top1": 0.45,
+          "top10": 0.812,
+          "top5": 0.73
+        },
+        "unmapped": {
+          "R2": -0.09915423393249512,
+          "cosine": 0.25381335616111755,
+          "mean reciprocal rank": 0.5910806687955312,
+          "median rank": 2.0,
+          "pairwise": 0.9759879759519038,
+          "top1": 0.47800000000000004,
+          "top10": 0.8160000000000001,
+          "top5": 0.718
+        }
+      },
+      "16, 768 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.0355413556098938,
+          "cosine": 0.3551577031612396,
+          "mean reciprocal rank": 0.7569071538859635,
+          "median rank": 1.0,
+          "pairwise": 0.9832344689378756,
+          "top1": 0.684,
+          "top10": 0.888,
+          "top5": 0.85
+        },
+        "unmapped": {
+          "R2": -0.28873753547668457,
+          "cosine": 0.35760530829429626,
+          "mean reciprocal rank": 0.7680802196397656,
+          "median rank": 1.0,
+          "pairwise": 0.9837875751503006,
+          "top1": 0.6980000000000001,
+          "top10": 0.886,
+          "top5": 0.854
+        }
+      },
+      "16, 768 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.0355413556098938,
+          "cosine": 0.3551577031612396,
+          "mean reciprocal rank": 0.7569071538859635,
+          "median rank": 1.0,
+          "pairwise": 0.9832344689378756,
+          "top1": 0.684,
+          "top10": 0.888,
+          "top5": 0.85
+        },
+        "unmapped": {
+          "R2": -0.28873753547668457,
+          "cosine": 0.35760530829429626,
+          "mean reciprocal rank": 0.7680802196397656,
+          "median rank": 1.0,
+          "pairwise": 0.9837875751503006,
+          "top1": 0.6980000000000001,
+          "top10": 0.886,
+          "top5": 0.854
+        }
+      },
+      "16, 768 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.0355413556098938,
+          "cosine": 0.3551577031612396,
+          "mean reciprocal rank": 0.7569071538859635,
+          "median rank": 1.0,
+          "pairwise": 0.9832344689378756,
+          "top1": 0.684,
+          "top10": 0.888,
+          "top5": 0.85
+        },
+        "unmapped": {
+          "R2": -0.28873753547668457,
+          "cosine": 0.35760530829429626,
+          "mean reciprocal rank": 0.7680802196397656,
+          "median rank": 1.0,
+          "pairwise": 0.9837875751503006,
+          "top1": 0.6980000000000001,
+          "top10": 0.886,
+          "top5": 0.854
+        }
+      },
+      "16, 768 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.0355413556098938,
+          "cosine": 0.3551577031612396,
+          "mean reciprocal rank": 0.7569071538859635,
+          "median rank": 1.0,
+          "pairwise": 0.9832344689378756,
+          "top1": 0.684,
+          "top10": 0.888,
+          "top5": 0.85
+        },
+        "unmapped": {
+          "R2": -0.28873753547668457,
+          "cosine": 0.35760530829429626,
+          "mean reciprocal rank": 0.7680802196397656,
+          "median rank": 1.0,
+          "pairwise": 0.9837875751503006,
+          "top1": 0.6980000000000001,
+          "top10": 0.886,
+          "top5": 0.854
+        }
+      },
+      "16, 768 by variance": {
+        "mapped": {
+          "R2": 0.0355413556098938,
+          "cosine": 0.3551577031612396,
+          "mean reciprocal rank": 0.7569071538859635,
+          "median rank": 1.0,
+          "pairwise": 0.9832344689378756,
+          "top1": 0.684,
+          "top10": 0.888,
+          "top5": 0.85
+        },
+        "unmapped": {
+          "R2": -0.28873753547668457,
+          "cosine": 0.35760530829429626,
+          "mean reciprocal rank": 0.7680802196397656,
+          "median rank": 1.0,
+          "pairwise": 0.9837875751503006,
+          "top1": 0.6980000000000001,
+          "top10": 0.886,
+          "top5": 0.854
+        }
+      },
+      "256, 128 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.4247499108314514,
+          "cosine": 0.6485040783882141,
+          "mean reciprocal rank": 0.997,
+          "median rank": 1.0,
+          "pairwise": 0.9999879759519037,
+          "top1": 0.994,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.4247504472732544,
+          "cosine": 0.6485044360160828,
+          "mean reciprocal rank": 0.997,
+          "median rank": 1.0,
+          "pairwise": 0.9999879759519037,
+          "top1": 0.994,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 128 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.4410783648490906,
+          "cosine": 0.6606815457344055,
+          "mean reciprocal rank": 0.998,
+          "median rank": 1.0,
+          "pairwise": 0.9999919839679358,
+          "top1": 0.996,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.4410788416862488,
+          "cosine": 0.6606818437576294,
+          "mean reciprocal rank": 0.998,
+          "median rank": 1.0,
+          "pairwise": 0.9999919839679358,
+          "top1": 0.996,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 128 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.4243966341018677,
+          "cosine": 0.6482373476028442,
+          "mean reciprocal rank": 0.997,
+          "median rank": 1.0,
+          "pairwise": 0.9999879759519037,
+          "top1": 0.994,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.42439717054367065,
+          "cosine": 0.6482377052307129,
+          "mean reciprocal rank": 0.997,
+          "median rank": 1.0,
+          "pairwise": 0.9999879759519037,
+          "top1": 0.994,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 128 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.42630666494369507,
+          "cosine": 0.6497049927711487,
+          "mean reciprocal rank": 0.997,
+          "median rank": 1.0,
+          "pairwise": 0.9999879759519037,
+          "top1": 0.994,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.42630720138549805,
+          "cosine": 0.6497053503990173,
+          "mean reciprocal rank": 0.997,
+          "median rank": 1.0,
+          "pairwise": 0.9999879759519037,
+          "top1": 0.994,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 128 by variance": {
+        "mapped": {
+          "R2": 0.4903298616409302,
+          "cosine": 0.6964361667633057,
+          "mean reciprocal rank": 0.998,
+          "median rank": 1.0,
+          "pairwise": 0.9999919839679358,
+          "top1": 0.996,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.49032992124557495,
+          "cosine": 0.6964361667633057,
+          "mean reciprocal rank": 0.998,
+          "median rank": 1.0,
+          "pairwise": 0.9999919839679358,
+          "top1": 0.996,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 256 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.6612630486488342,
+          "cosine": 0.8110165596008301,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.661263644695282,
+          "cosine": 0.8110169172286987,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 256 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.6674066781997681,
+          "cosine": 0.8146727085113525,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.6674072742462158,
+          "cosine": 0.8146729469299316,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 256 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.6609097719192505,
+          "cosine": 0.8108057975769043,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.6609103679656982,
+          "cosine": 0.810806155204773,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 256 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.6614773869514465,
+          "cosine": 0.8111399412155151,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.6614780426025391,
+          "cosine": 0.8111401796340942,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 256 by variance": {
+        "mapped": {
+          "R2": 0.688105583190918,
+          "cosine": 0.8273036479949951,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.6881057024002075,
+          "cosine": 0.8273037672042847,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 32 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.1144108772277832,
+          "cosine": 0.3366517722606659,
+          "mean reciprocal rank": 0.7692849852761617,
+          "median rank": 1.0,
+          "pairwise": 0.9978717434869738,
+          "top1": 0.652,
+          "top10": 0.988,
+          "top5": 0.934
+        },
+        "unmapped": {
+          "R2": 0.11441093683242798,
+          "cosine": 0.33665186166763306,
+          "mean reciprocal rank": 0.7693516519428284,
+          "median rank": 1.0,
+          "pairwise": 0.997875751503006,
+          "top1": 0.652,
+          "top10": 0.988,
+          "top5": 0.936
+        }
+      },
+      "256, 32 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.12282496690750122,
+          "cosine": 0.3491675853729248,
+          "mean reciprocal rank": 0.8113197191697191,
+          "median rank": 1.0,
+          "pairwise": 0.9983006012024048,
+          "top1": 0.716,
+          "top10": 0.994,
+          "top5": 0.936
+        },
+        "unmapped": {
+          "R2": 0.12282496690750122,
+          "cosine": 0.34916767477989197,
+          "mean reciprocal rank": 0.8123863858363858,
+          "median rank": 1.0,
+          "pairwise": 0.9983086172344688,
+          "top1": 0.718,
+          "top10": 0.994,
+          "top5": 0.9380000000000001
+        }
+      },
+      "256, 32 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.11911463737487793,
+          "cosine": 0.34344378113746643,
+          "mean reciprocal rank": 0.7940485569985569,
+          "median rank": 1.0,
+          "pairwise": 0.9982525050100199,
+          "top1": 0.684,
+          "top10": 0.994,
+          "top5": 0.9440000000000001
+        },
+        "unmapped": {
+          "R2": 0.1191146969795227,
+          "cosine": 0.343443900346756,
+          "mean reciprocal rank": 0.7954453823953825,
+          "median rank": 1.0,
+          "pairwise": 0.9982685370741482,
+          "top1": 0.686,
+          "top10": 0.994,
+          "top5": 0.9440000000000001
+        }
+      },
+      "256, 32 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.11911463737487793,
+          "cosine": 0.34344378113746643,
+          "mean reciprocal rank": 0.7940485569985569,
+          "median rank": 1.0,
+          "pairwise": 0.9982525050100199,
+          "top1": 0.684,
+          "top10": 0.994,
+          "top5": 0.9440000000000001
+        },
+        "unmapped": {
+          "R2": 0.1191146969795227,
+          "cosine": 0.343443900346756,
+          "mean reciprocal rank": 0.7954453823953825,
+          "median rank": 1.0,
+          "pairwise": 0.9982685370741482,
+          "top1": 0.686,
+          "top10": 0.994,
+          "top5": 0.9440000000000001
+        }
+      },
+      "256, 32 by variance": {
+        "mapped": {
+          "R2": 0.23391342163085938,
+          "cosine": 0.47827333211898804,
+          "mean reciprocal rank": 0.9057816960816961,
+          "median rank": 1.0,
+          "pairwise": 0.9992985971943887,
+          "top1": 0.846,
+          "top10": 0.996,
+          "top5": 0.978
+        },
+        "unmapped": {
+          "R2": 0.23391342163085938,
+          "cosine": 0.4782733917236328,
+          "mean reciprocal rank": 0.9057816960816961,
+          "median rank": 1.0,
+          "pairwise": 0.9992985971943887,
+          "top1": 0.846,
+          "top10": 0.996,
+          "top5": 0.978
+        }
+      },
+      "256, 384 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.8070424795150757,
+          "cosine": 0.8969882130622864,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.8070433139801025,
+          "cosine": 0.8969884514808655,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 384 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.81065833568573,
+          "cosine": 0.8989403247833252,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.8106591105461121,
+          "cosine": 0.8989406228065491,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 384 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.8068418502807617,
+          "cosine": 0.8968742489814758,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.8068426847457886,
+          "cosine": 0.8968744874000549,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 384 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.8070424795150757,
+          "cosine": 0.8969882130622864,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.8070433139801025,
+          "cosine": 0.8969884514808655,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 384 by variance": {
+        "mapped": {
+          "R2": 0.8199386596679688,
+          "cosine": 0.9041808247566223,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.819939136505127,
+          "cosine": 0.9041808247566223,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 512 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.9054670333862305,
+          "cosine": 0.9509155750274658,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.9054684042930603,
+          "cosine": 0.9509159326553345,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 512 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.9071396589279175,
+          "cosine": 0.9517920017242432,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.9071409702301025,
+          "cosine": 0.951792299747467,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 512 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.9054670333862305,
+          "cosine": 0.9509155750274658,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.9054684042930603,
+          "cosine": 0.9509159326553345,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 512 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.9054670333862305,
+          "cosine": 0.9509155750274658,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.9054684042930603,
+          "cosine": 0.9509159326553345,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 512 by variance": {
+        "mapped": {
+          "R2": 0.911196231842041,
+          "cosine": 0.9539608359336853,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.911197304725647,
+          "cosine": 0.9539611339569092,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 64 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.19388967752456665,
+          "cosine": 0.43568775057792664,
+          "mean reciprocal rank": 0.9336388888888889,
+          "median rank": 1.0,
+          "pairwise": 0.9995631262525049,
+          "top1": 0.888,
+          "top10": 1.0,
+          "top5": 0.99
+        },
+        "unmapped": {
+          "R2": 0.19389021396636963,
+          "cosine": 0.4356882870197296,
+          "mean reciprocal rank": 0.9336388888888889,
+          "median rank": 1.0,
+          "pairwise": 0.9995631262525049,
+          "top1": 0.888,
+          "top10": 1.0,
+          "top5": 0.99
+        }
+      },
+      "256, 64 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.2335960865020752,
+          "cosine": 0.4795314371585846,
+          "mean reciprocal rank": 0.9580857142857142,
+          "median rank": 1.0,
+          "pairwise": 0.9997394789579157,
+          "top1": 0.93,
+          "top10": 1.0,
+          "top5": 0.996
+        },
+        "unmapped": {
+          "R2": 0.2335965633392334,
+          "cosine": 0.47953182458877563,
+          "mean reciprocal rank": 0.958252380952381,
+          "median rank": 1.0,
+          "pairwise": 0.9997434869739478,
+          "top1": 0.93,
+          "top10": 1.0,
+          "top5": 0.996
+        }
+      },
+      "256, 64 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.1935582160949707,
+          "cosine": 0.4351006746292114,
+          "mean reciprocal rank": 0.9358746031746032,
+          "median rank": 1.0,
+          "pairwise": 0.9995711422845691,
+          "top1": 0.892,
+          "top10": 1.0,
+          "top5": 0.992
+        },
+        "unmapped": {
+          "R2": 0.19355863332748413,
+          "cosine": 0.4351012110710144,
+          "mean reciprocal rank": 0.9358746031746032,
+          "median rank": 1.0,
+          "pairwise": 0.9995711422845691,
+          "top1": 0.892,
+          "top10": 1.0,
+          "top5": 0.992
+        }
+      },
+      "256, 64 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.19749534130096436,
+          "cosine": 0.43973982334136963,
+          "mean reciprocal rank": 0.9447888888888889,
+          "median rank": 1.0,
+          "pairwise": 0.999635270541082,
+          "top1": 0.906,
+          "top10": 1.0,
+          "top5": 0.992
+        },
+        "unmapped": {
+          "R2": 0.19749581813812256,
+          "cosine": 0.439740389585495,
+          "mean reciprocal rank": 0.9447888888888889,
+          "median rank": 1.0,
+          "pairwise": 0.999635270541082,
+          "top1": 0.906,
+          "top10": 1.0,
+          "top5": 0.992
+        }
+      },
+      "256, 64 by variance": {
+        "mapped": {
+          "R2": 0.34149032831192017,
+          "cosine": 0.579742968082428,
+          "mean reciprocal rank": 0.9894666666666667,
+          "median rank": 1.0,
+          "pairwise": 0.9999358717434869,
+          "top1": 0.982,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.34149032831192017,
+          "cosine": 0.579742968082428,
+          "mean reciprocal rank": 0.9894666666666667,
+          "median rank": 1.0,
+          "pairwise": 0.9999358717434869,
+          "top1": 0.982,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 768 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.9999934434890747,
+          "cosine": 0.9999976754188538,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 1.0,
+          "cosine": 1.0,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 768 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.9999934434890747,
+          "cosine": 0.9999976754188538,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 1.0,
+          "cosine": 1.0,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 768 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.9999934434890747,
+          "cosine": 0.9999976754188538,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 1.0,
+          "cosine": 1.0,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 768 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.9999934434890747,
+          "cosine": 0.9999976754188538,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 1.0,
+          "cosine": 1.0,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "256, 768 by variance": {
+        "mapped": {
+          "R2": 0.9999934434890747,
+          "cosine": 0.9999976754188538,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 1.0,
+          "cosine": 1.0,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "32, 128 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.2861335277557373,
+          "cosine": 0.5341387391090393,
+          "mean reciprocal rank": 0.9736365800865802,
+          "median rank": 1.0,
+          "pairwise": 0.9996993987975952,
+          "top1": 0.9580000000000001,
+          "top10": 0.996,
+          "top5": 0.992
+        },
+        "unmapped": {
+          "R2": 0.2461940050125122,
+          "cosine": 0.5196157693862915,
+          "mean reciprocal rank": 0.981695238095238,
+          "median rank": 1.0,
+          "pairwise": 0.9997715430861722,
+          "top1": 0.972,
+          "top10": 0.996,
+          "top5": 0.992
+        }
+      },
+      "32, 128 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.3011608123779297,
+          "cosine": 0.5476453900337219,
+          "mean reciprocal rank": 0.9767444444444444,
+          "median rank": 1.0,
+          "pairwise": 0.9998036072144287,
+          "top1": 0.962,
+          "top10": 0.998,
+          "top5": 0.998
+        },
+        "unmapped": {
+          "R2": 0.25907331705093384,
+          "cosine": 0.5321685075759888,
+          "mean reciprocal rank": 0.9836871794871795,
+          "median rank": 1.0,
+          "pairwise": 0.9998196392785569,
+          "top1": 0.974,
+          "top10": 0.996,
+          "top5": 0.994
+        }
+      },
+      "32, 128 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.2879667282104492,
+          "cosine": 0.535845935344696,
+          "mean reciprocal rank": 0.9755008658008658,
+          "median rank": 1.0,
+          "pairwise": 0.9996993987975952,
+          "top1": 0.962,
+          "top10": 0.996,
+          "top5": 0.992
+        },
+        "unmapped": {
+          "R2": 0.24786096811294556,
+          "cosine": 0.5212651491165161,
+          "mean reciprocal rank": 0.9815657509157509,
+          "median rank": 1.0,
+          "pairwise": 0.9997635270541081,
+          "top1": 0.972,
+          "top10": 0.996,
+          "top5": 0.992
+        }
+      },
+      "32, 128 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.2861335277557373,
+          "cosine": 0.5341387391090393,
+          "mean reciprocal rank": 0.9736365800865802,
+          "median rank": 1.0,
+          "pairwise": 0.9996993987975952,
+          "top1": 0.9580000000000001,
+          "top10": 0.996,
+          "top5": 0.992
+        },
+        "unmapped": {
+          "R2": 0.2461940050125122,
+          "cosine": 0.5196157693862915,
+          "mean reciprocal rank": 0.981695238095238,
+          "median rank": 1.0,
+          "pairwise": 0.9997715430861722,
+          "top1": 0.972,
+          "top10": 0.996,
+          "top5": 0.992
+        }
+      },
+      "32, 128 by variance": {
+        "mapped": {
+          "R2": 0.3492658734321594,
+          "cosine": 0.5886348485946655,
+          "mean reciprocal rank": 0.9847484848484849,
+          "median rank": 1.0,
+          "pairwise": 0.9998717434869738,
+          "top1": 0.976,
+          "top10": 0.998,
+          "top5": 0.996
+        },
+        "unmapped": {
+          "R2": 0.29801416397094727,
+          "cosine": 0.5696678161621094,
+          "mean reciprocal rank": 0.9885857142857143,
+          "median rank": 1.0,
+          "pairwise": 0.9998797595190378,
+          "top1": 0.982,
+          "top10": 0.998,
+          "top5": 0.996
+        }
+      },
+      "32, 256 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.43426042795181274,
+          "cosine": 0.6563780903816223,
+          "mean reciprocal rank": 0.9916666666666667,
+          "median rank": 1.0,
+          "pairwise": 0.9999639278557113,
+          "top1": 0.984,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.37683844566345215,
+          "cosine": 0.6447590589523315,
+          "mean reciprocal rank": 0.998,
+          "median rank": 1.0,
+          "pairwise": 0.9999919839679358,
+          "top1": 0.996,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "32, 256 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.43853211402893066,
+          "cosine": 0.6592797636985779,
+          "mean reciprocal rank": 0.993,
+          "median rank": 1.0,
+          "pairwise": 0.9999719438877754,
+          "top1": 0.986,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.3803921937942505,
+          "cosine": 0.6473960280418396,
+          "mean reciprocal rank": 0.998,
+          "median rank": 1.0,
+          "pairwise": 0.9999919839679358,
+          "top1": 0.996,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "32, 256 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.43513476848602295,
+          "cosine": 0.6570253968238831,
+          "mean reciprocal rank": 0.9916666666666667,
+          "median rank": 1.0,
+          "pairwise": 0.9999639278557113,
+          "top1": 0.984,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.37756919860839844,
+          "cosine": 0.6453949213027954,
+          "mean reciprocal rank": 0.998,
+          "median rank": 1.0,
+          "pairwise": 0.9999919839679358,
+          "top1": 0.996,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "32, 256 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.43426042795181274,
+          "cosine": 0.6563780903816223,
+          "mean reciprocal rank": 0.9916666666666667,
+          "median rank": 1.0,
+          "pairwise": 0.9999639278557113,
+          "top1": 0.984,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.37683844566345215,
+          "cosine": 0.6447590589523315,
+          "mean reciprocal rank": 0.998,
+          "median rank": 1.0,
+          "pairwise": 0.9999919839679358,
+          "top1": 0.996,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "32, 256 by variance": {
+        "mapped": {
+          "R2": 0.45761382579803467,
+          "cosine": 0.6729406118392944,
+          "mean reciprocal rank": 0.994,
+          "median rank": 1.0,
+          "pairwise": 0.9999759519038075,
+          "top1": 0.988,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.39398229122161865,
+          "cosine": 0.6590070128440857,
+          "mean reciprocal rank": 0.998,
+          "median rank": 1.0,
+          "pairwise": 0.9999919839679358,
+          "top1": 0.996,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "32, 32 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.06750500202178955,
+          "cosine": 0.2623676657676697,
+          "mean reciprocal rank": 0.5508611601573113,
+          "median rank": 2.0,
+          "pairwise": 0.9836312625250501,
+          "top1": 0.418,
+          "top10": 0.796,
+          "top5": 0.7020000000000001
+        },
+        "unmapped": {
+          "R2": 0.055345356464385986,
+          "cosine": 0.25118008255958557,
+          "mean reciprocal rank": 0.6224556907428946,
+          "median rank": 1.0,
+          "pairwise": 0.9865330661322644,
+          "top1": 0.504,
+          "top10": 0.852,
+          "top5": 0.754
+        }
+      },
+      "32, 32 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.08928996324539185,
+          "cosine": 0.3011222183704376,
+          "mean reciprocal rank": 0.5565571209907939,
+          "median rank": 2.0,
+          "pairwise": 0.990633266533066,
+          "top1": 0.392,
+          "top10": 0.878,
+          "top5": 0.778
+        },
+        "unmapped": {
+          "R2": 0.07366734743118286,
+          "cosine": 0.2868095934391022,
+          "mean reciprocal rank": 0.6406629333423292,
+          "median rank": 1.0,
+          "pairwise": 0.9925811623246493,
+          "top1": 0.504,
+          "top10": 0.894,
+          "top5": 0.8200000000000001
+        }
+      },
+      "32, 32 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.0826261043548584,
+          "cosine": 0.28920820355415344,
+          "mean reciprocal rank": 0.5639989316136343,
+          "median rank": 2.0,
+          "pairwise": 0.9896833667334669,
+          "top1": 0.418,
+          "top10": 0.844,
+          "top5": 0.754
+        },
+        "unmapped": {
+          "R2": 0.06731176376342773,
+          "cosine": 0.27510225772857666,
+          "mean reciprocal rank": 0.6650285923450238,
+          "median rank": 1.0,
+          "pairwise": 0.992068136272545,
+          "top1": 0.54,
+          "top10": 0.89,
+          "top5": 0.81
+        }
+      },
+      "32, 32 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.08708226680755615,
+          "cosine": 0.2979719340801239,
+          "mean reciprocal rank": 0.5859152790189374,
+          "median rank": 2.0,
+          "pairwise": 0.9909058116232463,
+          "top1": 0.438,
+          "top10": 0.88,
+          "top5": 0.778
+        },
+        "unmapped": {
+          "R2": 0.07075053453445435,
+          "cosine": 0.28262102603912354,
+          "mean reciprocal rank": 0.6654935615108696,
+          "median rank": 1.0,
+          "pairwise": 0.9929058116232463,
+          "top1": 0.532,
+          "top10": 0.91,
+          "top5": 0.8280000000000001
+        }
+      },
+      "32, 32 by variance": {
+        "mapped": {
+          "R2": 0.1878870725631714,
+          "cosine": 0.43197885155677795,
+          "mean reciprocal rank": 0.8009866793756415,
+          "median rank": 1.0,
+          "pairwise": 0.9976673346693387,
+          "top1": 0.6980000000000001,
+          "top10": 0.978,
+          "top5": 0.9380000000000001
+        },
+        "unmapped": {
+          "R2": 0.1568371057510376,
+          "cosine": 0.4098387360572815,
+          "mean reciprocal rank": 0.823913834700346,
+          "median rank": 1.0,
+          "pairwise": 0.9980280561122243,
+          "top1": 0.72,
+          "top10": 0.984,
+          "top5": 0.9540000000000001
+        }
+      },
+      "32, 384 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.5104838013648987,
+          "cosine": 0.7113025188446045,
+          "mean reciprocal rank": 0.996,
+          "median rank": 1.0,
+          "pairwise": 0.9999839679358715,
+          "top1": 0.992,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.4461349844932556,
+          "cosine": 0.7049083709716797,
+          "mean reciprocal rank": 0.999,
+          "median rank": 1.0,
+          "pairwise": 0.9999959919839678,
+          "top1": 0.998,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "32, 384 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.512243390083313,
+          "cosine": 0.7123671174049377,
+          "mean reciprocal rank": 0.996,
+          "median rank": 1.0,
+          "pairwise": 0.9999839679358715,
+          "top1": 0.992,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.4473709464073181,
+          "cosine": 0.705725371837616,
+          "mean reciprocal rank": 0.999,
+          "median rank": 1.0,
+          "pairwise": 0.9999959919839678,
+          "top1": 0.998,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "32, 384 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.5110694169998169,
+          "cosine": 0.7116680145263672,
+          "mean reciprocal rank": 0.996,
+          "median rank": 1.0,
+          "pairwise": 0.9999839679358715,
+          "top1": 0.992,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.44663166999816895,
+          "cosine": 0.7052541971206665,
+          "mean reciprocal rank": 0.999,
+          "median rank": 1.0,
+          "pairwise": 0.9999959919839678,
+          "top1": 0.998,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "32, 384 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.5104838013648987,
+          "cosine": 0.7113025188446045,
+          "mean reciprocal rank": 0.996,
+          "median rank": 1.0,
+          "pairwise": 0.9999839679358715,
+          "top1": 0.992,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.4461349844932556,
+          "cosine": 0.7049083709716797,
+          "mean reciprocal rank": 0.999,
+          "median rank": 1.0,
+          "pairwise": 0.9999959919839678,
+          "top1": 0.998,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "32, 384 by variance": {
+        "mapped": {
+          "R2": 0.5217909812927246,
+          "cosine": 0.7187633514404297,
+          "mean reciprocal rank": 0.996,
+          "median rank": 1.0,
+          "pairwise": 0.9999839679358715,
+          "top1": 0.992,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.4541051387786865,
+          "cosine": 0.7110525369644165,
+          "mean reciprocal rank": 0.999,
+          "median rank": 1.0,
+          "pairwise": 0.9999959919839678,
+          "top1": 0.998,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "32, 512 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.5519568920135498,
+          "cosine": 0.7403934597969055,
+          "mean reciprocal rank": 0.998,
+          "median rank": 1.0,
+          "pairwise": 0.9999919839679358,
+          "top1": 0.996,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.4882271885871887,
+          "cosine": 0.7404851317405701,
+          "mean reciprocal rank": 0.999,
+          "median rank": 1.0,
+          "pairwise": 0.9999959919839678,
+          "top1": 0.998,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "32, 512 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.5522198677062988,
+          "cosine": 0.740531861782074,
+          "mean reciprocal rank": 0.998,
+          "median rank": 1.0,
+          "pairwise": 0.9999919839679358,
+          "top1": 0.996,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.48837530612945557,
+          "cosine": 0.740621030330658,
+          "mean reciprocal rank": 0.999,
+          "median rank": 1.0,
+          "pairwise": 0.9999959919839678,
+          "top1": 0.998,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "32, 512 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.5521422624588013,
+          "cosine": 0.7405170202255249,
+          "mean reciprocal rank": 0.998,
+          "median rank": 1.0,
+          "pairwise": 0.9999919839679358,
+          "top1": 0.996,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.48841339349746704,
+          "cosine": 0.7406294345855713,
+          "mean reciprocal rank": 0.999,
+          "median rank": 1.0,
+          "pairwise": 0.9999959919839678,
+          "top1": 0.998,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "32, 512 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.5519568920135498,
+          "cosine": 0.7403934597969055,
+          "mean reciprocal rank": 0.998,
+          "median rank": 1.0,
+          "pairwise": 0.9999919839679358,
+          "top1": 0.996,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.4882271885871887,
+          "cosine": 0.7404851317405701,
+          "mean reciprocal rank": 0.999,
+          "median rank": 1.0,
+          "pairwise": 0.9999959919839678,
+          "top1": 0.998,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "32, 512 by variance": {
+        "mapped": {
+          "R2": 0.5563158392906189,
+          "cosine": 0.7431174516677856,
+          "mean reciprocal rank": 0.998,
+          "median rank": 1.0,
+          "pairwise": 0.9999919839679358,
+          "top1": 0.996,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.49071329832077026,
+          "cosine": 0.7425317764282227,
+          "mean reciprocal rank": 0.999,
+          "median rank": 1.0,
+          "pairwise": 0.9999959919839678,
+          "top1": 0.998,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "32, 64 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.07269960641860962,
+          "cosine": 0.2731977701187134,
+          "mean reciprocal rank": 0.690323872630318,
+          "median rank": 1.0,
+          "pairwise": 0.9904288577154309,
+          "top1": 0.578,
+          "top10": 0.902,
+          "top5": 0.8260000000000001
+        },
+        "unmapped": {
+          "R2": 0.06209450960159302,
+          "cosine": 0.26867419481277466,
+          "mean reciprocal rank": 0.7827401312906225,
+          "median rank": 1.0,
+          "pairwise": 0.9929418837675351,
+          "top1": 0.7020000000000001,
+          "top10": 0.928,
+          "top5": 0.89
+        }
+      },
+      "32, 64 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.14689218997955322,
+          "cosine": 0.3815021216869354,
+          "mean reciprocal rank": 0.7726483397248642,
+          "median rank": 1.0,
+          "pairwise": 0.9975991983967936,
+          "top1": 0.656,
+          "top10": 0.982,
+          "top5": 0.93
+        },
+        "unmapped": {
+          "R2": 0.12460535764694214,
+          "cosine": 0.3675939738750458,
+          "mean reciprocal rank": 0.8311843304843306,
+          "median rank": 1.0,
+          "pairwise": 0.9980400801603205,
+          "top1": 0.74,
+          "top10": 0.986,
+          "top5": 0.9460000000000001
+        }
+      },
+      "32, 64 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.09292840957641602,
+          "cosine": 0.308434396982193,
+          "mean reciprocal rank": 0.7246448648209994,
+          "median rank": 1.0,
+          "pairwise": 0.9949699398797595,
+          "top1": 0.604,
+          "top10": 0.9440000000000001,
+          "top5": 0.88
+        },
+        "unmapped": {
+          "R2": 0.07805413007736206,
+          "cosine": 0.2993999421596527,
+          "mean reciprocal rank": 0.8269413980779775,
+          "median rank": 1.0,
+          "pairwise": 0.9967735470941883,
+          "top1": 0.74,
+          "top10": 0.964,
+          "top5": 0.9420000000000001
+        }
+      },
+      "32, 64 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.09292840957641602,
+          "cosine": 0.308434396982193,
+          "mean reciprocal rank": 0.7246448648209994,
+          "median rank": 1.0,
+          "pairwise": 0.9949699398797595,
+          "top1": 0.604,
+          "top10": 0.9440000000000001,
+          "top5": 0.88
+        },
+        "unmapped": {
+          "R2": 0.07805413007736206,
+          "cosine": 0.2993999421596527,
+          "mean reciprocal rank": 0.8269413980779775,
+          "median rank": 1.0,
+          "pairwise": 0.9967735470941883,
+          "top1": 0.74,
+          "top10": 0.964,
+          "top5": 0.9420000000000001
+        }
+      },
+      "32, 64 by variance": {
+        "mapped": {
+          "R2": 0.2568908929824829,
+          "cosine": 0.5059173703193665,
+          "mean reciprocal rank": 0.9415558677171885,
+          "median rank": 1.0,
+          "pairwise": 0.9993667334669337,
+          "top1": 0.904,
+          "top10": 0.994,
+          "top5": 0.988
+        },
+        "unmapped": {
+          "R2": 0.21734583377838135,
+          "cosine": 0.4850938022136688,
+          "mean reciprocal rank": 0.9583847152847154,
+          "median rank": 1.0,
+          "pairwise": 0.9994428857715429,
+          "top1": 0.93,
+          "top10": 0.996,
+          "top5": 0.99
+        }
+      },
+      "32, 768 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.5618453621864319,
+          "cosine": 0.7517846822738647,
+          "mean reciprocal rank": 0.999,
+          "median rank": 1.0,
+          "pairwise": 0.9999959919839678,
+          "top1": 0.998,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.5217622518539429,
+          "cosine": 0.7700896263122559,
+          "mean reciprocal rank": 0.999,
+          "median rank": 1.0,
+          "pairwise": 0.9999959919839678,
+          "top1": 0.998,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "32, 768 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.5618453621864319,
+          "cosine": 0.7517846822738647,
+          "mean reciprocal rank": 0.999,
+          "median rank": 1.0,
+          "pairwise": 0.9999959919839678,
+          "top1": 0.998,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.5217622518539429,
+          "cosine": 0.7700896263122559,
+          "mean reciprocal rank": 0.999,
+          "median rank": 1.0,
+          "pairwise": 0.9999959919839678,
+          "top1": 0.998,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "32, 768 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.5618453621864319,
+          "cosine": 0.7517846822738647,
+          "mean reciprocal rank": 0.999,
+          "median rank": 1.0,
+          "pairwise": 0.9999959919839678,
+          "top1": 0.998,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.5217622518539429,
+          "cosine": 0.7700896263122559,
+          "mean reciprocal rank": 0.999,
+          "median rank": 1.0,
+          "pairwise": 0.9999959919839678,
+          "top1": 0.998,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "32, 768 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.5618453621864319,
+          "cosine": 0.7517846822738647,
+          "mean reciprocal rank": 0.999,
+          "median rank": 1.0,
+          "pairwise": 0.9999959919839678,
+          "top1": 0.998,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.5217622518539429,
+          "cosine": 0.7700896263122559,
+          "mean reciprocal rank": 0.999,
+          "median rank": 1.0,
+          "pairwise": 0.9999959919839678,
+          "top1": 0.998,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "32, 768 by variance": {
+        "mapped": {
+          "R2": 0.5618453621864319,
+          "cosine": 0.7517846822738647,
+          "mean reciprocal rank": 0.999,
+          "median rank": 1.0,
+          "pairwise": 0.9999959919839678,
+          "top1": 0.998,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.5217622518539429,
+          "cosine": 0.7700896263122559,
+          "mean reciprocal rank": 0.999,
+          "median rank": 1.0,
+          "pairwise": 0.9999959919839678,
+          "top1": 0.998,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 128 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.3829527497291565,
+          "cosine": 0.6150564551353455,
+          "mean reciprocal rank": 0.995,
+          "median rank": 1.0,
+          "pairwise": 0.9999799599198396,
+          "top1": 0.99,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.37801873683929443,
+          "cosine": 0.6133679747581482,
+          "mean reciprocal rank": 0.996,
+          "median rank": 1.0,
+          "pairwise": 0.9999839679358715,
+          "top1": 0.992,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 128 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.3830605149269104,
+          "cosine": 0.6150301694869995,
+          "mean reciprocal rank": 0.997,
+          "median rank": 1.0,
+          "pairwise": 0.9999879759519037,
+          "top1": 0.994,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.37791556119918823,
+          "cosine": 0.6131433844566345,
+          "mean reciprocal rank": 0.996,
+          "median rank": 1.0,
+          "pairwise": 0.9999839679358715,
+          "top1": 0.992,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 128 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.3817458748817444,
+          "cosine": 0.6140660643577576,
+          "mean reciprocal rank": 0.994,
+          "median rank": 1.0,
+          "pairwise": 0.9999759519038074,
+          "top1": 0.988,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.37686997652053833,
+          "cosine": 0.6124069094657898,
+          "mean reciprocal rank": 0.995,
+          "median rank": 1.0,
+          "pairwise": 0.9999799599198396,
+          "top1": 0.99,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 128 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.38030141592025757,
+          "cosine": 0.6129109859466553,
+          "mean reciprocal rank": 0.996,
+          "median rank": 1.0,
+          "pairwise": 0.9999839679358715,
+          "top1": 0.992,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.3755231499671936,
+          "cosine": 0.6113313436508179,
+          "mean reciprocal rank": 0.996,
+          "median rank": 1.0,
+          "pairwise": 0.9999839679358715,
+          "top1": 0.992,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 128 by variance": {
+        "mapped": {
+          "R2": 0.4475328326225281,
+          "cosine": 0.664897084236145,
+          "mean reciprocal rank": 0.999,
+          "median rank": 1.0,
+          "pairwise": 0.9999959919839678,
+          "top1": 0.998,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.44080060720443726,
+          "cosine": 0.662050187587738,
+          "mean reciprocal rank": 0.999,
+          "median rank": 1.0,
+          "pairwise": 0.9999959919839678,
+          "top1": 0.998,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 256 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.5874601006507874,
+          "cosine": 0.7627835273742676,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.581480085849762,
+          "cosine": 0.7619631886482239,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 256 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.5876891613006592,
+          "cosine": 0.7628510594367981,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.5817033052444458,
+          "cosine": 0.7620088458061218,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 256 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.5870602130889893,
+          "cosine": 0.7625108361244202,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.5810736417770386,
+          "cosine": 0.7616846561431885,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 256 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.586706280708313,
+          "cosine": 0.7623549699783325,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.5807732939720154,
+          "cosine": 0.761553168296814,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 256 by variance": {
+        "mapped": {
+          "R2": 0.614344596862793,
+          "cosine": 0.7801573276519775,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.6073697805404663,
+          "cosine": 0.7787126302719116,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 32 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.10577350854873657,
+          "cosine": 0.32567277550697327,
+          "mean reciprocal rank": 0.6921395238215889,
+          "median rank": 1.0,
+          "pairwise": 0.9963246492985971,
+          "top1": 0.556,
+          "top10": 0.9560000000000001,
+          "top5": 0.888
+        },
+        "unmapped": {
+          "R2": 0.10377776622772217,
+          "cosine": 0.3241020739078522,
+          "mean reciprocal rank": 0.7463284074569981,
+          "median rank": 1.0,
+          "pairwise": 0.9973907815631261,
+          "top1": 0.62,
+          "top10": 0.976,
+          "top5": 0.916
+        }
+      },
+      "64, 32 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.1101158857345581,
+          "cosine": 0.3330453038215637,
+          "mean reciprocal rank": 0.747621326487503,
+          "median rank": 1.0,
+          "pairwise": 0.9974188376753507,
+          "top1": 0.614,
+          "top10": 0.976,
+          "top5": 0.932
+        },
+        "unmapped": {
+          "R2": 0.10789161920547485,
+          "cosine": 0.3310449719429016,
+          "mean reciprocal rank": 0.799094956840545,
+          "median rank": 1.0,
+          "pairwise": 0.9981082164328656,
+          "top1": 0.686,
+          "top10": 0.984,
+          "top5": 0.9520000000000001
+        }
+      },
+      "64, 32 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.10577350854873657,
+          "cosine": 0.32567277550697327,
+          "mean reciprocal rank": 0.6921395238215889,
+          "median rank": 1.0,
+          "pairwise": 0.9963246492985971,
+          "top1": 0.556,
+          "top10": 0.9560000000000001,
+          "top5": 0.888
+        },
+        "unmapped": {
+          "R2": 0.10377776622772217,
+          "cosine": 0.3241020739078522,
+          "mean reciprocal rank": 0.7463284074569981,
+          "median rank": 1.0,
+          "pairwise": 0.9973907815631261,
+          "top1": 0.62,
+          "top10": 0.976,
+          "top5": 0.916
+        }
+      },
+      "64, 32 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.10577350854873657,
+          "cosine": 0.32567277550697327,
+          "mean reciprocal rank": 0.6921395238215889,
+          "median rank": 1.0,
+          "pairwise": 0.9963246492985971,
+          "top1": 0.556,
+          "top10": 0.9560000000000001,
+          "top5": 0.888
+        },
+        "unmapped": {
+          "R2": 0.10377776622772217,
+          "cosine": 0.3241020739078522,
+          "mean reciprocal rank": 0.7463284074569981,
+          "median rank": 1.0,
+          "pairwise": 0.9973907815631261,
+          "top1": 0.62,
+          "top10": 0.976,
+          "top5": 0.916
+        }
+      },
+      "64, 32 by variance": {
+        "mapped": {
+          "R2": 0.22069907188415527,
+          "cosine": 0.46546241641044617,
+          "mean reciprocal rank": 0.890709595959596,
+          "median rank": 1.0,
+          "pairwise": 0.9991623246492984,
+          "top1": 0.8240000000000001,
+          "top10": 0.996,
+          "top5": 0.974
+        },
+        "unmapped": {
+          "R2": 0.21628868579864502,
+          "cosine": 0.4619978368282318,
+          "mean reciprocal rank": 0.8990317460317461,
+          "median rank": 1.0,
+          "pairwise": 0.9992464929859719,
+          "top1": 0.838,
+          "top10": 1.0,
+          "top5": 0.978
+        }
+      },
+      "64, 384 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.7092978954315186,
+          "cosine": 0.8390322923660278,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.7045310139656067,
+          "cosine": 0.8397771716117859,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 384 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.7088912725448608,
+          "cosine": 0.8388143181800842,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.7042003870010376,
+          "cosine": 0.8395656943321228,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 384 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.7093114852905273,
+          "cosine": 0.8390418887138367,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.7045778036117554,
+          "cosine": 0.8397999405860901,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 384 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.7093660831451416,
+          "cosine": 0.8390979170799255,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.7046582102775574,
+          "cosine": 0.8398687243461609,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 384 by variance": {
+        "mapped": {
+          "R2": 0.7219473123550415,
+          "cosine": 0.8464537858963013,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.7167139053344727,
+          "cosine": 0.8469346165657043,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 512 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.7870928645133972,
+          "cosine": 0.8844066858291626,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.7858641147613525,
+          "cosine": 0.8876744508743286,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 512 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.786194384098053,
+          "cosine": 0.8838704228401184,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.7850024104118347,
+          "cosine": 0.887142539024353,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 512 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.7870928645133972,
+          "cosine": 0.8844066858291626,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.7858641147613525,
+          "cosine": 0.8876744508743286,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 512 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.7870928645133972,
+          "cosine": 0.8844066858291626,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.7858641147613525,
+          "cosine": 0.8876744508743286,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 512 by variance": {
+        "mapped": {
+          "R2": 0.7917662858963013,
+          "cosine": 0.8870015740394592,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.7903834581375122,
+          "cosine": 0.8902056217193604,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 64 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.17148905992507935,
+          "cosine": 0.40856993198394775,
+          "mean reciprocal rank": 0.8949930438842204,
+          "median rank": 1.0,
+          "pairwise": 0.9992064128256511,
+          "top1": 0.8280000000000001,
+          "top10": 0.998,
+          "top5": 0.974
+        },
+        "unmapped": {
+          "R2": 0.1692889928817749,
+          "cosine": 0.4079805314540863,
+          "mean reciprocal rank": 0.9173319327731092,
+          "median rank": 1.0,
+          "pairwise": 0.9993707414829659,
+          "top1": 0.866,
+          "top10": 0.998,
+          "top5": 0.982
+        }
+      },
+      "64, 64 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.16892796754837036,
+          "cosine": 0.4061810374259949,
+          "mean reciprocal rank": 0.9110647186147187,
+          "median rank": 1.0,
+          "pairwise": 0.9992945891783567,
+          "top1": 0.858,
+          "top10": 0.998,
+          "top5": 0.98
+        },
+        "unmapped": {
+          "R2": 0.16674143075942993,
+          "cosine": 0.40548577904701233,
+          "mean reciprocal rank": 0.9330666666666666,
+          "median rank": 1.0,
+          "pairwise": 0.9994068136272545,
+          "top1": 0.898,
+          "top10": 0.998,
+          "top5": 0.98
+        }
+      },
+      "64, 64 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.16651099920272827,
+          "cosine": 0.40289899706840515,
+          "mean reciprocal rank": 0.888172619047619,
+          "median rank": 1.0,
+          "pairwise": 0.9991503006012024,
+          "top1": 0.8200000000000001,
+          "top10": 0.998,
+          "top5": 0.976
+        },
+        "unmapped": {
+          "R2": 0.16449826955795288,
+          "cosine": 0.4024590253829956,
+          "mean reciprocal rank": 0.9198152661064426,
+          "median rank": 1.0,
+          "pairwise": 0.9993747494989978,
+          "top1": 0.87,
+          "top10": 0.998,
+          "top5": 0.98
+        }
+      },
+      "64, 64 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.16136384010314941,
+          "cosine": 0.39680033922195435,
+          "mean reciprocal rank": 0.8785873015873016,
+          "median rank": 1.0,
+          "pairwise": 0.9990741482965931,
+          "top1": 0.808,
+          "top10": 0.998,
+          "top5": 0.976
+        },
+        "unmapped": {
+          "R2": 0.1594768762588501,
+          "cosine": 0.39645397663116455,
+          "mean reciprocal rank": 0.9091035714285715,
+          "median rank": 1.0,
+          "pairwise": 0.9993026052104207,
+          "top1": 0.856,
+          "top10": 0.998,
+          "top5": 0.98
+        }
+      },
+      "64, 64 by variance": {
+        "mapped": {
+          "R2": 0.31719350814819336,
+          "cosine": 0.558761477470398,
+          "mean reciprocal rank": 0.9824,
+          "median rank": 1.0,
+          "pairwise": 0.9998917835671342,
+          "top1": 0.97,
+          "top10": 1.0,
+          "top5": 0.998
+        },
+        "unmapped": {
+          "R2": 0.31142592430114746,
+          "cosine": 0.5553002953529358,
+          "mean reciprocal rank": 0.9840666666666666,
+          "median rank": 1.0,
+          "pairwise": 0.9998957915831662,
+          "top1": 0.974,
+          "top10": 1.0,
+          "top5": 0.998
+        }
+      },
+      "64, 768 by predictability of adapted tokens": {
+        "mapped": {
+          "R2": 0.8479746580123901,
+          "cosine": 0.9188460111618042,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.8590673208236694,
+          "cosine": 0.9288322925567627,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 768 by predictability of attentive pool, all queries": {
+        "mapped": {
+          "R2": 0.8479746580123901,
+          "cosine": 0.9188460111618042,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.8590673208236694,
+          "cosine": 0.9288322925567627,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 768 by predictability of tokens after deterministic U": {
+        "mapped": {
+          "R2": 0.8479746580123901,
+          "cosine": 0.9188460111618042,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.8590673208236694,
+          "cosine": 0.9288322925567627,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 768 by predictability of tokens after diffusion U": {
+        "mapped": {
+          "R2": 0.8479746580123901,
+          "cosine": 0.9188460111618042,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.8590673208236694,
+          "cosine": 0.9288322925567627,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      },
+      "64, 768 by variance": {
+        "mapped": {
+          "R2": 0.8479746580123901,
+          "cosine": 0.9188460111618042,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        },
+        "unmapped": {
+          "R2": 0.8590673208236694,
+          "cosine": 0.9288322925567627,
+          "mean reciprocal rank": 1.0,
+          "median rank": 1.0,
+          "pairwise": 0.9999999999999999,
+          "top1": 1.0,
+          "top10": 1.0,
+          "top5": 1.0
+        }
+      }
+    }
+  },
+  "written": "2026-12-28T03:25:21Z",
+  "zero_sealed_access": true
+}

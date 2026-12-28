@@ -1,0 +1,4880 @@
+{
+ "first grid: NOD": {
+  "fit windows": 64881,
+  "fit images": 3434,
+  "inner windows": 12447,
+  "representations": {
+   "adapted tokens": {
+    "components": 3072,
+    "share of the variance": 0.9522568414098809,
+    "width": 48384
+   },
+   "attentive pool after deterministic U": {
+    "components": 3072,
+    "share of the variance": 0.9999951534566592,
+    "width": 6144
+   },
+   "attentive pool after diffusion U": {
+    "components": 3072,
+    "share of the variance": 0.9999950300310846,
+    "width": 6144
+   },
+   "attentive pool, all queries": {
+    "components": 3072,
+    "share of the variance": 0.999994719944293,
+    "width": 6144
+   },
+   "attentive pool, first query": {
+    "components": 768,
+    "share of the variance": 0.9999999999999989,
+    "width": 768
+   },
+   "attentive pool, mean query": {
+    "components": 768,
+    "share of the variance": 0.9999999999999992,
+    "width": 768
+   },
+   "global of the direct model": {
+    "components": 768,
+    "share of the variance": 1.0000000000000002,
+    "width": 768
+   },
+   "pretrained tokens": {
+    "components": 3072,
+    "share of the variance": 0.9712815311392035,
+    "width": 48384
+   },
+   "raw EEG": {
+    "components": 3072,
+    "share of the variance": 0.9986128364031412,
+    "width": 6300
+   },
+   "tokens after deterministic U": {
+    "components": 3072,
+    "share of the variance": 0.9523881180230218,
+    "width": 48384
+   },
+   "tokens after diffusion U": {
+    "components": 3072,
+    "share of the variance": 0.9523739060897513,
+    "width": 48384
+   }
+  },
+  "ridge": {
+   "adapted tokens": {
+    "128 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2956512162993836,
+      "0.01": 1.26905629978124,
+      "0.1": 1.1547699321256646,
+      "1.0": 1.0360737892555945,
+      "10.0": 1.0040178160837794,
+      "100.0": 1.0009763731942105
+     },
+     "gain to the size of the target": 43.033751989816004,
+     "relative alpha": 100.0
+    },
+    "128 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2912283361314214,
+      "0.01": 1.2647652850349753,
+      "0.1": 1.151049148803627,
+      "1.0": 1.0335412615811352,
+      "10.0": 1.003202929896033,
+      "100.0": 1.0009230002028784
+     },
+     "gain to the size of the target": 44.877596414454764,
+     "relative alpha": 100.0
+    },
+    "16 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2961847265049584,
+      "0.01": 1.2695642273686993,
+      "0.1": 1.1552006685215512,
+      "1.0": 1.0364220658365595,
+      "10.0": 1.0041411010552712,
+      "100.0": 1.0009783982696543
+     },
+     "gain to the size of the target": 43.102534831463096,
+     "relative alpha": 100.0
+    },
+    "16 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2864212754160051,
+      "0.01": 1.2601326465313023,
+      "0.1": 1.1474953254067874,
+      "1.0": 1.0320136362765715,
+      "10.0": 1.0027218419571138,
+      "100.0": 1.0007866084427355
+     },
+     "gain to the size of the target": 43.300930263863634,
+     "relative alpha": 100.0
+    },
+    "256 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2956089392268326,
+      "0.01": 1.2690183937833626,
+      "0.1": 1.1547449278461288,
+      "1.0": 1.0360552179106801,
+      "10.0": 1.0040043327345365,
+      "100.0": 1.0009719213960377
+     },
+     "gain to the size of the target": 42.994481584138455,
+     "relative alpha": 100.0
+    },
+    "256 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2912655037943235,
+      "0.01": 1.26480640539483,
+      "0.1": 1.1510936762734776,
+      "1.0": 1.033575896755993,
+      "10.0": 1.0032142981332068,
+      "100.0": 1.0009263500997407
+     },
+     "gain to the size of the target": 45.20378140147571,
+     "relative alpha": 100.0
+    },
+    "32 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2947898616750853,
+      "0.01": 1.268220594556426,
+      "0.1": 1.1540980920900177,
+      "1.0": 1.0357186486408008,
+      "10.0": 1.0038900573307392,
+      "100.0": 1.0009476915704218
+     },
+     "gain to the size of the target": 42.85779414076067,
+     "relative alpha": 100.0
+    },
+    "32 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2889459722481946,
+      "0.01": 1.2625407308493153,
+      "0.1": 1.149233070814308,
+      "1.0": 1.0325798032994609,
+      "10.0": 1.0028717128125322,
+      "100.0": 1.0008711772475742
+     },
+     "gain to the size of the target": 44.4586320068706,
+     "relative alpha": 100.0
+    },
+    "64 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2955889244356424,
+      "0.01": 1.2689984592918275,
+      "0.1": 1.1547294388716416,
+      "1.0": 1.036037607343099,
+      "10.0": 1.0040008571417403,
+      "100.0": 1.0009711958251535
+     },
+     "gain to the size of the target": 43.003435729463774,
+     "relative alpha": 100.0
+    },
+    "64 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2907950415552973,
+      "0.01": 1.2643293367251711,
+      "0.1": 1.150668779458705,
+      "1.0": 1.033372110101384,
+      "10.0": 1.0031542967842855,
+      "100.0": 1.000920126903609
+     },
+     "gain to the size of the target": 45.13705160117659,
+     "relative alpha": 100.0
+    }
+   },
+   "attentive pool after deterministic U": {
+    "128 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1143709388550551,
+      "0.01": 1.0743898361460942,
+      "0.1": 1.040817098918182,
+      "1.0": 1.016657544432786,
+      "10.0": 1.0037679444918297,
+      "100.0": 0.999601769116047
+     },
+     "gain to the size of the target": 24.986242460640543,
+     "relative alpha": 100.0
+    },
+    "128 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1088391961465527,
+      "0.01": 1.0696551060511366,
+      "0.1": 1.0374716002465108,
+      "1.0": 1.0141753654951609,
+      "10.0": 1.0015698282469754,
+      "100.0": 0.9982872252266849
+     },
+     "gain to the size of the target": 22.369471493915317,
+     "relative alpha": 100.0
+    },
+    "16 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1158273330546353,
+      "0.01": 1.0756766445591766,
+      "0.1": 1.0419180831717672,
+      "1.0": 1.0176470695937088,
+      "10.0": 1.0047444978225755,
+      "100.0": 1.0003081906989175
+     },
+     "gain to the size of the target": 27.35115216401358,
+     "relative alpha": 100.0
+    },
+    "16 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1099650762461408,
+      "0.01": 1.0706504919972946,
+      "0.1": 1.0377598609277123,
+      "1.0": 1.0139987179370011,
+      "10.0": 1.0015819020525492,
+      "100.0": 0.9985656891125707
+     },
+     "gain to the size of the target": 23.33429099954607,
+     "relative alpha": 100.0
+    },
+    "256 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1143117458198954,
+      "0.01": 1.074339749742911,
+      "0.1": 1.0407678450155333,
+      "1.0": 1.0166054382398313,
+      "10.0": 1.0037204482267872,
+      "100.0": 0.9995733824127183
+     },
+     "gain to the size of the target": 24.920575578697107,
+     "relative alpha": 100.0
+    },
+    "256 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1087159378366844,
+      "0.01": 1.0695413392783744,
+      "0.1": 1.0373703662951403,
+      "1.0": 1.0140697882994978,
+      "10.0": 1.0014415737602542,
+      "100.0": 0.9981903317273891
+     },
+     "gain to the size of the target": 22.210063267657357,
+     "relative alpha": 100.0
+    },
+    "32 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.114166993685082,
+      "0.01": 1.074166490492226,
+      "0.1": 1.0405890361640737,
+      "1.0": 1.0164636284491604,
+      "10.0": 1.003638610436237,
+      "100.0": 0.9995421818614877
+     },
+     "gain to the size of the target": 24.846137779763424,
+     "relative alpha": 100.0
+    },
+    "32 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1084788741645888,
+      "0.01": 1.0692975045742135,
+      "0.1": 1.0369435654020778,
+      "1.0": 1.0136479913196101,
+      "10.0": 1.0012178049482137,
+      "100.0": 0.9981246222576081
+     },
+     "gain to the size of the target": 22.095670606834,
+     "relative alpha": 100.0
+    },
+    "64 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.114262304387785,
+      "0.01": 1.0742886863055983,
+      "0.1": 1.0407336315836073,
+      "1.0": 1.0165904295088133,
+      "10.0": 1.0037206653406394,
+      "100.0": 0.9995742277068779
+     },
+     "gain to the size of the target": 24.900831136115766,
+     "relative alpha": 100.0
+    },
+    "64 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1087997848891116,
+      "0.01": 1.0696601515232236,
+      "0.1": 1.0374325781945053,
+      "1.0": 1.014098851305477,
+      "10.0": 1.0015429760810755,
+      "100.0": 0.9982980100330875
+     },
+     "gain to the size of the target": 22.444025657609824,
+     "relative alpha": 100.0
+    }
+   },
+   "attentive pool after diffusion U": {
+    "128 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1165756837995484,
+      "0.01": 1.0761525148830884,
+      "0.1": 1.042230720756406,
+      "1.0": 1.0177092619947412,
+      "10.0": 1.0045294386475565,
+      "100.0": 1.0002264913921792
+     },
+     "gain to the size of the target": 27.95517279902808,
+     "relative alpha": 100.0
+    },
+    "128 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1118630144338448,
+      "0.01": 1.072136725591188,
+      "0.1": 1.0395404514039217,
+      "1.0": 1.0158795196528896,
+      "10.0": 1.0029922845261428,
+      "100.0": 0.9994426813831127
+     },
+     "gain to the size of the target": 26.194183593751536,
+     "relative alpha": 100.0
+    },
+    "16 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1178158393579558,
+      "0.01": 1.0772360053172336,
+      "0.1": 1.0431313984602908,
+      "1.0": 1.018466302853077,
+      "10.0": 1.0052424942269342,
+      "100.0": 1.0006743684814052
+     },
+     "gain to the size of the target": 29.498197844881716,
+     "relative alpha": 100.0
+    },
+    "16 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.112584452288049,
+      "0.01": 1.0728273559737758,
+      "0.1": 1.0396036210789423,
+      "1.0": 1.0154858289041215,
+      "10.0": 1.002797439798916,
+      "100.0": 0.9995276747485877
+     },
+     "gain to the size of the target": 26.7126156220359,
+     "relative alpha": 100.0
+    },
+    "256 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1165361102454825,
+      "0.01": 1.0761190288442415,
+      "0.1": 1.042192843967177,
+      "1.0": 1.0176639655088882,
+      "10.0": 1.004489450716899,
+      "100.0": 1.0002050070777724
+     },
+     "gain to the size of the target": 27.89870060881167,
+     "relative alpha": 100.0
+    },
+    "256 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.111773028616221,
+      "0.01": 1.0720617366542056,
+      "0.1": 1.0394784718382244,
+      "1.0": 1.01581277867935,
+      "10.0": 1.0029023092051579,
+      "100.0": 0.9993820407497093
+     },
+     "gain to the size of the target": 26.09811497288749,
+     "relative alpha": 100.0
+    },
+    "32 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1163790807873548,
+      "0.01": 1.0759556449228356,
+      "0.1": 1.042028547333708,
+      "1.0": 1.0175198500936982,
+      "10.0": 1.0043927136768902,
+      "100.0": 1.00016807573245
+     },
+     "gain to the size of the target": 27.81965380806571,
+     "relative alpha": 100.0
+    },
+    "32 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1114095514435307,
+      "0.01": 1.0716920942821961,
+      "0.1": 1.0389778834993502,
+      "1.0": 1.0153421990587654,
+      "10.0": 1.0026452232927507,
+      "100.0": 0.9993045061406626
+     },
+     "gain to the size of the target": 25.901149752643615,
+     "relative alpha": 100.0
+    },
+    "64 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1164691733813863,
+      "0.01": 1.0760619098023094,
+      "0.1": 1.042161067516767,
+      "1.0": 1.0176486666885929,
+      "10.0": 1.004480747186561,
+      "100.0": 1.0002017992282433
+     },
+     "gain to the size of the target": 27.887836889484163,
+     "relative alpha": 100.0
+    },
+    "64 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1117474812739663,
+      "0.01": 1.0720815010869704,
+      "0.1": 1.0394662892799171,
+      "1.0": 1.0157804302297264,
+      "10.0": 1.0029469121777497,
+      "100.0": 0.9994400265213734
+     },
+     "gain to the size of the target": 26.262820445287712,
+     "relative alpha": 100.0
+    }
+   },
+   "attentive pool, all queries": {
+    "128 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1186764591562124,
+      "0.01": 1.0781581806458724,
+      "0.1": 1.0441929030976242,
+      "1.0": 1.0195612372106517,
+      "10.0": 1.006198813866871,
+      "100.0": 1.0013057450258096
+     },
+     "gain to the size of the target": 32.55141490880183,
+     "relative alpha": 100.0
+    },
+    "128 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1150562533716497,
+      "0.01": 1.0752207410924817,
+      "0.1": 1.0426261406744668,
+      "1.0": 1.0188921248878666,
+      "10.0": 1.0057711079471547,
+      "100.0": 1.0011861351665552
+     },
+     "gain to the size of the target": 32.546254474571306,
+     "relative alpha": 100.0
+    },
+    "16 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1193255384348584,
+      "0.01": 1.0785956777593104,
+      "0.1": 1.0444050167562469,
+      "1.0": 1.0196127157921593,
+      "10.0": 1.0062421414694116,
+      "100.0": 1.0013195494340705
+     },
+     "gain to the size of the target": 32.5817099089594,
+     "relative alpha": 100.0
+    },
+    "16 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1155536278237577,
+      "0.01": 1.0756232075915155,
+      "0.1": 1.0423056742356518,
+      "1.0": 1.0180626370257042,
+      "10.0": 1.0051639491784057,
+      "100.0": 1.0010007820654558
+     },
+     "gain to the size of the target": 32.06888281092819,
+     "relative alpha": 100.0
+    },
+    "256 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1186682364495049,
+      "0.01": 1.078151704290967,
+      "0.1": 1.044175859133809,
+      "1.0": 1.019532126828278,
+      "10.0": 1.0061725473458936,
+      "100.0": 1.0012937094489278
+     },
+     "gain to the size of the target": 32.518100993188185,
+     "relative alpha": 100.0
+    },
+    "256 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1150453266891678,
+      "0.01": 1.0752324045222796,
+      "0.1": 1.0426588745287102,
+      "1.0": 1.018923402085702,
+      "10.0": 1.0057802992583293,
+      "100.0": 1.0011905959732326
+     },
+     "gain to the size of the target": 32.680062600047854,
+     "relative alpha": 100.0
+    },
+    "32 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1185690066194574,
+      "0.01": 1.0780147382469416,
+      "0.1": 1.0440226187663462,
+      "1.0": 1.0193947650376183,
+      "10.0": 1.0060949413592295,
+      "100.0": 1.0012739036468994
+     },
+     "gain to the size of the target": 32.47177140066418,
+     "relative alpha": 100.0
+    },
+    "32 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1147807005380883,
+      "0.01": 1.0749477257891304,
+      "0.1": 1.0422089148587699,
+      "1.0": 1.0184655974237777,
+      "10.0": 1.0055243584667088,
+      "100.0": 1.001110160997789
+     },
+     "gain to the size of the target": 32.26878285257213,
+     "relative alpha": 100.0
+    },
+    "64 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1186059553181742,
+      "0.01": 1.0780897301112717,
+      "0.1": 1.0441435363640874,
+      "1.0": 1.0195232882505152,
+      "10.0": 1.0061782545407776,
+      "100.0": 1.0013025374945028
+     },
+     "gain to the size of the target": 32.561415520346955,
+     "relative alpha": 100.0
+    },
+    "64 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1149539457778272,
+      "0.01": 1.0751653528309724,
+      "0.1": 1.0425422549706411,
+      "1.0": 1.018774876682635,
+      "10.0": 1.0057029912696298,
+      "100.0": 1.0011648418426886
+     },
+     "gain to the size of the target": 32.54542400131731,
+     "relative alpha": 100.0
+    }
+   },
+   "attentive pool, first query": {
+    "128 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.062963489302327,
+      "0.01": 1.0462390688445258,
+      "0.1": 1.0256406595182572,
+      "1.0": 1.0100846550971272,
+      "10.0": 1.0025282205302095,
+      "100.0": 1.0007249856041023
+     },
+     "gain to the size of the target": 66.62419090274004,
+     "relative alpha": 100.0
+    },
+    "128 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0601425759493308,
+      "0.01": 1.0444155433420284,
+      "0.1": 1.0247981732729599,
+      "1.0": 1.0096056506769984,
+      "10.0": 1.002294594533671,
+      "100.0": 1.000708230797526
+     },
+     "gain to the size of the target": 66.43982668028535,
+     "relative alpha": 100.0
+    },
+    "16 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0633876075234316,
+      "0.01": 1.0465156953264545,
+      "0.1": 1.0257378187094457,
+      "1.0": 1.0101381312589175,
+      "10.0": 1.0025566103416634,
+      "100.0": 1.0007251280096836
+     },
+     "gain to the size of the target": 66.61645486851245,
+     "relative alpha": 100.0
+    },
+    "16 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0609965107820696,
+      "0.01": 1.0445173371531578,
+      "0.1": 1.0241318227031058,
+      "1.0": 1.0088592921762276,
+      "10.0": 1.0019684431141083,
+      "100.0": 1.000647405895474
+     },
+     "gain to the size of the target": 65.54583083562983,
+     "relative alpha": 100.0
+    },
+    "256 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0629591248926125,
+      "0.01": 1.0462214736689384,
+      "0.1": 1.0256155047537026,
+      "1.0": 1.0100569210959485,
+      "10.0": 1.0025108911762997,
+      "100.0": 1.000718711944634
+     },
+     "gain to the size of the target": 66.5344230667595,
+     "relative alpha": 100.0
+    },
+    "256 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0601223780332847,
+      "0.01": 1.044416543178095,
+      "0.1": 1.0248306462898675,
+      "1.0": 1.0096282275064057,
+      "10.0": 1.0023012056533567,
+      "100.0": 1.000709494663001
+     },
+     "gain to the size of the target": 66.67698196663189,
+     "relative alpha": 100.0
+    },
+    "32 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.062850351093744,
+      "0.01": 1.0460927650901113,
+      "0.1": 1.0254680323740126,
+      "1.0": 1.0099623955369748,
+      "10.0": 1.0024733683032534,
+      "100.0": 1.000718406086084
+     },
+     "gain to the size of the target": 66.38148974725762,
+     "relative alpha": 100.0
+    },
+    "32 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0602690421828602,
+      "0.01": 1.0442729331349563,
+      "0.1": 1.0244401854618712,
+      "1.0": 1.0092902028472692,
+      "10.0": 1.0021464142247478,
+      "100.0": 1.000689080225374
+     },
+     "gain to the size of the target": 65.7344556014949,
+     "relative alpha": 100.0
+    },
+    "64 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0629315044129206,
+      "0.01": 1.0461960541124045,
+      "0.1": 1.0255867067296447,
+      "1.0": 1.010051137344467,
+      "10.0": 1.0025178290404333,
+      "100.0": 1.0007246851592027
+     },
+     "gain to the size of the target": 66.64378317435043,
+     "relative alpha": 100.0
+    },
+    "64 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0602113562055901,
+      "0.01": 1.0443976587734245,
+      "0.1": 1.024689805056249,
+      "1.0": 1.00951254620733,
+      "10.0": 1.0022569847588203,
+      "100.0": 1.0006975759741155
+     },
+     "gain to the size of the target": 66.53568436621319,
+     "relative alpha": 100.0
+    }
+   },
+   "attentive pool, mean query": {
+    "128 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0626591124720546,
+      "0.01": 1.0464631683921921,
+      "0.1": 1.0259301371495801,
+      "1.0": 1.0101352309822518,
+      "10.0": 1.0024946999402107,
+      "100.0": 1.0007194804373325
+     },
+     "gain to the size of the target": 67.22826863534493,
+     "relative alpha": 100.0
+    },
+    "128 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0598691804018598,
+      "0.01": 1.0446609769327813,
+      "0.1": 1.0251098952931839,
+      "1.0": 1.0096501532132496,
+      "10.0": 1.0022488921434918,
+      "100.0": 1.0007010337241649
+     },
+     "gain to the size of the target": 67.0546491397707,
+     "relative alpha": 100.0
+    },
+    "16 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0630919474571487,
+      "0.01": 1.0467400929340602,
+      "0.1": 1.0260228705524481,
+      "1.0": 1.0101824857722579,
+      "10.0": 1.002525354978406,
+      "100.0": 1.0007212965220655
+     },
+     "gain to the size of the target": 67.2570541962809,
+     "relative alpha": 100.0
+    },
+    "16 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0607207653068675,
+      "0.01": 1.044737576258199,
+      "0.1": 1.0244010303844506,
+      "1.0": 1.008868960360133,
+      "10.0": 1.0019114213389324,
+      "100.0": 1.0006383383545714
+     },
+     "gain to the size of the target": 66.1010505729666,
+     "relative alpha": 100.0
+    },
+    "256 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0626563809427978,
+      "0.01": 1.0464468384263839,
+      "0.1": 1.0259027118478237,
+      "1.0": 1.0101053448473782,
+      "10.0": 1.0024768933563117,
+      "100.0": 1.0007131353985022
+     },
+     "gain to the size of the target": 67.13451561467956,
+     "relative alpha": 100.0
+    },
+    "256 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0598342233102975,
+      "0.01": 1.0446490531534067,
+      "0.1": 1.025133170439782,
+      "1.0": 1.0096680325704859,
+      "10.0": 1.002254063841263,
+      "100.0": 1.0007025889201464
+     },
+     "gain to the size of the target": 67.30725777016828,
+     "relative alpha": 100.0
+    },
+    "32 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0625435563932382,
+      "0.01": 1.0463155799141324,
+      "0.1": 1.025753526495007,
+      "1.0": 1.0100034681461731,
+      "10.0": 1.002436431399373,
+      "100.0": 1.0007126357435667
+     },
+     "gain to the size of the target": 66.97419597003234,
+     "relative alpha": 100.0
+    },
+    "32 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0600060565191696,
+      "0.01": 1.0445390660177825,
+      "0.1": 1.0247752007657538,
+      "1.0": 1.009351958175659,
+      "10.0": 1.0021081316956826,
+      "100.0": 1.0006830295497264
+     },
+     "gain to the size of the target": 66.32564544198276,
+     "relative alpha": 100.0
+    },
+    "64 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0626416511300758,
+      "0.01": 1.0464374259106723,
+      "0.1": 1.0258875505645362,
+      "1.0": 1.0101039682034165,
+      "10.0": 1.002484945784559,
+      "100.0": 1.0007194336098706
+     },
+     "gain to the size of the target": 67.24446982703356,
+     "relative alpha": 100.0
+    },
+    "64 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.059936867015211,
+      "0.01": 1.0446478778706003,
+      "0.1": 1.025001853043052,
+      "1.0": 1.0095578222771808,
+      "10.0": 1.0022123212266358,
+      "100.0": 1.000691218808694
+     },
+     "gain to the size of the target": 67.16374535230781,
+     "relative alpha": 100.0
+    }
+   },
+   "global of the direct model": {
+    "128 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.073846378159921,
+      "0.01": 1.058354674968692,
+      "0.1": 1.0359296959076265,
+      "1.0": 1.0152168116083964,
+      "10.0": 1.0030201806766705,
+      "100.0": 1.0005465978012171
+     },
+     "gain to the size of the target": 65.36304625555097,
+     "relative alpha": 100.0
+    },
+    "128 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0715999340967852,
+      "0.01": 1.056366287551133,
+      "0.1": 1.0344617888809644,
+      "1.0": 1.0143303197465567,
+      "10.0": 1.0025697144159358,
+      "100.0": 1.000380769999883
+     },
+     "gain to the size of the target": 61.7087807137146,
+     "relative alpha": 100.0
+    },
+    "16 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0743883804132661,
+      "0.01": 1.0588136046103367,
+      "0.1": 1.0362583438598092,
+      "1.0": 1.0154166267226896,
+      "10.0": 1.0031138699455948,
+      "100.0": 1.0005725802793604
+     },
+     "gain to the size of the target": 65.65117188471937,
+     "relative alpha": 100.0
+    },
+    "16 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0723570325161835,
+      "0.01": 1.0569590338206871,
+      "0.1": 1.0347801048577459,
+      "1.0": 1.0143794719705685,
+      "10.0": 1.002325562316356,
+      "100.0": 1.0002380045625865
+     },
+     "gain to the size of the target": 58.93186462515764,
+     "relative alpha": 100.0
+    },
+    "256 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0738264786211746,
+      "0.01": 1.058335725748769,
+      "0.1": 1.0359117314459592,
+      "1.0": 1.015203303272788,
+      "10.0": 1.0030092980850795,
+      "100.0": 1.000540254696997
+     },
+     "gain to the size of the target": 65.26097920537812,
+     "relative alpha": 100.0
+    },
+    "256 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.071566285781816,
+      "0.01": 1.0563384029104008,
+      "0.1": 1.0344281853212467,
+      "1.0": 1.014301829645997,
+      "10.0": 1.0025573202535984,
+      "100.0": 1.0003758209424733
+     },
+     "gain to the size of the target": 61.746221486093454,
+     "relative alpha": 100.0
+    },
+    "32 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0738444020232594,
+      "0.01": 1.0583461673011556,
+      "0.1": 1.0358861514902231,
+      "1.0": 1.015141553538903,
+      "10.0": 1.002963656239789,
+      "100.0": 1.0005389686192556
+     },
+     "gain to the size of the target": 65.09093995121724,
+     "relative alpha": 100.0
+    },
+    "32 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0719777241749266,
+      "0.01": 1.056688745655883,
+      "0.1": 1.03469063063175,
+      "1.0": 1.0143631107321447,
+      "10.0": 1.0024336864176706,
+      "100.0": 1.000327739690455
+     },
+     "gain to the size of the target": 60.31467993155043,
+     "relative alpha": 100.0
+    },
+    "64 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0737799085623905,
+      "0.01": 1.058299014366548,
+      "0.1": 1.035895228140494,
+      "1.0": 1.0152021177019637,
+      "10.0": 1.0030219211588385,
+      "100.0": 1.0005495660275476
+     },
+     "gain to the size of the target": 65.39493669059951,
+     "relative alpha": 100.0
+    },
+    "64 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.071649150972286,
+      "0.01": 1.056390682319222,
+      "0.1": 1.0344643334484227,
+      "1.0": 1.014303387936384,
+      "10.0": 1.0025271424862485,
+      "100.0": 1.0003629007894237
+     },
+     "gain to the size of the target": 61.58984276913908,
+     "relative alpha": 100.0
+    }
+   },
+   "pretrained tokens": {
+    "128 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.3001214226683488,
+      "0.01": 1.2642115133965295,
+      "0.1": 1.1379304101282808,
+      "1.0": 1.0303694637915908,
+      "10.0": 1.0036356738538548,
+      "100.0": 1.001035226822181
+     },
+     "gain to the size of the target": 42.14781178416256,
+     "relative alpha": 100.0
+    },
+    "128 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2953710351956755,
+      "0.01": 1.2596824949468697,
+      "0.1": 1.1342342285977618,
+      "1.0": 1.0281471354022833,
+      "10.0": 1.0030268467360324,
+      "100.0": 1.001021244336389
+     },
+     "gain to the size of the target": 44.331947054921834,
+     "relative alpha": 100.0
+    },
+    "16 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.3004766927860574,
+      "0.01": 1.2645479312913182,
+      "0.1": 1.13825699566993,
+      "1.0": 1.0306476329655936,
+      "10.0": 1.0037301141892965,
+      "100.0": 1.0010352344050495
+     },
+     "gain to the size of the target": 42.29355123759379,
+     "relative alpha": 100.0
+    },
+    "16 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2909119409929355,
+      "0.01": 1.2554212965137104,
+      "0.1": 1.1311490643373059,
+      "1.0": 1.0268590845791363,
+      "10.0": 1.0026127668967266,
+      "100.0": 1.0008976714572726
+     },
+     "gain to the size of the target": 42.67917784101113,
+     "relative alpha": 100.0
+    },
+    "256 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.3001023066172381,
+      "0.01": 1.2641948562940963,
+      "0.1": 1.1379204006062122,
+      "1.0": 1.030373620522073,
+      "10.0": 1.0036330929118513,
+      "100.0": 1.0010330985627314
+     },
+     "gain to the size of the target": 42.10136162163455,
+     "relative alpha": 100.0
+    },
+    "256 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2954992703850328,
+      "0.01": 1.259801215523446,
+      "0.1": 1.134310985766424,
+      "1.0": 1.028173556412666,
+      "10.0": 1.0030273176842315,
+      "100.0": 1.001021037917364
+     },
+     "gain to the size of the target": 44.68780418153728,
+     "relative alpha": 100.0
+    },
+    "32 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2993627865561976,
+      "0.01": 1.263489530543724,
+      "0.1": 1.1373870967410107,
+      "1.0": 1.0300858106264557,
+      "10.0": 1.0035261596571123,
+      "100.0": 1.0010090242981906
+     },
+     "gain to the size of the target": 41.954142104248206,
+     "relative alpha": 100.0
+    },
+    "32 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2934582753450832,
+      "0.01": 1.2578912257065795,
+      "0.1": 1.1329207186680226,
+      "1.0": 1.0273627112626695,
+      "10.0": 1.002749278543702,
+      "100.0": 1.0009804752181197
+     },
+     "gain to the size of the target": 43.90470787065834,
+     "relative alpha": 100.0
+    },
+    "64 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.3000851343243873,
+      "0.01": 1.2641777055741548,
+      "0.1": 1.1379052730906871,
+      "1.0": 1.0303488985027847,
+      "10.0": 1.0036262237268265,
+      "100.0": 1.0010311420399163
+     },
+     "gain to the size of the target": 42.11689070512939,
+     "relative alpha": 100.0
+    },
+    "64 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2949148902327339,
+      "0.01": 1.2592566836594945,
+      "0.1": 1.1339696227065932,
+      "1.0": 1.028059319491511,
+      "10.0": 1.0029944391253658,
+      "100.0": 1.0010201950508426
+     },
+     "gain to the size of the target": 44.632161484161,
+     "relative alpha": 100.0
+    }
+   },
+   "raw EEG": {
+    "128 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0792861790460073,
+      "0.01": 1.063816615291443,
+      "0.1": 1.035311620714176,
+      "1.0": 1.0136457478028218,
+      "10.0": 1.0034357369293214,
+      "100.0": 1.0009010233428586
+     },
+     "gain to the size of the target": 35.28533122148703,
+     "relative alpha": 100.0
+    },
+    "128 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0776809229974385,
+      "0.01": 1.0622845828638734,
+      "0.1": 1.0339714675350755,
+      "1.0": 1.0125916996748652,
+      "10.0": 1.0027854885251404,
+      "100.0": 1.0006133873930911
+     },
+     "gain to the size of the target": 32.69626029687842,
+     "relative alpha": 100.0
+    },
+    "16 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0797421252902444,
+      "0.01": 1.0642709094066227,
+      "0.1": 1.0357703696897307,
+      "1.0": 1.0140889474716017,
+      "10.0": 1.0037271280656435,
+      "100.0": 1.0010289471112233
+     },
+     "gain to the size of the target": 35.911516897510495,
+     "relative alpha": 100.0
+    },
+    "16 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0763845061939343,
+      "0.01": 1.0610208611169771,
+      "0.1": 1.0328470523102495,
+      "1.0": 1.0117197494435421,
+      "10.0": 1.0024627444033238,
+      "100.0": 1.0005545879981144
+     },
+     "gain to the size of the target": 32.18499053577218,
+     "relative alpha": 100.0
+    },
+    "256 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0792421790739457,
+      "0.01": 1.0637759302876055,
+      "0.1": 1.0352779133746437,
+      "1.0": 1.0136156077324456,
+      "10.0": 1.0034139367681512,
+      "100.0": 1.000886525652657
+     },
+     "gain to the size of the target": 35.21287638243696,
+     "relative alpha": 100.0
+    },
+    "256 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0777446558710788,
+      "0.01": 1.0623409297142865,
+      "0.1": 1.0340153553870357,
+      "1.0": 1.0126300194179525,
+      "10.0": 1.0028067279950894,
+      "100.0": 1.0006163022210768
+     },
+     "gain to the size of the target": 32.65294570562757,
+     "relative alpha": 100.0
+    },
+    "32 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0791848225158929,
+      "0.01": 1.063727707692067,
+      "0.1": 1.0352656967243354,
+      "1.0": 1.01364821825644,
+      "10.0": 1.003446649378018,
+      "100.0": 1.0009215264921656
+     },
+     "gain to the size of the target": 35.36148621657631,
+     "relative alpha": 100.0
+    },
+    "32 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0772559130683026,
+      "0.01": 1.0618684403780294,
+      "0.1": 1.0336003574027,
+      "1.0": 1.012325928909683,
+      "10.0": 1.002685224071046,
+      "100.0": 1.000596100420241
+     },
+     "gain to the size of the target": 32.750770047920476,
+     "relative alpha": 100.0
+    },
+    "64 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0791729854612717,
+      "0.01": 1.0637187972134168,
+      "0.1": 1.0352480658345884,
+      "1.0": 1.0136140346703186,
+      "10.0": 1.0034261811899043,
+      "100.0": 1.0009051045616761
+     },
+     "gain to the size of the target": 35.32273808830985,
+     "relative alpha": 100.0
+    },
+    "64 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.077428649066479,
+      "0.01": 1.0620501296814344,
+      "0.1": 1.0338021177529115,
+      "1.0": 1.0124964216700005,
+      "10.0": 1.0027543402535035,
+      "100.0": 1.0005919885732089
+     },
+     "gain to the size of the target": 32.71007027326582,
+     "relative alpha": 100.0
+    }
+   },
+   "tokens after deterministic U": {
+    "128 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2946772018096142,
+      "0.01": 1.2678326403871854,
+      "0.1": 1.1531653483657773,
+      "1.0": 1.0348017689470193,
+      "10.0": 1.0034669696854799,
+      "100.0": 1.0008868808964313
+     },
+     "gain to the size of the target": 42.84431910678571,
+     "relative alpha": 100.0
+    },
+    "128 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2889977634688066,
+      "0.01": 1.2623268724111856,
+      "0.1": 1.1483905536419974,
+      "1.0": 1.0314333236196396,
+      "10.0": 1.002292168577362,
+      "100.0": 1.0007746373076651
+     },
+     "gain to the size of the target": 44.580306669695226,
+     "relative alpha": 100.0
+    },
+    "16 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2959386997977154,
+      "0.01": 1.2690495857500774,
+      "0.1": 1.1542349418867486,
+      "1.0": 1.0356923326527336,
+      "10.0": 1.0038209179821893,
+      "100.0": 1.0009249402353388
+     },
+     "gain to the size of the target": 42.952085882121025,
+     "relative alpha": 100.0
+    },
+    "16 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2848374420875972,
+      "0.01": 1.2583227088735183,
+      "0.1": 1.1453869015664337,
+      "1.0": 1.030306179915183,
+      "10.0": 1.0019617679831445,
+      "100.0": 1.0006600150531202
+     },
+     "gain to the size of the target": 43.0484584202298,
+     "relative alpha": 100.0
+    },
+    "256 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2946258214536879,
+      "0.01": 1.267786296939928,
+      "0.1": 1.1531339924607247,
+      "1.0": 1.0347773586076654,
+      "10.0": 1.0034499868341662,
+      "100.0": 1.000881767659867
+     },
+     "gain to the size of the target": 42.804112473389544,
+     "relative alpha": 100.0
+    },
+    "256 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2889103730319862,
+      "0.01": 1.262248218852305,
+      "0.1": 1.1483331838608277,
+      "1.0": 1.0313852857846642,
+      "10.0": 1.002269044540986,
+      "100.0": 1.000772632152459
+     },
+     "gain to the size of the target": 44.89392208870465,
+     "relative alpha": 100.0
+    },
+    "32 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2937843315750537,
+      "0.01": 1.2669662184431143,
+      "0.1": 1.1524669584783043,
+      "1.0": 1.0344250118023075,
+      "10.0": 1.0033285610754814,
+      "100.0": 1.0008565621751497
+     },
+     "gain to the size of the target": 42.66916423256177,
+     "relative alpha": 100.0
+    },
+    "32 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.28659563464972,
+      "0.01": 1.2599909342195093,
+      "0.1": 1.146501774346915,
+      "1.0": 1.0304132088651958,
+      "10.0": 1.0019245869696045,
+      "100.0": 1.000716010005653
+     },
+     "gain to the size of the target": 44.15686158098236,
+     "relative alpha": 100.0
+    },
+    "64 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2946107029323222,
+      "0.01": 1.2677694192848552,
+      "0.1": 1.1531137744699174,
+      "1.0": 1.0347472930196957,
+      "10.0": 1.0034401479574713,
+      "100.0": 1.0008801754540104
+     },
+     "gain to the size of the target": 42.8132120389624,
+     "relative alpha": 100.0
+    },
+    "64 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2885970387124195,
+      "0.01": 1.2619221556429392,
+      "0.1": 1.1480389519942227,
+      "1.0": 1.0312901098259752,
+      "10.0": 1.0022527513565902,
+      "100.0": 1.0007730110143425
+     },
+     "gain to the size of the target": 44.83648153127073,
+     "relative alpha": 100.0
+    }
+   },
+   "tokens after diffusion U": {
+    "128 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2955701259978032,
+      "0.01": 1.2685531673978017,
+      "0.1": 1.153541788784065,
+      "1.0": 1.0351246795274123,
+      "10.0": 1.0035353692279902,
+      "100.0": 1.0008905199540163
+     },
+     "gain to the size of the target": 42.772862953433865,
+     "relative alpha": 100.0
+    },
+    "128 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2903929260905815,
+      "0.01": 1.263538247918734,
+      "0.1": 1.149203538068566,
+      "1.0": 1.032042985812526,
+      "10.0": 1.002430631672415,
+      "100.0": 1.0007856306017413
+     },
+     "gain to the size of the target": 44.50037519693738,
+     "relative alpha": 100.0
+    },
+    "16 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2965409633437428,
+      "0.01": 1.2694883833996884,
+      "0.1": 1.1543723299177875,
+      "1.0": 1.035873035256468,
+      "10.0": 1.0038662657399389,
+      "100.0": 1.0009274358769131
+     },
+     "gain to the size of the target": 42.883993034794415,
+     "relative alpha": 100.0
+    },
+    "16 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2858989864699277,
+      "0.01": 1.2592166899526303,
+      "0.1": 1.1459572329189807,
+      "1.0": 1.0308015272722109,
+      "10.0": 1.0020852780187564,
+      "100.0": 1.000670562163415
+     },
+     "gain to the size of the target": 42.977877335776675,
+     "relative alpha": 100.0
+    },
+    "256 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2955204640262965,
+      "0.01": 1.268508859666839,
+      "0.1": 1.1535127578512387,
+      "1.0": 1.0351015955436116,
+      "10.0": 1.0035185621392437,
+      "100.0": 1.0008854158952096
+     },
+     "gain to the size of the target": 42.7327373690396,
+     "relative alpha": 100.0
+    },
+    "256 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2903716736337403,
+      "0.01": 1.2635225229325802,
+      "0.1": 1.1491950328442155,
+      "1.0": 1.0320218507563195,
+      "10.0": 1.0024115876119821,
+      "100.0": 1.0007837121039964
+     },
+     "gain to the size of the target": 44.81125071484064,
+     "relative alpha": 100.0
+    },
+    "32 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2946959713643074,
+      "0.01": 1.2677058484830843,
+      "0.1": 1.152861069271257,
+      "1.0": 1.0347567052443651,
+      "10.0": 1.003397439189243,
+      "100.0": 1.0008599296111709
+     },
+     "gain to the size of the target": 42.59710739484109,
+     "relative alpha": 100.0
+    },
+    "32 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2879848000550376,
+      "0.01": 1.261196388616071,
+      "0.1": 1.1473102663450292,
+      "1.0": 1.0310259595166553,
+      "10.0": 1.0020632651563368,
+      "100.0": 1.0007266484275679
+     },
+     "gain to the size of the target": 44.076817486623334,
+     "relative alpha": 100.0
+    },
+    "64 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2954930381906518,
+      "0.01": 1.2684815760794912,
+      "0.1": 1.153489300462128,
+      "1.0": 1.0350720222979277,
+      "10.0": 1.0035076745444005,
+      "100.0": 1.0008835254234083
+     },
+     "gain to the size of the target": 42.74123866817657,
+     "relative alpha": 100.0
+    },
+    "64 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.289983001108204,
+      "0.01": 1.2631247389677138,
+      "0.1": 1.1488430155880858,
+      "1.0": 1.0318926113524785,
+      "10.0": 1.0023899947957577,
+      "100.0": 1.0007839501725497
+     },
+     "gain to the size of the target": 44.75603677134873,
+     "relative alpha": 100.0
+    }
+   }
+  }
+ },
+ "first grid: THINGS": {
+  "fit windows": 65413,
+  "fit images": 10247,
+  "inner windows": 6000,
+  "representations": {
+   "adapted tokens": {
+    "components": 3072,
+    "share of the variance": 0.9394319994728938,
+    "width": 48384
+   },
+   "attentive pool after deterministic U": {
+    "components": 3072,
+    "share of the variance": 1.0000031410417725,
+    "width": 6144
+   },
+   "attentive pool after diffusion U": {
+    "components": 3072,
+    "share of the variance": 1.0000031246894725,
+    "width": 6144
+   },
+   "attentive pool, all queries": {
+    "components": 3072,
+    "share of the variance": 1.0000031112472152,
+    "width": 6144
+   },
+   "attentive pool, first query": {
+    "components": 768,
+    "share of the variance": 0.9999999999999992,
+    "width": 768
+   },
+   "attentive pool, mean query": {
+    "components": 768,
+    "share of the variance": 0.9999999999999998,
+    "width": 768
+   },
+   "global of the direct model": {
+    "components": 768,
+    "share of the variance": 0.9999999999999967,
+    "width": 768
+   },
+   "pretrained tokens": {
+    "components": 3072,
+    "share of the variance": 0.9615114849067374,
+    "width": 48384
+   },
+   "raw EEG": {
+    "components": 3072,
+    "share of the variance": 0.9989054488321536,
+    "width": 6300
+   },
+   "tokens after deterministic U": {
+    "components": 3072,
+    "share of the variance": 0.9396044487479092,
+    "width": 48384
+   },
+   "tokens after diffusion U": {
+    "components": 3072,
+    "share of the variance": 0.9396323219845397,
+    "width": 48384
+   }
+  },
+  "ridge": {
+   "adapted tokens": {
+    "128 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0807055441160816,
+      "0.01": 1.0742749028777847,
+      "0.1": 1.0428366680545953,
+      "1.0": 1.0076934717190618,
+      "10.0": 1.0001270931493147,
+      "100.0": 1.0000536893580698
+     },
+     "gain to the size of the target": 93.46118725290988,
+     "relative alpha": 100.0
+    },
+    "128 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0745723704882542,
+      "0.01": 1.068175810253695,
+      "0.1": 1.0370132020050578,
+      "1.0": 1.002919376821495,
+      "10.0": 0.9977826042956288,
+      "100.0": 0.9995711840347448
+     },
+     "gain to the size of the target": 22.313027213251086,
+     "relative alpha": 10.0
+    },
+    "16 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0805887369400295,
+      "0.01": 1.0741556485116688,
+      "0.1": 1.0427105481067385,
+      "1.0": 1.0076087522346522,
+      "10.0": 1.0001037615701436,
+      "100.0": 1.0000527354611857
+     },
+     "gain to the size of the target": 94.18514752414742,
+     "relative alpha": 100.0
+    },
+    "16 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0721212606986525,
+      "0.01": 1.065732296583681,
+      "0.1": 1.0346548698912703,
+      "1.0": 1.0010207223096617,
+      "10.0": 0.9968869111752072,
+      "100.0": 0.9994029876596142
+     },
+     "gain to the size of the target": 21.303761861796723,
+     "relative alpha": 10.0
+    },
+    "256 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.080574639276196,
+      "0.01": 1.07414520606487,
+      "0.1": 1.0427149381106184,
+      "1.0": 1.0075971990742043,
+      "10.0": 1.0000844135352287,
+      "100.0": 1.000045599300849
+     },
+     "gain to the size of the target": 93.26186946069252,
+     "relative alpha": 100.0
+    },
+    "256 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0743737147740493,
+      "0.01": 1.0679743251337595,
+      "0.1": 1.036802093424495,
+      "1.0": 1.0027345877887326,
+      "10.0": 0.9976942136399513,
+      "100.0": 0.9995543669720646
+     },
+     "gain to the size of the target": 22.201625503976864,
+     "relative alpha": 10.0
+    },
+    "32 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0806438289292748,
+      "0.01": 1.0742146109928903,
+      "0.1": 1.042784728281986,
+      "1.0": 1.00766269232486,
+      "10.0": 1.0001175298652845,
+      "100.0": 1.0000552923751753
+     },
+     "gain to the size of the target": 93.11599886701242,
+     "relative alpha": 100.0
+    },
+    "32 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.073896635960392,
+      "0.01": 1.0675102368875797,
+      "0.1": 1.0364042593691436,
+      "1.0": 1.002449213941889,
+      "10.0": 0.9975656381563883,
+      "100.0": 0.9995289715058322
+     },
+     "gain to the size of the target": 22.069389672293095,
+     "relative alpha": 10.0
+    },
+    "64 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.080671652903648,
+      "0.01": 1.074242853609654,
+      "0.1": 1.042818600125159,
+      "1.0": 1.007695886552706,
+      "10.0": 1.0001291190101096,
+      "100.0": 1.000052590236897
+     },
+     "gain to the size of the target": 93.41506151818142,
+     "relative alpha": 100.0
+    },
+    "64 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.074586627247375,
+      "0.01": 1.0681917832548447,
+      "0.1": 1.0370322077491425,
+      "1.0": 1.0029330806041452,
+      "10.0": 0.997789767411988,
+      "100.0": 0.99957156138162
+     },
+     "gain to the size of the target": 22.33451151764063,
+     "relative alpha": 10.0
+    }
+   },
+   "attentive pool after deterministic U": {
+    "128 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0205917782936922,
+      "0.01": 1.0134282967212251,
+      "0.1": 1.0068471269968535,
+      "1.0": 1.0014299281028767,
+      "10.0": 0.9986829881246764,
+      "100.0": 0.9983005755318386
+     },
+     "gain to the size of the target": 29.422881340736108,
+     "relative alpha": 100.0
+    },
+    "128 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0143900122263636,
+      "0.01": 1.007323975626248,
+      "0.1": 1.0008635345444705,
+      "1.0": 0.9955812535755435,
+      "10.0": 0.9930955997399216,
+      "100.0": 0.9937847724532319
+     },
+     "gain to the size of the target": 11.018648382798027,
+     "relative alpha": 10.0
+    },
+    "16 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0204592177129033,
+      "0.01": 1.0132775325835948,
+      "0.1": 1.0066871701670075,
+      "1.0": 1.001278619637592,
+      "10.0": 0.9985508364549947,
+      "100.0": 0.9981885679748521
+     },
+     "gain to the size of the target": 28.64690378354068,
+     "relative alpha": 100.0
+    },
+    "16 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.011735210513792,
+      "0.01": 1.0047586535216628,
+      "0.1": 0.9983879924977414,
+      "1.0": 0.9932051339317046,
+      "10.0": 0.9908016304608203,
+      "100.0": 0.9917905641640377
+     },
+     "gain to the size of the target": 9.857684757319412,
+     "relative alpha": 10.0
+    },
+    "256 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0204775436382618,
+      "0.01": 1.0133150916487903,
+      "0.1": 1.0067391331907156,
+      "1.0": 1.0013298540985223,
+      "10.0": 0.9985923562245724,
+      "100.0": 0.9982285126234111
+     },
+     "gain to the size of the target": 28.96614537810169,
+     "relative alpha": 100.0
+    },
+    "256 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.014156050552101,
+      "0.01": 1.0070913068350593,
+      "0.1": 1.0006342753613386,
+      "1.0": 0.9953595543924764,
+      "10.0": 0.9928887003461289,
+      "100.0": 0.9936242708841923
+     },
+     "gain to the size of the target": 10.905411337515318,
+     "relative alpha": 10.0
+    },
+    "32 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.020531961715661,
+      "0.01": 1.0133545240731097,
+      "0.1": 1.0067704008983036,
+      "1.0": 1.0013526597779379,
+      "10.0": 0.9986188535469117,
+      "100.0": 0.9982640539618611
+     },
+     "gain to the size of the target": 29.323818468712005,
+     "relative alpha": 100.0
+    },
+    "32 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0137024006325959,
+      "0.01": 1.0066565707766544,
+      "0.1": 1.0002359400846268,
+      "1.0": 0.9949950107807405,
+      "10.0": 0.9925558323716674,
+      "100.0": 0.993344645128433
+     },
+     "gain to the size of the target": 10.725730658961734,
+     "relative alpha": 10.0
+    },
+    "64 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0205921985062392,
+      "0.01": 1.013425776392259,
+      "0.1": 1.0068464759808164,
+      "1.0": 1.0014349849697346,
+      "10.0": 0.9986962943247676,
+      "100.0": 0.9983182375052251
+     },
+     "gain to the size of the target": 29.596609418642547,
+     "relative alpha": 100.0
+    },
+    "64 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0144030226738732,
+      "0.01": 1.007331947698109,
+      "0.1": 1.000868059129184,
+      "1.0": 0.9955823345237804,
+      "10.0": 0.9931000428974307,
+      "100.0": 0.9937868008371213
+     },
+     "gain to the size of the target": 11.020625463672596,
+     "relative alpha": 10.0
+    }
+   },
+   "attentive pool after diffusion U": {
+    "128 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0206019178902077,
+      "0.01": 1.0134352373100965,
+      "0.1": 1.0068527070278008,
+      "1.0": 1.0014344421823838,
+      "10.0": 0.9986872085135313,
+      "100.0": 0.9983041248484653
+     },
+     "gain to the size of the target": 29.465492123437862,
+     "relative alpha": 100.0
+    },
+    "128 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0144050542947616,
+      "0.01": 1.0073360977345205,
+      "0.1": 1.0008751636950062,
+      "1.0": 0.995592354482764,
+      "10.0": 0.9931074787972994,
+      "100.0": 0.993797547379422
+     },
+     "gain to the size of the target": 11.026109275306746,
+     "relative alpha": 10.0
+    },
+    "16 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.020466901278959,
+      "0.01": 1.0132818684278204,
+      "0.1": 1.0066912508741979,
+      "1.0": 1.0012827590978177,
+      "10.0": 0.9985547468747332,
+      "100.0": 0.9981920664789574
+     },
+     "gain to the size of the target": 28.688112526367252,
+     "relative alpha": 100.0
+    },
+    "16 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0117503454279095,
+      "0.01": 1.0047715946519857,
+      "0.1": 0.9984023819699022,
+      "1.0": 0.9932204280612346,
+      "10.0": 0.990818267397506,
+      "100.0": 0.9918094166388146
+     },
+     "gain to the size of the target": 9.865937673101529,
+     "relative alpha": 10.0
+    },
+    "256 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.020488156403636,
+      "0.01": 1.0133221816173763,
+      "0.1": 1.006744640392175,
+      "1.0": 1.0013341908145006,
+      "10.0": 0.9985964425525591,
+      "100.0": 0.9982320816413494
+     },
+     "gain to the size of the target": 29.008274027346985,
+     "relative alpha": 100.0
+    },
+    "256 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0141709993129973,
+      "0.01": 1.007102902899151,
+      "0.1": 1.000644953069389,
+      "1.0": 0.9953701698152163,
+      "10.0": 0.992900513224392,
+      "100.0": 0.9936370659770342
+     },
+     "gain to the size of the target": 10.912640783758564,
+     "relative alpha": 10.0
+    },
+    "32 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0205418682030936,
+      "0.01": 1.013361184566735,
+      "0.1": 1.0067761266903545,
+      "1.0": 1.0013576299028553,
+      "10.0": 0.9986235848634387,
+      "100.0": 0.998267944777695
+     },
+     "gain to the size of the target": 29.367098005366188,
+     "relative alpha": 100.0
+    },
+    "32 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0137214541175368,
+      "0.01": 1.0066720903728408,
+      "0.1": 1.0002500709491977,
+      "1.0": 0.9950078826080702,
+      "10.0": 0.9925690980630054,
+      "100.0": 0.9933589193118819
+     },
+     "gain to the size of the target": 10.733526383543856,
+     "relative alpha": 10.0
+    },
+    "64 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0206015673360274,
+      "0.01": 1.0134320609938146,
+      "0.1": 1.0068515262762665,
+      "1.0": 1.0014391636713154,
+      "10.0": 0.9987003015676955,
+      "100.0": 0.9983215967212978
+     },
+     "gain to the size of the target": 29.63842239389758,
+     "relative alpha": 100.0
+    },
+    "64 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0144176670023635,
+      "0.01": 1.0073441439456978,
+      "0.1": 1.0008799188129047,
+      "1.0": 0.9955935251618978,
+      "10.0": 0.9931118365971245,
+      "100.0": 0.9937994185603601
+     },
+     "gain to the size of the target": 11.02800770769605,
+     "relative alpha": 10.0
+    }
+   },
+   "attentive pool, all queries": {
+    "128 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.02062909578577,
+      "0.01": 1.0134607890809826,
+      "0.1": 1.0068792511010891,
+      "1.0": 1.0014565900689616,
+      "10.0": 0.9987023079132794,
+      "100.0": 0.9983166349226873
+     },
+     "gain to the size of the target": 29.580115994053124,
+     "relative alpha": 100.0
+    },
+    "128 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0144695588072548,
+      "0.01": 1.0073979199800855,
+      "0.1": 1.0009360375863128,
+      "1.0": 0.9956492167116966,
+      "10.0": 0.9931561492716241,
+      "100.0": 0.993838175787018
+     },
+     "gain to the size of the target": 11.054425243100221,
+     "relative alpha": 10.0
+    },
+    "16 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0204977149173222,
+      "0.01": 1.0133101750232558,
+      "0.1": 1.0067191752033897,
+      "1.0": 1.0013048335513859,
+      "10.0": 0.9985697073998954,
+      "100.0": 0.9982041411460163
+     },
+     "gain to the size of the target": 28.787026769333025,
+     "relative alpha": 100.0
+    },
+    "16 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0118225136222503,
+      "0.01": 1.0048410308425049,
+      "0.1": 0.9984693327522624,
+      "1.0": 0.993282300646569,
+      "10.0": 0.9908741022564069,
+      "100.0": 0.9918583969823588
+     },
+     "gain to the size of the target": 9.890325962779418,
+     "relative alpha": 10.0
+    },
+    "256 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0205158675053227,
+      "0.01": 1.013348307059163,
+      "0.1": 1.0067717474323348,
+      "1.0": 1.0013568449905446,
+      "10.0": 0.9986120772514584,
+      "100.0": 0.9982450293346877
+     },
+     "gain to the size of the target": 29.119999771101373,
+     "relative alpha": 100.0
+    },
+    "256 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0142364036679672,
+      "0.01": 1.0071666405660644,
+      "0.1": 1.0007083287839016,
+      "1.0": 0.9954290644553276,
+      "10.0": 0.9929507168794557,
+      "100.0": 0.9936789632471289
+     },
+     "gain to the size of the target": 10.940893186403635,
+     "relative alpha": 10.0
+    },
+    "32 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0205689833461589,
+      "0.01": 1.013386501477461,
+      "0.1": 1.0068023591271837,
+      "1.0": 1.001378910141602,
+      "10.0": 0.9986374863525578,
+      "100.0": 0.9982796122521411
+     },
+     "gain to the size of the target": 29.475667454498822,
+     "relative alpha": 100.0
+    },
+    "32 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0137833432905465,
+      "0.01": 1.0067317329355419,
+      "0.1": 1.0003092850898228,
+      "1.0": 0.9950642735080562,
+      "10.0": 0.9926190283085269,
+      "100.0": 0.9934011397710142
+     },
+     "gain to the size of the target": 10.760825761494454,
+     "relative alpha": 10.0
+    },
+    "64 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.020629313160094,
+      "0.01": 1.0134579632935006,
+      "0.1": 1.006878055582327,
+      "1.0": 1.0014611066494463,
+      "10.0": 0.9987151446540176,
+      "100.0": 0.9983339133025063
+     },
+     "gain to the size of the target": 29.75356253089482,
+     "relative alpha": 100.0
+    },
+    "64 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0144810611361696,
+      "0.01": 1.0074042495486697,
+      "0.1": 1.000939181235118,
+      "1.0": 0.995649386097193,
+      "10.0": 0.9931601379258589,
+      "100.0": 0.993839796956982
+     },
+     "gain to the size of the target": 11.056205591831798,
+     "relative alpha": 10.0
+    }
+   },
+   "attentive pool, first query": {
+    "128 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0140294583498244,
+      "0.01": 1.009281801359489,
+      "0.1": 1.0033568319859723,
+      "1.0": 0.9995134599084299,
+      "10.0": 0.9981867615195925,
+      "100.0": 0.999028513736668
+     },
+     "gain to the size of the target": 22.437304532999203,
+     "relative alpha": 10.0
+    },
+    "128 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0080790216218223,
+      "0.01": 1.003371365167382,
+      "0.1": 0.9975215386746217,
+      "1.0": 0.993839605674402,
+      "10.0": 0.9930725535373315,
+      "100.0": 0.9962358219473271
+     },
+     "gain to the size of the target": 13.607785463486605,
+     "relative alpha": 10.0
+    },
+    "16 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.013859475896697,
+      "0.01": 1.0091102138933763,
+      "0.1": 1.0031946178903495,
+      "1.0": 0.9993726689357231,
+      "10.0": 0.9980632040006338,
+      "100.0": 0.9989486600111211
+     },
+     "gain to the size of the target": 21.945145576467354,
+     "relative alpha": 10.0
+    },
+    "16 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0055761496591085,
+      "0.01": 1.000899515339119,
+      "0.1": 0.9951240437303568,
+      "1.0": 0.9915273884466578,
+      "10.0": 0.9908996163176109,
+      "100.0": 0.9949088274450272
+     },
+     "gain to the size of the target": 11.963058383251987,
+     "relative alpha": 10.0
+    },
+    "256 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0139207579001124,
+      "0.01": 1.0091740830766882,
+      "0.1": 1.0032545164736737,
+      "1.0": 0.9994193254669871,
+      "10.0": 0.9981046212446396,
+      "100.0": 0.9989830770412211
+     },
+     "gain to the size of the target": 22.128984241296468,
+     "relative alpha": 10.0
+    },
+    "256 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0078543841248564,
+      "0.01": 1.0031464170539117,
+      "0.1": 0.9972996604623264,
+      "1.0": 0.9936272862765786,
+      "10.0": 0.9928864217753498,
+      "100.0": 0.9961392680877952
+     },
+     "gain to the size of the target": 13.45869471962302,
+     "relative alpha": 10.0
+    },
+    "32 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.013951259154663,
+      "0.01": 1.0092032604603967,
+      "0.1": 1.0032763732283136,
+      "1.0": 0.9994422287663011,
+      "10.0": 0.998133990015275,
+      "100.0": 0.9990174652500804
+     },
+     "gain to the size of the target": 22.302129245809986,
+     "relative alpha": 10.0
+    },
+    "32 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.007421878374889,
+      "0.01": 1.002737299771427,
+      "0.1": 0.9969213193651492,
+      "1.0": 0.9932843143164186,
+      "10.0": 0.992575223436885,
+      "100.0": 0.9959650633436443
+     },
+     "gain to the size of the target": 13.20922297741638,
+     "relative alpha": 10.0
+    },
+    "64 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0140247362215347,
+      "0.01": 1.0092798532124794,
+      "0.1": 1.0033582537665624,
+      "1.0": 0.9995230339577436,
+      "10.0": 0.9982029973547215,
+      "100.0": 0.9990420533913811
+     },
+     "gain to the size of the target": 22.537978784789967,
+     "relative alpha": 10.0
+    },
+    "64 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.00808685894158,
+      "0.01": 1.003377622331003,
+      "0.1": 0.9975230895259378,
+      "1.0": 0.9938422414010819,
+      "10.0": 0.993075787050623,
+      "100.0": 0.9962366487220752
+     },
+     "gain to the size of the target": 13.610148395238745,
+     "relative alpha": 10.0
+    }
+   },
+   "attentive pool, mean query": {
+    "128 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0139840059437188,
+      "0.01": 1.009214888925085,
+      "0.1": 1.00330942043172,
+      "1.0": 0.9995035433784674,
+      "10.0": 0.9981901946699114,
+      "100.0": 0.99902961700656
+     },
+     "gain to the size of the target": 22.455262345236445,
+     "relative alpha": 10.0
+    },
+    "128 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0080190107223084,
+      "0.01": 1.0032902819164407,
+      "0.1": 0.9974617652785694,
+      "1.0": 0.9938235571008402,
+      "10.0": 0.9930767721793835,
+      "100.0": 0.9962349870908412
+     },
+     "gain to the size of the target": 13.613281903642084,
+     "relative alpha": 10.0
+    },
+    "16 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0138140927680472,
+      "0.01": 1.0090435022731499,
+      "0.1": 1.003147651711031,
+      "1.0": 0.999363711747582,
+      "10.0": 0.9980673692605428,
+      "100.0": 0.9989497988543733
+     },
+     "gain to the size of the target": 21.96341343130383,
+     "relative alpha": 10.0
+    },
+    "16 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.005506733389029,
+      "0.01": 1.0008120861789394,
+      "0.1": 0.9950608194111079,
+      "1.0": 0.991508645041608,
+      "10.0": 0.99090203586649,
+      "100.0": 0.9949034433608188
+     },
+     "gain to the size of the target": 11.964153572844088,
+     "relative alpha": 10.0
+    },
+    "256 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0138745522542212,
+      "0.01": 1.0091066988902715,
+      "0.1": 1.0032068589775198,
+      "1.0": 0.9994094421493095,
+      "10.0": 0.9981082894789881,
+      "100.0": 0.9989842529690353
+     },
+     "gain to the size of the target": 22.14712722446964,
+     "relative alpha": 10.0
+    },
+    "256 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0077936537430836,
+      "0.01": 1.0030645503411355,
+      "0.1": 0.9972393097287671,
+      "1.0": 0.9936111702895977,
+      "10.0": 0.9928911013698511,
+      "100.0": 0.9961386657932656
+     },
+     "gain to the size of the target": 13.464606052055407,
+     "relative alpha": 10.0
+    },
+    "32 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0139053796680868,
+      "0.01": 1.0091359500106598,
+      "0.1": 1.0032288613708926,
+      "1.0": 0.999432890094411,
+      "10.0": 0.9981380567772478,
+      "100.0": 0.9990188791421468
+     },
+     "gain to the size of the target": 22.321482134386383,
+     "relative alpha": 10.0
+    },
+    "32 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0073593752236787,
+      "0.01": 1.0026547333987312,
+      "0.1": 0.9968605699365248,
+      "1.0": 0.993268065941816,
+      "10.0": 0.9925796512096315,
+      "100.0": 0.9959637514332599
+     },
+     "gain to the size of the target": 13.21404377017479,
+     "relative alpha": 10.0
+    },
+    "64 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0139790464301572,
+      "0.01": 1.0092126900724374,
+      "0.1": 1.0033109067110493,
+      "1.0": 0.9995133700770636,
+      "10.0": 0.9982065895552107,
+      "100.0": 0.9990432636129954
+     },
+     "gain to the size of the target": 22.55650447707212,
+     "relative alpha": 10.0
+    },
+    "64 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0080267093201263,
+      "0.01": 1.003296305884941,
+      "0.1": 0.997463089993739,
+      "1.0": 0.9938261144026831,
+      "10.0": 0.9930798442350314,
+      "100.0": 0.9962356953595296
+     },
+     "gain to the size of the target": 13.615393949141797,
+     "relative alpha": 10.0
+    }
+   },
+   "global of the direct model": {
+    "128 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.011035062432626,
+      "0.01": 1.00590137095952,
+      "0.1": 1.0012059733756555,
+      "1.0": 0.9984791381468106,
+      "10.0": 0.9977272692790551,
+      "100.0": 0.9984274918784996
+     },
+     "gain to the size of the target": 20.27169267531538,
+     "relative alpha": 10.0
+    },
+    "128 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0039534247630515,
+      "0.01": 0.9988883117440801,
+      "0.1": 0.994319926281589,
+      "1.0": 0.9919061080757283,
+      "10.0": 0.9917725211312518,
+      "100.0": 0.9941169876766691
+     },
+     "gain to the size of the target": 11.858972294628025,
+     "relative alpha": 10.0
+    },
+    "16 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.010871674488504,
+      "0.01": 1.0057540886177616,
+      "0.1": 1.0010743400704043,
+      "1.0": 0.9983583574596142,
+      "10.0": 0.9976111744914469,
+      "100.0": 0.9983212174930787
+     },
+     "gain to the size of the target": 19.851903889182186,
+     "relative alpha": 10.0
+    },
+    "16 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0012946369492333,
+      "0.01": 0.9962960872247598,
+      "0.1": 0.9918257772987892,
+      "1.0": 0.989497132194368,
+      "10.0": 0.9894424203082011,
+      "100.0": 0.9921665594866385
+     },
+     "gain to the size of the target": 10.457244122816205,
+     "relative alpha": 10.0
+    },
+    "256 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0109114970080746,
+      "0.01": 1.0057837758033965,
+      "0.1": 1.0010954388618212,
+      "1.0": 0.9983786952543475,
+      "10.0": 0.9976370061680886,
+      "100.0": 0.9983601039095447
+     },
+     "gain to the size of the target": 19.972005213895553,
+     "relative alpha": 10.0
+    },
+    "256 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0036968173800676,
+      "0.01": 0.9986329394216357,
+      "0.1": 0.9940686155694815,
+      "1.0": 0.9916684176015276,
+      "10.0": 0.9915612846048729,
+      "100.0": 0.9939728273050727
+     },
+     "gain to the size of the target": 11.72741829341281,
+     "relative alpha": 10.0
+    },
+    "32 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0109388482642467,
+      "0.01": 1.0058028181912193,
+      "0.1": 1.0011141529343632,
+      "1.0": 0.9983981738784447,
+      "10.0": 0.9976599041655069,
+      "100.0": 0.9984024696827056
+     },
+     "gain to the size of the target": 20.105019593536415,
+     "relative alpha": 10.0
+    },
+    "32 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0032469389213774,
+      "0.01": 0.9982099848568351,
+      "0.1": 0.9936859110908105,
+      "1.0": 0.9913207587621377,
+      "10.0": 0.991221870526496,
+      "100.0": 0.993703055206614
+     },
+     "gain to the size of the target": 11.5054135915702,
+     "relative alpha": 10.0
+    },
+    "64 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0110336161143108,
+      "0.01": 1.0059010568796847,
+      "0.1": 1.0012114316136227,
+      "1.0": 0.9984906978489967,
+      "10.0": 0.9977434793587079,
+      "100.0": 0.9984453178309586
+     },
+     "gain to the size of the target": 20.353598453543864,
+     "relative alpha": 10.0
+    },
+    "64 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0039620827724351,
+      "0.01": 0.9988955285596006,
+      "0.1": 0.9943269577757733,
+      "1.0": 0.9919199551575243,
+      "10.0": 0.991779254771902,
+      "100.0": 0.9941152800462199
+     },
+     "gain to the size of the target": 11.85869151835924,
+     "relative alpha": 10.0
+    }
+   },
+   "pretrained tokens": {
+    "128 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0814421185354368,
+      "0.01": 1.0736425500629003,
+      "0.1": 1.040067163337714,
+      "1.0": 1.0076661819322983,
+      "10.0": 1.0007517426955486,
+      "100.0": 1.0001925810220087
+     },
+     "gain to the size of the target": 93.17071389419445,
+     "relative alpha": 100.0
+    },
+    "128 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0764215256007237,
+      "0.01": 1.0686521817868382,
+      "0.1": 1.0353795301640814,
+      "1.0": 1.0043795952691856,
+      "10.0": 0.9996120154653438,
+      "100.0": 0.9999655959563254
+     },
+     "gain to the size of the target": 25.818908757778242,
+     "relative alpha": 10.0
+    },
+    "16 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0813321266523708,
+      "0.01": 1.073533064515766,
+      "0.1": 1.0399698878070518,
+      "1.0": 1.0076138272589097,
+      "10.0": 1.0007516535975471,
+      "100.0": 1.0001962639270896
+     },
+     "gain to the size of the target": 94.0788535776944,
+     "relative alpha": 100.0
+    },
+    "16 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0742687026402447,
+      "0.01": 1.0665210585975355,
+      "0.1": 1.0334157569753653,
+      "1.0": 1.0030811501875703,
+      "10.0": 0.9992330839695702,
+      "100.0": 0.9999095056787723
+     },
+     "gain to the size of the target": 25.42276160240524,
+     "relative alpha": 10.0
+    },
+    "256 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0813334269323873,
+      "0.01": 1.0735353066200843,
+      "0.1": 1.0399698225152854,
+      "1.0": 1.0075974016303826,
+      "10.0": 1.0007287627002808,
+      "100.0": 1.0001887412702926
+     },
+     "gain to the size of the target": 93.06711437927471,
+     "relative alpha": 100.0
+    },
+    "256 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0762163085350749,
+      "0.01": 1.0684459030606697,
+      "0.1": 1.035179326919329,
+      "1.0": 1.0042387283710108,
+      "10.0": 0.9995650339347535,
+      "100.0": 0.9999579484260439
+     },
+     "gain to the size of the target": 25.74868946804501,
+     "relative alpha": 10.0
+    },
+    "32 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0813851235306362,
+      "0.01": 1.0735886655853857,
+      "0.1": 1.0400323576378216,
+      "1.0": 1.007659092787178,
+      "10.0": 1.0007573173924231,
+      "100.0": 1.0001971757615655
+     },
+     "gain to the size of the target": 92.88574985660208,
+     "relative alpha": 100.0
+    },
+    "32 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0759887046895786,
+      "0.01": 1.0682165664824337,
+      "0.1": 1.0349474212402592,
+      "1.0": 1.0040796110890045,
+      "10.0": 0.9995279628854887,
+      "100.0": 0.9999508661819658
+     },
+     "gain to the size of the target": 25.737064729030795,
+     "relative alpha": 10.0
+    },
+    "64 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0814221986677615,
+      "0.01": 1.0736255442959084,
+      "0.1": 1.0400634153053123,
+      "1.0": 1.007669297727824,
+      "10.0": 1.0007495628334917,
+      "100.0": 1.0001904543892073
+     },
+     "gain to the size of the target": 93.10817126999083,
+     "relative alpha": 100.0
+    },
+    "64 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0764929029442847,
+      "0.01": 1.0687202139612118,
+      "0.1": 1.0354330592879077,
+      "1.0": 1.0044139696890453,
+      "10.0": 0.999627534795647,
+      "100.0": 0.9999669903195101
+     },
+     "gain to the size of the target": 25.860886452275594,
+     "relative alpha": 10.0
+    }
+   },
+   "raw EEG": {
+    "128 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.075434417618321,
+      "0.01": 1.0475022041374276,
+      "0.1": 1.014569988891973,
+      "1.0": 1.0035784574147044,
+      "10.0": 1.0008963022159614,
+      "100.0": 1.0002640595424452
+     },
+     "gain to the size of the target": 82.49443136965081,
+     "relative alpha": 100.0
+    },
+    "128 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0722513186038825,
+      "0.01": 1.0444316807251441,
+      "0.1": 1.0119656644601571,
+      "1.0": 1.0020840267114979,
+      "10.0": 1.0003611199354001,
+      "100.0": 1.000112063968002
+     },
+     "gain to the size of the target": 76.35387963659048,
+     "relative alpha": 100.0
+    },
+    "16 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.075450971258599,
+      "0.01": 1.0474672071294726,
+      "0.1": 1.0144930789825433,
+      "1.0": 1.0035289254611777,
+      "10.0": 1.0008887699522804,
+      "100.0": 1.0002627827553516
+     },
+     "gain to the size of the target": 82.99233535928336,
+     "relative alpha": 100.0
+    },
+    "16 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.070597711710292,
+      "0.01": 1.0428245994123297,
+      "0.1": 1.0106994986727174,
+      "1.0": 1.0014017144630163,
+      "10.0": 1.0001568001510925,
+      "100.0": 1.0000711544945997
+     },
+     "gain to the size of the target": 74.91903780739412,
+     "relative alpha": 100.0
+    },
+    "256 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0753212858999677,
+      "0.01": 1.0474084525859384,
+      "0.1": 1.0145109577172677,
+      "1.0": 1.0035462490897702,
+      "10.0": 1.0008849854707023,
+      "100.0": 1.0002619498897183
+     },
+     "gain to the size of the target": 82.43826471260105,
+     "relative alpha": 100.0
+    },
+    "256 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0720740784068927,
+      "0.01": 1.04426195814936,
+      "0.1": 1.011844579487167,
+      "1.0": 1.002024832740717,
+      "10.0": 1.0003430103565694,
+      "100.0": 1.00010944661685
+     },
+     "gain to the size of the target": 76.176592469549,
+     "relative alpha": 100.0
+    },
+    "32 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.075491326491797,
+      "0.01": 1.0475429142811714,
+      "0.1": 1.0145710587239518,
+      "1.0": 1.00356508354211,
+      "10.0": 1.0008969885930787,
+      "100.0": 1.0002670350976615
+     },
+     "gain to the size of the target": 82.04936683639683,
+     "relative alpha": 100.0
+    },
+    "32 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0718920865160306,
+      "0.01": 1.044062774277466,
+      "0.1": 1.011636769066227,
+      "1.0": 1.0018895578588563,
+      "10.0": 1.0002963903250157,
+      "100.0": 1.0000953377642063
+     },
+     "gain to the size of the target": 75.61293084701734,
+     "relative alpha": 100.0
+    },
+    "64 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0754503189691866,
+      "0.01": 1.0475141559585328,
+      "0.1": 1.0145702241423502,
+      "1.0": 1.0035729172737646,
+      "10.0": 1.0008907124494753,
+      "100.0": 1.0002610937745673
+     },
+     "gain to the size of the target": 82.449957126507,
+     "relative alpha": 100.0
+    },
+    "64 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.072285232236716,
+      "0.01": 1.0444417367377838,
+      "0.1": 1.011966878504593,
+      "1.0": 1.0020844474377906,
+      "10.0": 1.000363979126603,
+      "100.0": 1.000112358812145
+     },
+     "gain to the size of the target": 76.53450404546155,
+     "relative alpha": 100.0
+    }
+   },
+   "tokens after deterministic U": {
+    "128 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0807048833733386,
+      "0.01": 1.0742053405367842,
+      "0.1": 1.0426221412249095,
+      "1.0": 1.0076357207819824,
+      "10.0": 1.0001269343278494,
+      "100.0": 1.0000534996191317
+     },
+     "gain to the size of the target": 93.16208239923678,
+     "relative alpha": 100.0
+    },
+    "128 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.074567718169363,
+      "0.01": 1.0681034130373577,
+      "0.1": 1.0367988687589966,
+      "1.0": 1.0028603596804322,
+      "10.0": 0.9977787817144318,
+      "100.0": 0.9995691898447016
+     },
+     "gain to the size of the target": 22.288848930770985,
+     "relative alpha": 10.0
+    },
+    "16 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0805932959683822,
+      "0.01": 1.0740905140309291,
+      "0.1": 1.0424972318717636,
+      "1.0": 1.007551047834763,
+      "10.0": 1.000103414349287,
+      "100.0": 1.0000525256762847
+     },
+     "gain to the size of the target": 93.88362991373334,
+     "relative alpha": 100.0
+    },
+    "16 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.072112000222707,
+      "0.01": 1.0656541935580865,
+      "0.1": 1.0344334918524216,
+      "1.0": 1.0009589492006803,
+      "10.0": 0.9968809658869608,
+      "100.0": 0.9994002029525904
+     },
+     "gain to the size of the target": 21.27776078710667,
+     "relative alpha": 10.0
+    },
+    "256 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0805739941042822,
+      "0.01": 1.0740757365379763,
+      "0.1": 1.0425006282553249,
+      "1.0": 1.0075394936195678,
+      "10.0": 1.00008423354494,
+      "100.0": 1.0000453953412454
+     },
+     "gain to the size of the target": 92.96344788265957,
+     "relative alpha": 100.0
+    },
+    "256 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.074367766164759,
+      "0.01": 1.0679007614696445,
+      "0.1": 1.036587070689619,
+      "1.0": 1.0026754282633064,
+      "10.0": 0.9976902874931336,
+      "100.0": 0.9995523131249192
+     },
+     "gain to the size of the target": 22.177334337768944,
+     "relative alpha": 10.0
+    },
+    "32 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0806460266624391,
+      "0.01": 1.0741477254101532,
+      "0.1": 1.0425717180612535,
+      "1.0": 1.0076052863347444,
+      "10.0": 1.0001174610715342,
+      "100.0": 1.0000551160103544
+     },
+     "gain to the size of the target": 92.81804356155021,
+     "relative alpha": 100.0
+    },
+    "32 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0738922592570737,
+      "0.01": 1.0674376483032133,
+      "0.1": 1.0361886239373583,
+      "1.0": 1.0023895237156961,
+      "10.0": 0.9975612435193454,
+      "100.0": 0.9995267809707181
+     },
+     "gain to the size of the target": 22.044864633987974,
+     "relative alpha": 10.0
+    },
+    "64 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.080672699911676,
+      "0.01": 1.0741749560394145,
+      "0.1": 1.0426051853684393,
+      "1.0": 1.007638364801039,
+      "10.0": 1.0001290234527291,
+      "100.0": 1.0000524124594825
+     },
+     "gain to the size of the target": 93.11617277152074,
+     "relative alpha": 100.0
+    },
+    "64 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0745824581917367,
+      "0.01": 1.0681199152065615,
+      "0.1": 1.0368184220160994,
+      "1.0": 1.0028741956584641,
+      "10.0": 0.9977859400727184,
+      "100.0": 0.9995695800556266
+     },
+     "gain to the size of the target": 22.3104164511411,
+     "relative alpha": 10.0
+    }
+   },
+   "tokens after diffusion U": {
+    "128 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0807100918790233,
+      "0.01": 1.0741736416662087,
+      "0.1": 1.0425148777364328,
+      "1.0": 1.0076103426026217,
+      "10.0": 1.0001282343484172,
+      "100.0": 1.0000536712351382
+     },
+     "gain to the size of the target": 93.02213367187494,
+     "relative alpha": 100.0
+    },
+    "128 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0745616923124295,
+      "0.01": 1.0680610858894815,
+      "0.1": 1.0366859106378659,
+      "1.0": 1.0028364241682377,
+      "10.0": 0.9977820434090858,
+      "100.0": 0.999569307820737
+     },
+     "gain to the size of the target": 22.284259885219022,
+     "relative alpha": 10.0
+    },
+    "16 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0805928678616818,
+      "0.01": 1.0740536237218792,
+      "0.1": 1.0423873588497337,
+      "1.0": 1.0075252339704424,
+      "10.0": 1.000104674676131,
+      "100.0": 1.0000526922920807
+     },
+     "gain to the size of the target": 93.7407219739853,
+     "relative alpha": 100.0
+    },
+    "16 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0720981251102544,
+      "0.01": 1.065606120455277,
+      "0.1": 1.0343222745193725,
+      "1.0": 1.0009384317492478,
+      "10.0": 0.9968855227071871,
+      "100.0": 0.9994002420818457
+     },
+     "gain to the size of the target": 21.27359784365418,
+     "relative alpha": 10.0
+    },
+    "256 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0805784445925097,
+      "0.01": 1.0740432597417446,
+      "0.1": 1.0423927253605123,
+      "1.0": 1.007513908853471,
+      "10.0": 1.0000855024970445,
+      "100.0": 1.0000455572855342
+     },
+     "gain to the size of the target": 92.82368528473681,
+     "relative alpha": 100.0
+    },
+    "256 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0743634115352814,
+      "0.01": 1.067860010944543,
+      "0.1": 1.0364750372665088,
+      "1.0": 1.002651597414335,
+      "10.0": 0.9976935131937388,
+      "100.0": 0.9995524051631869
+     },
+     "gain to the size of the target": 22.172619796930736,
+     "relative alpha": 10.0
+    },
+    "32 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0806490922644474,
+      "0.01": 1.0741141931294338,
+      "0.1": 1.042463834385608,
+      "1.0": 1.0075799638046254,
+      "10.0": 1.0001188235060166,
+      "100.0": 1.0000552839707533
+     },
+     "gain to the size of the target": 92.67752755999143,
+     "relative alpha": 100.0
+    },
+    "32 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.073885564252656,
+      "0.01": 1.067395368152487,
+      "0.1": 1.0360778687949521,
+      "1.0": 1.0023672981420981,
+      "10.0": 0.9975650038516953,
+      "100.0": 0.9995269032647456
+     },
+     "gain to the size of the target": 22.040513194120248,
+     "relative alpha": 10.0
+    },
+    "64 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.080679395075237,
+      "0.01": 1.0741446710101987,
+      "0.1": 1.042498867753118,
+      "1.0": 1.0076131519929912,
+      "10.0": 1.0001303497162566,
+      "100.0": 1.0000525842140129
+     },
+     "gain to the size of the target": 92.97587724359045,
+     "relative alpha": 100.0
+    },
+    "64 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.074572936076067,
+      "0.01": 1.0680743061302007,
+      "0.1": 1.0367034805585045,
+      "1.0": 1.0028500333305026,
+      "10.0": 0.9977892439236958,
+      "100.0": 0.99956970217439
+     },
+     "gain to the size of the target": 22.30588339573251,
+     "relative alpha": 10.0
+    }
+   }
+  }
+ },
+ "wide grid, NOD: NOD": {
+  "fit windows": 64881,
+  "fit images": 3434,
+  "inner windows": 12447,
+  "representations": {
+   "adapted tokens": {
+    "components": 3072,
+    "share of the variance": 0.9522568414098809,
+    "width": 48384
+   },
+   "attentive pool after deterministic U": {
+    "components": 3072,
+    "share of the variance": 0.9999951534566592,
+    "width": 6144
+   },
+   "attentive pool after diffusion U": {
+    "components": 3072,
+    "share of the variance": 0.9999950300310846,
+    "width": 6144
+   },
+   "attentive pool, all queries": {
+    "components": 3072,
+    "share of the variance": 0.999994719944293,
+    "width": 6144
+   },
+   "attentive pool, first query": {
+    "components": 768,
+    "share of the variance": 0.9999999999999989,
+    "width": 768
+   },
+   "attentive pool, mean query": {
+    "components": 768,
+    "share of the variance": 0.9999999999999992,
+    "width": 768
+   },
+   "global of the direct model": {
+    "components": 768,
+    "share of the variance": 1.0000000000000002,
+    "width": 768
+   },
+   "pretrained tokens": {
+    "components": 3072,
+    "share of the variance": 0.9712815311392035,
+    "width": 48384
+   },
+   "raw EEG": {
+    "components": 3072,
+    "share of the variance": 0.9986128364031412,
+    "width": 6300
+   },
+   "tokens after deterministic U": {
+    "components": 3072,
+    "share of the variance": 0.9523881180230218,
+    "width": 48384
+   },
+   "tokens after diffusion U": {
+    "components": 3072,
+    "share of the variance": 0.9523739060897513,
+    "width": 48384
+   }
+  },
+  "ridge": {
+   "adapted tokens": {
+    "128 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2956512162993836,
+      "0.01": 1.26905629978124,
+      "0.1": 1.1547699321256646,
+      "1.0": 1.0360737892555945,
+      "10.0": 1.0040178160837794,
+      "100.0": 1.0009763731942105,
+      "1000.0": 1.0006621137408525,
+      "10000.0": 1.0006383629950522,
+      "100000.0": 1.0006379765667048
+     },
+     "gain to the size of the target": 106.85408272451947,
+     "relative alpha": 100000.0
+    },
+    "128 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2912283361314214,
+      "0.01": 1.2647652850349753,
+      "0.1": 1.151049148803627,
+      "1.0": 1.0335412615811352,
+      "10.0": 1.003202929896033,
+      "100.0": 1.0009230002028784,
+      "1000.0": 1.0006930708494275,
+      "10000.0": 1.0006557817085278,
+      "100000.0": 1.0006526979804695
+     },
+     "gain to the size of the target": 104.14819279082758,
+     "relative alpha": 100000.0
+    },
+    "16 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2961847265049584,
+      "0.01": 1.2695642273686993,
+      "0.1": 1.1552006685215512,
+      "1.0": 1.0364220658365595,
+      "10.0": 1.0041411010552712,
+      "100.0": 1.0009783982696543,
+      "1000.0": 1.0006581815139006,
+      "10000.0": 1.0006352669617564,
+      "100000.0": 1.0006349624248032
+     },
+     "gain to the size of the target": 106.66512906757647,
+     "relative alpha": 100000.0
+    },
+    "16 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2864212754160051,
+      "0.01": 1.2601326465313023,
+      "0.1": 1.1474953254067874,
+      "1.0": 1.0320136362765715,
+      "10.0": 1.0027218419571138,
+      "100.0": 1.0007866084427355,
+      "1000.0": 1.0006656782337198,
+      "10000.0": 1.0006595045047602,
+      "100000.0": 1.0006605965051287
+     },
+     "gain to the size of the target": 102.62726122765797,
+     "relative alpha": 10000.0
+    },
+    "256 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2956089392268326,
+      "0.01": 1.2690183937833626,
+      "0.1": 1.1547449278461288,
+      "1.0": 1.0360552179106801,
+      "10.0": 1.0040043327345365,
+      "100.0": 1.0009719213960377,
+      "1000.0": 1.0006596546112598,
+      "10000.0": 1.0006367564274528,
+      "100000.0": 1.000636509220422
+     },
+     "gain to the size of the target": 106.79839520063649,
+     "relative alpha": 100000.0
+    },
+    "256 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2912655037943235,
+      "0.01": 1.26480640539483,
+      "0.1": 1.1510936762734776,
+      "1.0": 1.033575896755993,
+      "10.0": 1.0032142981332068,
+      "100.0": 1.0009263500997407,
+      "1000.0": 1.0006915864489698,
+      "10000.0": 1.0006516686309643,
+      "100000.0": 1.0006481871145443
+     },
+     "gain to the size of the target": 104.18591100273015,
+     "relative alpha": 100000.0
+    },
+    "32 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2947898616750853,
+      "0.01": 1.268220594556426,
+      "0.1": 1.1540980920900177,
+      "1.0": 1.0357186486408008,
+      "10.0": 1.0038900573307392,
+      "100.0": 1.0009476915704218,
+      "1000.0": 1.000665160163699,
+      "10000.0": 1.0006478396365497,
+      "100000.0": 1.0006482296462018
+     },
+     "gain to the size of the target": 105.96051203086223,
+     "relative alpha": 10000.0
+    },
+    "32 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2889459722481946,
+      "0.01": 1.2625407308493153,
+      "0.1": 1.149233070814308,
+      "1.0": 1.0325798032994609,
+      "10.0": 1.0028717128125322,
+      "100.0": 1.0008711772475742,
+      "1000.0": 1.0006993387120187,
+      "10000.0": 1.0006704449003112,
+      "100000.0": 1.0006683006234485
+     },
+     "gain to the size of the target": 102.25366513268463,
+     "relative alpha": 100000.0
+    },
+    "64 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2955889244356424,
+      "0.01": 1.2689984592918275,
+      "0.1": 1.1547294388716416,
+      "1.0": 1.036037607343099,
+      "10.0": 1.0040008571417403,
+      "100.0": 1.0009711958251535,
+      "1000.0": 1.0006622157300922,
+      "10000.0": 1.0006401896298343,
+      "100000.0": 1.000640028250228
+     },
+     "gain to the size of the target": 106.90172530059024,
+     "relative alpha": 100000.0
+    },
+    "64 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2907950415552973,
+      "0.01": 1.2643293367251711,
+      "0.1": 1.150668779458705,
+      "1.0": 1.033372110101384,
+      "10.0": 1.0031542967842855,
+      "100.0": 1.000920126903609,
+      "1000.0": 1.0006923007755053,
+      "10000.0": 1.0006530204148687,
+      "100000.0": 1.00064961122642
+     },
+     "gain to the size of the target": 104.56129955308371,
+     "relative alpha": 100000.0
+    }
+   },
+   "attentive pool after deterministic U": {
+    "128 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1143709388550551,
+      "0.01": 1.0743898361460942,
+      "0.1": 1.040817098918182,
+      "1.0": 1.016657544432786,
+      "10.0": 1.0037679444918297,
+      "100.0": 0.999601769116047,
+      "1000.0": 1.0001906679256785,
+      "10000.0": 1.0005817640262922,
+      "100000.0": 1.0006322102790268
+     },
+     "gain to the size of the target": 24.986242460640543,
+     "relative alpha": 100.0
+    },
+    "128 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1088391961465527,
+      "0.01": 1.0696551060511366,
+      "0.1": 1.0374716002465108,
+      "1.0": 1.0141753654951609,
+      "10.0": 1.0015698282469754,
+      "100.0": 0.9982872252266849,
+      "1000.0": 0.9999036052964362,
+      "10000.0": 1.0005610907755962,
+      "100000.0": 1.0006430433128521
+     },
+     "gain to the size of the target": 22.369471493915317,
+     "relative alpha": 100.0
+    },
+    "16 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1158273330546353,
+      "0.01": 1.0756766445591766,
+      "0.1": 1.0419180831717672,
+      "1.0": 1.0176470695937088,
+      "10.0": 1.0047444978225755,
+      "100.0": 1.0003081906989175,
+      "1000.0": 1.000376647544192,
+      "10000.0": 1.0006014757725157,
+      "100000.0": 1.0006315236894887
+     },
+     "gain to the size of the target": 27.35115216401358,
+     "relative alpha": 100.0
+    },
+    "16 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1099650762461408,
+      "0.01": 1.0706504919972946,
+      "0.1": 1.0377598609277123,
+      "1.0": 1.0139987179370011,
+      "10.0": 1.0015819020525492,
+      "100.0": 0.9985656891125707,
+      "1000.0": 1.0000148578412,
+      "10000.0": 1.0005824459800476,
+      "100000.0": 1.0006527540917245
+     },
+     "gain to the size of the target": 23.33429099954607,
+     "relative alpha": 100.0
+    },
+    "256 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1143117458198954,
+      "0.01": 1.074339749742911,
+      "0.1": 1.0407678450155333,
+      "1.0": 1.0166054382398313,
+      "10.0": 1.0037204482267872,
+      "100.0": 0.9995733824127183,
+      "1000.0": 1.000182142499232,
+      "10000.0": 1.0005794559321681,
+      "100000.0": 1.0006306720322868
+     },
+     "gain to the size of the target": 24.920575578697107,
+     "relative alpha": 100.0
+    },
+    "256 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1087159378366844,
+      "0.01": 1.0695413392783744,
+      "0.1": 1.0373703662951403,
+      "1.0": 1.0140697882994978,
+      "10.0": 1.0014415737602542,
+      "100.0": 0.9981903317273891,
+      "1000.0": 0.9998762598877365,
+      "10000.0": 1.0005538466230663,
+      "100000.0": 1.0006382123562936
+     },
+     "gain to the size of the target": 22.210063267657357,
+     "relative alpha": 100.0
+    },
+    "32 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.114166993685082,
+      "0.01": 1.074166490492226,
+      "0.1": 1.0405890361640737,
+      "1.0": 1.0164636284491604,
+      "10.0": 1.003638610436237,
+      "100.0": 0.9995421818614877,
+      "1000.0": 1.0001852805771643,
+      "10000.0": 1.0005902619139102,
+      "100000.0": 1.0006423638988098
+     },
+     "gain to the size of the target": 24.846137779763424,
+     "relative alpha": 100.0
+    },
+    "32 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1084788741645888,
+      "0.01": 1.0692975045742135,
+      "0.1": 1.0369435654020778,
+      "1.0": 1.0136479913196101,
+      "10.0": 1.0012178049482137,
+      "100.0": 0.9981246222576081,
+      "1000.0": 0.9998853425929458,
+      "10000.0": 1.0005730344817756,
+      "100000.0": 1.000658371097434
+     },
+     "gain to the size of the target": 22.095670606834,
+     "relative alpha": 100.0
+    },
+    "64 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.114262304387785,
+      "0.01": 1.0742886863055983,
+      "0.1": 1.0407336315836073,
+      "1.0": 1.0165904295088133,
+      "10.0": 1.0037206653406394,
+      "100.0": 0.9995742277068779,
+      "1000.0": 1.000184523237725,
+      "10000.0": 1.00058283709752,
+      "100000.0": 1.0006341852249603
+     },
+     "gain to the size of the target": 24.900831136115766,
+     "relative alpha": 100.0
+    },
+    "64 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1087997848891116,
+      "0.01": 1.0696601515232236,
+      "0.1": 1.0374325781945053,
+      "1.0": 1.014098851305477,
+      "10.0": 1.0015429760810755,
+      "100.0": 0.9982980100330875,
+      "1000.0": 0.9999076380472403,
+      "10000.0": 1.0005589036289892,
+      "100000.0": 1.000640014894964
+     },
+     "gain to the size of the target": 22.444025657609824,
+     "relative alpha": 100.0
+    }
+   },
+   "attentive pool after diffusion U": {
+    "128 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1165756837995484,
+      "0.01": 1.0761525148830884,
+      "0.1": 1.042230720756406,
+      "1.0": 1.0177092619947412,
+      "10.0": 1.0045294386475565,
+      "100.0": 1.0002264913921792,
+      "1000.0": 1.000407713072186,
+      "10000.0": 1.000609246344541,
+      "100000.0": 1.0006350313707286
+     },
+     "gain to the size of the target": 27.95517279902808,
+     "relative alpha": 100.0
+    },
+    "128 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1118630144338448,
+      "0.01": 1.072136725591188,
+      "0.1": 1.0395404514039217,
+      "1.0": 1.0158795196528896,
+      "10.0": 1.0029922845261428,
+      "100.0": 0.9994426813831127,
+      "1000.0": 1.0002744183097505,
+      "10000.0": 1.0006073463368548,
+      "100000.0": 1.0006477837466858
+     },
+     "gain to the size of the target": 26.194183593751536,
+     "relative alpha": 100.0
+    },
+    "16 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1178158393579558,
+      "0.01": 1.0772360053172336,
+      "0.1": 1.0431313984602908,
+      "1.0": 1.018466302853077,
+      "10.0": 1.0052424942269342,
+      "100.0": 1.0006743684814052,
+      "1000.0": 1.000502477243647,
+      "10000.0": 1.0006173936269618,
+      "100000.0": 1.0006331574149425
+     },
+     "gain to the size of the target": 90.46859879691608,
+     "relative alpha": 1000.0
+    },
+    "16 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.112584452288049,
+      "0.01": 1.0728273559737758,
+      "0.1": 1.0396036210789423,
+      "1.0": 1.0154858289041215,
+      "10.0": 1.002797439798916,
+      "100.0": 0.9995276747485877,
+      "1000.0": 1.000313947033222,
+      "10000.0": 1.0006194893881193,
+      "100000.0": 1.0006565471111848
+     },
+     "gain to the size of the target": 26.7126156220359,
+     "relative alpha": 100.0
+    },
+    "256 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1165361102454825,
+      "0.01": 1.0761190288442415,
+      "0.1": 1.042192843967177,
+      "1.0": 1.0176639655088882,
+      "10.0": 1.004489450716899,
+      "100.0": 1.0002050070777724,
+      "1000.0": 1.0004014860209702,
+      "10000.0": 1.0006072282568024,
+      "100000.0": 1.000633522544601
+     },
+     "gain to the size of the target": 27.89870060881167,
+     "relative alpha": 100.0
+    },
+    "256 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.111773028616221,
+      "0.01": 1.0720617366542056,
+      "0.1": 1.0394784718382244,
+      "1.0": 1.01581277867935,
+      "10.0": 1.0029023092051579,
+      "100.0": 0.9993820407497093,
+      "1000.0": 1.0002594235070141,
+      "10000.0": 1.0006016522748034,
+      "100000.0": 1.0006431116093815
+     },
+     "gain to the size of the target": 26.09811497288749,
+     "relative alpha": 100.0
+    },
+    "32 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1163790807873548,
+      "0.01": 1.0759556449228356,
+      "0.1": 1.042028547333708,
+      "1.0": 1.0175198500936982,
+      "10.0": 1.0043927136768902,
+      "100.0": 1.00016807573245,
+      "1000.0": 1.0004050688075639,
+      "10000.0": 1.000618136540287,
+      "100000.0": 1.0006452256328826
+     },
+     "gain to the size of the target": 27.81965380806571,
+     "relative alpha": 100.0
+    },
+    "32 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1114095514435307,
+      "0.01": 1.0716920942821961,
+      "0.1": 1.0389778834993502,
+      "1.0": 1.0153421990587654,
+      "10.0": 1.0026452232927507,
+      "100.0": 0.9993045061406626,
+      "1000.0": 1.0002651702929763,
+      "10000.0": 1.0006203997166763,
+      "100000.0": 1.0006632248739455
+     },
+     "gain to the size of the target": 25.901149752643615,
+     "relative alpha": 100.0
+    },
+    "64 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1164691733813863,
+      "0.01": 1.0760619098023094,
+      "0.1": 1.042161067516767,
+      "1.0": 1.0176486666885929,
+      "10.0": 1.004480747186561,
+      "100.0": 1.0002017992282433,
+      "1000.0": 1.0004042308913288,
+      "10000.0": 1.000610689800085,
+      "100000.0": 1.0006370443553205
+     },
+     "gain to the size of the target": 27.887836889484163,
+     "relative alpha": 100.0
+    },
+    "64 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1117474812739663,
+      "0.01": 1.0720815010869704,
+      "0.1": 1.0394662892799171,
+      "1.0": 1.0157804302297264,
+      "10.0": 1.0029469121777497,
+      "100.0": 0.9994400265213734,
+      "1000.0": 1.000273674134821,
+      "10000.0": 1.000604547283298,
+      "100000.0": 1.0006446917979475
+     },
+     "gain to the size of the target": 26.262820445287712,
+     "relative alpha": 100.0
+    }
+   },
+   "attentive pool, all queries": {
+    "128 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1186764591562124,
+      "0.01": 1.0781581806458724,
+      "0.1": 1.0441929030976242,
+      "1.0": 1.0195612372106517,
+      "10.0": 1.006198813866871,
+      "100.0": 1.0013057450258096,
+      "1000.0": 1.000645771827031,
+      "10000.0": 1.0006364085863633,
+      "100000.0": 1.0006377864370168
+     },
+     "gain to the size of the target": 106.6488507555251,
+     "relative alpha": 10000.0
+    },
+    "128 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1150562533716497,
+      "0.01": 1.0752207410924817,
+      "0.1": 1.0426261406744668,
+      "1.0": 1.0188921248878666,
+      "10.0": 1.0057711079471547,
+      "100.0": 1.0011861351665552,
+      "1000.0": 1.0006502233815902,
+      "10000.0": 1.0006500976723525,
+      "100000.0": 1.0006521193588396
+     },
+     "gain to the size of the target": 103.97132444670456,
+     "relative alpha": 10000.0
+    },
+    "16 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1193255384348584,
+      "0.01": 1.0785956777593104,
+      "0.1": 1.0444050167562469,
+      "1.0": 1.0196127157921593,
+      "10.0": 1.0062421414694116,
+      "100.0": 1.0013195494340705,
+      "1000.0": 1.0006445379489797,
+      "10000.0": 1.0006335687953052,
+      "100000.0": 1.000634797933958
+     },
+     "gain to the size of the target": 106.46854395901515,
+     "relative alpha": 10000.0
+    },
+    "16 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1155536278237577,
+      "0.01": 1.0756232075915155,
+      "0.1": 1.0423056742356518,
+      "1.0": 1.0180626370257042,
+      "10.0": 1.0051639491784057,
+      "100.0": 1.0010007820654558,
+      "1000.0": 1.0006266701257494,
+      "10000.0": 1.0006549230621171,
+      "100000.0": 1.0006601385630365
+     },
+     "gain to the size of the target": 90.57899520881008,
+     "relative alpha": 1000.0
+    },
+    "256 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1186682364495049,
+      "0.01": 1.078151704290967,
+      "0.1": 1.044175859133809,
+      "1.0": 1.019532126828278,
+      "10.0": 1.0061725473458936,
+      "100.0": 1.0012937094489278,
+      "1000.0": 1.000641980507523,
+      "10000.0": 1.000634678496895,
+      "100000.0": 1.0006363072615136
+     },
+     "gain to the size of the target": 106.59217753227209,
+     "relative alpha": 10000.0
+    },
+    "256 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1150453266891678,
+      "0.01": 1.0752324045222796,
+      "0.1": 1.0426588745287102,
+      "1.0": 1.018923402085702,
+      "10.0": 1.0057802992583293,
+      "100.0": 1.0011905959732326,
+      "1000.0": 1.0006490096541387,
+      "10000.0": 1.0006459627210809,
+      "100000.0": 1.0006476050332886
+     },
+     "gain to the size of the target": 104.00969450957194,
+     "relative alpha": 10000.0
+    },
+    "32 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1185690066194574,
+      "0.01": 1.0780147382469416,
+      "0.1": 1.0440226187663462,
+      "1.0": 1.0193947650376183,
+      "10.0": 1.0060949413592295,
+      "100.0": 1.0012739036468994,
+      "1000.0": 1.0006484399377416,
+      "10000.0": 1.0006458901155957,
+      "100000.0": 1.0006480404454603
+     },
+     "gain to the size of the target": 106.02214673597378,
+     "relative alpha": 10000.0
+    },
+    "32 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1147807005380883,
+      "0.01": 1.0749477257891304,
+      "0.1": 1.0422089148587699,
+      "1.0": 1.0184655974237777,
+      "10.0": 1.0055243584667088,
+      "100.0": 1.001110160997789,
+      "1000.0": 1.0006516995237174,
+      "10000.0": 1.0006642841602613,
+      "100000.0": 1.000667674535765
+     },
+     "gain to the size of the target": 90.45386139613406,
+     "relative alpha": 1000.0
+    },
+    "64 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1186059553181742,
+      "0.01": 1.0780897301112717,
+      "0.1": 1.0441435363640874,
+      "1.0": 1.0195232882505152,
+      "10.0": 1.0061782545407776,
+      "100.0": 1.0013025374945028,
+      "1000.0": 1.000646993488245,
+      "10000.0": 1.00063838565984,
+      "100000.0": 1.0006398541613777
+     },
+     "gain to the size of the target": 106.69722747523396,
+     "relative alpha": 10000.0
+    },
+    "64 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.1149539457778272,
+      "0.01": 1.0751653528309724,
+      "0.1": 1.0425422549706411,
+      "1.0": 1.018774876682635,
+      "10.0": 1.0057029912696298,
+      "100.0": 1.0011648418426886,
+      "1000.0": 1.0006443723525484,
+      "10000.0": 1.0006466822130875,
+      "100000.0": 1.0006489646270065
+     },
+     "gain to the size of the target": 92.13162628713748,
+     "relative alpha": 1000.0
+    }
+   },
+   "attentive pool, first query": {
+    "128 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.062963489302327,
+      "0.01": 1.0462390688445258,
+      "0.1": 1.0256406595182572,
+      "1.0": 1.0100846550971272,
+      "10.0": 1.0025282205302095,
+      "100.0": 1.0007249856041023,
+      "1000.0": 1.00063540040208,
+      "10000.0": 1.0006375215014802,
+      "100000.0": 1.0006379254720763
+     },
+     "gain to the size of the target": 105.51446160675633,
+     "relative alpha": 1000.0
+    },
+    "128 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0601425759493308,
+      "0.01": 1.0444155433420284,
+      "0.1": 1.0247981732729599,
+      "1.0": 1.0096056506769984,
+      "10.0": 1.002294594533671,
+      "100.0": 1.000708230797526,
+      "1000.0": 1.0006477739837365,
+      "10000.0": 1.0006517405156325,
+      "100000.0": 1.0006523076766525
+     },
+     "gain to the size of the target": 102.96294512146332,
+     "relative alpha": 1000.0
+    },
+    "16 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0633876075234316,
+      "0.01": 1.0465156953264545,
+      "0.1": 1.0257378187094457,
+      "1.0": 1.0101381312589175,
+      "10.0": 1.0025566103416634,
+      "100.0": 1.0007251280096836,
+      "1000.0": 1.0006325483445853,
+      "10000.0": 1.0006345282574913,
+      "100000.0": 1.000634921618597
+     },
+     "gain to the size of the target": 105.34849454305822,
+     "relative alpha": 1000.0
+    },
+    "16 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0609965107820696,
+      "0.01": 1.0445173371531578,
+      "0.1": 1.0241318227031058,
+      "1.0": 1.0088592921762276,
+      "10.0": 1.0019684431141083,
+      "100.0": 1.000647405895474,
+      "1000.0": 1.0006476345279456,
+      "10000.0": 1.0006592437888822,
+      "100000.0": 1.000660599071159
+     },
+     "gain to the size of the target": 65.54583083562983,
+     "relative alpha": 100.0
+    },
+    "256 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0629591248926125,
+      "0.01": 1.0462214736689384,
+      "0.1": 1.0256155047537026,
+      "1.0": 1.0100569210959485,
+      "10.0": 1.0025108911762997,
+      "100.0": 1.000718711944634,
+      "1000.0": 1.000633251069418,
+      "10000.0": 1.0006359969940872,
+      "100000.0": 1.000636467473837
+     },
+     "gain to the size of the target": 105.45363471896779,
+     "relative alpha": 1000.0
+    },
+    "256 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0601223780332847,
+      "0.01": 1.044416543178095,
+      "0.1": 1.0248306462898675,
+      "1.0": 1.0096282275064057,
+      "10.0": 1.0023012056533567,
+      "100.0": 1.000709494663001,
+      "1000.0": 1.0006441638208106,
+      "10000.0": 1.0006472833485767,
+      "100000.0": 1.0006477601290094
+     },
+     "gain to the size of the target": 103.01066328382737,
+     "relative alpha": 1000.0
+    },
+    "32 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.062850351093744,
+      "0.01": 1.0460927650901113,
+      "0.1": 1.0254680323740126,
+      "1.0": 1.0099623955369748,
+      "10.0": 1.0024733683032534,
+      "100.0": 1.000718406086084,
+      "1000.0": 1.000643528128577,
+      "10000.0": 1.0006476332017298,
+      "100000.0": 1.0006482436779423
+     },
+     "gain to the size of the target": 104.90488221715678,
+     "relative alpha": 1000.0
+    },
+    "32 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0602690421828602,
+      "0.01": 1.0442729331349563,
+      "0.1": 1.0244401854618712,
+      "1.0": 1.0092902028472692,
+      "10.0": 1.0021464142247478,
+      "100.0": 1.000689080225374,
+      "1000.0": 1.0006593785330364,
+      "10000.0": 1.0006670299804032,
+      "100000.0": 1.0006679740806625
+     },
+     "gain to the size of the target": 101.12868687921923,
+     "relative alpha": 1000.0
+    },
+    "64 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0629315044129206,
+      "0.01": 1.0461960541124045,
+      "0.1": 1.0255867067296447,
+      "1.0": 1.010051137344467,
+      "10.0": 1.0025178290404333,
+      "100.0": 1.0007246851592027,
+      "1000.0": 1.000637158817657,
+      "10000.0": 1.0006395656719225,
+      "100000.0": 1.000639999806994
+     },
+     "gain to the size of the target": 105.56263531912435,
+     "relative alpha": 1000.0
+    },
+    "64 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0602113562055901,
+      "0.01": 1.0443976587734245,
+      "0.1": 1.024689805056249,
+      "1.0": 1.00951254620733,
+      "10.0": 1.0022569847588203,
+      "100.0": 1.0006975759741155,
+      "1000.0": 1.0006436886237848,
+      "10000.0": 1.000648516027374,
+      "100000.0": 1.0006491722933568
+     },
+     "gain to the size of the target": 103.36332665752202,
+     "relative alpha": 1000.0
+    }
+   },
+   "attentive pool, mean query": {
+    "128 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0626591124720546,
+      "0.01": 1.0464631683921921,
+      "0.1": 1.0259301371495801,
+      "1.0": 1.0101352309822518,
+      "10.0": 1.0024946999402107,
+      "100.0": 1.0007194804373325,
+      "1000.0": 1.0006351023919715,
+      "10000.0": 1.0006374985217437,
+      "100000.0": 1.0006379232379499
+     },
+     "gain to the size of the target": 105.5674976903191,
+     "relative alpha": 1000.0
+    },
+    "128 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0598691804018598,
+      "0.01": 1.0446609769327813,
+      "0.1": 1.0251098952931839,
+      "1.0": 1.0096501532132496,
+      "10.0": 1.0022488921434918,
+      "100.0": 1.0007010337241649,
+      "1000.0": 1.0006472922525376,
+      "10000.0": 1.0006516986672678,
+      "100000.0": 1.0006523035630097
+     },
+     "gain to the size of the target": 103.01303125213389,
+     "relative alpha": 1000.0
+    },
+    "16 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0630919474571487,
+      "0.01": 1.0467400929340602,
+      "0.1": 1.0260228705524481,
+      "1.0": 1.0101824857722579,
+      "10.0": 1.002525354978406,
+      "100.0": 1.0007212965220655,
+      "1000.0": 1.0006325258548905,
+      "10000.0": 1.0006345345815442,
+      "100000.0": 1.0006349221526722
+     },
+     "gain to the size of the target": 105.40551480846554,
+     "relative alpha": 1000.0
+    },
+    "16 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0607207653068675,
+      "0.01": 1.044737576258199,
+      "0.1": 1.0244010303844506,
+      "1.0": 1.008868960360133,
+      "10.0": 1.0019114213389324,
+      "100.0": 1.0006383383545714,
+      "1000.0": 1.0006469161951002,
+      "10000.0": 1.0006591778014877,
+      "100000.0": 1.0006605924840675
+     },
+     "gain to the size of the target": 66.1010505729666,
+     "relative alpha": 100.0
+    },
+    "256 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0626563809427978,
+      "0.01": 1.0464468384263839,
+      "0.1": 1.0259027118478237,
+      "1.0": 1.0101053448473782,
+      "10.0": 1.0024768933563117,
+      "100.0": 1.0007131353985022,
+      "1000.0": 1.0006329441254032,
+      "10000.0": 1.0006359734010708,
+      "100000.0": 1.000636465066572
+     },
+     "gain to the size of the target": 105.50658344630425,
+     "relative alpha": 1000.0
+    },
+    "256 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0598342233102975,
+      "0.01": 1.0446490531534067,
+      "0.1": 1.025133170439782,
+      "1.0": 1.0096680325704859,
+      "10.0": 1.002254063841263,
+      "100.0": 1.0007025889201464,
+      "1000.0": 1.000643753184203,
+      "10000.0": 1.0006472497922256,
+      "100000.0": 1.0006477569313112
+     },
+     "gain to the size of the target": 103.06142492667195,
+     "relative alpha": 1000.0
+    },
+    "32 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0625435563932382,
+      "0.01": 1.0463155799141324,
+      "0.1": 1.025753526495007,
+      "1.0": 1.0100034681461731,
+      "10.0": 1.002436431399373,
+      "100.0": 1.0007126357435667,
+      "1000.0": 1.0006432332994042,
+      "10000.0": 1.0006476112843365,
+      "100000.0": 1.0006482417844917
+     },
+     "gain to the size of the target": 104.95725042086175,
+     "relative alpha": 1000.0
+    },
+    "32 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0600060565191696,
+      "0.01": 1.0445390660177825,
+      "0.1": 1.0247752007657538,
+      "1.0": 1.009351958175659,
+      "10.0": 1.0021081316956826,
+      "100.0": 1.0006830295497264,
+      "1000.0": 1.0006590537579363,
+      "10000.0": 1.000667005048148,
+      "100000.0": 1.0006679712064144
+     },
+     "gain to the size of the target": 101.17711001060644,
+     "relative alpha": 1000.0
+    },
+    "64 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0626416511300758,
+      "0.01": 1.0464374259106723,
+      "0.1": 1.0258875505645362,
+      "1.0": 1.0101039682034165,
+      "10.0": 1.002484945784559,
+      "100.0": 1.0007194336098706,
+      "1000.0": 1.0006368963777403,
+      "10000.0": 1.0006395463117659,
+      "100000.0": 1.0006399981071246
+     },
+     "gain to the size of the target": 105.61548305026825,
+     "relative alpha": 1000.0
+    },
+    "64 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.059936867015211,
+      "0.01": 1.0446478778706003,
+      "0.1": 1.025001853043052,
+      "1.0": 1.0095578222771808,
+      "10.0": 1.0022123212266358,
+      "100.0": 1.000691218808694,
+      "1000.0": 1.0006433685140455,
+      "10000.0": 1.0006484917420617,
+      "100000.0": 1.0006491700001974
+     },
+     "gain to the size of the target": 103.41459990526621,
+     "relative alpha": 1000.0
+    }
+   },
+   "global of the direct model": {
+    "128 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.073846378159921,
+      "0.01": 1.058354674968692,
+      "0.1": 1.0359296959076265,
+      "1.0": 1.0152168116083964,
+      "10.0": 1.0030201806766705,
+      "100.0": 1.0005465978012171,
+      "1000.0": 1.000610356665071,
+      "10000.0": 1.0006349557192993,
+      "100000.0": 1.0006376684239855
+     },
+     "gain to the size of the target": 65.36304625555097,
+     "relative alpha": 100.0
+    },
+    "128 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0715999340967852,
+      "0.01": 1.056366287551133,
+      "0.1": 1.0344617888809644,
+      "1.0": 1.0143303197465567,
+      "10.0": 1.0025697144159358,
+      "100.0": 1.000380769999883,
+      "1000.0": 1.000599054836034,
+      "10000.0": 1.0006466745037157,
+      "100000.0": 1.0006517995423005
+     },
+     "gain to the size of the target": 61.7087807137146,
+     "relative alpha": 100.0
+    },
+    "16 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0743883804132661,
+      "0.01": 1.0588136046103367,
+      "0.1": 1.0362583438598092,
+      "1.0": 1.0154166267226896,
+      "10.0": 1.0031138699455948,
+      "100.0": 1.0005725802793604,
+      "1000.0": 1.0006111256744818,
+      "10000.0": 1.0006323393727508,
+      "100000.0": 1.0006347023491722
+     },
+     "gain to the size of the target": 65.65117188471937,
+     "relative alpha": 100.0
+    },
+    "16 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0723570325161835,
+      "0.01": 1.0569590338206871,
+      "0.1": 1.0347801048577459,
+      "1.0": 1.0143794719705685,
+      "10.0": 1.002325562316356,
+      "100.0": 1.0002380045625865,
+      "1000.0": 1.0005852657043257,
+      "10000.0": 1.0006527360108683,
+      "100000.0": 1.0006599458283345
+     },
+     "gain to the size of the target": 58.93186462515764,
+     "relative alpha": 100.0
+    },
+    "256 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0738264786211746,
+      "0.01": 1.058335725748769,
+      "0.1": 1.0359117314459592,
+      "1.0": 1.015203303272788,
+      "10.0": 1.0030092980850795,
+      "100.0": 1.000540254696997,
+      "1000.0": 1.0006081958432729,
+      "10000.0": 1.0006334306497418,
+      "100000.0": 1.0006362103464834
+     },
+     "gain to the size of the target": 65.26097920537812,
+     "relative alpha": 100.0
+    },
+    "256 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.071566285781816,
+      "0.01": 1.0563384029104008,
+      "0.1": 1.0344281853212467,
+      "1.0": 1.014301829645997,
+      "10.0": 1.0025573202535984,
+      "100.0": 1.0003758209424733,
+      "1000.0": 1.0005944818201515,
+      "10000.0": 1.0006421158223118,
+      "100000.0": 1.000647241432016
+     },
+     "gain to the size of the target": 61.746221486093454,
+     "relative alpha": 100.0
+    },
+    "32 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0738444020232594,
+      "0.01": 1.0583461673011556,
+      "0.1": 1.0358861514902231,
+      "1.0": 1.015141553538903,
+      "10.0": 1.002963656239789,
+      "100.0": 1.0005389686192556,
+      "1000.0": 1.000618578109916,
+      "10000.0": 1.0006450810292153,
+      "100000.0": 1.0006479880747996
+     },
+     "gain to the size of the target": 65.09093995121724,
+     "relative alpha": 100.0
+    },
+    "32 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0719777241749266,
+      "0.01": 1.056688745655883,
+      "0.1": 1.03469063063175,
+      "1.0": 1.0143631107321447,
+      "10.0": 1.0024336864176706,
+      "100.0": 1.000327739690455,
+      "1000.0": 1.0006052589000938,
+      "10000.0": 1.0006613953850174,
+      "100000.0": 1.0006674080743816
+     },
+     "gain to the size of the target": 60.31467993155043,
+     "relative alpha": 100.0
+    },
+    "64 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0737799085623905,
+      "0.01": 1.058299014366548,
+      "0.1": 1.035895228140494,
+      "1.0": 1.0152021177019637,
+      "10.0": 1.0030219211588385,
+      "100.0": 1.0005495660275476,
+      "1000.0": 1.0006125868477744,
+      "10000.0": 1.0006370495668457,
+      "100000.0": 1.0006397475696958
+     },
+     "gain to the size of the target": 65.39493669059951,
+     "relative alpha": 100.0
+    },
+    "64 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.071649150972286,
+      "0.01": 1.056390682319222,
+      "0.1": 1.0344643334484227,
+      "1.0": 1.014303387936384,
+      "10.0": 1.0025271424862485,
+      "100.0": 1.0003629007894237,
+      "1000.0": 1.0005939518115317,
+      "10000.0": 1.0006433447452727,
+      "100000.0": 1.0006486531437002
+     },
+     "gain to the size of the target": 61.58984276913908,
+     "relative alpha": 100.0
+    }
+   },
+   "pretrained tokens": {
+    "128 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.3001214226683488,
+      "0.01": 1.2642115133965295,
+      "0.1": 1.1379304101282808,
+      "1.0": 1.0303694637915908,
+      "10.0": 1.0036356738538548,
+      "100.0": 1.001035226822181,
+      "1000.0": 1.0006993978592984,
+      "10000.0": 1.0006406627861943,
+      "100000.0": 1.000638144856841
+     },
+     "gain to the size of the target": 106.84852581970877,
+     "relative alpha": 100000.0
+    },
+    "128 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2953710351956755,
+      "0.01": 1.2596824949468697,
+      "0.1": 1.1342342285977618,
+      "1.0": 1.0281471354022833,
+      "10.0": 1.0030268467360324,
+      "100.0": 1.001021244336389,
+      "1000.0": 1.00074576780868,
+      "10000.0": 1.000661682179733,
+      "100000.0": 1.0006532704102151
+     },
+     "gain to the size of the target": 104.14422629614931,
+     "relative alpha": 100000.0
+    },
+    "16 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.3004766927860574,
+      "0.01": 1.2645479312913182,
+      "0.1": 1.13825699566993,
+      "1.0": 1.0306476329655936,
+      "10.0": 1.0037301141892965,
+      "100.0": 1.0010352344050495,
+      "1000.0": 1.000694708931518,
+      "10000.0": 1.0006374713643371,
+      "100000.0": 1.0006351212926172
+     },
+     "gain to the size of the target": 106.66007334427864,
+     "relative alpha": 100000.0
+    },
+    "16 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2909119409929355,
+      "0.01": 1.2554212965137104,
+      "0.1": 1.1311490643373059,
+      "1.0": 1.0268590845791363,
+      "10.0": 1.0026127668967266,
+      "100.0": 1.0008976714572726,
+      "1000.0": 1.0007100773968334,
+      "10000.0": 1.0006629752987763,
+      "100000.0": 1.0006608924167657
+     },
+     "gain to the size of the target": 102.84127093529644,
+     "relative alpha": 100000.0
+    },
+    "256 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.3001023066172381,
+      "0.01": 1.2641948562940963,
+      "0.1": 1.1379204006062122,
+      "1.0": 1.030373620522073,
+      "10.0": 1.0036330929118513,
+      "100.0": 1.0010330985627314,
+      "1000.0": 1.0006969303994828,
+      "10000.0": 1.000638976934912,
+      "100000.0": 1.0006366678612664
+     },
+     "gain to the size of the target": 106.79278754774019,
+     "relative alpha": 100000.0
+    },
+    "256 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2954992703850328,
+      "0.01": 1.259801215523446,
+      "0.1": 1.134310985766424,
+      "1.0": 1.028173556412666,
+      "10.0": 1.0030273176842315,
+      "100.0": 1.001021037917364,
+      "1000.0": 1.000744349178671,
+      "10000.0": 1.0006577399213095,
+      "100000.0": 1.0006487798379669
+     },
+     "gain to the size of the target": 104.18186367955623,
+     "relative alpha": 100000.0
+    },
+    "32 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2993627865561976,
+      "0.01": 1.263489530543724,
+      "0.1": 1.1373870967410107,
+      "1.0": 1.0300858106264557,
+      "10.0": 1.0035261596571123,
+      "100.0": 1.0010090242981906,
+      "1000.0": 1.0007009205652158,
+      "10000.0": 1.000649744966496,
+      "100000.0": 1.0006483534794675
+     },
+     "gain to the size of the target": 106.21691299879903,
+     "relative alpha": 100000.0
+    },
+    "32 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2934582753450832,
+      "0.01": 1.2578912257065795,
+      "0.1": 1.1329207186680226,
+      "1.0": 1.0273627112626695,
+      "10.0": 1.002749278543702,
+      "100.0": 1.0009804752181197,
+      "1000.0": 1.0007522596146652,
+      "10000.0": 1.0006762031115723,
+      "100000.0": 1.0006688545169888
+     },
+     "gain to the size of the target": 102.25031533587789,
+     "relative alpha": 100000.0
+    },
+    "64 4x4": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.3000851343243873,
+      "0.01": 1.2641777055741548,
+      "0.1": 1.1379052730906871,
+      "1.0": 1.0303488985027847,
+      "10.0": 1.0036262237268265,
+      "100.0": 1.0010311420399163,
+      "1000.0": 1.0006992258734377,
+      "10000.0": 1.0006424026779637,
+      "100000.0": 1.0006401866126413
+     },
+     "gain to the size of the target": 106.89626369557368,
+     "relative alpha": 100000.0
+    },
+    "64 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2949148902327339,
+      "0.01": 1.2592566836594945,
+      "0.1": 1.1339696227065932,
+      "1.0": 1.028059319491511,
+      "10.0": 1.0029944391253658,
+      "100.0": 1.0010201950508426,
+      "1000.0": 1.0007464360112879,
+      "10000.0": 1.0006592899789528,
+      "100000.0": 1.0006502247960964
+     },
+     "gain to the size of the target": 104.55744239405668,
+     "relative alpha": 100000.0
+    }
+   },
+   "raw EEG": {
+    "128 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0792861790460073,
+      "0.01": 1.063816615291443,
+      "0.1": 1.035311620714176,
+      "1.0": 1.0136457478028218,
+      "10.0": 1.0034357369293214,
+      "100.0": 1.0009010233428586,
+      "1000.0": 1.0005918672602319,
+      "10000.0": 1.000626888573836,
+      "100000.0": 1.0006367548941781
+     },
+     "gain to the size of the target": 84.9784911302292,
+     "relative alpha": 1000.0
+    },
+    "128 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0776809229974385,
+      "0.01": 1.0622845828638734,
+      "0.1": 1.0339714675350755,
+      "1.0": 1.0125916996748652,
+      "10.0": 1.0027854885251404,
+      "100.0": 1.0006133873930911,
+      "1000.0": 1.0005186943550433,
+      "10000.0": 1.0006290456693563,
+      "100000.0": 1.0006498763081129
+     },
+     "gain to the size of the target": 80.22737492682396,
+     "relative alpha": 1000.0
+    },
+    "16 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0797421252902444,
+      "0.01": 1.0642709094066227,
+      "0.1": 1.0357703696897307,
+      "1.0": 1.0140889474716017,
+      "10.0": 1.0037271280656435,
+      "100.0": 1.0010289471112233,
+      "1000.0": 1.0006240174060657,
+      "10000.0": 1.0006285763851324,
+      "100000.0": 1.0006342368426315
+     },
+     "gain to the size of the target": 85.7422287361627,
+     "relative alpha": 1000.0
+    },
+    "16 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0763845061939343,
+      "0.01": 1.0610208611169771,
+      "0.1": 1.0328470523102495,
+      "1.0": 1.0117197494435421,
+      "10.0": 1.0024627444033238,
+      "100.0": 1.0005545879981144,
+      "1000.0": 1.0005096619126235,
+      "10000.0": 1.0006348491556902,
+      "100000.0": 1.000657984099023
+     },
+     "gain to the size of the target": 78.56667354650811,
+     "relative alpha": 1000.0
+    },
+    "256 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0792421790739457,
+      "0.01": 1.0637759302876055,
+      "0.1": 1.0352779133746437,
+      "1.0": 1.0136156077324456,
+      "10.0": 1.0034139367681512,
+      "100.0": 1.000886525652657,
+      "1000.0": 1.0005867475019763,
+      "10000.0": 1.0006249496472541,
+      "100000.0": 1.0006352534859755
+     },
+     "gain to the size of the target": 84.87086128549382,
+     "relative alpha": 1000.0
+    },
+    "256 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0777446558710788,
+      "0.01": 1.0623409297142865,
+      "0.1": 1.0340153553870357,
+      "1.0": 1.0126300194179525,
+      "10.0": 1.0028067279950894,
+      "100.0": 1.0006163022210768,
+      "1000.0": 1.0005141295021132,
+      "10000.0": 1.0006243691852077,
+      "100000.0": 1.000645304458894
+     },
+     "gain to the size of the target": 80.11610370130025,
+     "relative alpha": 1000.0
+    },
+    "32 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0791848225158929,
+      "0.01": 1.063727707692067,
+      "0.1": 1.0352656967243354,
+      "1.0": 1.01364821825644,
+      "10.0": 1.003446649378018,
+      "100.0": 1.0009215264921656,
+      "1000.0": 1.0006068961190222,
+      "10000.0": 1.0006378625532704,
+      "100000.0": 1.0006471617749908
+     },
+     "gain to the size of the target": 84.78033678095196,
+     "relative alpha": 1000.0
+    },
+    "32 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0772559130683026,
+      "0.01": 1.0618684403780294,
+      "0.1": 1.0336003574027,
+      "1.0": 1.012325928909683,
+      "10.0": 1.002685224071046,
+      "100.0": 1.000596100420241,
+      "1000.0": 1.0005294665559197,
+      "10000.0": 1.0006441974874816,
+      "100000.0": 1.000665528216976
+     },
+     "gain to the size of the target": 79.49557204864507,
+     "relative alpha": 1000.0
+    },
+    "64 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.0791729854612717,
+      "0.01": 1.0637187972134168,
+      "0.1": 1.0352480658345884,
+      "1.0": 1.0136140346703186,
+      "10.0": 1.0034261811899043,
+      "100.0": 1.0009051045616761,
+      "1000.0": 1.0005961946807946,
+      "10000.0": 1.0006293326892517,
+      "100000.0": 1.0006388713066623
+     },
+     "gain to the size of the target": 85.11027540657987,
+     "relative alpha": 1000.0
+    },
+    "64 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.077428649066479,
+      "0.01": 1.0620501296814344,
+      "0.1": 1.0338021177529115,
+      "1.0": 1.0124964216700005,
+      "10.0": 1.0027543402535035,
+      "100.0": 1.0005919885732089,
+      "1000.0": 1.0005097092644935,
+      "10000.0": 1.0006251424229695,
+      "100000.0": 1.0006466702845218
+     },
+     "gain to the size of the target": 80.36876952716958,
+     "relative alpha": 1000.0
+    }
+   },
+   "tokens after deterministic U": {
+    "128 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2946772018096142,
+      "0.01": 1.2678326403871854,
+      "0.1": 1.1531653483657773,
+      "1.0": 1.0348017689470193,
+      "10.0": 1.0034669696854799,
+      "100.0": 1.0008868808964313,
+      "1000.0": 1.0006523611115785,
+      "10000.0": 1.000637357752266,
+      "100000.0": 1.0006378752984415
+     },
+     "gain to the size of the target": 106.58403449697762,
+     "relative alpha": 10000.0
+    },
+    "128 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2889977634688066,
+      "0.01": 1.2623268724111856,
+      "0.1": 1.1483905536419974,
+      "1.0": 1.0314333236196396,
+      "10.0": 1.002292168577362,
+      "100.0": 1.0007746373076651,
+      "1000.0": 1.0006768992694999,
+      "10000.0": 1.0006541368928463,
+      "100000.0": 1.0006525331629537
+     },
+     "gain to the size of the target": 104.14817749288149,
+     "relative alpha": 100000.0
+    },
+    "16 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2959386997977154,
+      "0.01": 1.2690495857500774,
+      "0.1": 1.1542349418867486,
+      "1.0": 1.0356923326527336,
+      "10.0": 1.0038209179821893,
+      "100.0": 1.0009249402353388,
+      "1000.0": 1.0006523459679668,
+      "10000.0": 1.0006346586807557,
+      "100000.0": 1.0006349012258229
+     },
+     "gain to the size of the target": 106.4071744392069,
+     "relative alpha": 10000.0
+    },
+    "16 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2848374420875972,
+      "0.01": 1.2583227088735183,
+      "0.1": 1.1453869015664337,
+      "1.0": 1.030306179915183,
+      "10.0": 1.0019617679831445,
+      "100.0": 1.0006600150531202,
+      "1000.0": 1.0006517174732183,
+      "10000.0": 1.0006580729611578,
+      "100000.0": 1.0006604526619796
+     },
+     "gain to the size of the target": 90.87630254755128,
+     "relative alpha": 1000.0
+    },
+    "256 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2946258214536879,
+      "0.01": 1.267786296939928,
+      "0.1": 1.1531339924607247,
+      "1.0": 1.0347773586076654,
+      "10.0": 1.0034499868341662,
+      "100.0": 1.000881767659867,
+      "1000.0": 1.0006498189602466,
+      "10000.0": 1.000635741548269,
+      "100000.0": 1.0006364074022247
+     },
+     "gain to the size of the target": 106.52671413950839,
+     "relative alpha": 10000.0
+    },
+    "256 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2889103730319862,
+      "0.01": 1.262248218852305,
+      "0.1": 1.1483331838608277,
+      "1.0": 1.0313852857846642,
+      "10.0": 1.002269044540986,
+      "100.0": 1.000772632152459,
+      "1000.0": 1.0006748394936806,
+      "10000.0": 1.0006499669463587,
+      "100000.0": 1.00064801666265
+     },
+     "gain to the size of the target": 104.18589551696238,
+     "relative alpha": 100000.0
+    },
+    "32 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2937843315750537,
+      "0.01": 1.2669662184431143,
+      "0.1": 1.1524669584783043,
+      "1.0": 1.0344250118023075,
+      "10.0": 1.0033285610754814,
+      "100.0": 1.0008565621751497,
+      "1000.0": 1.000655218782329,
+      "10000.0": 1.0006468140530365,
+      "100000.0": 1.0006481264433629
+     },
+     "gain to the size of the target": 105.95717141306334,
+     "relative alpha": 10000.0
+    },
+    "32 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.28659563464972,
+      "0.01": 1.2599909342195093,
+      "0.1": 1.146501774346915,
+      "1.0": 1.0304132088651958,
+      "10.0": 1.0019245869696045,
+      "100.0": 1.000716010005653,
+      "1000.0": 1.0006824044330367,
+      "10000.0": 1.0006687235569751,
+      "100000.0": 1.0006681279344023
+     },
+     "gain to the size of the target": 102.25365181045743,
+     "relative alpha": 100000.0
+    },
+    "64 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2946107029323222,
+      "0.01": 1.2677694192848552,
+      "0.1": 1.1531137744699174,
+      "1.0": 1.0347472930196957,
+      "10.0": 1.0034401479574713,
+      "100.0": 1.0008801754540104,
+      "1000.0": 1.0006522962791227,
+      "10000.0": 1.0006391671520372,
+      "100000.0": 1.0006399255704856
+     },
+     "gain to the size of the target": 106.63186149422845,
+     "relative alpha": 10000.0
+    },
+    "64 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2885970387124195,
+      "0.01": 1.2619221556429392,
+      "0.1": 1.1480389519942227,
+      "1.0": 1.0312901098259752,
+      "10.0": 1.0022527513565902,
+      "100.0": 1.0007730110143425,
+      "1000.0": 1.0006762789408168,
+      "10000.0": 1.0006513928666176,
+      "100000.0": 1.0006494475935668
+     },
+     "gain to the size of the target": 104.56128474099623,
+     "relative alpha": 100000.0
+    }
+   },
+   "tokens after diffusion U": {
+    "128 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2955701259978032,
+      "0.01": 1.2685531673978017,
+      "0.1": 1.153541788784065,
+      "1.0": 1.0351246795274123,
+      "10.0": 1.0035353692279902,
+      "100.0": 1.0008905199540163,
+      "1000.0": 1.0006526709673955,
+      "10000.0": 1.000637374668163,
+      "100000.0": 1.0006378770192788
+     },
+     "gain to the size of the target": 106.58164995488107,
+     "relative alpha": 10000.0
+    },
+    "128 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2903929260905815,
+      "0.01": 1.263538247918734,
+      "0.1": 1.149203538068566,
+      "1.0": 1.032042985812526,
+      "10.0": 1.002430631672415,
+      "100.0": 1.0007856306017413,
+      "1000.0": 1.0006780014081407,
+      "10000.0": 1.0006542421736757,
+      "100000.0": 1.0006525436913187
+     },
+     "gain to the size of the target": 104.14815844397451,
+     "relative alpha": 100000.0
+    },
+    "16 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2965409633437428,
+      "0.01": 1.2694883833996884,
+      "0.1": 1.1543723299177875,
+      "1.0": 1.035873035256468,
+      "10.0": 1.0038662657399389,
+      "100.0": 1.0009274358769131,
+      "1000.0": 1.0006525609072747,
+      "10000.0": 1.0006346664270336,
+      "100000.0": 1.0006349014745488
+     },
+     "gain to the size of the target": 106.40488566488222,
+     "relative alpha": 10000.0
+    },
+    "16 global": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2858989864699277,
+      "0.01": 1.2592166899526303,
+      "0.1": 1.1459572329189807,
+      "1.0": 1.0308015272722109,
+      "10.0": 1.0020852780187564,
+      "100.0": 1.000670562163415,
+      "1000.0": 1.0006527423554934,
+      "10000.0": 1.0006581641195387,
+      "100000.0": 1.000660461405881
+     },
+     "gain to the size of the target": 90.80830487496617,
+     "relative alpha": 1000.0
+    },
+    "256 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2955204640262965,
+      "0.01": 1.268508859666839,
+      "0.1": 1.1535127578512387,
+      "1.0": 1.0351015955436116,
+      "10.0": 1.0035185621392437,
+      "100.0": 1.0008854158952096,
+      "1000.0": 1.0006501257332572,
+      "10000.0": 1.0006357573654214,
+      "100000.0": 1.0006364084719725
+     },
+     "gain to the size of the target": 106.52431306739192,
+     "relative alpha": 10000.0
+    },
+    "256 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2903716736337403,
+      "0.01": 1.2635225229325802,
+      "0.1": 1.1491950328442155,
+      "1.0": 1.0320218507563195,
+      "10.0": 1.0024115876119821,
+      "100.0": 1.0007837121039964,
+      "1000.0": 1.0006759470667004,
+      "10000.0": 1.0006500736255586,
+      "100000.0": 1.000648027134054
+     },
+     "gain to the size of the target": 104.18587488232907,
+     "relative alpha": 100000.0
+    },
+    "32 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2946959713643074,
+      "0.01": 1.2677058484830843,
+      "0.1": 1.152861069271257,
+      "1.0": 1.0347567052443651,
+      "10.0": 1.003397439189243,
+      "100.0": 1.0008599296111709,
+      "1000.0": 1.0006554741259934,
+      "10000.0": 1.0006468238394521,
+      "100000.0": 1.0006481271207688
+     },
+     "gain to the size of the target": 105.95480587455343,
+     "relative alpha": 10000.0
+    },
+    "32 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2879848000550376,
+      "0.01": 1.261196388616071,
+      "0.1": 1.1473102663450292,
+      "1.0": 1.0310259595166553,
+      "10.0": 1.0020632651563368,
+      "100.0": 1.0007266484275679,
+      "1000.0": 1.0006834547673007,
+      "10000.0": 1.0006688228695881,
+      "100000.0": 1.0006681377488562
+     },
+     "gain to the size of the target": 102.2536370941855,
+     "relative alpha": 100000.0
+    },
+    "64 4x4": {
+     "at the edge": false,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.2954930381906518,
+      "0.01": 1.2684815760794912,
+      "0.1": 1.153489300462128,
+      "1.0": 1.0350720222979277,
+      "10.0": 1.0035076745444005,
+      "100.0": 1.0008835254234083,
+      "1000.0": 1.000652566622596,
+      "10000.0": 1.0006391788168303,
+      "100000.0": 1.000639926445231
+     },
+     "gain to the size of the target": 106.6294677234402,
+     "relative alpha": 10000.0
+    },
+    "64 global": {
+     "at the edge": true,
+     "error of left-out folds, share of the target": {
+      "0.001": 1.289983001108204,
+      "0.01": 1.2631247389677138,
+      "0.1": 1.1488430155880858,
+      "1.0": 1.0318926113524785,
+      "10.0": 1.0023899947957577,
+      "100.0": 1.0007839501725497,
+      "1000.0": 1.0006773862009506,
+      "10000.0": 1.0006514999193297,
+      "100000.0": 1.0006494584168246
+     },
+     "gain to the size of the target": 104.5612652082303,
+     "relative alpha": 100000.0
+    }
+   }
+  }
+ }
+}

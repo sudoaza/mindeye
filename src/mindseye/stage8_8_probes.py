@@ -11,7 +11,7 @@ import torch
 from mindseye.stage7_10_spatial import RidgeProbe, build_ridge_system, dct15_to_spatial, solve_ridge, spatial_to_dct15, stimulus_weights
 from mindseye.stage8_8_targets import halved
 
-ALPHAS = (1e-3, 1e-2, 1e-1, 1.0, 10.0, 100.0)  # times the mean of the diagonal
+ALPHAS = (1e-3, 1e-2, 1e-1, 1.0, 10.0, 100.0, 1e3, 1e4, 1e5)  # times the mean of the diagonal; the first run ended at 100, where all of NOD stopped
 
 Features = Callable[[slice], torch.Tensor]
 

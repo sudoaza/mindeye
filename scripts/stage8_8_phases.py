@@ -20,6 +20,8 @@ import stage8_7_diffusion as diffusion
 import stage8_7_history as simple
 import stage8_7_recurrent as streams_
 import stage8_7_sustained as sustained
+import stage8_8_checks as checks
+import stage8_8_strength as strength
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -78,15 +80,15 @@ class Set:
 
 
 class Work:
-    def __init__(self, lab: s85.Lab, inv: data.Inventory, args: Any, cfg: Mapping[str, Any], home: Path, out: Path, smoke: bool) -> None:
+    def __init__(self, lab: s85.Lab, inv: data.Inventory, args: Any, cfg: Mapping[str, Any], home: Path, out: Path, smoke: bool, chosen: Sequence[str]) -> None:
         self.lab, self.inv, self.args, self.cfg, self.home, self.out, self.smoke, self.dev = lab, inv, args, cfg, home, out, smoke, lab.run.dev
-        self.parent = args.out_dir
+        self.parent, self.chosen = args.out_dir, tuple(chosen)
         self.lab.run.position_mean = lab.run.position_mean.float()
 
     def run(self, phase: str) -> None:
         t0 = time.time()
         torch.cuda.reset_peak_memory_stats()
-        report = {"A": self.targets, "B": self.contents, "C": self.predicted, "D": self.pictures}[phase]()
+        report = {"A": self.targets, "B": self.contents, "C": self.predicted, "D": self.pictures, "checks": lambda: checks.run(self, _log), "strength": lambda: strength.run(self, _log)}[phase]()
         report |= {"schema": f"stage8_8_{phase}_v1", "zero_sealed_access": True, "outer_runs_read": False, "smoke": self.smoke, "configuration": digest(self.cfg), "seconds": time.time() - t0,
                    "peak GPU memory, GB": torch.cuda.max_memory_allocated() / 1e9, "written": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
         write_json(self.out / f"{phase}.json", s710._json_safe(report))
@@ -122,7 +124,7 @@ class Work:
             mine = b.glob + (b.mean.mean(0) - old_mean.mean(0)).float()
             same = {"global, smallest cosine": float(F.cosine_similarity(mine, stored).min()), "global, largest difference": float((mine - stored).abs().max()),
                     "position means, cosine": float(F.cosine_similarity(b.mean.flatten().float(), old_mean.flatten(), dim=0)), "position means, RMS of the difference": float((b.mean - old_mean).square().mean().sqrt())}
-            if same["global, smallest cosine"] < 0.999:  # bf16 encoding is not bit-identical across batch compositions; Stage 8.5 uses the same bound
+            if same["global, smallest cosine"] < 0.999:  # the bound of Stage 8.5; the cause of the small difference is open, see docs/STAGE8_8.md
                 raise ValueError(f"{name}: the targets at 256 pixels are not those of Stage 8.7: {same}")
             out["sets"][name] = {"images": len(s.names), "fit images": int(s.is_fit.sum()), "gallery": len(s.shown), "256 pixels against the stored targets": same}
             _log(f"8.8 A {name}: {out['sets'][name]}")
@@ -207,7 +209,7 @@ class Work:
             else:
                 b, shift = self.bank("THINGS", r), (self.bank("THINGS", r).mean.mean(0) - mean.mean(0)).float()
                 basis = Basis.fit(b.glob[s.fit])
-                inputs = {f"global in {k} dimensions and 4x4": (basis.decode(basis.encode(g - shift, k)) + shift, expanded(grid), 1.0, 1.0) for k in dims[r]}
+                inputs = {f"global in {k} dimensions{end_}": (basis.decode(basis.encode(g - shift, k)) + shift, field, 1.0, 1.0) for k in dims[r] for end_, field in ((" and 4x4", expanded(grid)), (" alone", torch.zeros_like(f)))}
             shown = s85.render_rows(lab, rows, end, inputs, bank, seeds=s85.RENDER_SEEDS[:1], keep=keep)
             pictures |= {(r, n): d["DiT and RAE"]["rgb"] for n, d in shown.items()}
             got = {n: s85.stage_values(d, at, len(bank.ids)) for n, d in s85.identified(lab, shown, at, bank).items()}
@@ -297,11 +299,16 @@ class Work:
                   "R256 layout, not mirrored": 0.5 * (1 + torch.sign((grid * z).sum((1, 2)) - (grid * mirrored).sum((1, 2)))), "4x4 error": (grid - y).square().sum((1, 2)), "4x4 size": y.square().sum((1, 2))}
         return {k: q[s.shown].cpu() for k, q in simple.reduced(s.d, {k: q.double() for k, q in v.items()}, rows, s.groups(rows)).items()}
 
+    @cached_property
+    def planned(self) -> tuple[Any, Any]:
+        return diffusion.planned({n: s.s for n, s in self.sets.items()}, self.inv.cfg, self.cfg["seed"], 12 if self.smoke else 0)
+
     def predicted(self) -> dict[str, Any]:
         """One ridge per representation, resolution and form of the target, on the same windows. Also the scores in fewer dimensions, for phase D."""
-        plan, cover = diffusion.planned({n: s.s for n, s in self.sets.items()}, self.inv.cfg, self.cfg["seed"], 12 if self.smoke else 0)
+        plan, cover = self.planned
         out: dict[str, Any] = {"windows": cover, "sets": {}}
-        for name, s in self.sets.items():
+        for name in self.chosen:
+            s = self.sets[name]
             fit = np.concatenate([b[1] for block in plan[: self.cfg["features"]["blocks"]] for b in block if b[0] == name])
             inner = s.s.inner[s.s.table["scored"][s.s.inner]]
             x, z, info = self.components(s.s, fit, inner)
