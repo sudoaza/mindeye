@@ -122,7 +122,7 @@ class Work:
             mine = b.glob + (b.mean.mean(0) - old_mean.mean(0)).float()
             same = {"global, smallest cosine": float(F.cosine_similarity(mine, stored).min()), "global, largest difference": float((mine - stored).abs().max()),
                     "position means, cosine": float(F.cosine_similarity(b.mean.flatten().float(), old_mean.flatten(), dim=0)), "position means, RMS of the difference": float((b.mean - old_mean).square().mean().sqrt())}
-            if same["global, smallest cosine"] < 0.9999:
+            if same["global, smallest cosine"] < 0.999:  # bf16 encoding is not bit-identical across batch compositions; Stage 8.5 uses the same bound
                 raise ValueError(f"{name}: the targets at 256 pixels are not those of Stage 8.7: {same}")
             out["sets"][name] = {"images": len(s.names), "fit images": int(s.is_fit.sum()), "gallery": len(s.shown), "256 pixels against the stored targets": same}
             _log(f"8.8 A {name}: {out['sets'][name]}")
